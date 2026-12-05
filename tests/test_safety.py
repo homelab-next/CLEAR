@@ -8,7 +8,7 @@ import planning
 import test_lint
 import test_plan
 from attackclear import derive, lint, plan, record, render
-from test_lint import CAP, CLEAN, CONFIRM, D, ISO, LIFT, OPEN, REBUILD, REMOVE, RESET, RETURN, TEST
+from test_lint import CAP, CLEAN, CONFIRM, D, ISO, LIFT, OPEN, REBUILD, REMOVE, RESET, RETURN, SCOPE, TEST
 from test_plan import ancestors, steps
 
 WS = "device:ws1"
@@ -201,6 +201,55 @@ class AnIsolatedDeviceComesBackOnlyCleanLint(test_lint.Base):
         self.add(isolate, after=[CONFIRM, OPEN, TEST])
         found = self.problems()
         self.assertTrue([p for p in found if p.startswith("I23 ") and back in p and "contain" in p], found)
+
+def unnamed(**more):
+    """A compromised machine known by address only, and an account that logged on to it with its credential exposed."""
+    return incident(device=[{"id": "d1", "ip": ["192.0.2.7"], **BY}], user=[{"id": "u1", "name": "m.ortiz", **BY}],
+                    finding=[finding("f1", "compromised", ["d1"]), finding("f3", "logged-on", ["u1", "d1"]),
+                             finding("f4", "credential-exposed", ["u1"])],
+                    answers=answers(active_harm="yes"), **more)
+
+
+class RefusingIsNotAnswering(Built):
+    """A containment step a person refuses has not happened: what waits for it stays blocked."""
+
+    def test_the_decision_says_what_refusing_it_blocks(self):
+        found = self.of(unnamed())
+        isolate = "isolate-host@device:192.0.2.7"
+        asked = [d for d in found["decisions"] if any(isolate in o["unblocks"] for o in d["options"])]
+        self.assertTrue(asked)
+        waiting = {sid for sid in steps(found) if isolate in ancestors(found, sid)}
+        self.assertIn(RESET_MO, waiting)
+        for decision in asked:
+            refusal = next(o for o in decision["options"] if o["answer"] == "do not proceed")
+            self.assertLessEqual({isolate, RESET_MO} | waiting, set(refusal.get("blocks", ())), decision["id"])
+        self.assertIn("if refused, blocked", render.markdown(found))
+
+    def test_a_stop_condition_says_so_for_a_step_refused_without_a_decision(self):
+        self.assertTrue([s for s in self.of(unnamed())["stop"] if "refused" in s["when"]])
+
+
+class RefusingIsNotAnsweringLint(test_lint.Base):
+    held = test_lint.PartialContainment.held
+    waves = test_lint.PartialContainment.waves
+    lines = test_lint.PartialContainment.lines
+    _behind = test_lint.PartialContainment._behind
+
+    def refusal(self):
+        return next(o for o in self.decision(self.node)["options"] if o["answer"] == "do not proceed")
+
+    def test_i18_and_i05_the_refusal_lists_what_it_blocks(self):
+        self.held()
+        self.refusal()["blocks"] = [s for s in self.refusal()["blocks"] if s != RESET]
+        self.lines("I18", self.node, RESET)
+        self.lines("I05", self.node, RESET)
+
+    def test_i18_a_rebuild_waits_for_the_held_step(self):
+        self.held()
+        for first in [e["from"] for e in self.plan["edges"] if e["to"] == REBUILD and e["from"] in (ISO, SCOPE)]:
+            self.drop(first, REBUILD)
+        self.lines("I18", REBUILD, ISO)
+
 
 FOOTHOLD = "decision:foothold"
 HANDOVER = "hand-over@incident"

@@ -261,8 +261,8 @@ The case once open here (nothing to contain, and an attacker-visible step refuse
 - `then:` filters apply whether or not a step is recorded done: a done step that is doubtful is held out too.
 - Every group carries `partial` and `held_out`; a partial one also `warning`. With every containment step held out there
   is no group, and the plan's `no_group` holds `held_out` and the warning.
-- "Wait for the held step or the decision dropping it" is an edge from the held step; an executor treats a dropped step
-  as closed.
+- "Resets and scope wait for the held step" is an edge from the held step. (Superseded by the second review: a refused
+  or dropped step is **not** closed; see below.)
 - A device is compromised when it, or anything living on it, has a `compromised`, `malicious`, `persistence-present` or
   `executed` finding (selection, R08, I05, I19, I23). It gets the `compromised` device defaults.
 - A compromised device returns, or a measure on it is lifted, only after its containment, an eradication on it or
@@ -311,3 +311,8 @@ active had neither containment nor `return_to_hunt`. They are requirements of Ta
   suspected, and any device at least probably compromised: containment (all of it), then something that cleans it or
   `decision:cleared:<device>`, then a verification after both, then the return or lift (I23). This replaces "a
   suspicion: the rules' own order stands" for a device the plan isolates.
+- **Refusing is not answering:** a containment step that is refused, dropped or failed is not a satisfied
+  prerequisite. Everything after it stays blocked until the record changes and the plan is made again. Each decision's
+  "do not proceed" option carries `blocks` (every step and decision that waits for it); I18 requires it of every
+  decision in front of containment, I05 that it names each reset of an account that logged on to the device. A held-out
+  step is also waited for by every rebuild and every other step the attacker can see.

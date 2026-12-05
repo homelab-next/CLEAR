@@ -411,6 +411,18 @@ class PartialContainment(Base):
         for later in (SCOPE, RESET, RESETS):
             self.join(ISO, later)
         self.waves()
+        refused = sorted(s["id"] for s in self.plan["steps"] if self.node in self._behind(s["id"]))
+        self.decision(self.node)["options"] = [{"answer": "do not proceed", "unblocks": [], "blocks": refused}]
+
+    def _behind(self, node):
+        found, waiting = set(), [node]
+        while waiting:
+            then = waiting.pop()
+            for edge in self.plan["edges"]:
+                if edge["to"] == then and edge["from"] not in found:
+                    found.add(edge["from"])
+                    waiting.append(edge["from"])
+        return found
 
     def waves(self):
         nodes = {**{s["id"]: s for s in self.plan["steps"]}, **{d["id"]: d for d in self.plan["decisions"]},

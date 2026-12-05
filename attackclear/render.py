@@ -165,6 +165,8 @@ def _decision(plan, decision):
     lines = [f"- question: {plain(decision['question'])}", f"- decider: {decision['decider']}",
              f"- options: {options}", f"- informed by: {_listed(decision['informed_by'])}",
              f"- if nobody decides: {decision['default']}", f"- why: {plain(decision['why'])}"]
+    lines += [f"- if refused, blocked until the record changes and the plan is made again: {_listed(o['blocks'])}"
+              for o in decision["options"] if o.get("blocks")]
     if decision.get("one_step"):
         lines.append(f"- one step: a small incident. {plain(decision['reopens_on'])}")
     if decision.get("contradiction"):

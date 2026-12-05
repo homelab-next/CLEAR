@@ -21,6 +21,8 @@ AGAIN = "Add it to the record and plan again."
 # design 2.5, and the owner's reopening of a scope settled in one step (R12)
 STOP = tuple({"when": when, "halts": halts, "then": then} for when, halts, then in (
     ("A new compromised entity or technique is found.", "Every step not yet started.", AGAIN),
+    ("A step is refused, dropped or fails, a containment step above all.",
+     "Everything that waits for it: it has not happened, so nothing it precedes starts.", AGAIN),
     ("A hunt result shows spread: another machine, an account or an identity.",
      "Eradication, and a scope settled in one step is open again.", AGAIN),
     ("A verification fails.", "Everything that waits for that step.", AGAIN),
@@ -105,6 +107,16 @@ def _hold(ordered, library, record, minimum):
     return set(held)
 
 
+def _blocks(ordered):
+    """What each decision's refusal blocks: every step and decision that waits for it. A step a person refuses has not
+    happened, so it satisfies nothing."""
+    nodes = {s.id for s in ordered.steps} | {d["id"] for d in ordered.decisions}
+    for decision in ordered.decisions:
+        for option in decision["options"]:
+            if option["answer"] == order.DEFAULT:
+                option["blocks"] = sorted(ordered.graph.descendants(decision["id"]) & nodes)
+
+
 def _step(step, library, record, implied, binding, ordered, waves, held, group_of):
     action = library.actions[step.action]
     bound = (binding or {}).get("action", {}).get(step.action)
@@ -167,6 +179,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
     ordered = order.apply(steps, record, library, loaded, implied, contradictions, protected,
                           confirmed=None if confirmed is None else {"by": str(confirmed.get("by", ""))})
     held = set() if min_status is None else _hold(ordered, library, record, min_status)
+    _blocks(ordered)
 
     waves = ordered.graph.waves()
     group_of = {member: g["id"] for g in ordered.groups for member in g["members"]}

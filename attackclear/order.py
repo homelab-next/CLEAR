@@ -452,8 +452,10 @@ class _Order:
         return [{"step": sid, "doubt": held[sid]} for sid in sorted(held)], warning
 
     def hold_out(self, graph, groups, held):
-        """A held-out step follows the whole group; every reset and the settling of scope wait for it."""
-        later = [s for s in self.of_class("credential-reset")]
+        """A held-out step follows the whole group; every reset, every other step the attacker can see, every rebuild
+        and the settling of scope wait for it."""
+        later = sorted({*self.of_class("credential-reset"), *self.of_class("rebuild"),
+                        *(s for s in self.of_class("attacker-visible") if s not in self.of_class("contain"))})
         if f"decision:{SCOPE}" in graph.nodes():
             later.append(f"decision:{SCOPE}")
         for sid in sorted(held):

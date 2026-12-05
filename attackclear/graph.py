@@ -52,6 +52,9 @@ class Graph:
     def ancestors(self, node):
         return self._walk(node, self._before) - {node}
 
+    def descendants(self, node):
+        return self._walk(node, self._after) - {node}
+
     def reaches(self, first, then):
         if then not in self._after:
             raise KeyError(then)

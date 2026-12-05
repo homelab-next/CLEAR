@@ -285,9 +285,26 @@ class _Plan:
                 out.append(f"I04 {sid} destroys volatile state and no capture of it comes first")
         return out
 
+    def refusal(self, node):
+        """What a decision says refusing it blocks."""
+        options = self.decisions[node].get("options")
+        for option in options if isinstance(options, list) else ():
+            if isinstance(option, dict) and option.get("answer") == DEFAULT and _texts(option.get("blocks")):
+                return set(option["blocks"])
+        return set()
+
+    def isolations(self):
+        """{device: the ids of the steps that contain the device itself}."""
+        found = {}
+        for sid in self.of_class("contain"):
+            if self.kind(self.entity(sid)) == "device":
+                found.setdefault(self.entity(sid), set()).add(sid)
+        return found
+
     def i05_reset(self):
         out = []
-        compromised = set(self.compromised_devices())
+        isolations = self.isolations()
+        compromised = set(self.compromised_devices()) | set(isolations)
         for sid in self.of_class("credential-reset"):
             user = self.entity(sid)
             # a reset of more than one account (the whole directory) is of every account that logged on
@@ -301,6 +318,9 @@ class _Plan:
                 if not any(self.entity(other) == device and (other in self.above(sid) or self.done(other))
                            for other in self.of_class("contain")):
                     out.append(f"I05 {sid} resets before {self.record.step_target(device)} is contained")
+                asked = {n for c in isolations.get(device, ()) for n in self.above(c) if n in self.decisions}
+                out += [f"I05 {sid}: refusing {node} leaves {self.record.step_target(device)} connected, and the "
+                        f"reset is not listed as blocked" for node in sorted(asked) if sid not in self.refusal(node)]
         return out
 
     def i06_return(self):
@@ -531,6 +551,16 @@ class _Plan:
                 if sid in self.steps and self.action(sid) and self.tier(sid) != t["tier"]]
         return out
 
+    def i18_refusal(self):
+        """A containment step a person refuses has not happened: a decision in front of containment lists, under its
+        refusal, every step that waits for it."""
+        out, contain = [], set(self.of_class("contain"))
+        for node in sorted(self.decisions):
+            behind = {sid for sid in self.steps if node in self.above(sid)}
+            if behind & contain and (missing := sorted(behind - self.refusal(node))):
+                out.append(f"I18 refusing {node} must list what it blocks; not listed: {', '.join(missing)}")
+        return out
+
     def held_out(self):
         """The ids the plan says are held out of the one containment move."""
         holder = self.groups.get(GROUP) or self.plan.get("no_group") or {}
@@ -569,7 +599,10 @@ class _Plan:
         out += [f"I18 {sid} is listed as held out and is no containment step outside the group"
                 for sid in sorted(held) if sid not in known or sid in members]
         first = [*self.of_class("responder-access"), *members]
-        later = [*self.of_class("credential-reset"), *([SCOPE] if SCOPE in self.decisions else [])]
+        # what is a reset, can be seen by the attacker or rebuilds (R06, R08): never before what is held out
+        later = sorted({*self.of_class("credential-reset"), *self.of_class("rebuild"),
+                        *(s for s in self.of_class("attacker-visible") if s not in contain)})
+        later += [SCOPE] if SCOPE in self.decisions else []
         for sid in sorted(known - set(members)):
             if not self.doubt(sid):
                 out.append(f"I18 {sid} is held out and there is no doubt about it")
@@ -822,10 +855,7 @@ class _Plan:
         it is contained, something has cleaned it (or a person has decided about it), and a verification of it has
         followed both."""
         out, compromised = [], set(self.compromised_devices())
-        isolations = {}
-        for sid in self.of_class("contain"):
-            if self.kind(self.entity(sid)) == "device":
-                isolations.setdefault(self.entity(sid), set()).add(sid)
+        isolations = self.isolations()
         for sid in self.of_class("return", "lift"):
             device = next((e for e in self.with_host(self.entity(sid)) if self.kind(e) == "device"), None)
             if device not in compromised and device not in isolations:

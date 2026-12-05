@@ -290,6 +290,12 @@ informs it, and the default when nobody decides, which is always "do not proceed
 for that technique in view) and the hunts a decision names, with the entities and time window to carry. "Scope settled" is a decision whose criteria are that
 every locate step is closed (refuted, or its findings added to the record).
 
+**Refusing is not satisfying.** A step is done only when it was run and succeeded. One that a person refuses, at its
+approval or through a decision's "do not proceed", or that is dropped or fails, satisfies nothing: every step that
+waits for it stays blocked until the record changes and the plan is made again. This matters most for containment: a
+machine whose isolation was refused is still connected, so no reset of an account that logged on to it, no rebuild and
+no step the attacker can see may follow. Each decision's "do not proceed" option therefore lists what it `blocks`.
+
 **Stop conditions**, each with what halts and what follows: a new compromised entity or technique; a verification
 that fails; evidence that the identity plane, management plane or backups are compromised; attacker activity after
 containment; a step breaking more than its `breaks` said; a protected entity turning out to be compromised.
@@ -315,8 +321,8 @@ predecessor, so nothing is held out for them. A held-out step keeps its own such
 When an account is held out while machines are isolated, the warning also says that this is the worst signal to the
 attacker, who can use the account the moment a machine drops. The tiers of the fallback order list members only.
 
-A held-out step is still containment for every later rule: a credential reset (R08) and "scope settled" wait for it or
-for the decision that drops it. If every member is doubtful there is no group; the plan says so and the decisions come
+A held-out step is still containment for every later rule: a credential reset (R08), a rebuild, every other step the
+attacker can see (R06) and "scope settled" wait for it. A decision that refuses it does not release them (2.5). If every member is doubtful there is no group; the plan says so and the decisions come
 first. The linter: a containment step outside the group is allowed only as a listed held-out step, only while
 `active_harm` is not `no`, only with a decision about its own target directly before it, and with the group among its
 ancestors (I18, I19, I10 amended).
