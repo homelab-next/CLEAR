@@ -214,7 +214,8 @@ RESPONSES = {
 def library(tmp, actions=None, responses=None, bindings=None, records=None, **rules):
     """A data folder with these actions, responses and rule files (RULE_FILES, any replaced by name)."""
     files = {**RULE_FILES, **rules}
-    return Library(make_data(tmp, ids=[*IDS, "T1098", "T1556", "T1484", "T1558"], actions=ACTIONS if actions is None else actions,
+    return Library(make_data(tmp, ids=[*IDS, "T1098", "T1556", "T1484", "T1558", "T1003.006", "T1558.001",
+                                            "T1558.002"], actions=ACTIONS if actions is None else actions,
                              responses=RESPONSES if responses is None else responses,
                              rules={k: v for k, v in files.items() if v is not None},
                              bindings=bindings, records=records))

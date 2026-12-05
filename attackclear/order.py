@@ -8,8 +8,10 @@ a rule asks for that cannot exist is returned in `unmet`. Nothing here depends o
 Owner changes (docs/decisions.md): R04 is in rules.holds; R07 is the group's "if_not_at_once"; R12 is small().
 """
 
+import re
 from dataclasses import dataclass, field, replace
 
+from . import derive
 from . import rules as rule_book
 from .graph import Graph
 from .model import PlanConflict
@@ -32,6 +34,12 @@ FOOTHOLD_WHY = "What the attacker would see from a foothold nobody has found can
 # what, held by an attacker, is a way into a directory or identity provider
 PLANE_PERSISTENCE = ("account", "key-or-token", "mfa-device", "app-consent", "cloud-role")
 PRIVILEGED = ("admin", "break-glass")
+# the account of the directory service itself, which a record has no type for
+DIRECTORY_ACCOUNT = re.compile(r"krbtgt(_[0-9]+)?")
+# replication of the directory's secrets, and forged tickets: only whoever is in the directory can have done them
+PLANE_TECHNIQUES = ("T1003.006", "T1558.001", "T1558.002")
+# the rotation of what the data that left holds: never dropped, it waits for the foothold
+EXPOSED_ROTATION = "rotate-exposed-secrets@incident"
 NO_FOOTHOLD = "no foothold on the identity plane is identified: nothing is reset until one is"
 # design 2.6
 PARTIAL = "Containment is partial: the attacker may notice."
@@ -276,16 +284,32 @@ class _Order:
 
     # --- the foothold ---
 
+    def _directory_account(self, row):
+        """Whether any name of an account is that of the directory service's own."""
+        names = (n for n in (row.get("name"), *row.get("aliases", [])) if isinstance(n, str))
+        return any(DIRECTORY_ACCOUNT.fullmatch(n.casefold().rpartition("\\")[2].partition("@")[0]) for n in names)
+
+    def _plane_technique(self):
+        """Whether directory replication or a forged ticket was observed, or found at least probably."""
+        for entry in self.record.techniques():
+            if entry["id"] in PLANE_TECHNIQUES and entry["standing"] == "observed":
+                live, any_finding = derive._of_technique(self.view.recorded, entry)
+                if live or not any_finding:
+                    return True
+        return any(f.get("technique") in PLANE_TECHNIQUES and RANK[f["standing"]] >= RANK["probable"]
+                   for f in self.view.findings)
+
     def plane_foothold_missing(self):
         """design 2.6: the identity plane is answered compromised, and nothing says where the attacker is in it: no
-        compromised directory, no privileged account taken over, nothing planted that gives a way in."""
-        if self.record.answer("identity_plane_compromised") != "yes":
+        compromised directory or management device, no privileged or directory account taken over or its credential
+        exposed, nothing planted that gives a way in, no replication or forged ticket observed."""
+        if self.record.answer("identity_plane_compromised") != "yes" or self._plane_technique():
             return False
         for eid, (kind, row) in self.view.entities.items():
-            if kind == "device" and row.get("function") == "directory":
+            if kind == "device" and row.get("function") in ("directory", "management"):
                 found = self.view.compromise(eid)
-            elif kind == "user" and row.get("type") in PRIVILEGED:
-                found = self.about(eid, "compromised")
+            elif kind == "user" and (row.get("type") in PRIVILEGED or self._directory_account(row)):
+                found = [*self.about(eid, "compromised"), *self.about(eid, "credential-exposed")]
             elif kind == "persistence" and row.get("kind") in PLANE_PERSISTENCE \
                     and self.view.kind(self.view.host(eid)) in ("user", "resource"):
                 found = [f for f in self.view.findings
@@ -298,8 +322,9 @@ class _Order:
 
     def _hold_resets(self):
         """No credential is reset: each is named as not planned, and so are the verifications of the whole incident's
-        resets, which would then verify nothing."""
-        resets = [key for key in self.of_class("credential-reset")]
+        resets, which would then verify nothing. The rotation of what the data that left holds stays, behind the
+        foothold decision."""
+        resets = [key for key in self.of_class("credential-reset") if key != EXPOSED_ROTATION]
         for key in resets:
             self.unmet.add(("R10", key, NO_FOOTHOLD))
             del self.steps[key]
@@ -347,6 +372,7 @@ class _Order:
         if not self.foothold():
             return []
         gated = sorted({*self.unseen_containment(),
+                        *(key for key in self.steps if key == EXPOSED_ROTATION and self.plane_foothold_missing()),
                         *(key for key, step in self.steps.items()
                           if self.action(step).phase in ("eradicate", "restore", "handover"))})
         graph.add(FOOTHOLD)

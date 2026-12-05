@@ -40,6 +40,8 @@ NOTICE = "attacker may notice"
 # what, held by an attacker, is a way into a directory or identity provider, and the accounts that are one
 PLANE_PERSISTENCE = ("account", "key-or-token", "mfa-device", "app-consent", "cloud-role")
 PRIVILEGED = ("admin", "break-glass")
+# what only whoever is in the directory can have done: replicating its secrets, forging its tickets
+PLANE_TECHNIQUES = ("T1003.006", "T1558.001", "T1558.002")
 IDENTITY_PERSISTENCE = ("account", "key-or-token", "mfa-device", "app-consent", "mail-rule", "cloud-role")
 SPREAD_TACTICS = ("lateral-movement", "credential-access")
 
@@ -773,16 +775,38 @@ class _Plan:
         """design 2.6: the identity plane is answered compromised and the record shows no way the attacker is in it."""
         if self.record.answer("identity_plane_compromised") != "yes":
             return False
-        directories = any(self.entities[e][1].get("function") == "directory" for e in self.compromised_devices())
-        accounts = any(kind == "user" and row.get("type") in PRIVILEGED and self.has_finding(e, "compromised",
-                                                                                            "probable")
-                       for e, (kind, row) in self.entities.items())
+        directories = any(self.entities[e][1].get("function") in ("directory", "management")
+                          for e in self.compromised_devices())
+        accounts = any(self.has_finding(e, "compromised", "probable")
+                       or self.has_finding(e, "credential-exposed", "probable")
+                       for e, (kind, row) in self.entities.items()
+                       if kind == "user" and (row.get("type") in PRIVILEGED or self.of_the_directory(row)))
         planted = any(kind == "persistence" and row.get("kind") in PLANE_PERSISTENCE
                       and self.kind(self.host(e)) in ("user", "resource")
                       and any(self.has_finding(e, k, "probable")
                               for k in ("persistence-present", "compromised", "malicious"))
                       for e, (kind, row) in self.entities.items())
-        return not (directories or accounts or planted)
+        found = any(f.get("technique") in PLANE_TECHNIQUES and STANDING[f["standing"]] >= STANDING["probable"]
+                    for f in self.standing)
+        seen = any(t["id"] in PLANE_TECHNIQUES and t["standing"] == "observed" and self.not_all_refuted(t)
+                   for t in self.record.techniques())
+        return not (directories or accounts or planted or found or seen)
+
+    def of_the_directory(self, row):
+        """Whether a name of an account, without its domain, is that of the directory service's own."""
+        for name in (row.get("name"), *row.get("aliases", [])):
+            if isinstance(name, str):
+                short = name.casefold().split("\\")[-1].split("@")[0]
+                if short == "krbtgt" or re.fullmatch(r"krbtgt_\d+", short, re.ASCII):
+                    return True
+        return False
+
+    def not_all_refuted(self, technique):
+        """Whether a technique has no finding behind it, or one that still stands."""
+        on, named = set(technique.get("on", [])), set(technique.get("findings", []))
+        linked = [f for f in self.data.get("finding", []) if f["id"] in named
+                  or (f.get("technique") == technique["id"] and (not on or on & set(f["about"])))]
+        return not linked or any(f["standing"] != "refuted" for f in linked)
 
     def i22_identity_plane(self):
         """R10: while the identity plane is not known to be clean, a decision with its hunts precedes every reset;
@@ -790,9 +814,13 @@ class _Plan:
         answer = self.identity_plane()
         resets = self.of_class("credential-reset")
         if self.plane_foothold_missing():
-            out = [f"I22 {sid} resets, and no foothold on the identity plane is identified" for sid in resets]
+            # the rotation of what left is not given up: it waits for the foothold
+            out = [f"I22 {sid} resets, and no foothold on the identity plane is identified" for sid in resets
+                   if sid != EXPOSED_ROTATION]
             if FOOTHOLD not in self.decisions:
                 out.append(f"I22 no foothold on the identity plane is identified and there is no {FOOTHOLD}")
+            out += [f"I22 {sid} rotates before {node}" for sid in resets if sid == EXPOSED_ROTATION
+                    for node in (FOOTHOLD, IDENTITY) if node not in self.above(sid)]
             return out
         if answer == "no" or (answer != "yes" and not resets):
             return []
@@ -1012,7 +1040,7 @@ class _Plan:
             out.append("I29 data may have left and no handover waits for the notification decision")
         out += [f"I29 {sid} hands over before {NOTIFICATION}" for sid in handovers
                 if decision is not None and NOTIFICATION not in self.above(sid)]
-        if answer == "yes" and not self.plane_foothold_missing() and (EXPOSED_ROTATION not in self.steps
+        if answer == "yes" and (EXPOSED_ROTATION not in self.steps
                                 or "credential-reset" not in getattr(self.action(EXPOSED_ROTATION), "classes", ())):
             out.append(f"I29 data left and there is no step {EXPOSED_ROTATION}")
         return out

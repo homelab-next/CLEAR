@@ -285,11 +285,11 @@ The case once open here (nothing to contain, and an attacker-visible step refuse
   plane is answered `yes` and no foothold on it is identified; harm is not answered `no` and there is no containment
   step; an attacker-visible step exists with no containment step. It gates every eradicate, restore and handover step
   and, with nothing contained, every attacker-visible one.
-- A foothold on the identity plane: a compromised device of function `directory`; an `admin` or `break-glass` account
-  that is compromised; an `account`, `key-or-token`, `mfa-device`, `app-consent` or `cloud-role` persistence on a user
+- A foothold on the identity plane (widened by the second review, below): a compromised device of function `directory`;
+  an `admin` or `break-glass` account that is compromised; an `account`, `key-or-token`, `mfa-device`, `app-consent` or `cloud-role` persistence on a user
   or resource, found at least probably. A compromised workstation or ordinary account is not one.
-- Without one, no step of class `credential-reset` is planned (`rotate-exposed-secrets` included); each is in `unmet`,
-  and incident-wide verifications with nothing to verify are left out.
+- Without one, no step of class `credential-reset` is planned except `rotate-exposed-secrets`, which waits behind
+  `decision:foothold`; each other is in `unmet`, and incident-wide verifications with nothing to verify are left out.
 - The decision waits for every technique hunt: those selected, those the record's unknowns name, if neither gives any
   then T1003, T1078, T1098, T1556, T1484 and T1558, and for the identity case what the `identity-plane` gate names.
 
@@ -316,3 +316,10 @@ active had neither containment nor `return_to_hunt`. They are requirements of Ta
   "do not proceed" option carries `blocks` (every step and decision that waits for it); I18 requires it of every
   decision in front of containment, I05 that it names each reset of an account that logged on to the device. A held-out
   step is also waited for by every rebuild and every other step the attacker can see.
+- **Foothold, widened:** also, at probable or above: the credential of an `admin`, `break-glass` or directory-service
+  account exposed (not only compromised); a compromised device of function `management`; T1003.006 (replication of the
+  directory), T1558.001 or T1558.002 (forged tickets), either as an observed technique with a standing finding or none,
+  or on a finding. A record has no type for the directory's own account: it is the account named or aliased `krbtgt` or
+  `krbtgt_<number>`, domain ignored. Another `service` account is not one.
+- **Rotation of what left:** `rotate-exposed-secrets@incident` is never dropped; with no foothold it is behind
+  `decision:foothold` (and `decision:identity-plane`), and I29 requires it as ever.

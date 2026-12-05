@@ -328,9 +328,10 @@ first. The linter: a containment step outside the group is allowed only as a lis
 ancestors (I18, I19, I10 amended).
 
 **Identity plane compromised, no identified foothold on it (R10).** When `identity_plane_compromised = yes` and the
-record identifies no foothold **on the identity plane** (a compromised directory, a privileged account taken over,
-something planted that gives a way into an identity), the plan holds **no** directory-wide rotation and no credential
-reset, even if there are machines to contain; containment goes on. It holds the coordination and preservation steps, the
+record identifies no foothold **on the identity plane** (a compromised directory or management device; a privileged,
+break-glass or directory-service account taken over or its credential exposed; something planted that gives a way into
+an identity; directory replication or a forged ticket observed), the plan holds **no** directory-wide rotation and no
+credential reset (the rotation of secrets held by data that left is kept, behind `decision:foothold`), even if there are machines to contain; containment goes on. It holds the coordination and preservation steps, the
 hunts that look for the foothold (the R10 gate's `informed_by`, and every `resolve` of the record's unknowns), and the
 decision `decision:foothold` (incident lead; default "do not proceed"). The plan's header says `return_to_hunt = true`
 and the HUNT handover is its main content. Rotating first would be seen from a foothold nobody has found, and undone. A

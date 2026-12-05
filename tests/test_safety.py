@@ -495,13 +495,91 @@ def identity(extra_devices=(), extra_findings=(), **more):
     return {**data, **more}
 
 
+EXPOSED = "rotate-exposed-secrets@incident"
+
+
+def exposed_account(name, kind=None, **more):
+    data = identity(extra_findings=[finding("f9", "credential-exposed", ["u2"], "probable")])
+    data["user"].append({"id": "u2", "name": name, **({"type": kind} if kind else {}), **BY, **more})
+    return data
+
+
+def observed(number, standing="observed"):
+    return identity(technique=[{"id": number, "standing": standing, "platform": "Windows", **BY}])
+
+
+# each is, by itself, a way into the identity plane
+FOOTHOLDS = {
+    "an exposed administrator": exposed_account("root.kline", "admin"),
+    "an exposed break-glass account": exposed_account("glass", "break-glass"),
+    "the directory's own account": exposed_account("krbtgt", "service"),
+    "the directory's own account by an alias": exposed_account("kt", "service", aliases=["EXAMPLE\\krbtgt"]),
+    "a compromised management device": identity([device("d2", "MGMT1", function="management")],
+                                                [finding("f9", "compromised", ["d2"], "probable")]),
+    "replication of the directory observed": observed("T1003.006"),
+    "a forged ticket observed": observed("T1558.001"),
+    "a forged service ticket observed": observed("T1558.002"),
+    "a forged ticket found": identity(extra_findings=[finding("f9", "compromised", ["d1"], "probable",
+                                                              technique="T1558.001")]),
+}
+NOT_FOOTHOLDS = {
+    "an ordinary service account": exposed_account("backup-svc", "service"),
+    "a suspected exposure": identity(extra_findings=[finding("f9", "credential-exposed", ["u2"], "suspected")],
+                                     user=[{"id": "u1", "name": "m.ortiz", **BY},
+                                           {"id": "u2", "name": "root.kline", "type": "admin", **BY}]),
+    "a suspected technique": observed("T1003.006", "suspected"),
+}
+
+
+class WhatIsAFootholdOnTheIdentityPlane(Built):
+    def test_each_of_these_is_one(self):
+        for what, data in FOOTHOLDS.items():
+            with self.subTest(what):
+                found = self.of(data)
+                self.assertNotIn(FOOTHOLD, [d["id"] for d in found["decisions"]])
+                self.assertLessEqual({ROTATE, RESET_MO, EXPOSED}, set(steps(found)))
+
+    def test_and_these_are_none(self):
+        for what, data in NOT_FOOTHOLDS.items():
+            with self.subTest(what):
+                found = self.of(data)
+                self.assertNotIn(ROTATE, steps(found))
+                self.assertNotIn(RESET_MO, steps(found))
+                self.assertIn(FOOTHOLD, ancestors(found, EXPOSED))
+
+    def test_the_linter_says_the_same_on_its_own(self):
+        def missing(data):
+            made = record.Record(data)
+            empty = {"steps": [], "decisions": [], "groups": [], "edges": [], "contradictions": []}
+            return lint._Plan(empty, made, self.library).plane_foothold_missing()
+
+        for what, data in FOOTHOLDS.items():
+            with self.subTest(what):
+                self.assertFalse(missing(data))
+        for what, data in NOT_FOOTHOLDS.items():
+            with self.subTest(what):
+                self.assertTrue(missing(data))
+
+    def test_the_linter_holds_the_rotation_of_what_left_behind_the_stop(self):
+        data = identity()
+        found = self.of(data)
+        found["edges"] = [e for e in found["edges"] if e["from"] != FOOTHOLD or e["to"] not in (EXPOSED, "group:resets")]
+        for step in found["steps"]:
+            step["after"] = sorted({e["from"] for e in found["edges"] if e["to"] == step["id"]})
+        lines = lint.problems(found, record.Record(data), self.library)
+        self.assertTrue([p for p in lines if p.startswith("I22 ") and EXPOSED in p], lines)
+
+
 class NoFootholdOnTheIdentityPlane(Built):
     def classes(self, found):
         return {c for s in found["steps"] for c in self.library.actions[s["action"]].classes}
 
     def test_nothing_is_reset_and_the_plan_goes_back_to_the_hunt(self):
         found = self.of(identity())
-        self.assertNotIn("credential-reset", self.classes(found))
+        # only what the data that left holds is still to be rotated, and only once the foothold is dealt with
+        self.assertEqual([s["id"] for s in found["steps"]
+                          if "credential-reset" in self.library.actions[s["action"]].classes], [EXPOSED])
+        self.assertIn(FOOTHOLD, ancestors(found, EXPOSED))
         self.assertIs(found["return_to_hunt"], True)
         decision = next(d for d in found["decisions"] if d["id"] == FOOTHOLD)
         self.assertEqual((decision["decider"], decision["default"]), ("incident-lead", "do not proceed"))
@@ -510,7 +588,7 @@ class NoFootholdOnTheIdentityPlane(Built):
         # what is certain is still contained, at once
         self.assertNotIn(FOOTHOLD, ancestors(found, ISOLATE))
         self.assertTrue({RESET_MO, ROTATE} <= {u["step"] for u in found["unmet"]})
-        self.assertNotIn("verify-rotation@incident", steps(found))
+        self.assertIn(EXPOSED, ancestors(found, "verify-rotation@incident"))
         text = render.markdown(found)
         self.assertIn("Go back to the hunt", text.split("## Before you start")[1].split("##")[1])
 
