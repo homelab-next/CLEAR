@@ -113,6 +113,42 @@ def as_date(value):
     return None
 
 
+RECORD_REVIEW_KEYS = ("sha256", "reviewer", "date", "verdict", "notes")
+RECORD_TEST_KEYS = ("sha256", "platform", "binding", "binding_sha256", "data_build", "runner", "date", "removed",
+                    "residue_found", "broke_unlisted", "rollback_ok")
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def record_problems(data, tests=True):
+    """A record file: reviews and, for a response, test runs. tests: whether test runs are allowed."""
+    out = []
+    _unknown(data, ("review", "test") if tests else ("review",), "", out)
+    kinds = [("review", RECORD_REVIEW_KEYS)] + ([("test", RECORD_TEST_KEYS)] if tests else [])
+    for kind, keys in kinds:
+        for where, entry in _rows(data, kind, keys, out):
+            for key in keys:
+                label = f"{where} {key}"
+                if key == "date":
+                    if entry.get(key) in (None, ""):
+                        out.append(f"missing {label}")
+                    elif as_date(entry[key]) is None:
+                        out.append(f"{label}: date must be a real calendar date, YYYY-MM-DD")
+                elif key in ("removed", "residue_found", "broke_unlisted"):
+                    if not isinstance(entry.get(key), bool):
+                        out.append(f"{label} must be true or false")
+                elif key == "verdict":
+                    _one_of(entry, key, ("pass", "fail"), out, label)
+                elif key == "rollback_ok":
+                    _one_of(entry, key, ("yes", "no", "n/a"), out, label)
+                elif key.endswith("sha256"):
+                    value = _text(entry, key, out, label)
+                    if value and not _SHA256.fullmatch(value):
+                        out.append(f"{label} must be a SHA-256 in lower case")
+                else:
+                    _text(entry, key, out, label, required=key != "notes")
+    return out + _denied(data)
+
+
 def load(path):
     """(the file's content, None) or (None, the problem)."""
     try:
@@ -342,6 +378,16 @@ def sound_actions(data_dir, platforms):
     return found
 
 
+def _record_files(data_dir, skeletons):
+    names = {path.stem for path in Path(data_dir, "actions").glob("*.toml")}
+    return [
+        *_folder(data_dir, "records", {*skeletons, "rules"}, "not a live technique ID",
+                 lambda name, data: record_problems(data, tests=name != "rules"), subfolders=("actions",)),
+        *_folder(data_dir, "records/actions", names, "no such action",
+                 lambda _, data: record_problems(data, tests=False)),
+    ]
+
+
 def check(data_dir):
     """"<file>: <problem>" for every fault in the written files; an empty list is clean. An absent folder is clean."""
     data_dir = Path(data_dir)
@@ -355,4 +401,7 @@ def check(data_dir):
                  lambda name, data: action_problems(name, data, platforms)),
         *_folder(data_dir, "responses", skeletons, "not a live technique ID",
                  lambda number, data: response_problems(number, data, skeletons, actions)),
+        *_record_files(data_dir, skeletons),
+        # the format of the rules is checked once there is one; they must read and name no product
+        *_folder(data_dir, "rules", None, "not a TOML file", lambda _, data: _denied(data)),
     ]

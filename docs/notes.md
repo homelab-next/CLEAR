@@ -28,3 +28,12 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
   `weakness` or a triage `if`.
 - `ref:` sources are HUNT's: sigma, splunk, atomic, car, hearth; such a basis is not read for denied terms.
 - A response that names an action whose file is rejected is rejected too.
+
+## Task 5
+- `sources` (a section HUNT fills from credits) lists the `basis` values the response's uses rest on.
+- A rejected action raises `ModuleRejected` from `Library.action`; an unknown one `UnknownAction`.
+- `tested` takes the single latest run of the hash on the platform; if that run's binding is gone or changed, an
+  earlier run does not stand in for it.
+- Rules files have no required author, so any reviewer's pass counts unless a rules file names that reviewer under
+  `author`. An empty `rules/` is never `reviewed`.
+- `check` also reads `rules/` (readable TOML, denied terms) until Task 15 gives it a format.

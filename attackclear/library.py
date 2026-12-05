@@ -1,0 +1,165 @@
+"""Pull a technique's response, one section at a time. The files are the real copy."""
+
+import difflib
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from . import checks, status as statuses
+from .model import (Action, ModuleRejected, Response, Technique, UnknownAction, UnknownBinding, UnknownTechnique,
+                    load_attack, same)
+
+DATA = Path(__file__).parent / "data"
+
+
+def file_sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _json_sha256(value):
+    text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+class Library:
+    def __init__(self, data_dir=None):
+        self.data_dir = Path(data_dir) if data_dir is not None else DATA
+        self.skeletons = load_attack(self.data_dir)
+        # lower case -> MITRE's spelling
+        self.platforms = {p.lower(): p for s in self.skeletons.values()
+                          for p in [*s["platforms"], *(p for a in s["detection"]["analytics"] for p in a["platforms"])]}
+        # an action that fails its checks is left out, so a response that needs it is not served
+        self.actions, self._raw_actions, self.rejected_actions = {}, {}, {}
+        for path in sorted(self.data_dir.glob("actions/*.toml")):
+            data, broken = checks.load(path)
+            problems = [broken] if broken else checks.action_problems(path.stem, data, set(self.platforms))
+            if problems:
+                self.rejected_actions[path.stem] = problems
+            else:
+                self._raw_actions[path.stem] = data
+                self.actions[path.stem] = Action(id=path.stem, **data, sha256=file_sha256(path))
+
+    def name_of(self, number):
+        return self.skeletons.get(number, {}).get("name", "")
+
+    def _nearest(self, asked):
+        guess = asked.strip().upper()
+        match = re.fullmatch(r"(T\d{4})\.(\d{1,3})", guess)
+        if match:
+            guess = f"{match[1]}.{match[2].zfill(3)}"
+        if guess in self.skeletons:
+            return guess
+        close = difflib.get_close_matches(guess, list(self.skeletons), n=1, cutoff=0.5)
+        return close[0] if close else None
+
+    def action(self, name):
+        if name in self.actions:
+            return self.actions[name]
+        if name in self.rejected_actions:
+            raise ModuleRejected(f"the action {name} is rejected, run clearplan check: "
+                                 f"{'; '.join(self.rejected_actions[name][:3])[:600]}")
+        close = difflib.get_close_matches(name, list(self.actions), n=1, cutoff=0.5)
+        raise UnknownAction(f"unknown action {name!r}" + (f"; nearest: {close[0]}" if close else ""))
+
+    def records(self, name, tests=True):
+        """The record file data/records/<name>.toml; one with any fault in it counts for nothing."""
+        path = self.data_dir / "records" / f"{name}.toml"
+        if not path.is_file():
+            return {}
+        data, broken = checks.load(path)
+        return {} if broken or checks.record_problems(data, tests) else data
+
+    def _response_hash(self, skeleton, path, data):
+        """What a review or a test run is of: the response, every action file it names and MITRE's mitigations.
+
+        A change to any of them leaves the earlier records behind.
+        """
+        named = sorted({use["action"] for use in data.get("uses", [])})
+        return _json_sha256({"response": file_sha256(path), "actions": {n: self.actions[n].sha256 for n in named},
+                             "mitigations": skeleton["mitigations"]})
+
+    def technique(self, number):
+        """The technique of exactly this ID: another spelling is refused, never matched."""
+        skeleton = self.skeletons.get(number)
+        if skeleton is None:
+            near = self._nearest(number)
+            raise UnknownTechnique(f"unknown technique {number!r}" + (f"; nearest valid ID: {near}" if near else ""))
+        technique = Technique(**skeleton, library=self, records=self.records(number))
+        path = self.data_dir / "responses" / f"{number}.toml"
+        if path.is_file():
+            data, broken = checks.load(path)
+            technique.rejected = [broken] if broken else \
+                checks.response_problems(number, data, self.skeletons, self._raw_actions)
+            if not technique.rejected:
+                technique.response = Response(**data, sha256=self._response_hash(skeleton, path, data))
+        return technique
+
+    def _binding_path(self, name):
+        paths = {p.stem: p for p in sorted(self.data_dir.glob("bindings/*.toml"))}
+        if name not in paths:
+            raise UnknownBinding(f"unknown binding {name!r}; valid: {', '.join(paths) or 'none'}")
+        return paths[name]
+
+    def binding(self, name):
+        """A binding file's content."""
+        data, broken = checks.load(self._binding_path(name))
+        if broken:
+            raise ModuleRejected(f"the binding {name} is rejected, run clearplan check: {broken}")
+        return data
+
+    def binding_hash(self, name):
+        return file_sha256(self._binding_path(name))
+
+    def _hash_of(self, paths):
+        return _json_sha256({path.relative_to(self.data_dir).as_posix(): file_sha256(path) for path in paths})
+
+    def _files(self, folder):
+        return sorted(p for p in (self.data_dir / folder).rglob("*") if p.is_file())
+
+    def rules_files(self):
+        return self._files("rules")
+
+    def rules_hash(self):
+        return self._hash_of(self.rules_files())
+
+    def content_hash(self):
+        """Of everything a plan is made from: actions, responses, rules and the ATT&CK version."""
+        meta = self.data_dir / "attack" / "_meta.json"
+        return self._hash_of([*(p for folder in ("actions", "responses", "rules") for p in self._files(folder)),
+                              *([meta] if meta.is_file() else [])])
+
+    def _check_filter(self, kind, value, valid):
+        if value not in valid:
+            raise ValueError(f"unknown {kind} {value!r}; valid: {', '.join(sorted(valid))}")
+
+    def list(self, tactic=None, platform=None, status=None, action=None):
+        """The IDs that match every filter given, sorted.
+
+        A status is of a technique and a platform: without a platform, any of the technique's platforms may have it.
+        An action matches the techniques whose served response uses it.
+        """
+        if tactic is not None:
+            self._check_filter("tactic", tactic, {t for s in self.skeletons.values() for t in s["tactics"]})
+        if platform is not None:
+            platform = platform.lower()
+            self._check_filter("platform", platform, set(self.platforms))
+        if status is not None:
+            self._check_filter("status", status, set(statuses.STATUSES))
+        if action is not None:
+            self.action(action)
+        found = []
+        for number, skeleton in sorted(self.skeletons.items()):
+            if tactic is not None and tactic not in skeleton["tactics"]:
+                continue
+            if platform is not None and not any(same(platform, p) for p in skeleton["platforms"]):
+                continue
+            if status is not None or action is not None:
+                technique = self.technique(number)
+                if action is not None and not any(u["action"] == action for u in technique.uses_for()):
+                    continue
+                if status is not None and not any(
+                        statuses.of(technique, p) == status for p in ([platform] if platform else technique.platforms)):
+                    continue
+            found.append(number)
+        return found

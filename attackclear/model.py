@@ -1,6 +1,7 @@
 """The vocabularies, the errors and the reading of the ATT&CK skeleton. Every check uses these tuples."""
 
 import json
+from dataclasses import dataclass, field
 from pathlib import Path
 
 PHASES = ("coordinate", "preserve", "contain", "locate", "eradicate", "restore", "verify", "monitor", "handover")
@@ -30,6 +31,8 @@ PERSISTENCE_KINDS = ("scheduled-task", "service", "autostart", "account", "key-o
                      "mail-rule", "web-shell", "cloud-role", "implant", "other")
 DEVICE_FUNCTIONS = ("workstation", "server", "directory", "management", "network-device")
 USER_TYPES = ("person", "admin", "service", "break-glass")
+
+SECTIONS = ("summary", "mitigations", "residue", "uses", "implies", "locate", "harden", "assess", "blind", "sources")
 
 EXTERNAL_TACTICS = frozenset({"reconnaissance", "resource-development"})
 
@@ -90,3 +93,182 @@ def is_external(tactics):
 
 def same(a, b):
     return a.lower() == b.lower()
+
+
+@dataclass
+class Action:
+    """One action file, as it says it."""
+
+    id: str
+    author: str
+    title: str
+    phase: str
+    domain: str
+    target: str
+    classes: list
+    effect: str
+    reversible: str
+    approver: str
+    do: str
+    visible: bool
+    platforms: list
+    rollback: str = ""
+    needs: list = field(default_factory=list)
+    breaks: str = ""
+    verify: str = ""
+    visible_how: str = ""
+    sha256: str = ""
+
+
+@dataclass
+class Response:
+    """A technique's written response module."""
+
+    author: str = ""
+    residue: str = ""
+    blind: str = ""
+    locate: list = field(default_factory=list)
+    external: str = ""
+    uses: list = field(default_factory=list)
+    implies: list = field(default_factory=list)
+    harden: list = field(default_factory=list)
+    assess: list = field(default_factory=list)
+    triage: list = field(default_factory=list)
+    # of the file, every action file it names and MITRE's mitigations of the technique (library.py)
+    sha256: str = ""
+
+
+@dataclass
+class Technique:
+    id: str
+    name: str
+    description: str
+    tactics: list
+    platforms: list
+    parent: str | None
+    subtechniques: list
+    detection: dict
+    mitigations: list
+    response: Response | None = None
+    # why a written response is not served; empty when there is none or it is sound
+    rejected: list = field(default_factory=list)
+    # its reviews and test runs: {"review": [...], "test": [...]}
+    records: dict = field(default_factory=dict)
+    # the library the technique came from: actions and the other techniques
+    library: object = field(default=None, repr=False)
+
+    @property
+    def external(self):
+        return is_external(self.tactics)
+
+    def lists(self, platform):
+        return any(same(platform, p) for p in self.platforms)
+
+    def resolve_platform(self, platform):
+        """The asked platform in lower case; None for none. A name no technique has is refused."""
+        if platform is None:
+            return None
+        known = self.library.platforms
+        if platform.lower() not in known:
+            raise UnknownPlatform(f"unknown platform {platform!r}; valid: {', '.join(sorted(known.values()))}")
+        return platform.lower()
+
+    def uses_for(self, platform=None):
+        if self.response is None:
+            return []
+        return [u for u in self.response.uses if platform is None or same(u["platform"], platform)]
+
+    def written_for(self, platform):
+        """Whether the response says anything to do on this platform: an action, or where to triage to."""
+        if self.response is None or not self.lists(platform):
+            return False
+        return bool(self.uses_for(platform) or self.response.triage)
+
+    def refuse_if_rejected(self):
+        if self.rejected:
+            more = f" (and {len(self.rejected) - 3} more)" if len(self.rejected) > 3 else ""
+            raise ModuleRejected(f"the response of {self.id} is rejected, run clearplan check: "
+                                 f"{'; '.join(p[:200] for p in self.rejected[:3])}{more}")
+
+    def section(self, name, platform=None, binding=None):
+        """One section. With a binding (library.binding(name)) each use says how it is done there."""
+        if name not in SECTIONS:
+            raise UnknownSection(f"unknown section {name!r}; valid: {', '.join(SECTIONS)}")
+        platform = self.resolve_platform(platform)
+        if name == "summary":
+            return self._summary()
+        if name == "mitigations":
+            return "\n".join(f"{m['id']} {m['name']}: {m['description']}" for m in self.mitigations) \
+                or "MITRE lists no mitigation"
+        if platform and not self.lists(platform):
+            return f"not covered: {self.id} does not list {platform}"
+        self.refuse_if_rejected()
+        if self.response is None:
+            return f"not written: no response module for {self.id}"
+        if self.response.external:
+            return self.response.external if name == "uses" else "external: see the uses section"
+        if platform and not self.written_for(platform):
+            return f"not covered: no written response for {platform}"
+        text = self._uses(platform, binding) if name == "uses" else getattr(self, f"_{name}")()
+        return text or f"not written: the response of {self.id} has no {name}"
+
+    def _named(self, number):
+        return f"{number} {self.library.skeletons.get(number, {}).get('name', '')}"
+
+    def _summary(self):
+        lines = [f"{self.id} {self.name}", f"tactics: {', '.join(self.tactics)}",
+                 f"platforms: {', '.join(self.platforms)}"]
+        if self.parent:
+            lines.append(f"parent: {self.parent}")
+        if self.subtechniques:
+            lines.append(f"sub-techniques: {', '.join(self.subtechniques)}")
+        return "\n".join([*lines, self.description.split("\n\n")[0]])
+
+    def _uses(self, platform, binding):
+        lines = [f"- if {t['if']}: see {self._named(t['then'])}" for t in self.response.triage]
+        for number, use in enumerate(self.uses_for(platform), 1):
+            lines += [f"{number}. [{use['platform']}] {use['action']} on {use['target']}: "
+                      f"{self.library.actions[use['action']].title}",
+                      f"   why: {use['why']}", f"   basis: {use['basis']}"]
+            if use.get("when"):
+                lines.append(f"   when: {', '.join(use['when'])}")
+            if binding is not None:
+                lines.append(_how(binding, use["action"]))
+        return "\n".join(lines)
+
+    def _residue(self):
+        return self.response.residue
+
+    def _blind(self):
+        return self.response.blind
+
+    def _implies(self):
+        return "\n".join(f"- {i['finding']} of {i['about']} when {i['given']}: {i['why']}"
+                         for i in self.response.implies)
+
+    def _locate(self):
+        return "\n".join(self._named(number) for number in self.response.locate)
+
+    def _harden(self):
+        names = {m["id"]: m["name"] for m in self.mitigations}
+        return "\n".join(f"- {h['mitigation']} {names[h['mitigation']]}: {h['weakness']}" for h in self.response.harden)
+
+    def _assess(self):
+        return "\n".join(f"- {a['claim']}" for a in self.response.assess)
+
+    def _sources(self):
+        """What the uses rest on."""
+        names = {f"mitigation:{m['id']}": m["name"] for m in self.mitigations}
+        notes = {**names, "writer": "the writer's own judgement, no outside source"}
+        return "\n".join(f"- {basis}" + (f" {notes[basis]}" if basis in notes else "")
+                         for basis in sorted({u["basis"] for u in self.response.uses}))
+
+
+def _how(binding, action):
+    entry = binding.get("action", {}).get(action)
+    if entry is None:
+        return "   how: not available here"
+    parts = [entry["how"], f"approver: {entry['approver']}", f"automated: {'yes' if entry['automated'] else 'no'}"]
+    if entry.get("window"):
+        parts.append(f"window: {entry['window']}")
+    return f"   how: {'; '.join(parts)}"
