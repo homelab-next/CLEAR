@@ -305,3 +305,9 @@ what comes back to containment, cleaning and verification; I26 computes the boun
 With the test rules, the only refusals left were content the test rules lack (containment of a resource or a key, a log
 step for what lives on a resource or account); with those added, none of 8 000 was refused, and none with harm possibly
 active had neither containment nor `return_to_hunt`. They are requirements of Task 27.
+
+## Second independent review
+- **Come-back rule:** any device that is isolated (a containment step on the device itself), however weakly it is
+  suspected, and any device at least probably compromised: containment (all of it), then something that cleans it or
+  `decision:cleared:<device>`, then a verification after both, then the return or lift (I23). This replaces "a
+  suspicion: the rules' own order stands" for a device the plan isolates.

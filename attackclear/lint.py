@@ -818,22 +818,29 @@ class _Plan:
         return out + self.uncleaned()
 
     def uncleaned(self):
-        """A compromised device comes back, or a measure on it is lifted, only after it is contained, something has
-        cleaned it (or a person has decided about it), and a verification of it has followed both."""
+        """A device that is compromised or that the plan isolates comes back, or a measure on it is lifted, only after
+        it is contained, something has cleaned it (or a person has decided about it), and a verification of it has
+        followed both."""
         out, compromised = [], set(self.compromised_devices())
+        isolations = {}
+        for sid in self.of_class("contain"):
+            if self.kind(self.entity(sid)) == "device":
+                isolations.setdefault(self.entity(sid), set()).add(sid)
         for sid in self.of_class("return", "lift"):
             device = next((e for e in self.with_host(self.entity(sid)) if self.kind(e) == "device"), None)
-            if device not in compromised:
+            if device not in compromised and device not in isolations:
                 continue
             name, before = self.record.step_target(device), self.above(sid)
-            contains = {c for c in self.of_class("contain") if self.entity(c) == device} & before
+            contains = isolations.get(device, set()) & before
+            if late := sorted(isolations.get(device, set()) - before - {sid}):
+                out.append(f"I23 {sid} comes back before its containment: {', '.join(late)}")
             cleaned = {e for e in before if e in self.steps and self.action(e) and self.action(e).phase == "eradicate"
                        and self.lives_on(e, device)}
             named = f"decision:cleared:{name}"
             if named in before and name in self.about(named):
                 cleaned.add(named)
             if not contains:
-                out.append(f"I23 {sid}: {name} is compromised and is not contained first")
+                out.append(f"I23 {sid}: {name} is compromised or isolated and is not contained first")
             if not cleaned:
                 out.append(f"I23 {sid}: nothing removes anything from {name} or rebuilds it, and no decision about "
                            f"that comes first")

@@ -8,7 +8,7 @@ import planning
 import test_lint
 import test_plan
 from attackclear import derive, lint, plan, record, render
-from test_lint import CAP, CLEAN, D, ISO, LIFT, REBUILD, REMOVE, RESET, RETURN
+from test_lint import CAP, CLEAN, CONFIRM, D, ISO, LIFT, OPEN, REBUILD, REMOVE, RESET, RETURN, TEST
 from test_plan import ancestors, steps
 
 WS = "device:ws1"
@@ -166,6 +166,41 @@ class NothingComesBackUncleanedLint(test_lint.Base):
         self.cleared()
         self.decide(RETURN, LIFT, CLEAN)
         self.assertEqual([p for p in self.problems() if p.startswith(("I01", "I23"))], [])
+
+class AnIsolatedDeviceComesBackOnlyClean(Built):
+    """A device that is isolated is held to the come-back rule, however weakly it is suspected."""
+
+    def test_a_suspected_one_is_cleaned_or_decided_about_before_it_returns(self):
+        data = compromised()
+        data["finding"] = [finding("f1", "compromised", ["d1"], "suspected")]
+        found = self.of(data)
+        check = f"verify-clean-host@{WS}"
+        self.assertIn(ISOLATE, steps(found))
+        self.assertLessEqual({ISOLATE, CLEARED}, ancestors(found, check))
+        for sid in BACK:
+            self.assertLessEqual({ISOLATE, CLEARED, check}, ancestors(found, sid), sid)
+
+
+class AnIsolatedDeviceComesBackOnlyCleanLint(test_lint.Base):
+    def suspected(self):
+        for found in self.data["finding"]:
+            found["standing"] = "suspected"
+        self.plan["record_sha256"] = ""
+
+    def test_i23_returned_with_nothing_that_cleans_it(self):
+        self.suspected()
+        self.take_out(REMOVE, REBUILD)
+        found = self.problems()
+        self.assertTrue([p for p in found if p.startswith("I23 ") and "removes anything" in p], found)
+
+    def test_i23_every_containment_of_it_comes_first(self):
+        self.suspected()
+        self.entity("device", id="d9", hostname="APP-09")
+        isolate, back = "isolate-host@device:app-09", "return-to-service@device:app-09"
+        self.add(back, after=[CONFIRM])
+        self.add(isolate, after=[CONFIRM, OPEN, TEST])
+        found = self.problems()
+        self.assertTrue([p for p in found if p.startswith("I23 ") and back in p and "contain" in p], found)
 
 FOOTHOLD = "decision:foothold"
 HANDOVER = "hand-over@incident"

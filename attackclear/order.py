@@ -368,14 +368,20 @@ class _Order:
         """The ids of the chosen steps on a device or on anything living on it."""
         return [key for key, step in sorted(self.steps.items()) if self.device_of(step) == device and chosen(step)]
 
+    def isolated(self, device):
+        """Whether a step of the plan contains the device itself."""
+        return any("contain" in self.action(step).classes and self.entity(step) == device
+                   for step in self.steps.values())
+
     def coming_back(self):
-        """(step id, device) of each return or lift on a device suspected, or more, of being compromised."""
+        """(step id, device) of each return or lift on a device that is isolated, or suspected, or more, of being
+        compromised."""
         return [(key, device) for key, step in sorted(self.steps.items())
                 if set(BACK) & set(self.action(step).classes) and (device := self.device_of(step))
-                and self.view.compromise(device)]
+                and (self.isolated(device) or self.view.compromise(device))]
 
     def drop_unverifiable(self):
-        """A device that nothing verifies, however weakly it is suspected, is not brought back and nothing on it is
+        """An isolated or suspected device that nothing verifies is not brought back and nothing on it is
         lifted; what was left out is said."""
         for key, device in self.coming_back():
             if not self.on_device(device, lambda s: "verify" in self.action(s).classes):
@@ -387,8 +393,10 @@ class _Order:
         """The edges to each return and lift, and a decision where nothing in the plan cleans the device."""
         found = {}
         for key, device in self.coming_back():
-            if not any(RANK[f["standing"]] >= RANK["probable"] for f in self.view.compromise(device)):
-                continue            # a suspicion: the rules' own order stands
+            # a suspicion that nothing is isolated for: the rules' own order stands
+            if not self.isolated(device) \
+                    and not any(RANK[f["standing"]] >= RANK["probable"] for f in self.view.compromise(device)):
+                continue
             contains = self.on_device(device, lambda s: "contain" in self.action(s).classes)
             cleaned = self.on_device(device, lambda s: self.action(s).phase == "eradicate")
             checks = self.on_device(device, lambda s: "verify" in self.action(s).classes)

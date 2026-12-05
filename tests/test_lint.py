@@ -762,7 +762,10 @@ class ReturnAndLift(Base):
                 if other != "lift-isolation@device:app-09":
                     self.join(iso, other)
         self.step("lift-isolation@device:app-09")["wave"] = 40
-        self.refused("I27", "lift-isolation@device:app-09", "verification")
+        # and, being isolated, it is held to what comes back (I23)
+        found = self.problems()
+        self.assertEqual([p.split()[0] for p in found], ["I23", "I27"], found)
+        self.assertIn("verification", found[1])
 
     def test_lifted_without_the_measure(self):
         self.entity("device", id="d9", hostname="APP-09")
