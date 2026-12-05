@@ -123,6 +123,11 @@ how = "Follow the example runbook for: quarantine the file."
 approver = "example platform team"
 automated = false
 
+[action.quarantine-mail]
+how = "Follow the example runbook for: quarantine the message in every mailbox."
+approver = "example mail team"
+automated = false
+
 [action.rebuild-host]
 how = "Follow the example runbook for: rebuild the device from a trusted source."
 approver = "example platform team"

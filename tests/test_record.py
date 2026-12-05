@@ -85,6 +85,23 @@ class Format(Base):
             self.data = {**example.record(), table: [{**row, "at": ["S1:L1"]}]}
             self.refused("needs one of")
 
+    def test_a_technique_named_on_a_finding_has_a_row_of_its_own(self):
+        # without the row no response is read, and the plan would say nothing of the technique
+        self.data["technique"] = [t for t in self.data["technique"] if t["id"] != "T1059.001"]
+        self.row("finding", "f1")["technique"] = "T1059.001"
+        found = self.problems()
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("finding f1 names T1059.001 and no [[technique]] row does; add:\n", found[0])
+        row = tomllib.loads(found[0].partition("add:\n")[2])["technique"][0]
+        finding = self.row("finding", "f1")
+        self.assertEqual((row["id"], row["standing"], row["platform"], row["on"], row["findings"]),
+                         ("T1059.001", "observed", "unknown", finding["about"], ["f1"]))
+        self.data["technique"].append(row)
+        self.clean()
+        self.data["technique"].pop()
+        finding["standing"] = "refuted"
+        self.clean()
+
     def test_where_a_process_and_a_persistence_live(self):
         del self.row("process", "pr1")["device"]
         self.refused("process 1: missing device")
@@ -327,7 +344,8 @@ class View(unittest.TestCase):
         self.assertEqual([f["id"] for f in view.findings(about="d2")], ["f5", "f6"])
         self.assertEqual(view.answer("data_left"), "unknown")
         self.assertEqual(view.answer("backups_clean"), "unknown")
-        self.assertEqual([t["id"] for t in view.techniques()], ["T1003.001", "T1059.001"])
+        self.assertEqual([t["id"] for t in view.techniques()],
+                         ["T1003.001", "T1021.001", "T1053.005", "T1059.001"])
         self.assertEqual(view.step_target("d1"), "device:ws-0142")
         self.assertEqual(view.step_target("p1"), "persistence:scheduled-task/\\exampleupdater@fs-02")
 

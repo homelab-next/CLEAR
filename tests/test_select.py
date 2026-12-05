@@ -12,6 +12,7 @@ EXPECTED = sorted([
     "open-responder-channel@incident", "test-responder-access@incident", "hand-over@incident",
     "lift-isolation@device:ws-0142", "lift-isolation@device:fs-02",
     "hunt@technique:T1003", "hunt@technique:T1021.001", "hunt@technique:T1003.001", "hunt@technique:T1059.001",
+    "hunt@technique:T1053.005",
     "isolate-host@device:ws-0142", "rebuild-host@device:ws-0142", "capture-volatile@device:ws-0142",
     "verify-clean-host@device:ws-0142", "verify-credential-dead@user:m.ortiz", "verify-credential-dead@user:adm.kline",
     "return-to-service@device:ws-0142", "monitor-entity@device:ws-0142",
@@ -30,6 +31,12 @@ class Base(unittest.TestCase):
 
     def library(self, **more):
         return planning.library(tempfile.mkdtemp(dir=self.tmp.name), **more)
+
+    def unwritten(self):
+        """What is not planned, beside the two of the example's techniques that the test library writes nothing for."""
+        found = [(n["technique"], n["why"]) for n in self.not_planned]
+        self.assertLessEqual({(n, "no response module") for n in ("T1021.001", "T1053.005")}, set(found))
+        return [row for row in found if row[0] not in ("T1021.001", "T1053.005")]
 
     def select(self, change=None, **more):
         data = example.record()
@@ -57,7 +64,7 @@ class Selecting(Base):
     def test_the_example(self):
         steps = self.select()
         self.assertEqual(sorted(steps), EXPECTED)
-        self.assertEqual(self.not_planned, [])
+        self.assertEqual(self.unwritten(), [])
         step = steps["isolate-host@device:ws-0142"]
         self.assertEqual((step.action, step.target), ("isolate-host", "device:ws-0142"))
 
@@ -123,7 +130,7 @@ class Selecting(Base):
         responses = {**planning.RESPONSES, "T1486": planning.response(locate=["T1078"])}
         steps = self.select(lambda d: technique(d, "T1486", ["d2"]), responses=responses)
         self.assertIn("hunt@technique:T1078", steps)
-        self.assertEqual([n["why"] for n in self.not_planned], ["no written response for windows"])
+        self.assertEqual(self.unwritten(), [("T1486", "no written response for windows")])
 
     def test_an_always_action_may_wait_for_an_answer(self):
         self.assertNotIn("rotate-directory-secrets@incident", self.select())
@@ -135,7 +142,7 @@ class Selecting(Base):
 
     def test_a_technique_with_no_response(self):
         steps = self.select(lambda d: technique(d, "T1486", ["d2"]))
-        self.assertEqual([(n["technique"], n["why"]) for n in self.not_planned], [("T1486", "no response module")])
+        self.assertEqual(self.unwritten(), [("T1486", "no response module")])
         self.assertTrue(self.not_planned[0]["mitigations"][0]["id"].startswith("M"))
         self.assertIn("isolate-host@device:fs-02", steps)           # the finding defaults still apply
 
@@ -146,8 +153,10 @@ class Selecting(Base):
         library = self.library(responses=responses)
         made = record.Record(data)
         _, not_planned = select.steps(made, library, rules.load(library.data_dir), [])
-        self.assertEqual([n["technique"] for n in not_planned], ["T1486"])
-        self.assertTrue(not_planned[0]["why"].startswith("response rejected"))
+        self.not_planned = not_planned
+        ((number, why),) = self.unwritten()
+        self.assertEqual(number, "T1486")
+        self.assertTrue(why.startswith("response rejected"))
 
     def test_a_parent_technique_asks_which_sub_technique(self):
         responses = {**planning.RESPONSES, "T1003": planning.response(triage=[("Memory was read.", "T1003.001")])}
@@ -156,7 +165,7 @@ class Selecting(Base):
         actions = {k: v for k, v in planning.ACTIONS.items() if k != "decide-sub-technique"}
         steps = self.select(lambda d: technique(d, "T1003", ["d1"]), responses=responses, actions=actions)
         self.assertNotIn("decide-sub-technique@incident", steps)
-        self.assertEqual([n["technique"] for n in self.not_planned], ["T1003"])
+        self.assertEqual([n for n, _ in self.unwritten()], ["T1003"])
 
     def test_a_hunt_that_cannot_be_planned_is_not_dropped(self):
         actions = {k: v for k, v in planning.ACTIONS.items() if k != "hunt"}

@@ -105,7 +105,8 @@ class Hunts(Base):
             'schema = "clear-record/1"\nid = "INC-1"\nauthor = "a"\n'
             '[[device]]\nid = "d1"\nhostname = "DC-01"\nat = ["S1:L8"]\n'
             '[[finding]]\nid = "f1"\nkind = "compromised"\nabout = ["d1"]\nstanding = "confirmed"\n'
-            'basis = "cited"\ntechnique = "T1003.001"\nat = ["S1:L2", "S1:L8", "S1:L4"]\n')
+            'basis = "cited"\ntechnique = "T1003.001"\nat = ["S1:L2", "S1:L8", "S1:L4"]\n'
+            '[[technique]]\nid = "T1003.001"\nstanding = "suspected"\nplatform = "Windows"\nat = ["S1:L2"]\n')
         self.assertIn("confirmed: only a hunt outcome", self.check(1, person=False))
 
     def test_a_declared_one_is_taken_as_one(self):
@@ -125,7 +126,8 @@ class WhatOnlyAPersonSays(Base):
         def change(text):
             text = text.replace('author = "responder-one"', 'author = "responder-one"\nproposed_by = ["some-model"]')
             # the two findings whose technique no line spells are the person's word
-            for line in ('technique = "T1021.001"', 'technique = "T1053.005"'):
+            for line in ('technique = "T1021.001"', 'technique = "T1053.005"', 'findings = ["f5"]',
+                         'findings = ["f6"]'):
                 self.assertIn(line, text)
                 text = text.replace(line, f'{line}\nby = "{name}"')
             done = 'time_precision = "local time, zone not stated"'

@@ -651,7 +651,9 @@ def named(number, on, standing="observed", directory=False):
 
 
 def found_by(number, about):
-    return identity(extra_findings=[finding("f9", "compromised", about, "probable", technique=number)])
+    return identity(extra_findings=[finding("f9", "compromised", about, "probable", technique=number)],
+                    technique=[{"id": number, "standing": "observed", "platform": "Windows", "on": about,
+                                "findings": ["f9"], **BY}])
 
 
 def krbtgt_and(about, name="krbtgt", **more):

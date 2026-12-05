@@ -280,6 +280,30 @@ def _answers(data, out):
         out.append("strategy scope-first is refused while active_harm is yes")
 
 
+def _unrowed(rows, skeletons, out):
+    """A technique named on a finding that still stands, and by no [[technique]] row: no response of it would be read.
+    The problem holds the row to add."""
+    named = {row["id"] for _, row in rows["technique"] if isinstance(row.get("id"), str)}
+    devices = {row["id"]: row for _, row in rows["device"] if isinstance(row.get("id"), str)}
+    places = {row["id"]: row.get("device") or row.get("on") for table in ENTITY_KINDS for _, row in rows[table]
+              if isinstance(row.get("id"), str)}
+    for _, row in rows["finding"]:
+        number, about, fid = row.get("technique"), row.get("about"), row.get("id")
+        if not (isinstance(number, str) and number in skeletons and number not in named) \
+                or row.get("standing") == "refuted" or not isinstance(fid, str) \
+                or not (isinstance(about, list) and all(isinstance(e, str) for e in about)):
+            continue
+        on = [devices.get(e) or devices.get(places.get(e) if isinstance(places.get(e), str) else None) for e in about]
+        platform = next((d["os_type"] for d in on if d and isinstance(d.get("os_type"), str)), "unknown")
+        new = {"id": number, "standing": "suspected" if row.get("standing") == "suspected" else "observed",
+               "platform": platform, "on": about, "findings": [fid]}
+        # on what the finding itself rests on
+        new.update({"basis": "inferred", "from": [fid]} if row.get("basis") == "inferred" else
+                   {name: row[name] for name in ("basis", "by", "at") if name in row})
+        lines = "\n".join(f"{key} = {_compact(value)}" for key, value in new.items())
+        out.append(f"finding {fid} names {number} and no [[technique]] row does; add:\n[[technique]]\n{lines}")
+
+
 def problems(data, skeletons, actions):
     """What is wrong with the form of a record. skeletons: by technique ID; actions: the known action ids."""
     if not isinstance(data, dict):
@@ -362,6 +386,8 @@ def problems(data, skeletons, actions):
         _references(row, "on", ENTITY_KINDS, where, out, found)
         _references(row, "findings", ("finding",), where, out, found)
         _references(row, "from", everything, where, out, found)
+
+    _unrowed(rows, skeletons, out)
 
     for where, row in rows["done"]:
         _need(row, ("action", "target"), where, out)

@@ -495,3 +495,10 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
 - Every `[[technique]]` not wholly refuted is hunted (`hunt@technique:<its id>`), observed or not, written for or not,
   and no `locate` entry is skipped because the record holds it. Such a hunt for what was seen does not suppress the
   fixed list of hunts that look for a foothold when the record leads to none.
+- **Nothing in the record goes unmentioned.** A technique named on a standing finding needs its `[[technique]]` row
+  (`record check` prints it). The plan's `untouched` lists each entity no step is on, with why (I44; 32 to 43 are
+  taken or reserved for research). A reason is judged in this order: all refuted, covered by a rebuild of its host, no
+  finding at all, else the findings select nothing.
+- **`quarantine-mail`** (with a drafted T1566.002) is containment on `incident`. It counts as containment for order,
+  and not for "is anything contained": with no containment step on something the record names, the plan still stops at
+  `decision:foothold` and returns to the hunt, and what the attacker can see still waits there (engine and I10, I19).

@@ -23,7 +23,8 @@ verify-credential-dead return-to-service enable-account lift-isolation monitor-e
 establish-data-left rotate-exposed-secrets decide-sub-technique hand-over""".split()
 # what the invariants and the traps need beyond the list (docs/notes.md says why each is there)
 ADDED = """check-network preserve-incident-logs preserve-file restrict-resource remove-implant
-rotate-directory-secrets-again verify-host verify-resource verify-file-removed verify-rotation""".split()
+rotate-directory-secrets-again verify-host verify-resource verify-file-removed verify-rotation
+quarantine-mail""".split()
 UNPLACED = "changes the secret of this directory service account, for which no procedure is written"
 BY = {"basis": "asserted", "by": "a"}
 

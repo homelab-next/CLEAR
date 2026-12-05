@@ -125,6 +125,23 @@ on = ["d1"]
 findings = ["f2"]
 at = ["S4:L2"]
 
+# the techniques the findings name: a record names none on a finding alone
+[[technique]]
+id = "T1021.001"
+standing = "observed"
+platform = "Windows"
+on = ["u2", "d2"]
+findings = ["f5"]
+at = ["S3:L1"]
+
+[[technique]]
+id = "T1053.005"
+standing = "observed"
+platform = "Windows"
+on = ["p1", "d2"]
+findings = ["f6"]
+at = ["S3:L2"]
+
 [[done]]
 action = "reset-credential"
 target = "u1"

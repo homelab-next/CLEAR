@@ -28,7 +28,7 @@ before = [
 together = [
     ["isolate-host@device:ws-0142", "isolate-host@device:fs-02", "disable-account@user:adm.kline",
      "disable-account@user:m.ortiz", "revoke-sessions@user:adm.kline", "revoke-sessions@user:m.ortiz",
-     "block-endpoint@endpoint:updates.example.net"],
+     "block-endpoint@endpoint:updates.example.net", "quarantine-mail@incident"],
     ["reset-credential@user:adm.kline", "reset-credential@user:m.ortiz"],
 ]
 held_out = []

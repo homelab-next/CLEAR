@@ -24,6 +24,30 @@ platform = "Windows"
 why = "Mail logs show who else received it and age out."
 basis = "writer"
 
+[[uses]]
+action = "quarantine-mail"
+target = "incident"
+platform = "Linux"
+why = "Other people can still open the message."
+basis = "writer"
+when = ["standing:suspected"]
+
+[[uses]]
+action = "quarantine-mail"
+target = "incident"
+platform = "macOS"
+why = "Other people can still open the message."
+basis = "writer"
+when = ["standing:suspected"]
+
+[[uses]]
+action = "quarantine-mail"
+target = "incident"
+platform = "Windows"
+why = "Other people can still open the message."
+basis = "writer"
+when = ["standing:suspected"]
+
 [[harden]]
 mitigation = "M1017"
 weakness = "The message was opened."

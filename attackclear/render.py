@@ -109,6 +109,7 @@ def _before_you_start(plan):
     part("Done already, and to be done again", [inert(s) for s in plan["repeated"]])
     part("Said to be done, and no step of this plan", [inert(s) for s in plan["done_unmatched"]])
     part("Not available here", [plain(a) for a in plan["missing_here"]])
+    part("Nothing in this plan acts on", [f"{inert(r['target'])}: {plain(r['why'])}" for r in plan["untouched"]])
     part("Not planned", [f"{n['technique']}: {inert(n['why'])}; mitigations: "
                          f"{', '.join(m['id'] for m in n['mitigations']) or 'none'}" for n in plan["not_planned"]])
     part("What a rule asked for and no step can do",

@@ -1,0 +1,17 @@
+author = "claude-sonnet-5-5"
+title = "Quarantine the message in every mailbox"
+phase = "contain"
+domain = "network"
+target = "incident"
+classes = ["contain", "attacker-visible", "temporary"]
+effect = "changes"
+reversible = "yes"
+approver = "system-owner"
+needs = ["The sender, the subject and the hashes of the attachments or the links of the message."]
+do = "Find every copy of the message by sender, subject and attachment hash or link, keep one copy as evidence, and move the rest out of reach of their recipients. Do not delete any."
+breaks = "Recipients no longer see the message, or others taken for it."
+verify = "A search finds no copy within a recipient's reach."
+rollback = "Release the quarantined copies to their mailboxes."
+visible = true
+visible_how = "The message and its attachment stop being there to open."
+platforms = ["Windows", "Linux", "macOS", "Office Suite", "SaaS", "Identity Provider"]

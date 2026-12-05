@@ -6,7 +6,8 @@ module or a plan changed afterwards cannot be served. A plan with any line retur
 
 I18, I19 and I20 are the owner's changes of R07, R04 and R12 (docs/decisions.md); I21 is that a contradiction is
 decided before anything is changed on what it touches; I22 is R10, I23 is R15, I24 R09, I25 R11, I26 R14, I27 R16,
-I28 R17, I29 R20, I30 R21 and I31 R23; I40 is that a plan with something missing says so and waits for a person. docs/notes.md has the table of rules and invariants, and what is only partly
+I28 R17, I29 R20, I30 R21 and I31 R23; I40 is that a plan with something missing says so and waits for a person; I44
+that what no step acts on is listed. docs/notes.md has the table of rules and invariants, and what is only partly
 restated.
 """
 
@@ -433,16 +434,24 @@ class _Plan:
                 out.append(f"I09 {sid}: its group is not what the groups say")
         return out
 
+    def contained(self):
+        """The containment steps that act on something of the record; one about the incident as a whole cuts the
+        attacker off from nothing it names."""
+        return [sid for sid in self.of_class("contain") if self.steps[sid]["target"] != "incident"]
+
     def i10_visible(self):
         members = set(self.groups.get(GROUP, {}).get("members", []))
-        # where nothing at all is contained, only a person's decision that the foothold is dealt with will do
         contain = set(self.of_class("contain"))
+        # where nothing named is contained, only a person's decision that the foothold is dealt with will do
+        if not self.contained():
+            return [f"I10 {sid}: the attacker can see it, nothing is contained, and no {FOOTHOLD} comes first"
+                    for sid in self.of_class("attacker-visible")
+                    if sid not in contain and FOOTHOLD not in self.above(sid)]
         held = self.held_out() if GROUP not in self.groups else set()
         return [f"I10 {sid}: the attacker can see it, and it is neither in nor after containment"
                 for sid in self.of_class("attacker-visible")
                 if sid not in members and GROUP_NODE not in self.above(sid)
-                and sid not in held and not (held and contain <= self.above(sid))
-                and not (not contain and FOOTHOLD in self.above(sid))]
+                and sid not in held and not (held and contain <= self.above(sid))]
 
     def protected(self):
         rows = list(self.data.get("protected", []))
@@ -792,7 +801,7 @@ class _Plan:
         """Active harm never ends with nothing to do: with nothing to contain, the plan goes back to the hunt, with
         at least one hunt and a decision. return_to_hunt says exactly that the decision is there."""
         out, decision = [], self.decisions.get(FOOTHOLD)
-        needed = self.record.answer("active_harm") != "no" and not self.of_class("contain")
+        needed = self.record.answer("active_harm") != "no" and not self.contained()
         plane = self.plane_foothold_missing()        # I22 asks for the decision then
         if needed and decision is None:
             out.append(f"I19 harm may be active and nothing is contained, and there is no {FOOTHOLD}")
@@ -1342,6 +1351,30 @@ class _Plan:
             if missing := sorted({sid for sid in self.steps if node in self.above(sid)} - self.refusal(node)):
                 out.append(f"I40 refusing {node} must list what it blocks; not listed: {', '.join(missing)}")
         return out
+
+    def i44_untouched(self):
+        """What the record names and no step is on is listed with why: nothing is passed over in silence."""
+        on = {step["target"] for step in self.steps.values()}
+        expected = {}
+        for eid in self.entities:
+            name = self.record.step_target(eid)
+            if name in on:
+                continue
+            standings = [f["standing"] for f in [*self.data.get("finding", []), *self.implied.values()]
+                         if eid in f["about"]]
+            host = self.host(eid)
+            if standings and set(standings) == {"refuted"}:
+                expected[name] = "every finding refuted"
+            elif host is not None and any(self.entity(sid) == host for sid in self.of_class("rebuild")):
+                expected[name] = f"covered by the rebuild of {self.record.step_target(host)}"
+            elif not standings:
+                expected[name] = "no finding says what it is"
+            else:
+                expected[name] = "the finding kind selects no action"
+        said = self.plan.get("untouched")
+        if said != [{"target": name, "why": expected[name]} for name in sorted(expected)]:
+            return [f"I44 what no step acts on is not listed as it is: {', '.join(sorted(expected)) or 'nothing'}"]
+        return []
 
     def said_done(self):
         """The step ids the record's [[done]] entries name."""

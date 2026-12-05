@@ -42,9 +42,9 @@ class Invented(Base):
     def test_the_example_passes(self):
         self.assertEqual(record.problems(self.data, SKELETONS, example.ACTIONS), [])
         self.assertEqual(self.problems(), [])
-        # held to a model's rule unless told otherwise: its two findings with a technique no line names
+        # held to a model's rule unless told otherwise: its two findings, and their rows, with a technique no line names
         strict = grounding.problems(self.data, self.bundle)
-        self.assertEqual(len(strict), 3, strict)
+        self.assertEqual(len(strict), 5, strict)
         # and what it says is done is for a person to say
         said = grounding.model_authored_problems(self.data, self.bundle)
         self.assertEqual([p.split(":")[0] for p in said], ["done 1"])
@@ -156,7 +156,8 @@ class Techniques(Base):
         self.assertEqual(len(self.about("T1486", person_authored=True)), 1)
 
     def test_the_same_for_a_finding_and_for_an_entry_with_no_source(self):
-        self.assertEqual(len(self.about("T1053.005")), 1)
+        # the finding and its row
+        self.assertEqual(len(self.about("T1053.005")), 2)
         self.assertEqual(self.about("T1053.005", person_authored=True), [])
         # the hunt outcome carries its own ID
         self.data["finding"][1]["at"] = ["S4:L8"]

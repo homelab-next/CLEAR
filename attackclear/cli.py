@@ -120,6 +120,15 @@ def _say(text):
     print(_safe(text))
 
 
+def _problems(found):
+    """A problem that holds lines to paste shows them indented, so that none of them reads as a line of the program's."""
+    for problem in found:
+        first, *rest = problem.split("\n")
+        _say(first)
+        for line in rest:
+            _say(f"    {line}")
+
+
 def _notes(notes):
     for note in notes[:NOTES]:
         _say(f"note: {note}")
@@ -207,8 +216,7 @@ def draft(args):
     _write_record(args.folder, tomlout.dumps(data))
     _notes(notes)
     found = _formed(library, data)
-    for problem in found:
-        _say(problem)
+    _problems(found)
     return 1 if found else 0
 
 
@@ -257,8 +265,7 @@ def _check(library, folder, model_author, person_authored, confirming=None):
 
 def check_record(args):
     _, found, notes = _check(Library(args.data), args.folder, args.model_author, args.person_authored)
-    for problem in found:
-        _say(problem)
+    _problems(found)
     _notes(notes)
     if not found:
         print("clean")
@@ -283,8 +290,7 @@ def show(args):
     _, data = _record(args.folder)
     found = _formed(library, data)
     if found:
-        for problem in found:
-            _say(problem)
+        _problems(found)
         return 1
     view = record.Record(data)
     by = record.confirmed(args.folder)
@@ -316,8 +322,7 @@ def planned(args):
     data, found, notes = _check(library, args.folder, args.model_author, args.person_authored)
     if found:
         # what `record check` refuses is not planned: a read-only step may run before anyone has confirmed it
-        for problem in found:
-            _say(problem)
+        _problems(found)
         _notes(notes[:1])
         return 1
     made = planner.build(record.Record(data), library, args.binding, record.confirmed(args.folder), args.min_status)
@@ -337,8 +342,7 @@ def confirm(args):
     if name in _proposers(data):
         raise RecordRejected("a model does not confirm a record: a person does")
     if found:
-        for problem in found:
-            _say(problem)
+        _problems(found)
         _notes(notes[:1])
         raise RecordRejected("the record fails its check, so it is not confirmed")
     try:

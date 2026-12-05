@@ -100,12 +100,17 @@ class Base(unittest.TestCase):
         for first in after:
             self.join(first, sid)
 
+    # a test that changes the record or the plan by hand does not redraw the list of what nothing acts on; I44 has
+    # tests of its own
+    untouched = False
+
     def problems(self):
         made = record.Record(self.data)
         for key, value in (("record_sha256", record.sha256(self.data)), ("content_sha256", self.library.content_hash())):
             if self.plan[key] == "":
                 self.plan[key] = value
-        return lint.problems(self.plan, made, self.library)
+        found = lint.problems(self.plan, made, self.library)
+        return found if self.untouched else [p for p in found if not p.startswith("I44 ")]
 
     def refused(self, invariant, *words):
         found = self.problems()
@@ -793,6 +798,33 @@ class RestorePoint(Base):
 
     def refused_each(self, invariant, count):
         self.assertEqual([p.split()[0] for p in self.problems()], [invariant] * count)
+
+
+class Untouched(Base):
+    """I44: what the record names and no step is on is said, with why."""
+
+    untouched = True
+
+    def test_an_entity_left_out_of_the_list(self):
+        self.entity("device", id="d9", hostname="APP-09")
+        self.plan["record_sha256"] = ""
+        self.refused("I44", "device:app-09")
+        self.plan["untouched"] = [{"target": "device:app-09", "why": "no finding says what it is"}]
+        self.assertEqual(self.problems(), [])
+        self.plan["untouched"][0]["why"] = "covered by the rebuild of device:ws-0142"
+        self.refused("I44")
+
+    def test_the_reasons(self):
+        self.entity("device", id="d9", hostname="APP-09")
+        self.finding("f9", "compromised", ["d9"], "refuted")
+        self.entity("dataset", id="ds9", name="payroll")
+        self.finding("f8", "data-accessed", ["ds9"])
+        self.entity("process", id="pr9", name="bad.exe", device="d1")
+        self.plan["record_sha256"] = ""
+        self.plan["untouched"] = [{"target": "dataset:payroll", "why": "the finding kind selects no action"},
+                                  {"target": "device:app-09", "why": "every finding refuted"},
+                                  {"target": "process:ws-0142/bad.exe/0", "why": "covered by the rebuild of device:ws-0142"}]
+        self.assertEqual([p for p in self.problems() if p.startswith("I44")], [])
 
 
 class ReturnAndLift(Base):

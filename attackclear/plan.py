@@ -178,6 +178,32 @@ def _leave_to_a_person(ordered, missing, library, confirmed):
     return rows
 
 
+def _untouched(record, library, implied, steps):
+    """The entities that no step is on, each with the reason code can give: nothing in the record is left out in
+    silence."""
+    targets = {s.target for s in steps}
+    rebuilt = {s.target for s in steps if "rebuild" in library.actions[s.action].classes}
+    findings = [*record.data.get("finding", []), *implied]
+    out = []
+    for _, row in record.entities():
+        target = record.step_target(row["id"])
+        if target in targets:
+            continue
+        about = [f for f in findings if row["id"] in f["about"]]
+        host = row.get("device") or row.get("on") or row.get("held_on")
+        host = None if host is None else record.step_target(host)
+        if about and all(f["standing"] == "refuted" for f in about):
+            why = "every finding refuted"
+        elif host in rebuilt:
+            why = f"covered by the rebuild of {host}"
+        elif not about:
+            why = "no finding says what it is"
+        else:
+            why = "the finding kind selects no action"
+        out.append({"target": target, "why": why})
+    return sorted(out, key=lambda r: r["target"])
+
+
 def _step(step, library, record, implied, binding, ordered, waves, held, group_of, earliest):
     action = library.actions[step.action]
     bound = (binding or {}).get("action", {}).get(step.action)
@@ -280,6 +306,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
             "unmet": ordered.unmet,
             "done_unmatched": sorted({key for key, _ in select.done_rows(select.View(record, implied))} - planned),
             "not_planned": not_planned,
+            "untouched": _untouched(record, library, implied, ordered.steps),
             "missing_here": [] if binding is None else library.missing(binding, [s["action"] for s in made]),
             "steps": made,
             "decisions": [{**d, "wave": waves[d["id"]]} for d in ordered.decisions],

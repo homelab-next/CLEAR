@@ -65,6 +65,14 @@ class Markdown(Base):
         self.assertEqual(render.inert("\x1b[2J‮"), "`\\x1b[2J\\u202e`")
 
 
+class Untouched(Base):
+    def test_what_nothing_acts_on_is_said_before_you_start(self):
+        found = {**self.plan, "untouched": [{"target": "file:x | y", "why": "no finding says what it is"}]}
+        start = render.markdown(found).split("## Wave 0")[0]
+        self.assertIn("Nothing in this plan acts on", start)
+        self.assertIn("`file:x \\| y`: no finding says what it is", start)
+
+
 class Approval(Base):
     def test_a_step(self):
         sid = "rebuild-host@device:ws-0142"

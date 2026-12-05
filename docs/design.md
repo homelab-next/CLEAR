@@ -272,6 +272,10 @@ The plan names the hash of the record it was made from.
 Two implementations of the same safety properties, one driven by data and one written out, is deliberate: a wrong
 rule or a wrong module cannot produce a served plan that breaks an invariant.
 
+**Nothing unmentioned (I44).** The plan lists under `untouched` each entity of the record that no step is on, with why.
+Containment of the incident as a whole (`quarantine-mail`) cuts the attacker off from nothing the record names: it does
+not lift the stop of 2.6 for a record with nothing else to contain.
+
 **Missing, or in the wrong order.** A lint failure does not always mean the plan is wrong; sometimes the content has
 no step for one thing (a resource no action contains, a removal no log step reaches). Throwing the whole plan away would
 leave the responder with nothing, so the two are told apart.
@@ -1072,6 +1076,23 @@ basis = "cited"
 at = ["S3:L2"]
 time = "2026-03-03T10:43:52Z"
 technique = "T1053.005"
+
+# the techniques the findings name: a record names none on a finding alone
+[[technique]]
+id = "T1021.001"
+standing = "observed"
+platform = "Windows"
+on = ["u2", "d2"]
+findings = ["f5"]
+at = ["S3:L1"]
+
+[[technique]]
+id = "T1053.005"
+standing = "observed"
+platform = "Windows"
+on = ["p1", "d2"]
+findings = ["f6"]
+at = ["S3:L2"]
 
 [[done]]
 action = "reset-credential"

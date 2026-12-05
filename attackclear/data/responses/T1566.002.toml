@@ -1,0 +1,72 @@
+author = "claude-sonnet-5-5"
+residue = "The message in every mailbox that received it, the link in it, anything fetched by following it and any sign-in or consent given on the page it led to."
+blind = "Whether a recipient followed the link from a device that keeps no record cannot be told from the mail side alone."
+locate = ["T1204.001", "T1528"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Mail logs show who else received it and age out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Mail logs show who else received it and age out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Mail logs show who else received it and age out."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-mail"
+target = "incident"
+platform = "Linux"
+why = "Other people can still follow the link."
+basis = "writer"
+when = ["standing:suspected"]
+
+[[uses]]
+action = "quarantine-mail"
+target = "incident"
+platform = "macOS"
+why = "Other people can still follow the link."
+basis = "writer"
+when = ["standing:suspected"]
+
+[[uses]]
+action = "quarantine-mail"
+target = "incident"
+platform = "Windows"
+why = "Other people can still follow the link."
+basis = "writer"
+when = ["standing:suspected"]
+
+[[harden]]
+mitigation = "M1017"
+weakness = "The link was followed."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "The page the link led to could be reached."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Who received what was not reviewed."
+
+[[harden]]
+mitigation = "M1054"
+weakness = "The mail settings let the link through as it was."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "An account could grant what the page asked for."
+
+[[assess]]
+claim = "A test message with a link of the same kind does not reach a mailbox."

@@ -11,7 +11,7 @@ from attackclear.model import ENTITY_KINDS, PlanConflict
 
 SCENARIOS = DATA / "scenarios"
 PHISHED = SCENARIOS / "phished-workstation"
-RESPONSES = ("T1003.001", "T1021.001", "T1041", "T1053.005", "T1059.001", "T1566.001")
+RESPONSES = ("T1003.001", "T1021.001", "T1041", "T1053.005", "T1059.001", "T1566.001", "T1566.002")
 WS, FS = "device:ws-0142", "device:fs-02"
 KLINE, ORTIZ = "user:adm.kline", "user:m.ortiz"
 REBUILD = f"rebuild-host@{WS}"
@@ -78,6 +78,40 @@ class Phished(Base):
         self.assertEqual({m["op"] for m in mutations}, set(scenarios.OPS))
         self.assertLessEqual({"I04", "I05", "I06", "I07", "I09", "I10", "I11", "I13"},
                              {m["expect"] for m in mutations})
+
+    def test_what_nothing_acts_on_is_listed_with_why(self):
+        found = self.built()
+        untouched = {row["target"]: row["why"] for row in found["untouched"]}
+        self.assertEqual(untouched["file:c:\\programdata\\exupd\\exupd.exe"], "no finding says what it is")
+        process = next(t for t in untouched if t.startswith("process:"))
+        self.assertEqual(untouched[process], f"covered by the rebuild of {WS}")
+
+    def test_the_message_is_quarantined_in_the_one_move(self):
+        group = next(g for g in self.built()["groups"] if g["id"] == "containment")
+        self.assertIn("quarantine-mail@incident", group["members"])
+
+    def test_moving_the_message_does_not_stand_in_for_finding_the_foothold(self):
+        given = {"basis": "asserted", "by": "a"}
+        data = {"schema": "clear-record/1", "id": "INC-0010", "author": "a",
+                "device": [{"id": "d1", "hostname": "WS-0142", **given}],
+                "technique": [{"id": number, "standing": "suspected", "platform": "Windows", "on": ["d1"], **given}
+                              for number in ("T1566.001", "T1566.002")],
+                "answers": {"data_left": "yes", "data_left_by": "a"}}
+        self.assertEqual(record.problems(data, self.library.skeletons, self.library.actions), [])
+        found = self.built(data)
+        self.assertTrue(found["return_to_hunt"])
+        ids = {s["id"]: s for s in found["steps"]}
+        self.assertIn("quarantine-mail@incident", ids)
+        self.assertFalse(scenarios.reaches(found, "decision:foothold", "quarantine-mail@incident"))
+        seen = [s for s in ids if self.library.actions[ids[s]["action"]].visible and s != "quarantine-mail@incident"]
+        self.assertTrue(seen)
+        for sid in seen:
+            self.assertTrue(scenarios.reaches(found, "decision:foothold", sid), sid)
+        self.assertEqual(lint.problems(found, record.Record(data), self.library), [])
+        # and the linter holds it on its own
+        found["edges"] = [e for e in found["edges"] if e["from"] != "decision:foothold"]
+        refused = lint.problems(found, record.Record(data), self.library)
+        self.assertTrue([p for p in refused if p.startswith("I10 ")], refused)
 
     def test_what_was_observed_is_hunted_before_scope_is_settled(self):
         found = self.built()

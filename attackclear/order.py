@@ -431,15 +431,21 @@ class _Order:
     def of_class(self, name):
         return [key for key, step in sorted(self.steps.items()) if name in self.action(step).classes]
 
+    def contained(self):
+        """The containment steps that act on something of the record. What is done about the incident as a whole (moving
+        a message out of reach) is containment, and cuts the attacker off from nothing the record names."""
+        return [key for key in self.of_class("contain") if self.steps[key].target != "incident"]
+
     def unseen_containment(self):
         """What the attacker can see and no containment can come before, because nothing is contained."""
-        return [] if self.of_class("contain") else self.of_class("attacker-visible")
+        return [] if self.contained() else \
+            [key for key in self.of_class("attacker-visible") if key not in self.of_class("contain")]
 
     def foothold(self):
         """Whether the plan has to stop and go back to the hunt: the attacker would see a step and nothing is
         contained, or harm may be active and there is nothing to contain."""
         return bool(self.unseen_containment()) or self.plane_foothold_missing() \
-            or (self.record.answer("active_harm") != "no" and not self.of_class("contain"))
+            or (self.record.answer("active_harm") != "no" and not self.contained())
 
     def hunts(self):
         return [key for key, step in sorted(self.steps.items())
