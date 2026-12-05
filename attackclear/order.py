@@ -373,11 +373,20 @@ class _Order:
         if not self.hunts():
             raise PlanConflict("nothing is identified to contain and there is no hunt to look for it with")
 
+    def verifying_no_reset(self):
+        """With no foothold nothing is reset, so a check that an account's credential is dead checks nothing yet."""
+        if not self.plane_foothold_missing():
+            return []
+        reset = {self.steps[key].target for key in self.of_class("credential-reset")}
+        return [key for key in self.of_class("verify")
+                if self.steps[key].target not in reset and self.steps[key].target.startswith("user:")]
+
     def foothold_decision(self, graph):
         if not self.foothold():
             return []
         gated = sorted({*self.unseen_containment(),
                         *(key for key in self.steps if key == EXPOSED_ROTATION and self.plane_foothold_missing()),
+                        *self.verifying_no_reset(),
                         *(key for key, step in self.steps.items()
                           if self.action(step).phase in ("eradicate", "restore", "handover"))})
         graph.add(FOOTHOLD)

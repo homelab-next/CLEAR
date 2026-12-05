@@ -659,6 +659,22 @@ class WhatIsAFootholdOnTheIdentityPlane(Built):
         self.assertTrue([p for p in lines if p.startswith("I22 ") and EXPOSED in p], lines)
 
 
+class NothingIsVerifiedDeadThatWasNeverReset(Built):
+    CHECK = "verify-credential-dead@user:m.ortiz"
+
+    def test_it_waits_for_the_foothold(self):
+        found = self.of(identity())
+        self.assertNotIn(RESET_MO, steps(found))
+        self.assertIn(FOOTHOLD, ancestors(found, self.CHECK))
+
+    def test_the_linter(self):
+        data = identity()
+        found = self.of(data)
+        found["edges"] = [e for e in found["edges"] if (e["from"], e["to"]) != (FOOTHOLD, self.CHECK)]
+        lines = lint.problems(found, record.Record(data), self.library)
+        self.assertTrue([p for p in lines if p.startswith("I22 ") and self.CHECK in p], lines)
+
+
 class NoFootholdOnTheIdentityPlane(Built):
     def classes(self, found):
         return {c for s in found["steps"] for c in self.library.actions[s["action"]].classes}

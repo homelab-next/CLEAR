@@ -821,6 +821,10 @@ class _Plan:
                    if sid != EXPOSED_ROTATION]
             if FOOTHOLD not in self.decisions:
                 out.append(f"I22 no foothold on the identity plane is identified and there is no {FOOTHOLD}")
+            reset = {self.steps[sid]["target"] for sid in resets}
+            out += [f"I22 {sid} verifies a reset that is not planned, and does not wait for {FOOTHOLD}"
+                    for sid in self.of_class("verify") if self.kind(self.entity(sid)) == "user"
+                    and self.steps[sid]["target"] not in reset and FOOTHOLD not in self.above(sid)]
             out += [f"I22 {sid} rotates before {node}" for sid in resets if sid == EXPOSED_ROTATION
                     for node in (FOOTHOLD, IDENTITY) if node not in self.above(sid)]
             return out

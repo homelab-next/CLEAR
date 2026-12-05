@@ -327,3 +327,6 @@ active had neither containment nor `return_to_hunt`. They are requirements of Ta
   `krbtgt_<number>`, domain ignored. Another `service` account is not one.
 - **Rotation of what left:** `rotate-exposed-secrets@incident` is never dropped; with no foothold it is behind
   `decision:foothold` (and `decision:identity-plane`), and I29 requires it as ever.
+- **Verification with nothing to verify:** with no foothold, a verification of an account whose reset is not planned
+  is behind `decision:foothold` (kept rather than dropped: it may be the only verification of something removed from
+  that account) (I22).
