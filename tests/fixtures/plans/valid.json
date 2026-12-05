@@ -83,12 +83,28 @@
    "why": "Because."
   }
  ],
+ "done_unmatched": [],
+ "earliest_compromise": null,
  "edges": [
   {
    "from": "capture-volatile@device:ws-0142",
    "kind": "rule",
    "rule": "R03",
    "to": "rebuild-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "check-clean-admin-path@incident",
+   "kind": "rule",
+   "rule": "R11",
+   "to": "group:resets",
+   "why": "Because."
+  },
+  {
+   "from": "check-clean-admin-path@incident",
+   "kind": "rule",
+   "rule": "R11",
+   "to": "reset-credential@user:m.ortiz",
    "why": "Because."
   },
   {
@@ -115,8 +131,22 @@
   {
    "from": "confirm-record@incident",
    "kind": "rule",
+   "rule": "R11",
+   "to": "group:resets",
+   "why": "Because."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "rule",
    "rule": "R02",
    "to": "isolate-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "confirm-record@incident",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "lift-isolation@device:ws-0142",
    "why": "Because."
   },
   {
@@ -155,10 +185,31 @@
    "why": "Because."
   },
   {
+   "from": "confirm-record@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "revoke-sessions@user:m.ortiz",
+   "why": "Because."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "rule",
+   "rule": "R11",
+   "to": "group:resets",
+   "why": "Because."
+  },
+  {
    "from": "decision:identity-plane",
    "kind": "rule",
    "rule": "R10",
    "to": "reset-credential@user:m.ortiz",
+   "why": "Because."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "rule",
+   "rule": "R11",
+   "to": "group:resets",
    "why": "Because."
   },
   {
@@ -187,6 +238,13 @@
    "kind": "rule",
    "rule": "R05",
    "to": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "disable-account@user:m.ortiz",
+   "kind": "rule",
+   "rule": "R11",
+   "to": "group:resets",
    "why": "Because."
   },
   {
@@ -225,6 +283,20 @@
    "why": "Because."
   },
   {
+   "from": "group:containment",
+   "kind": "rule",
+   "rule": "R07",
+   "to": "revoke-sessions@user:m.ortiz",
+   "why": "Because."
+  },
+  {
+   "from": "group:resets",
+   "kind": "rule",
+   "rule": "R11",
+   "to": "reset-credential@user:m.ortiz",
+   "why": "Because."
+  },
+  {
    "from": "hunt@technique:T1021.001",
    "kind": "rule",
    "rule": "R10",
@@ -243,6 +315,20 @@
    "kind": "rule",
    "rule": "R03",
    "to": "rebuild-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "isolate-host@device:ws-0142",
+   "kind": "rule",
+   "rule": "R11",
+   "to": "group:resets",
+   "why": "Because."
+  },
+  {
+   "from": "isolate-host@device:ws-0142",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "lift-isolation@device:ws-0142",
    "why": "Because."
   },
   {
@@ -288,7 +374,28 @@
    "why": "Because."
   },
   {
+   "from": "open-responder-channel@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "revoke-sessions@user:m.ortiz",
+   "why": "Because."
+  },
+  {
    "from": "preserve-artefact@persistence:scheduled-task/exampleupdater@ws-0142",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "preserve-logs@device:ws-0142",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "rebuild-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "preserve-logs@device:ws-0142",
    "kind": "rule",
    "rule": "R05",
    "to": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
@@ -351,6 +458,41 @@
    "why": "Because."
   },
   {
+   "from": "return-to-service@device:ws-0142",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "monitor-entity@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "revoke-sessions@user:m.ortiz",
+   "kind": "rule",
+   "rule": "R11",
+   "to": "group:resets",
+   "why": "Because."
+  },
+  {
+   "from": "revoke-sessions@user:m.ortiz",
+   "kind": "rule",
+   "rule": "R03",
+   "to": "rebuild-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "revoke-sessions@user:m.ortiz",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "revoke-sessions@user:m.ortiz",
+   "kind": "rule",
+   "rule": "R12",
+   "to": "reset-credential@user:m.ortiz",
+   "why": "Because."
+  },
+  {
    "from": "test-responder-access@incident",
    "kind": "rule",
    "rule": "R02",
@@ -372,10 +514,31 @@
    "why": "Because."
   },
   {
+   "from": "test-responder-access@incident",
+   "kind": "rule",
+   "rule": "R02",
+   "to": "revoke-sessions@user:m.ortiz",
+   "why": "Because."
+  },
+  {
+   "from": "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "lift-isolation@device:ws-0142",
+   "why": "Because."
+  },
+  {
    "from": "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
    "kind": "rule",
    "rule": "R15",
    "to": "return-to-service@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "verify-clean-host@device:ws-0142",
+   "kind": "rule",
+   "rule": "R16",
+   "to": "lift-isolation@device:ws-0142",
    "why": "Because."
   },
   {
@@ -394,7 +557,8 @@
     "order": [
      {
       "steps": [
-       "disable-account@user:m.ortiz"
+       "disable-account@user:m.ortiz",
+       "revoke-sessions@user:m.ortiz"
       ],
       "tier": "identity"
      },
@@ -413,10 +577,22 @@
    },
    "members": [
     "disable-account@user:m.ortiz",
-    "isolate-host@device:ws-0142"
+    "isolate-host@device:ws-0142",
+    "revoke-sessions@user:m.ortiz"
    ],
    "rule": "R07",
    "wave": 1,
+   "why": "Because.",
+   "window": "one window"
+  },
+  {
+   "gate": "two-person",
+   "id": "resets",
+   "members": [
+    "reset-credential@user:m.ortiz"
+   ],
+   "rule": "R11",
+   "wave": 3,
    "why": "Because.",
    "window": "one window"
   }
@@ -424,6 +600,7 @@
  "record_confirmed": false,
  "record_id": "INC-0003",
  "record_sha256": "",
+ "repeated": [],
  "schema": "clear-plan/1",
  "steps": [
   {
@@ -444,10 +621,36 @@
    "id": "capture-volatile@device:ws-0142",
    "needs": [],
    "phase": "preserve",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
    "target": "device:ws-0142",
+   "verify": "",
+   "visible": false,
+   "wave": 0
+  },
+  {
+   "action": "check-clean-admin-path",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Check the administrative path.",
+   "domain": "identity",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "check-clean-admin-path@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "suspected",
+   "target": "incident",
    "verify": "",
    "visible": false,
    "wave": 0
@@ -470,6 +673,7 @@
    "id": "choose-restore-point@device:ws-0142",
    "needs": [],
    "phase": "restore",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
@@ -494,6 +698,7 @@
    "id": "confirm-record@incident",
    "needs": [],
    "phase": "coordinate",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "suspected",
@@ -525,6 +730,7 @@
    "id": "disable-account@user:m.ortiz",
    "needs": [],
    "phase": "contain",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
@@ -549,6 +755,7 @@
    "id": "hunt@technique:T1021.001",
    "needs": [],
    "phase": "locate",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "suspected",
@@ -575,6 +782,7 @@
    "id": "image-disk@device:ws-0142",
    "needs": [],
    "phase": "preserve",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
@@ -606,6 +814,7 @@
    "id": "isolate-host@device:ws-0142",
    "needs": [],
    "phase": "contain",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
@@ -613,6 +822,67 @@
    "verify": "It is seen to hold.",
    "visible": true,
    "wave": 2
+  },
+  {
+   "action": "lift-isolation",
+   "after": [
+    "confirm-record@incident",
+    "isolate-host@device:ws-0142",
+    "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
+    "verify-clean-host@device:ws-0142"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f1"
+   ],
+   "breaks": "Whoever depends on it.",
+   "do": "Lift isolation.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "gate": "approve",
+   "group": null,
+   "how": null,
+   "id": "lift-isolation@device:ws-0142",
+   "needs": [],
+   "phase": "restore",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "device:ws-0142",
+   "verify": "It is seen to hold.",
+   "visible": false,
+   "wave": 5
+  },
+  {
+   "action": "monitor-entity",
+   "after": [
+    "return-to-service@device:ws-0142"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f1"
+   ],
+   "breaks": "",
+   "do": "Monitor.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "monitor-entity@device:ws-0142",
+   "needs": [],
+   "phase": "monitor",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "device:ws-0142",
+   "verify": "",
+   "visible": false,
+   "wave": 6
   },
   {
    "action": "open-responder-channel",
@@ -630,6 +900,7 @@
    "id": "open-responder-channel@incident",
    "needs": [],
    "phase": "coordinate",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "suspected",
@@ -656,10 +927,38 @@
    "id": "preserve-artefact@persistence:scheduled-task/exampleupdater@ws-0142",
    "needs": [],
    "phase": "preserve",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "probable",
    "target": "persistence:scheduled-task/exampleupdater@ws-0142",
+   "verify": "",
+   "visible": false,
+   "wave": 0
+  },
+  {
+   "action": "preserve-logs",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "f1"
+   ],
+   "breaks": "",
+   "do": "Keep the logs.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "preserve-logs@device:ws-0142",
+   "needs": [],
+   "phase": "preserve",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "device:ws-0142",
    "verify": "",
    "visible": false,
    "wave": 0
@@ -672,7 +971,9 @@
     "decision:scope-settled",
     "disable-account@user:m.ortiz",
     "image-disk@device:ws-0142",
-    "isolate-host@device:ws-0142"
+    "isolate-host@device:ws-0142",
+    "preserve-logs@device:ws-0142",
+    "revoke-sessions@user:m.ortiz"
    ],
    "approver": "system-owner",
    "because": [
@@ -689,6 +990,7 @@
    "id": "rebuild-host@device:ws-0142",
    "needs": [],
    "phase": "eradicate",
+   "restore_before": null,
    "reversible": "no",
    "rollback": "",
    "standing": "confirmed",
@@ -705,7 +1007,9 @@
     "decision:unconfirmed",
     "disable-account@user:m.ortiz",
     "isolate-host@device:ws-0142",
-    "preserve-artefact@persistence:scheduled-task/exampleupdater@ws-0142"
+    "preserve-artefact@persistence:scheduled-task/exampleupdater@ws-0142",
+    "preserve-logs@device:ws-0142",
+    "revoke-sessions@user:m.ortiz"
    ],
    "approver": "system-owner",
    "because": [
@@ -722,6 +1026,7 @@
    "id": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
    "needs": [],
    "phase": "eradicate",
+   "restore_before": null,
    "reversible": "partly",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "probable",
@@ -733,11 +1038,14 @@
   {
    "action": "reset-credential",
    "after": [
+    "check-clean-admin-path@incident",
     "confirm-record@incident",
     "decision:identity-plane",
     "decision:scope-settled",
     "disable-account@user:m.ortiz",
-    "isolate-host@device:ws-0142"
+    "group:resets",
+    "isolate-host@device:ws-0142",
+    "revoke-sessions@user:m.ortiz"
    ],
    "approver": "identity-admin",
    "because": [
@@ -749,18 +1057,19 @@
    "done": null,
    "effect": "changes",
    "gate": "two-person",
-   "group": null,
+   "group": "resets",
    "how": null,
    "id": "reset-credential@user:m.ortiz",
    "needs": [],
    "phase": "eradicate",
+   "restore_before": null,
    "reversible": "no",
    "rollback": "",
    "standing": "confirmed",
    "target": "user:m.ortiz",
    "verify": "It is seen to hold.",
    "visible": true,
-   "wave": 3
+   "wave": 4
   },
   {
    "action": "restore-data",
@@ -785,6 +1094,7 @@
    "id": "restore-data@device:ws-0142",
    "needs": [],
    "phase": "restore",
+   "restore_before": null,
    "reversible": "partly",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
@@ -818,6 +1128,7 @@
    "id": "return-to-service@device:ws-0142",
    "needs": [],
    "phase": "restore",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
@@ -825,6 +1136,38 @@
    "verify": "It is seen to hold.",
    "visible": false,
    "wave": 5
+  },
+  {
+   "action": "revoke-sessions",
+   "after": [
+    "confirm-record@incident",
+    "group:containment",
+    "open-responder-channel@incident",
+    "test-responder-access@incident"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "f3"
+   ],
+   "breaks": "Whoever depends on it.",
+   "do": "Revoke sessions.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "gate": "approve",
+   "group": "containment",
+   "how": null,
+   "id": "revoke-sessions@user:m.ortiz",
+   "needs": [],
+   "phase": "contain",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "user:m.ortiz",
+   "verify": "It is seen to hold.",
+   "visible": true,
+   "wave": 2
   },
   {
    "action": "test-responder-access",
@@ -842,6 +1185,7 @@
    "id": "test-responder-access@incident",
    "needs": [],
    "phase": "coordinate",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "suspected",
@@ -870,6 +1214,7 @@
    "id": "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
    "needs": [],
    "phase": "verify",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
@@ -898,6 +1243,7 @@
    "id": "verify-clean-host@device:ws-0142",
    "needs": [],
    "phase": "verify",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
@@ -926,13 +1272,14 @@
    "id": "verify-credential-dead@user:m.ortiz",
    "needs": [],
    "phase": "verify",
+   "restore_before": null,
    "reversible": "yes",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",
    "target": "user:m.ortiz",
    "verify": "",
    "visible": false,
-   "wave": 4
+   "wave": 5
   }
  ],
  "strategy": "contain-first"

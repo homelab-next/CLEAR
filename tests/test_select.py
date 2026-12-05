@@ -9,7 +9,8 @@ from attackclear.model import PlanConflict
 
 TASK = r"persistence:scheduled-task/\exampleupdater@fs-02"
 EXPECTED = sorted([
-    "open-responder-channel@incident", "test-responder-access@incident",
+    "open-responder-channel@incident", "test-responder-access@incident", "hand-over@incident",
+    "lift-isolation@device:ws-0142", "lift-isolation@device:fs-02",
     "hunt@technique:T1003", "hunt@technique:T1021.001",
     "isolate-host@device:ws-0142", "rebuild-host@device:ws-0142", "capture-volatile@device:ws-0142",
     "verify-clean-host@device:ws-0142", "verify-credential-dead@user:m.ortiz", "verify-credential-dead@user:adm.kline",

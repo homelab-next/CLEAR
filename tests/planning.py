@@ -45,12 +45,12 @@ ACTIONS = {
     "isolate-host": _change("Isolate", "contain", "endpoint", "device", ["contain", SEEN, "temporary"]),
     "disable-account": _change("Disable", "contain", "identity", "user", ["contain", SEEN, "temporary"],
                                approver="identity-admin"),
-    "revoke-sessions": _change("Revoke sessions", "contain", "identity", "user", ["contain", SEEN],
+    "revoke-sessions": _change("Revoke sessions", "contain", "identity", "user", ["contain", "revoke-sessions", SEEN],
                                approver="identity-admin"),
     "block-endpoint": _change("Block", "contain", "network", "endpoint", ["contain", SEEN, "temporary"],
                               approver="network-admin"),
-    "reset-credential": _change("Reset", "eradicate", "identity", "user", ["credential-reset", SEEN], "no",
-                                approver="identity-admin"),
+    "reset-credential": _change("Reset", "eradicate", "identity", "user", ["credential-reset", "revoke-sessions", SEEN],
+                                "no", approver="identity-admin"),
     "remove-scheduled-task": _change("Remove task", "eradicate", "endpoint", "persistence", ["remove", SEEN],
                                      "partly"),
     "rebuild-host": _change("Rebuild", "eradicate", "endpoint", "device",
@@ -64,6 +64,14 @@ ACTIONS = {
     "verify-credential-dead": action("Verify the credential is dead", "verify", "identity", "user", ["verify"]),
     "verify-clean-host": action("Verify the host is clean", "verify", "endpoint", "device", ["verify"]),
     "verify-rotation": action("Verify the rotation", "verify", "identity", "incident", ["verify"]),
+    "preserve-logs": action("Keep the logs", "preserve", "endpoint", "device", ["preserve-logs"]),
+    "preserve-service-logs": action("Keep the service logs", "preserve", "data", "incident", ["preserve-logs"]),
+    "check-clean-admin-path": action("Check the administrative path", "coordinate", "identity", "incident",
+                                     ["clean-path"]),
+    "establish-data-left": action("Establish what left", "locate", "data", "incident", ["data-loss"]),
+    "rotate-exposed-secrets": _change("Rotate exposed secrets", "eradicate", "data", "incident",
+                                      ["credential-reset", SEEN], "no"),
+    "hand-over": action("Hand over", "handover", "coordination", "incident", ["handover"]),
     "verify-absent": action("Verify absent", "verify", "endpoint", "persistence", ["verify"]),
     "monitor-entity": action("Monitor", "monitor", "endpoint", "device", ["monitor"]),
 }
@@ -124,6 +132,14 @@ RULES = [
     before("R26", "credential-reset", "verify", "same"),
     before("R27", "rebuild", "verify", "same"),
     before("R28", "verify", "return", "incident"),
+    before("R29", "contain", "lift", "same"),
+    before("R32", "preserve-logs", "remove", "on", ensure="preserve-logs"),
+    before("R33", "preserve-logs", "destroys-disk", "same", ensure="preserve-logs"),
+    before("R34", "clean-path", "credential-reset", "incident", ensure="check-clean-admin-path"),
+    before("R35", "verify", "lift", "incident"),
+    gate("R36", "notification", "handover", "legal", when=["answer:data_left!=no"],
+         informed_by=["establish-data-left"]),
+    before("R37", "preserve-logs", "data-loss", "incident", ensure="preserve-service-logs"),
 ]
 
 ORDER = toml_rules(RULES)
@@ -133,7 +149,9 @@ def _default(finding, target, act):
     return f'[[default]]\nfinding = "{finding}"\ntarget = "{target}"\naction = "{act}"\n'
 
 
-SELECT = "".join(f'[[always]]\naction = "{a}"\n' for a in ("open-responder-channel", "test-responder-access")) + "".join(
+SELECT = "".join(f'[[always]]\naction = "{a}"\n' for a in ("open-responder-channel", "test-responder-access", "hand-over")) + "".join(
+    f'[[always]]\naction = "{a}"\nwhen = ["answer:data_left=yes"]\n'
+    for a in ("rotate-exposed-secrets", "verify-rotation")) + "".join(
     f'[[always]]\naction = "{a}"\nwhen = ["answer:identity_plane_compromised=yes"]\n'
     for a in ("rotate-directory-secrets", "verify-rotation")) + "".join(
     _default(*row) for row in (
@@ -142,6 +160,9 @@ SELECT = "".join(f'[[always]]\naction = "{a}"\n' for a in ("open-responder-chann
         ("compromised", "device", "return-to-service"),
         ("compromised", "device", "monitor-entity"),
         ("compromised", "device", "verify-clean-host"),
+        ("compromised", "device", "lift-isolation"),
+        ("persistence-present", "device", "lift-isolation"),
+        ("compromised", "user", "revoke-sessions"),
         ("credential-exposed", "user", "verify-credential-dead"),
         ("compromised", "user", "disable-account"),
         ("credential-exposed", "user", "disable-account"),

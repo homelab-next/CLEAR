@@ -58,6 +58,7 @@ def _header(plan):
         f"- ATT&CK: {plain(plan['attack_version'])}",
         f"- binding: {binding}",
         f"- strategy: {plain(plan['strategy'])}",
+        f"- earliest known compromise: {inert(plan['earliest_compromise'] or 'not known')}",
         f"- rests on: {counts}; weakest: {standing['weakest']}; rules: {standing['rules']}",
         f"- plan: {plan['sha256']}", "",
         "This is a plan. Nothing has been done by making it.", ""]
@@ -128,6 +129,8 @@ def _step(plan, step):
              f"phase: {step['phase']}; wave: {step['wave']}; group: {step['group'] or 'none'}",
              f"rests on: {step['standing']}; module: {step['status']}",
              f"evidence: {'; '.join(_evidence(step)) or 'in every plan'}"]
+    if step["restore_before"]:
+        lines.append(f"restore only from a point earlier than: {inert(step['restore_before'])}")
     lines += [f"needs: {plain(n)}" for n in step["needs"]]
     how = step["how"]
     lines.append("how here: not said" if how is None else

@@ -14,7 +14,8 @@ GATES = ("none", "approve", "two-person")
 CLASSES = ("coordinate", "confirm-record", "responder-access", "preserve-volatile", "preserve-durable", "contain",
            "attacker-visible", "destroys-volatile", "destroys-disk", "locate", "credential-reset", "clean-path",
            "remove", "rebuild", "restore-point", "restore", "return", "lift", "verify", "monitor", "temporary",
-           "data-loss", "lockout-check", "handover")
+           "data-loss", "lockout-check", "handover",
+           "preserve-logs", "revoke-sessions")
 ENTITY_KINDS = ("device", "user", "process", "file", "endpoint", "resource", "persistence", "dataset")
 FINDING_STATES = ("compromised", "credential-exposed", "malicious", "persistence-present", "config-changed",
                   "data-accessed", "data-exfiltrated", "data-impacted")

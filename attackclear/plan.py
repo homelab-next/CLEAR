@@ -116,6 +116,8 @@ def _step(step, library, record, implied, binding, ordered, waves, held, group_o
         "evidence": _evidence(record, implied, step.because), "standing": step.standing,
         "status": status.of_action(library, step.action), "responses": _statuses(library, record, step.because),
         "done": step.done, "held": step.id in held,
+        # R14: whatever point is chosen to restore from must be earlier than this; null: not known
+        "restore_before": derive.earliest(record) if "restore" in action.classes else None,
     }
 
 
@@ -186,6 +188,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
         "binding": binding_name,
         "binding_sha256": None if binding_name is None else library.binding_hash(binding_name),
         "strategy": record.strategy,
+        "earliest_compromise": derive.earliest(record),
         "min_status": min_status,
         "standing": _standing(library, made),
         "assumptions": _assumptions(record, implied, loaded, consulted),

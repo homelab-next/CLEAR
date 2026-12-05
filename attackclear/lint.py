@@ -5,7 +5,9 @@ that selects and draws the plan. It reads the plan, the record and the action fi
 module or a plan changed afterwards cannot be served. A plan with any line returned here is not served.
 
 I18, I19 and I20 are the owner's changes of R07, R04 and R12 (docs/decisions.md); I21 is that a contradiction is
-decided before anything is changed on what it touches; I22 is R10 and I23 is R15.
+decided before anything is changed on what it touches; I22 is R10, I23 is R15, I24 R09, I25 R11, I26 R14, I27 R16,
+I28 R17, I29 R20, I30 R21 and I31 R23. docs/notes.md has the table of rules and invariants, and what is only partly
+restated.
 """
 
 from . import derive
@@ -21,6 +23,10 @@ DEFAULT = "do not proceed"
 IDENTITY = "decision:identity-plane"
 # the one step that rotates the secrets of the whole directory
 ROTATION = "rotate-directory-secrets@incident"
+EXPOSED_ROTATION = "rotate-exposed-secrets@incident"
+# the actions that are containment by their name, whatever they say of themselves (R09)
+CONTAINMENT_ACTIONS = ("disable-account", "revoke-sessions")
+NOTIFICATION = "decision:notification"
 # decisions about the incident as a whole: none of them is a person looking at what one step rests on
 GENERAL = (SCOPE, "decision:identity-plane", RESTORE_POINT)
 TIERS = ["identity", "network", "machines"]
@@ -371,10 +377,18 @@ class _Plan:
     def i13_durable(self):
         out = []
         kept = self.of_class("preserve-durable")
+        logs = self.of_class("preserve-logs")
+        # the logs alone are not the artefact, its definition or the disk
+        kept = [sid for sid in kept if sid not in logs]
         for sid in self.of_class("destroys-disk", "remove"):
-            places = self.with_host(self.entity(sid))
+            eid = self.entity(sid)
+            places = self.with_host(eid)
             if not any(self.entity(other) in places and other in self.above(sid) for other in kept):
                 out.append(f"I13 {sid} destroys or removes before anything durable is preserved")
+            place = self.host(eid) or eid
+            if not any((self.entity(other) == place or self.steps[other]["target"] == "incident")
+                       and other in self.above(sid) for other in logs):
+                out.append(f"I13 {sid} destroys or removes before the logs of where it is are preserved")
         return out
 
     def i14_weak(self):
@@ -425,12 +439,13 @@ class _Plan:
     def i18_one_move(self):
         contain = self.of_class("contain")
         group = self.groups.get(GROUP)
+        uncontained = self.uncontained(contain)
         if not contain:
-            return []
+            return uncontained
         if group is None:
-            return ["I18 containment is not one group"]
-        out = [f"I18 {sid} contains outside the one containment group" for sid in contain
-               if sid not in group["members"]]
+            return [*uncontained, "I18 containment is not one group"]
+        out = uncontained + [f"I18 {sid} contains outside the one containment group" for sid in contain
+                             if sid not in group["members"]]
         fallback = group.get("if_not_at_once")
         order = fallback.get("order") if isinstance(fallback, dict) else None
         if not isinstance(order, list) or not all(isinstance(t, dict) and _texts(t.get("steps")) for t in order):
@@ -444,6 +459,31 @@ class _Plan:
             return [*out, "I18 the order does not list each member of the containment group once"]
         out += [f"I18 {sid} belongs to the tier {self.tier(sid)}, not {t['tier']}" for t in order for sid in t["steps"]
                 if sid in self.steps and self.action(sid) and self.tier(sid) != t["tier"]]
+        return out
+
+    def uncontained(self, contain):
+        """R07: every confirmed or probable account, attacker endpoint and key is contained too (devices: I19)."""
+        out = []
+        for eid in sorted(self.entities, key=self.record.step_target):
+            kind, row = self.entities[eid]
+            if kind == "user":
+                kinds = ("compromised", "credential-exposed")
+            elif kind == "endpoint":
+                kinds = ("malicious",)
+            elif kind == "resource":
+                kinds = ("compromised", "credential-exposed")
+            elif kind == "persistence" and row.get("kind") == "key-or-token":
+                kinds = ("persistence-present", "credential-exposed", "compromised", "malicious")
+            else:
+                continue
+            if not any(self.has_finding(eid, k, "probable") for k in kinds):
+                continue
+            on_it = [sid for sid in contain if self.entity(sid) == eid]
+            name = self.record.step_target(eid)
+            if not on_it:
+                out.append(f"I18 {name} is not in the containment")
+            elif kind == "user" and not any("revoke-sessions" in self.action(sid).classes for sid in on_it):
+                out.append(f"I18 the sessions of {name} are not revoked with the containment")
         return out
 
     def i19_harm(self):
@@ -576,6 +616,179 @@ class _Plan:
                      or self.lives_on(first, place) for v in found}
             if late := sorted(waits - self.above(sid) - {sid}):
                 out.append(f"I23 {sid} comes back before these have verified: {', '.join(late)}")
+        return out
+
+    def i24_containment_or_eradication(self):
+        """R09: disabling and revoking are containment; a reset is eradication, and so waits for scope (I07)."""
+        out = []
+        for sid in sorted(self.steps):
+            action = self.action(sid)
+            if action is None:
+                continue
+            if action.id in CONTAINMENT_ACTIONS and ("contain" not in action.classes or action.phase != "contain"):
+                out.append(f"I24 {sid}: disabling and revoking are containment")
+            if "credential-reset" in action.classes and (action.phase != "eradicate" or "contain" in action.classes):
+                out.append(f"I24 {sid}: a reset is eradication, never containment")
+        return out
+
+    def identity_system(self, sid):
+        """The domain of the account a reset is of, or None where the record does not tell."""
+        eid = self.entity(sid)
+        domain = self.entities[eid][1].get("domain") if self.kind(eid) == "user" else None
+        return domain.casefold() if domain else None
+
+    def i25_resets(self):
+        """R11: the resets of one identity system are one group, from a clean administrative path, and the sessions
+        end with them."""
+        out = []
+        resets = self.of_class("credential-reset")
+        group_of = {sid: name for name, g in self.groups.items() if name != GROUP for sid in g["members"]}
+        allowed = set(resets) | set(self.of_class("revoke-sessions"))
+        clean = set(self.of_class("clean-path"))
+        for sid in resets:
+            if sid not in group_of:
+                out.append(f"I25 {sid} is reset outside a group of resets")
+            if not clean & self.above(sid):
+                out.append(f"I25 {sid}: no clean administrative path is checked first")
+            eid = self.entity(sid)
+            if self.kind(eid) == "user" and "revoke-sessions" not in self.action(sid).classes and not any(
+                    self.entity(other) == eid and group_of.get(other) == group_of.get(sid, "")
+                    for other in self.of_class("revoke-sessions")):
+                out.append(f"I25 {sid}: the sessions and tokens are not revoked in the same window")
+        for name in sorted(set(group_of.get(sid) for sid in resets) - {None}):
+            if other := sorted(set(self.groups[name]["members"]) - allowed):
+                out.append(f"I25 the group {name} mixes resets with {', '.join(other)}")
+        systems = {sid: self.identity_system(sid) for sid in resets if sid in group_of}
+        if None in systems.values():        # any of them may be of one system
+            systems = dict.fromkeys(systems, "")
+        for system in sorted(set(systems.values())):
+            groups = sorted({group_of[sid] for sid, found in systems.items() if found == system})
+            if len(groups) > 1:
+                out.append(f"I25 the resets of one identity system are one group, not {', '.join(groups)}")
+        return out
+
+    def i26_restore_bound(self):
+        """R14: the plan says what a chosen restore point must be earlier than."""
+        out, earliest = [], derive.earliest(self.record)
+        if self.plan.get("earliest_compromise", "") != earliest:
+            out.append(f"I26 the earliest known compromise is {earliest}, and the plan does not say so")
+        out += [f"I26 {sid} does not say its restore point is earlier than {earliest}"
+                for sid in self.of_class("restore") if self.steps[sid].get("restore_before", "") != earliest]
+        return out
+
+    def i27_return_and_lift(self):
+        """R16: return precedes monitoring; a temporary measure is lifted only after verification, by its own step."""
+        out = []
+        returns, lifts = self.of_class("return"), self.of_class("lift")
+        for sid in self.of_class("monitor"):
+            eid = self.entity(sid)
+            if late := [r for r in returns if (self.steps[sid]["target"] == "incident"
+                                               or self.lives_on(r, eid)) and r not in self.above(sid)]:
+                out.append(f"I27 {sid} starts before the return: {', '.join(late)}")
+        measures = [sid for sid in self.of_class("contain") if "temporary" in self.action(sid).classes]
+        verifications = set(self.of_class("verify"))
+        for sid in lifts:
+            target = self.steps[sid]["target"]
+            if not any(self.steps[m]["target"] == target and (m in self.above(sid) or self.done(m)) for m in measures):
+                out.append(f"I27 {sid} lifts no measure that comes before it")
+            if not verifications & self.above(sid):
+                out.append(f"I27 {sid} lifts before any verification")
+        lifted = {self.steps[sid]["target"] for sid in lifts}
+        back = {self.steps[sid]["target"] for sid in returns}
+        out += [f"I27 {sid}: what it is on returns to service, and no step of its own lifts it" for sid in measures
+                if self.steps[sid]["target"] in back - lifted]
+        return out
+
+    def i28_lock_out(self):
+        """R17: a change on a protected entity gets a lock-out check (and I11 the second approver)."""
+        try:
+            protected = self.protected()
+        except (ValueError, LookupError):
+            return []       # I11 says so
+        checks = set(self.of_class("lockout-check"))
+        return [f"I28 {sid} changes a protected entity with no lock-out check first" for sid in self.changing()
+                if sid not in checks and self.is_protected(self.entity(sid), protected)
+                and not checks & self.above(sid)]
+
+    def i29_data_left(self):
+        """R20: while data may have left: keep the evidence of it, establish what left, decide on telling before
+        handover; secrets in what left are rotated."""
+        answer = self.record.answer("data_left")
+        if answer == "no":
+            return []
+        out = []
+        established, logs = self.of_class("data-loss"), set(self.of_class("preserve-logs"))
+        if not established:
+            out.append("I29 data may have left and no step establishes what")
+        out += [f"I29 {sid} comes before the evidence of the transfer is kept" for sid in established
+                if not logs & self.above(sid)]
+        decision = self.decisions.get(NOTIFICATION)
+        if decision is None:
+            out.append(f"I29 data may have left and there is no {NOTIFICATION}")
+        else:
+            if decision["decider"] != "legal":
+                out.append(f"I29 {NOTIFICATION} is for legal")
+            if not set(established) & self.above(NOTIFICATION):
+                out.append(f"I29 {NOTIFICATION} is asked before it is known what left")
+        handovers = self.of_class("handover")
+        if not handovers:
+            out.append("I29 data may have left and no handover waits for the notification decision")
+        out += [f"I29 {sid} hands over before {NOTIFICATION}" for sid in handovers
+                if decision is not None and NOTIFICATION not in self.above(sid)]
+        if answer == "yes" and (EXPOSED_ROTATION not in self.steps
+                                or "credential-reset" not in getattr(self.action(EXPOSED_ROTATION), "classes", ())):
+            out.append(f"I29 data left and there is no step {EXPOSED_ROTATION}")
+        return out
+
+    def i30_scope_first(self):
+        """R21: scope-first is refused while harm is active; where it applies, every locate step precedes
+        containment. While harm is unknown it does not apply (I19)."""
+        if self.plan.get("strategy") != self.record.strategy:
+            return ["I30 the plan does not say the strategy of the record"]
+        if self.record.strategy != "scope-first":
+            return []
+        answer = self.record.answer("active_harm")
+        if answer == "yes":
+            return ["I30 scope-first is refused while harm is active"]
+        if answer != "no":
+            return []
+        contain, out = self.of_class("contain"), []
+        for first in self.of_class("locate"):
+            if early := [sid for sid in contain if first not in self.above(sid)]:
+                out.append(f"I30 scope-first, yet {first} does not precede: {', '.join(early)}")
+        return out
+
+    def said_done(self):
+        """The step ids the record's [[done]] entries name."""
+        return {f"{row['action']}@" + ("incident" if row["target"] == "incident"
+                                        else self.record.step_target(row["target"]))
+                for row in self.data.get("done", [])}
+
+    def i31_done(self):
+        """R23: what the record says was done is kept as done only where all that comes before it is done too;
+        otherwise the plan says it is to be done again."""
+        out = []
+        listed = {name: self.plan.get(name) if _texts(self.plan.get(name)) else []
+                  for name in ("repeated", "done_unmatched")}
+        for sid in sorted(self.said_done()):
+            if sid not in self.steps:
+                if sid not in listed["done_unmatched"]:
+                    out.append(f"I31 {sid} is said done, has no step and is not listed")
+            elif not self.done(sid) and sid not in listed["repeated"]:
+                out.append(f"I31 {sid} is said done and is neither kept so nor listed to be done again")
+        # what a group's barrier added is not an order of the rules
+        ordered = {}
+        for edge in self.plan["edges"]:
+            if edge.get("kind") != "group" and not edge["from"].startswith("group:"):
+                ordered.setdefault(edge["to"], set()).add(edge["from"])
+        for sid in sorted(self.said_done() & set(self.steps)):       # one the record does not say so: I02
+            action = self.action(sid)
+            if action is None or not self.done(sid):
+                continue
+            open_ = sorted(n for n in ordered.get(sid, ()) if n not in self.steps or not self.done(n))
+            # whatever the edges say: no eradication was in order, since scope is never recorded as settled
+            if action.phase == "eradicate" or open_:
+                out.append(f"I31 {sid} is kept as done and was done too early: {', '.join(open_) or SCOPE}")
         return out
 
 

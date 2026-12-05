@@ -207,3 +207,50 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
   `credential-reset` under the same condition (a rule's condition also holds while the answer is unknown).
 - **Required of Task 21:** `revoke-cloud-key` has domain `identity` (R07's first tier). The check refuses it otherwise
   (`checks.IDENTITY_TIER_ACTIONS`, tested by `test_a_cloud_key_is_revoked_in_the_identity_tier`).
+
+## The linter's coverage of the rules
+Written from the design's rule table, without the rules engine.
+
+| Rule | Invariants | Coverage | What is not judged, and what the plan would need to carry to judge it |
+|---|---|---|---|
+| R01 | I08 | full | |
+| R02 | I17 | partial | that both the out-of-band channel and the tested access are there: one class (`responder-access`) covers both; two classes would tell them apart |
+| R03 | I04 | full | |
+| R04 | I19 | full | |
+| R05 | I13 | partial | which logs are the relevant ones, and when a disk image is warranted: each log or image step would need to say what it keeps for which artefact |
+| R06 | I10 | full | |
+| R07 | I18, I19 | partial | devices, accounts, attacker endpoints, keys (`key-or-token`, or an exposed resource) are required; a malicious process or file and other persistence are not |
+| R08 | I05 | full | |
+| R09 | I24, I07 | full | disabling and revoking are known by the action ids `disable-account`, `revoke-sessions` |
+| R10 | I22 | partial | "cleaned first" is read as every removal or rebuild in domain `identity` or on a `directory` device; the record names no identity-plane footholds as such |
+| R11 | I25 | partial | the identity system is `user.domain` (one group if any is unnamed); that the clean path is used, not only checked first; "same window" rests on the reset action carrying class `revoke-sessions` |
+| R12 | I07, I20 | full | |
+| R13 | I06 | full | |
+| R14 | I16, I26 | partial | the plan carries `earliest_compromise` and each restore step `restore_before`; the point chosen exists only at execution: the ledger's answer would need its time, and `next` would compare |
+| R15 | I23 | full | |
+| R16 | I27, I23 | partial | a lift is required only where its target returns to service; whether a block is kept after monitoring is decided later |
+| R17 | I11, I28 | partial | the lock-out check is required before changes; a read-only step on a protected entity gets the second approver only |
+| R18 | I12 | full | |
+| R19 | I14 | full | |
+| R20 | I29 | partial | which logs are the transfer evidence (any `preserve-logs` step counts); whether what left holds secrets: the rotation is required only when `data_left = yes` |
+| R21 | I30, I19 | full | |
+| R22 | I21 | full | |
+| R23 | I31, I02 | partial | order is judged by the plan's edges that no group barrier added, and no eradication stays done; the times of what was done are not compared (they would be needed for every predecessor) |
+
+New plan fields: `earliest_compromise`, and `restore_before` on each step (null unless the action restores).
+New classes: `preserve-logs` (logs alone do not count as `preserve-durable` for I13), `revoke-sessions` (the action ends
+sessions and tokens).
+
+**Further required of Task 21**, or the plan is refused:
+- `revoke-sessions` and `reset-credential` carry class `revoke-sessions`; `preserve-logs` carries `preserve-logs` and not
+  `preserve-durable`; a log action for the incident too (artefacts held by an account or resource).
+- Rules: `preserve-logs -> remove` (relate `on`) and `-> destroys-disk`; `clean-path -> credential-reset`;
+  `preserve-logs -> data-loss`; a gate `notification` (decider `legal`) before `handover`, informed by the action that
+  establishes what left, while `data_left != no`; `contain -> lift` (same) and `verify -> lift`.
+- Selected: a hand-over in every plan; `rotate-exposed-secrets` when `data_left = yes`; a lift for every isolation
+  whose device returns; session revocation for compromised as well as exposed accounts; containment for malicious
+  endpoints and stolen keys.
+
+**Open:** when there is nothing to contain, an attacker-visible step (for example the directory-wide rotation with
+`identity_plane_compromised = yes` and no compromised entity) is refused by I10, so no plan is served. Found with random
+records; left as the cautious reading of R06 until the owner decides.

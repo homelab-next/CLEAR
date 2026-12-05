@@ -99,6 +99,7 @@ class Building(Base):
         self.assertEqual(steps(found)[f"rebuild-host@{WS}"]["gate"], "two-person")
         self.assertTrue(found["contradictions"] and found["unknowns"] and found["stop"])
         self.assertEqual(found["handover"], {})
+        self.assertEqual(found["earliest_compromise"], "2026-03-03T10:12:44Z")
         self.assertEqual(found["standing"]["weakest"], "drafted")
         self.assertIn({"kind": "cautious", "question": "active_harm", "assumed": "yes"}, found["assumptions"])
         self.assertTrue([a for a in found["assumptions"] if a["kind"] == "inferred"])
@@ -240,6 +241,32 @@ class NotServed(Base):
 
     def test_a_missing_containment_group(self):
         self.broken(self.drop(lambda a, b: a == "group:containment"), "I09")
+
+
+class WholeCoverage(Base):
+    def test_data_that_left(self):
+        found = self.build(answered(data_left="yes"))
+        self.assertIn("preserve-service-logs@incident", ancestors(found, "establish-data-left@incident")
+                      | {"preserve-service-logs@incident"})
+        self.assertIn("decision:notification", ancestors(found, "hand-over@incident"))
+        self.assertIn("rotate-exposed-secrets@incident", steps(found))
+
+    def test_scope_first_with_harm_known_not_active(self):
+        def change(data):
+            data.update(strategy="scope-first", strategy_by="a", strategy_why="w")
+            answered(active_harm="no")(data)
+
+        found = self.build(change)
+        self.assertIn("hunt@technique:T1021.001", ancestors(found, f"isolate-host@{WS}"))
+
+    def test_a_restore_says_what_its_point_must_be_earlier_than(self):
+        select = planning.SELECT + planning._default("compromised", "device", "restore-data") \
+            + planning._default("compromised", "device", "choose-restore-point")
+        extra = planning.toml_rules([
+            planning.before("R40", "remove", "restore", "on"), planning.before("R41", "rebuild", "restore", "same")])
+        library = self.other_library(select=select, order=planning.ORDER + extra)
+        found = self.build(library=library)
+        self.assertEqual(steps(found)[f"restore-data@{WS}"]["restore_before"], "2026-03-03T10:12:44Z")
 
 
 class IdentityAndVerification(Base):

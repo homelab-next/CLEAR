@@ -23,6 +23,9 @@ GROUP, SCOPE, UNSURE = "group:containment", "decision:scope-settled", "decision:
 IDENT = "decision:identity-plane"
 GONE, DEAD, CLEAN = f"verify-absent@{P}", f"verify-credential-dead@{U}", f"verify-clean-host@{D}"
 ROTATE, ROTATED = "rotate-directory-secrets@incident", "verify-rotation@incident"
+REVOKE, LOGS = f"revoke-sessions@{U}", f"preserve-logs@{D}"
+PATH, LIFT, MONITOR = "check-clean-admin-path@incident", f"lift-isolation@{D}", f"monitor-entity@{D}"
+RESETS = "group:resets"
 
 
 class Base(unittest.TestCase):
@@ -57,6 +60,26 @@ class Base(unittest.TestCase):
         self.assertNotEqual(len(kept), len(self.plan["edges"]), (first, then))
         self.plan["edges"] = kept
         self._after()
+
+    def cut(self, first, step=RESET):
+        """Drop what is before a reset, there and before the approval of its group."""
+        self.drop(first, step)
+        self.drop(first, RESETS)
+
+    def take_out(self, *ids):
+        self.plan["steps"] = [s for s in self.plan["steps"] if s["id"] not in ids]
+        self.plan["edges"] = [e for e in self.plan["edges"] if e["from"] not in ids and e["to"] not in ids]
+        for group in self.plan["groups"]:
+            group["members"] = [m for m in group["members"] if m not in ids]
+            for tier in group.get("if_not_at_once", {}).get("order", []):
+                tier["steps"] = [m for m in tier["steps"] if m not in ids]
+        for decision in self.plan["decisions"]:
+            for option in decision["options"]:
+                option["unblocks"] = [s for s in option["unblocks"] if s not in ids]
+        self._after()
+
+    def time(self, fid, when):
+        next(f for f in self.data["finding"] if f["id"] == fid)["time"] = when
 
     def join(self, first, then):
         self.plan["edges"].append({"from": first, "to": then, "kind": "rule", "rule": "R99", "why": "x"})
@@ -93,7 +116,7 @@ class Base(unittest.TestCase):
         self.data.setdefault("answers", {}).update({question: value, f"{question}_by": "a"})
 
     def entity(self, table, **row):
-        self.data[table].append({"basis": "asserted", "by": "a", **row})
+        self.data.setdefault(table, []).append({"basis": "asserted", "by": "a", **row})
 
     def finding(self, fid, kind, about, standing="confirmed"):
         self.data["finding"].append({"id": fid, "kind": kind, "about": about, "standing": standing,
@@ -173,7 +196,7 @@ class OneEach(Base):
         self.refused("I04", REBUILD)
 
     def test_i05_reset_before_the_device_is_contained(self):
-        self.drop(ISO, RESET)
+        self.cut(ISO)
         self.refused("I05", RESET, D)
 
     def test_i06_restored_before_the_removal(self):
@@ -200,8 +223,8 @@ class OneEach(Base):
         self.assertLessEqual(found, {"I01", "I09"})       # the waves no longer fit either
 
     def test_i10_the_attacker_sees_a_step_before_containment(self):
-        self.drop(ISO, REMOVE)
-        self.drop(DIS, REMOVE)
+        for first in (ISO, DIS, REVOKE):
+            self.drop(first, REMOVE)
         self.refused("I10", REMOVE)
 
     def test_i11_a_gate_too_low(self):
@@ -217,7 +240,12 @@ class OneEach(Base):
         self.step(DIS)["gate"] = "approve"
         self.step(RESET)["gate"] = "two-person"
         self.step(DEAD)["gate"] = "two-person"
-        self.plan["groups"][0]["gate"] = "approve"
+        self.step(REVOKE)["gate"] = "two-person"
+        self.add("lockout-check@incident", standing="suspected")
+        for then in (GROUP, DIS, REVOKE, RESET, RESETS):
+            self.join("lockout-check@incident", then)
+        self.step("lockout-check@incident")["wave"] = 0
+        self.plan["groups"][0]["gate"] = "two-person"
         self.refused("I11", DIS)
 
     def test_i11_protected_by_the_binding(self):
@@ -277,7 +305,7 @@ class OneEach(Base):
         self.assertEqual(self.problems(), [])
 
     def test_i17_contained_before_responder_access_is_tested(self):
-        for then in (GROUP, ISO, DIS):
+        for then in (GROUP, ISO, DIS, REVOKE):
             self.drop(TEST, then)
         self.refused("I17", TEST)
 
@@ -358,18 +386,27 @@ class IdentityPlane(Base):
 
     def rotation(self, verified=True):
         self.answer("identity_plane_compromised", "yes")
-        self.add(ROTATE, after=[CONFIRM, SCOPE, IDENT, UNSURE, ISO, DIS], standing="suspected")
+        self.add(ROTATE, after=[CONFIRM, SCOPE, IDENT, UNSURE, ISO, DIS, REVOKE, PATH, RESETS], standing="suspected",
+                 group="resets")
+        self.plan["groups"][1]["members"].append(ROTATE)
+        for first in (UNSURE, CONFIRM, SCOPE, IDENT, ISO, DIS, REVOKE, PATH):
+            self.join(first, RESETS)
+            self.join(first, RESET)
+        self.plan["groups"][1]["wave"] = self.step(RESET)["wave"] - 1
         if verified:
             self.add(ROTATED, after=[ROTATE])
             self.join(ROTATED, RETURN)
+            self.join(ROTATED, LIFT)
         waves = {s["id"]: s["wave"] for s in self.plan["steps"]}
         self.step(ROTATE)["wave"] = waves[RESET]
         if verified:
             self.step(ROTATED)["wave"] = waves[RESET] + 1
             self.step(RETURN)["wave"] = waves[RESET] + 5
+            self.step(MONITOR)["wave"] = waves[RESET] + 6
+            self.step(LIFT)["wave"] = waves[RESET] + 5
 
     def test_reset_without_the_decision(self):
-        self.drop(IDENT, RESET)
+        self.cut(IDENT)
         self.refused("I22", RESET, IDENT)
 
     def test_a_decision_without_its_hunts(self):
@@ -382,7 +419,7 @@ class IdentityPlane(Base):
 
     def test_a_plane_known_clean_asks_nothing(self):
         self.answer("identity_plane_compromised", "no")
-        self.drop(IDENT, RESET)
+        self.cut(IDENT)
         self.assertEqual(self.problems(), [])
 
     def test_compromised_needs_the_directory_wide_rotation(self):
@@ -397,8 +434,10 @@ class IdentityPlane(Base):
         self.step(ROTATE)["gate"] = "approve"
         self.assertIn("I22", {p.split()[0] for p in self.problems()})
         self.step(ROTATE)["gate"] = "two-person"
-        self.drop(IDENT, ROTATE)
-        self.refused("I22", ROTATE)
+        self.cut(IDENT, ROTATE)
+        found = self.problems()
+        self.assertEqual({p.split()[0] for p in found}, {"I09", "I22"}, found)     # its group is no barrier either
+        self.assertTrue(any(p.startswith("I22") and ROTATE in p for p in found))
 
     def test_compromised_the_plane_is_cleaned_before_any_reset(self):
         self.data["device"][0]["function"] = "directory"
@@ -425,9 +464,310 @@ class Verified(Base):
         self.refused("I23", RETURN, CLEAN)
 
     def test_lifted_before_the_verification(self):
-        self.add(f"lift-isolation@{D}", after=[CONFIRM, REBUILD, REMOVE, GONE])
-        self.step(f"lift-isolation@{D}")["wave"] = 20
-        self.refused("I23", "lift-isolation", CLEAN)
+        self.drop(CLEAN, LIFT)
+        self.refused("I23", LIFT, CLEAN)
+
+
+class Logs(Base):
+    """R05, the logs."""
+
+    def test_removed_before_the_logs_are_kept(self):
+        self.drop(LOGS, REMOVE)
+        self.refused("I13", REMOVE, "logs")
+
+    def test_rebuilt_before_the_logs_are_kept(self):
+        self.drop(LOGS, REBUILD)
+        self.refused("I13", REBUILD, "logs")
+
+
+class EveryEntityContained(Base):
+    """R07: not only devices."""
+
+    def test_an_exposed_account_is_not_contained(self):
+        self.entity("user", id="u9", name="adm.kline")
+        self.finding("f9", "credential-exposed", ["u9"], "probable")
+        self.refused("I18", "adm.kline")
+
+    def test_sessions_are_revoked_too(self):
+        self.take_out(REVOKE)
+        self.refused("I18", U, "sessions")
+
+    def test_an_attacker_endpoint_is_not_blocked(self):
+        self.entity("endpoint", id="e1", domain="updates.example.net")
+        self.finding("f9", "malicious", ["e1"])
+        self.refused("I18", "updates.example.net")
+
+    def test_a_stolen_key_is_not_revoked(self):
+        self.entity("persistence", id="p9", kind="key-or-token", name="build-key", on="u1")
+        self.finding("f9", "persistence-present", ["p9", "u1"], "probable")
+        self.refused("I18", "build-key")
+
+    def test_an_exposed_cloud_credential_is_not_revoked(self):
+        self.entity("resource", id="r9", uid="key-123")
+        self.finding("f9", "credential-exposed", ["r9"])
+        self.refused("I18", "key-123")
+
+    def test_a_suspected_one_need_not_be(self):
+        self.entity("endpoint", id="e1", domain="updates.example.net")
+        self.finding("f9", "malicious", ["e1"], "suspected")
+        self.assertEqual(self.problems(), [])
+
+
+class ContainmentOrEradication(Base):
+    """R09."""
+
+    def with_action(self, name, old, new):
+        actions = dict(planning.ACTIONS)
+        self.assertIn(old, actions[name])
+        actions[name] = actions[name].replace(old, new)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.library = planning.library(tmp.name, actions=actions)
+
+    def test_a_reset_is_eradication(self):
+        self.with_action("reset-credential", 'phase = "eradicate"', 'phase = "restore"')
+        self.step(RESET)["phase"] = "restore"
+        self.refused("I24", RESET, "eradication")
+
+    def test_disabling_is_containment(self):
+        self.with_action("disable-account", 'phase = "contain"', 'phase = "eradicate"')
+        self.step(DIS)["phase"] = "eradicate"
+        self.join(SCOPE, DIS)
+        self.join(SCOPE, GROUP)
+        self.join(SCOPE, ISO)
+        self.join(SCOPE, REVOKE)
+        self.assertIn("I24", {p.split()[0] for p in self.problems()})
+
+
+class Resets(Base):
+    """R11."""
+
+    def test_a_reset_outside_a_group(self):
+        self.plan["groups"][1]["members"] = []
+        self.step(RESET)["group"] = None
+        self.refused("I25", RESET, "group")
+
+    def second(self, domain=None, first_domain=None):
+        """Another reset, in a group of its own."""
+        first = U
+        if first_domain:
+            self.data["user"][0]["domain"] = first_domain
+            first = f"user:{first_domain}\\m.ortiz"
+            self.plan = json.loads(json.dumps(self.plan).replace(U, json.dumps(first)[1:-1]))
+        self.entity("user", id="u9", name="adm.kline", **({"domain": domain} if domain else {}))
+        name = f"user:{domain}\\adm.kline" if domain else "user:adm.kline"
+        other, dead = f"reset-credential@{name}", f"verify-credential-dead@{name}"
+        before = [UNSURE, *(n for n in self.step(f"reset-credential@{first}")["after"] if n != RESETS)]
+        self.add(other, after=before, group="other", standing="suspected")
+        self.step(other)["wave"] = 30
+        self.add(dead, after=[other])
+        self.step(dead)["wave"] = 31
+        self.plan["groups"].append({"id": "other", "members": [other], "window": "w", "why": "w", "rule": "R11",
+                                    "gate": "two-person", "wave": 29})
+        for node in before:
+            self.join(node, "group:other")
+        self.join("group:other", other)
+
+    def test_one_group_when_the_identity_system_is_not_told(self):
+        self.second()
+        self.refused("I25", "one group")
+
+    def test_a_group_for_each_identity_system(self):
+        self.second(domain="lab", first_domain="corp")
+        self.assertEqual(self.problems(), [])
+
+    def test_no_clean_administrative_path(self):
+        self.cut(PATH)
+        self.refused("I25", RESET, "clean")
+
+    def test_sessions_are_not_revoked_with_the_reset(self):
+        actions = dict(planning.ACTIONS)
+        actions["reset-credential"] = actions["reset-credential"].replace(', "revoke-sessions"', "")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.library = planning.library(tmp.name, actions=actions)
+        self.refused("I25", RESET, "sessions")
+
+
+class RestorePoint(Base):
+    """R14: the plan says what the chosen point must be earlier than."""
+
+    def test_the_bound_is_on_the_plan_and_on_every_restore(self):
+        self.time("f4", "2026-03-03T10:43:52Z")
+        self.time("f1", "2026-03-03T10:14:30Z")
+        self.refused_each("I26", 2)
+        self.plan["earliest_compromise"] = "2026-03-03T10:14:30Z"
+        self.step(RESTORE)["restore_before"] = "2026-03-03T10:14:30Z"
+        self.assertEqual(self.problems(), [])
+
+    def test_a_later_bound_is_refused(self):
+        self.time("f1", "2026-03-03T10:14:30Z")
+        self.plan["earliest_compromise"] = "2026-03-03T10:14:30Z"
+        self.step(RESTORE)["restore_before"] = "2026-03-04T00:00:00Z"
+        self.refused("I26", RESTORE, "10:14:30")
+
+    def refused_each(self, invariant, count):
+        self.assertEqual([p.split()[0] for p in self.problems()], [invariant] * count)
+
+
+class ReturnAndLift(Base):
+    """R16."""
+
+    def test_monitoring_before_the_return(self):
+        self.drop(RETURN, MONITOR)
+        self.refused("I27", MONITOR, RETURN)
+
+    def test_returned_with_the_isolation_never_lifted(self):
+        self.take_out(LIFT)
+        self.refused("I27", ISO)
+
+    def test_lifted_without_any_verification(self):
+        self.entity("device", id="d9", hostname="APP-09")
+        iso = "isolate-host@device:app-09"
+        self.add(iso, after=[CONFIRM, OPEN, TEST, GROUP], group="containment")
+        group = self.plan["groups"][0]
+        group["members"].append(iso)
+        group["if_not_at_once"]["order"][2]["steps"].append(iso)
+        self.step(iso)["wave"] = self.step(ISO)["wave"]
+        self.add("lift-isolation@device:app-09", after=[CONFIRM, iso])
+        for member in (ISO, DIS, REVOKE):
+            for other in [e["to"] for e in self.plan["edges"] if e["from"] == member]:
+                if other != "lift-isolation@device:app-09":
+                    self.join(iso, other)
+        self.step("lift-isolation@device:app-09")["wave"] = 40
+        self.refused("I27", "lift-isolation@device:app-09", "verification")
+
+    def test_lifted_without_the_measure(self):
+        self.entity("device", id="d9", hostname="APP-09")
+        self.add("lift-isolation@device:app-09", after=[CONFIRM, CLEAN])
+        self.step("lift-isolation@device:app-09")["wave"] = 40
+        self.refused("I27", "lift-isolation@device:app-09", "measure")
+
+
+class Protected(Base):
+    """R17."""
+
+    def test_a_protected_step_without_the_lock_out_check(self):
+        self.data["protected"] = [{"kind": "device", "name": "ws-0142", "why": "w", "by": "a"}]
+        for step in self.plan["steps"]:
+            if D in step["target"] or P == step["target"]:
+                step["gate"] = "two-person"
+        self.plan["groups"][0]["gate"] = "two-person"
+        found = self.problems()
+        self.assertEqual({p.split()[0] for p in found}, {"I28"}, found)
+        self.assertTrue(any(ISO in p for p in found))
+
+
+class DataLeft(Base):
+    """R20."""
+
+    ESTABLISH, SERVICE = "establish-data-left@incident", "preserve-service-logs@incident"
+    HANDOVER, NOTIFY = "hand-over@incident", "decision:notification"
+
+    def planned(self, answer="unknown"):
+        if answer == "unknown":
+            del self.data["answers"]["data_left"], self.data["answers"]["data_left_by"]
+        else:
+            self.answer("data_left", answer)
+        self.add(self.SERVICE)
+        self.add(self.ESTABLISH, after=[self.SERVICE])
+        self.add(self.HANDOVER)
+        self.plan["decisions"].append({
+            "id": self.NOTIFY, "question": "Tell whom?", "decider": "legal", "why": "w", "rules": ["R20"],
+            "default": "do not proceed", "informed_by": [self.ESTABLISH], "wave": 11, "options": []})
+        self.join(self.ESTABLISH, self.NOTIFY)
+        self.join(self.NOTIFY, self.HANDOVER)
+        self.step(self.SERVICE)["wave"], self.step(self.ESTABLISH)["wave"], self.step(self.HANDOVER)["wave"] = 9, 10, 12
+
+    def test_planned_it_is_clean(self):
+        self.planned()
+        self.assertEqual(self.problems(), [])
+
+    def test_nothing_planned_for_it(self):
+        del self.data["answers"]["data_left"], self.data["answers"]["data_left_by"]
+        found = self.problems()
+        self.assertEqual({p.split()[0] for p in found}, {"I29"}, found)
+
+    def test_what_left_is_established_before_its_evidence_is_kept(self):
+        self.planned()
+        self.drop(self.SERVICE, self.ESTABLISH)
+        self.refused("I29", self.ESTABLISH)
+
+    def test_handed_over_before_the_notification_is_decided(self):
+        self.planned()
+        self.drop(self.NOTIFY, self.HANDOVER)
+        self.refused("I29", self.HANDOVER)
+
+    def test_the_notification_is_for_legal_and_knows_what_left(self):
+        self.planned()
+        self.decision(self.NOTIFY)["decider"] = "incident-lead"
+        self.refused("I29", "legal")
+        self.decision(self.NOTIFY)["decider"] = "legal"
+        self.drop(self.ESTABLISH, self.NOTIFY)
+        self.refused("I29", "what left")
+
+    def test_data_that_left_has_its_secrets_rotated(self):
+        self.planned("yes")
+        self.refused("I29", "rotate-exposed-secrets")
+
+
+class ScopeFirst(Base):
+    """R21."""
+
+    def chosen(self, harm):
+        self.data.update(strategy="scope-first", strategy_by="a", strategy_why="w")
+        self.plan["strategy"] = "scope-first"
+        self.answer("active_harm", harm)
+
+    def test_containment_before_the_hunts(self):
+        self.chosen("no")
+        for then in (GROUP, ISO, DIS, REVOKE):
+            self.join(CAP, then)
+        found = self.problems()
+        self.assertEqual({p.split()[0] for p in found}, {"I30"}, found)
+        self.assertIn(HUNT, found[0])
+
+    def test_refused_while_harm_is_active(self):
+        self.chosen("yes")
+        self.refused("I30", "active")
+
+    def test_the_plan_says_the_strategy_of_the_record(self):
+        self.plan["strategy"] = "scope-first"
+        self.refused("I30", "strategy")
+
+
+class DoneActions(Base):
+    """R23."""
+
+    def done(self, sid):
+        action, target = sid.split("@")
+        ids = {D: "d1", U: "u1", P: "p1"}
+        self.data.setdefault("done", []).append({"action": action, "target": ids[target], "by": "a"})
+
+    def test_said_done_and_neither_marked_nor_planned_again(self):
+        self.done(RESET)
+        self.refused("I31", RESET)
+        self.plan["record_sha256"] = ""
+        self.plan["repeated"] = [RESET]
+        self.assertEqual(self.problems(), [])
+
+    def test_a_reset_done_early_kept_as_done(self):
+        self.done(RESET)
+        self.step(RESET)["done"] = {"by": "a"}
+        found = self.problems()
+        self.assertEqual({p.split()[0] for p in found}, {"I31"}, found)
+
+    def test_isolation_kept_as_done_though_what_comes_before_is_not(self):
+        self.done(ISO)
+        self.step(ISO)["done"] = {"by": "a"}
+        self.refused("I31", ISO)
+
+    def test_said_done_and_no_step_of_the_plan(self):
+        self.data["done"] = [{"action": "image-disk", "target": "p1", "by": "a"}]
+        self.refused("I31", "image-disk")
+        self.plan["record_sha256"] = ""
+        self.plan["done_unmatched"] = [f"image-disk@{P}"]
+        self.assertEqual(self.problems(), [])
 
 
 class SmallIncident(Base):
@@ -440,15 +780,9 @@ class SmallIncident(Base):
         self.answer("privileged_credential_exposed", "no")
         self.plan["decisions"] = [d for d in self.plan["decisions"] if d["id"] != IDENT]
         self.plan["edges"] = [e for e in self.plan["edges"] if IDENT not in (e["from"], e["to"])]
-        for sid in (DIS, RESET, DEAD):
-            self.plan["steps"] = [s for s in self.plan["steps"] if s["id"] != sid]
-            self.plan["edges"] = [e for e in self.plan["edges"] if sid not in (e["from"], e["to"])]
-        self.plan["groups"][0]["members"] = [ISO]
-        self.tiers = self.plan["groups"][0]["if_not_at_once"]["order"]
-        self.tiers[0]["steps"] = []
-        for option in self.decision(SCOPE)["options"]:
-            option["unblocks"] = [s for s in option["unblocks"] if s != RESET]
-        self._after()
+        self.plan["edges"] = [e for e in self.plan["edges"] if RESETS not in (e["from"], e["to"])]
+        del self.plan["groups"][1]
+        self.take_out(DIS, REVOKE, RESET, DEAD, PATH)
         self.drop(HUNT, SCOPE)
         self.decision(SCOPE).update(one_step=True, informed_by=[])
 

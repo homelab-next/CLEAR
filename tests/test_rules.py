@@ -190,7 +190,7 @@ class Load(Base):
         self.assertEqual(found.order[0]["cautious"]["backups_clean"], "no")
         self.assertIn("incident-lead", found.roles)
         self.assertEqual([a["action"] for a in found.always if "when" not in a],
-                         ["open-responder-channel", "test-responder-access"])
+                         ["hand-over", "open-responder-channel", "test-responder-access"])
         self.assertTrue(found.defaults)
 
     def test_faulty_or_missing_rules_are_refused(self):
