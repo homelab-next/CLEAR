@@ -1,4 +1,5 @@
 import tempfile
+import tomllib
 import unittest
 
 import example
@@ -6,6 +7,7 @@ from attackclear import checks, record, rules
 from attackclear.library import Library
 from attackclear.model import QUESTIONS, ModuleRejected, PlanConflict
 from support import make_data
+import planning
 from planning import ACTIONS, ORDER, QUESTIONS_FILE, ROLES_FILE, SELECT, rule, toml_rules
 
 
@@ -134,6 +136,18 @@ class OwnerChanges(Base):
                      rule(**{**GATE, "first": "identity-plane"}, one_step_when_small=True))
 
 
+class Pinned(unittest.TestCase):
+    """What the shipped content must say, whoever writes it."""
+
+    def test_a_cloud_key_is_revoked_in_the_identity_tier(self):
+        text = planning.action("Revoke", "contain", "cloud", "resource", ["contain"], "changes", "yes", "cloud-admin")
+        data = tomllib.loads(text)
+        platforms = {"windows", "linux"}
+        self.assertTrue(any("must have domain identity" in p
+                            for p in checks.action_problems("revoke-cloud-key", data, platforms)))
+        self.assertEqual(checks.action_problems("revoke-cloud-key", {**data, "domain": "identity"}, platforms), [])
+
+
 class OtherFiles(Base):
     def test_every_question_has_a_cautious_value(self):
         for question in QUESTIONS:
@@ -154,6 +168,11 @@ class OtherFiles(Base):
         self.refused("applies to device", select=row.replace('"device"', '"user"'))
         self.refused("is not a condition", select=row + 'when = ["sometimes"]\n')
 
+    def test_always_may_name_answers_only(self):
+        row = '[[always]]\naction = "confirm-record"\nwhen = ["answer:data_left=yes"]\n'
+        self.assertEqual(self.problems(select=row), [])
+        self.refused("may only ask for an answer", select=row.replace("answer:data_left=yes", "standing:observed"))
+
     def test_roles(self):
         self.refused("not a role", roles='[role.boss]\ntitle = "x"\ndecides = "y"\n')
         self.refused("missing role legal title", roles='[role.legal]\ndecides = "y"\n')
@@ -170,7 +189,8 @@ class Load(Base):
         self.assertEqual(found.questions["active_harm"]["cautious"], "yes")
         self.assertEqual(found.order[0]["cautious"]["backups_clean"], "no")
         self.assertIn("incident-lead", found.roles)
-        self.assertEqual([a["action"] for a in found.always], ["open-responder-channel", "test-responder-access"])
+        self.assertEqual([a["action"] for a in found.always if "when" not in a],
+                         ["open-responder-channel", "test-responder-access"])
         self.assertTrue(found.defaults)
 
     def test_faulty_or_missing_rules_are_refused(self):

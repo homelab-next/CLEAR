@@ -190,3 +190,20 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 - Stop conditions are in `plan.py`, not a data file.
 - `locate` and `triage` of a served response are planned even when it has no use for the record's platform. (Found by
   the spread test: the hunts were lost, and with them what scope must wait for.)
+
+## R10 and R15 in the linter (after Task 20)
+- I22 (R10): unless `identity_plane_compromised = no`, `decision:identity-plane` precedes every credential reset, with a
+  technique hunt and all that informs it before the decision. If `yes`: the step
+  `rotate-directory-secrets@incident` exists, is gated for two, and every `remove` or `rebuild` in domain `identity` or on
+  a device of function `directory` precedes every reset.
+- I23 (R15): every step of phase `eradicate` is followed by a `verify` step on its target, on what that lives on, or on
+  the incident for an incident step; a `return` or `lift` step waits for the verifications of what is on its entity and
+  of incident-wide eradications.
+- `[[always]]` also takes `when`, `answer:` conditions only (literal, as in a use): without it no rule file could plan
+  the directory-wide rotation.
+- **Required of Task 21**, or the plan is refused: a verify action for every eradication it can select (device, account,
+  persistence, incident, ...), selected wherever the eradication is; `before verify -> return`; the directory-wide
+  rotation under `when = ["answer:identity_plane_compromised=yes"]`; `before remove` and `before rebuild` ->
+  `credential-reset` under the same condition (a rule's condition also holds while the answer is unknown).
+- **Required of Task 21:** `revoke-cloud-key` has domain `identity` (R07's first tier). The check refuses it otherwise
+  (`checks.IDENTITY_TIER_ACTIONS`, tested by `test_a_cloud_key_is_revoked_in_the_identity_tier`).

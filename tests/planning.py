@@ -58,6 +58,12 @@ ACTIONS = {
     "choose-restore-point": action("Choose a restore point", "restore", "data", "device", ["restore-point"]),
     "restore-data": _change("Restore", "restore", "data", "device", ["restore"], "partly"),
     "return-to-service": _change("Return", "restore", "endpoint", "device", ["return"]),
+    "rotate-directory-secrets": _change("Rotate directory secrets", "eradicate", "identity", "incident",
+                                        ["credential-reset", SEEN], "no", approver="identity-admin"),
+    "lift-isolation": _change("Lift isolation", "restore", "endpoint", "device", ["lift"]),
+    "verify-credential-dead": action("Verify the credential is dead", "verify", "identity", "user", ["verify"]),
+    "verify-clean-host": action("Verify the host is clean", "verify", "endpoint", "device", ["verify"]),
+    "verify-rotation": action("Verify the rotation", "verify", "identity", "incident", ["verify"]),
     "verify-absent": action("Verify absent", "verify", "endpoint", "persistence", ["verify"]),
     "monitor-entity": action("Monitor", "monitor", "endpoint", "device", ["monitor"]),
 }
@@ -113,6 +119,11 @@ RULES = [
     before("R21", "locate", "contain", "incident", when=["strategy:scope-first", "answer:active_harm=no"]),
     gate("R22", "contradiction", "any", where=["then:contradicted", "then:changing"], informed_by=["check-network"]),
     before("R23", "rebuild", "return", "same"),
+    before("R24", "remove", "credential-reset", "incident", when=["answer:identity_plane_compromised=yes"]),
+    before("R25", "rebuild", "credential-reset", "incident", when=["answer:identity_plane_compromised=yes"]),
+    before("R26", "credential-reset", "verify", "same"),
+    before("R27", "rebuild", "verify", "same"),
+    before("R28", "verify", "return", "incident"),
 ]
 
 ORDER = toml_rules(RULES)
@@ -123,11 +134,15 @@ def _default(finding, target, act):
 
 
 SELECT = "".join(f'[[always]]\naction = "{a}"\n' for a in ("open-responder-channel", "test-responder-access")) + "".join(
+    f'[[always]]\naction = "{a}"\nwhen = ["answer:identity_plane_compromised=yes"]\n'
+    for a in ("rotate-directory-secrets", "verify-rotation")) + "".join(
     _default(*row) for row in (
         ("compromised", "device", "isolate-host"),
         ("compromised", "device", "capture-volatile"),
         ("compromised", "device", "return-to-service"),
         ("compromised", "device", "monitor-entity"),
+        ("compromised", "device", "verify-clean-host"),
+        ("credential-exposed", "user", "verify-credential-dead"),
         ("compromised", "user", "disable-account"),
         ("credential-exposed", "user", "disable-account"),
         ("credential-exposed", "user", "revoke-sessions"),
@@ -166,7 +181,8 @@ def response(uses=(), locate=(), implies=(), triage=()):
 
 RESPONSES = {
     "T1003.001": response(uses=[("isolate-host", "device", "standing:observed"),
-                                ("rebuild-host", "device", "standing:observed")],
+                                ("rebuild-host", "device", "standing:observed"),
+                                ("verify-clean-host", "device", "standing:observed")],
                           locate=["T1003", "T1021.001"],
                           implies=[("credential-exposed", "users-logged-on", "standing:observed")]),
     "T1059.001": response(uses=[("block-endpoint", "endpoint")], locate=["T1021.001"]),

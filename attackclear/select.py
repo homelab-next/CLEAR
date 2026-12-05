@@ -106,7 +106,7 @@ def _condition(condition, view, eid, observed):
 def consulted(record, library, rules):
     """The questions the conditions of the selection ask, sorted."""
     uses = [u for entry in record.techniques() for u in library.technique(entry["id"]).uses_for(entry["platform"])]
-    return sorted({c[len("answer:"):].partition("=")[0] for row in (*uses, *rules.defaults)
+    return sorted({c[len("answer:"):].partition("=")[0] for row in (*uses, *rules.defaults, *rules.always)
                    for c in row.get("when", []) if c.startswith("answer:")})
 
 
@@ -199,7 +199,8 @@ def steps(record, library, rules, implied):
     """(the steps sorted by id, what is not planned)."""
     view, out, not_planned = View(record, implied), _Steps(library), {}
     for entry in rules.always:
-        out.add(entry["action"], "incident", [], "suspected")
+        if all(_condition(c, view, None, False) for c in entry.get("when", [])):
+            out.add(entry["action"], "incident", [], "suspected")
     for entry in record.techniques():
         _technique_steps(view, library, entry, out, not_planned)
     for finding in view.findings:

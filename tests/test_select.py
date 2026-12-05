@@ -12,6 +12,7 @@ EXPECTED = sorted([
     "open-responder-channel@incident", "test-responder-access@incident",
     "hunt@technique:T1003", "hunt@technique:T1021.001",
     "isolate-host@device:ws-0142", "rebuild-host@device:ws-0142", "capture-volatile@device:ws-0142",
+    "verify-clean-host@device:ws-0142", "verify-credential-dead@user:m.ortiz", "verify-credential-dead@user:adm.kline",
     "return-to-service@device:ws-0142", "monitor-entity@device:ws-0142",
     "isolate-host@device:fs-02", "capture-volatile@device:fs-02", "return-to-service@device:fs-02",
     "monitor-entity@device:fs-02",
@@ -111,6 +112,14 @@ class Selecting(Base):
         steps = self.select(lambda d: technique(d, "T1486", ["d2"]), responses=responses)
         self.assertIn("hunt@technique:T1078", steps)
         self.assertEqual([n["why"] for n in self.not_planned], ["no written response for windows"])
+
+    def test_an_always_action_may_wait_for_an_answer(self):
+        self.assertNotIn("rotate-directory-secrets@incident", self.select())
+
+        def yes(data):
+            data["answers"].update(identity_plane_compromised="yes", identity_plane_compromised_by="a")
+
+        self.assertIn("rotate-directory-secrets@incident", self.select(yes))
 
     def test_a_technique_with_no_response(self):
         steps = self.select(lambda d: technique(d, "T1486", ["d2"]))

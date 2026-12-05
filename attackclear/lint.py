@@ -5,7 +5,7 @@ that selects and draws the plan. It reads the plan, the record and the action fi
 module or a plan changed afterwards cannot be served. A plan with any line returned here is not served.
 
 I18, I19 and I20 are the owner's changes of R07, R04 and R12 (docs/decisions.md); I21 is that a contradiction is
-decided before anything is changed on what it touches.
+decided before anything is changed on what it touches; I22 is R10 and I23 is R15.
 """
 
 from . import derive
@@ -18,6 +18,9 @@ LABELS = ("phase", "domain", "effect", "reversible", "visible")
 GROUP, GROUP_NODE = "containment", "group:containment"
 SCOPE, RESTORE_POINT = "decision:scope-settled", "decision:restore-point"
 DEFAULT = "do not proceed"
+IDENTITY = "decision:identity-plane"
+# the one step that rotates the secrets of the whole directory
+ROTATION = "rotate-directory-secrets@incident"
 # decisions about the incident as a whole: none of them is a person looking at what one step rests on
 GENERAL = (SCOPE, "decision:identity-plane", RESTORE_POINT)
 TIERS = ["identity", "network", "machines"]
@@ -512,6 +515,67 @@ class _Plan:
             if late := [sid for sid in self.changing()
                         if self.steps[sid]["target"] in found["entities"] and node not in self.above(sid)]:
                 out.append(f"I21 changed before {node} is decided: {', '.join(late)}")
+        return out
+
+    def i22_identity_plane(self):
+        """R10: while the identity plane is not known to be clean, a decision with its hunts precedes every reset;
+        if it is compromised, it is cleaned first and the directory's secrets are rotated behind that decision."""
+        answer = self.record.answer("identity_plane_compromised")
+        resets = self.of_class("credential-reset")
+        if answer == "no" or (answer != "yes" and not resets):
+            return []
+        out = [f"I22 {sid} resets before {IDENTITY}" for sid in resets if IDENTITY not in self.above(sid)]
+        decision = self.decisions.get(IDENTITY)
+        if decision is not None:
+            before = self.above(IDENTITY)
+            hunts = [sid for sid in self.of_class("locate") if self.steps[sid]["target"].startswith("technique:")]
+            if not before & set(hunts):
+                return [*out, f"I22 no hunt that would answer it precedes {IDENTITY}"]
+            named = decision.get("informed_by")
+            named = named if _texts(named) else []
+            if open_ := sorted(set(named) - before):
+                out.append(f"I22 {IDENTITY} does not wait for what informs it: {', '.join(open_)}")
+        if answer != "yes":
+            return out
+        rotation = self.steps.get(ROTATION)
+        if rotation is None or "credential-reset" not in getattr(self.action(ROTATION), "classes", ()):
+            out.append(f"I22 the identity plane is compromised and there is no step {ROTATION}")
+        elif rotation.get("gate") != "two-person":
+            out.append(f"I22 {ROTATION} must be gated for two people")
+        cleaning = [sid for sid in self.of_class("remove", "rebuild") if self.of_the_identity_plane(sid)]
+        for first in cleaning:
+            if early := [sid for sid in resets if first not in self.above(sid)]:
+                out.append(f"I22 the identity plane is cleaned first: {first} does not precede {', '.join(early)}")
+        return out
+
+    def of_the_identity_plane(self, sid):
+        return self.action(sid).domain == "identity" or any(
+            self.entities[e][1].get("function") == "directory" for e in self.with_host(self.entity(sid)))
+
+    def verifications(self, sid):
+        """The verify steps that come after a step and look at it: at its target, at what that lives on, or, for a
+        step on the incident, at the incident."""
+        target, eid = self.steps[sid]["target"], self.entity(sid)
+        places = {self.record.step_target(e) for e in self.with_host(eid)} | {target}
+        return [v for v in self.of_class("verify") if self.steps[v]["target"] in places and sid in self.above(v)]
+
+    def i23_verified(self):
+        """R15: every eradication is followed by a verification, and return to service (or lifting a measure) waits
+        for it."""
+        out, verified = [], {}
+        for sid in sorted(self.steps):
+            if self.action(sid) and self.action(sid).phase == "eradicate":
+                verified[sid] = self.verifications(sid)
+                if not verified[sid]:
+                    out.append(f"I23 {sid} is followed by no verification")
+        for sid in self.of_class("return", "lift"):
+            eid = self.entity(sid)
+            place = self.host(eid) or eid
+            waits = {v for first, found in verified.items()
+                     if self.steps[first]["target"] == "incident" or self.entity(first) == eid
+                     or self.lives_on(first, place) for v in found}
+            if late := sorted(waits - self.above(sid) - {sid}):
+                out.append(f"I23 {sid} comes back before these have verified: {', '.join(late)}")
         return out
 
 

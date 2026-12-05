@@ -210,8 +210,7 @@ class NotServed(Base):
         self.broken(self.drop(lambda a, b: b == f"rebuild-host@{WS}" and a == f"capture-volatile@{WS}"), "I04")
 
     def test_reset_before_containment(self):
-        self.broken(self.drop(lambda a, b: a == f"isolate-host@{WS}"
-                              and b in ("reset-credential@user:adm.kline", "group:resets")), "I05")
+        self.broken(self.drop(lambda a, b: a == f"isolate-host@{WS}"), "I05")
 
     def test_r04_isolation_made_to_wait_for_memory_while_harm_may_be_active(self):
         def change(ordered):
@@ -241,6 +240,30 @@ class NotServed(Base):
 
     def test_a_missing_containment_group(self):
         self.broken(self.drop(lambda a, b: a == "group:containment"), "I09")
+
+
+class IdentityAndVerification(Base):
+    """R10 and R15, built."""
+
+    def test_a_compromised_identity_plane_is_cleaned_then_rotated(self):
+        found = self.build(answered(identity_plane_compromised="yes"))
+        by_id = steps(found)
+        self.assertEqual(by_id["rotate-directory-secrets@incident"]["gate"], "two-person")
+        for reset in (s for s in by_id if s.startswith("reset-credential@")):
+            before = ancestors(found, reset)
+            self.assertIn("decision:identity-plane", before)
+            self.assertIn(f"remove-scheduled-task@{TASK}", before)
+        self.assertIn("verify-rotation@incident", ancestors(found, f"return-to-service@{WS}"))
+
+    def test_rules_that_do_not_verify_are_not_served(self):
+        found = planning.toml_rules([r for r in planning.RULES if r["id"] != "R28"])
+        with self.assertRaisesRegex(PlanRejected, "I23"):
+            self.build(library=self.other_library(order=found))
+
+    def test_rules_without_the_identity_decision_are_not_served(self):
+        found = planning.toml_rules([r for r in planning.RULES if r["id"] != "R10"])
+        with self.assertRaisesRegex(PlanRejected, "I22"):
+            self.build(library=self.other_library(order=found))
 
 
 class SmallIncident(Base):

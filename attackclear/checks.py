@@ -36,6 +36,7 @@ ACTION_TARGETS = (*ENTITY_KINDS, "incident", "technique")
 ACTION_CAPS = {"author": 100, "title": 80, "do": 600, "breaks": 400, "verify": 400, "rollback": 400,
                "visible_how": 300, "needs": 200}
 NEEDS = 6
+IDENTITY_TIER_ACTIONS = ("revoke-cloud-key",)
 
 RESPONSE_KEYS = ("author", "residue", "blind", "locate", "external", "uses", "implies", "harden", "assess", "triage")
 USE_KEYS = ("action", "target", "when", "platform", "why", "basis")
@@ -302,6 +303,9 @@ def action_problems(name, data, platforms):
             out.append("platforms must name at least one platform")
         out += [f"platforms: no technique has {p!r}" for p in named if p.lower() not in platforms]
     _commands(data, ("do", "verify", "rollback"), out)
+    # a key is a way into an identity: it is revoked in the first tier of a containment done in parts (R07)
+    if name in IDENTITY_TIER_ACTIONS and data.get("domain") != "identity":
+        out.append(f"{name} must have domain identity, whatever it is revoked from")
     return out + _denied(data)
 
 
@@ -635,7 +639,10 @@ def _select_problems(data, actions):
             out.append(f"{where}: {name} applies to {actions[name]['target']}, not {row['target']}")
         out += [f"{where} when: {c!r} is not a condition"
                 for c in _strings_list(row, "when", out, f"{where} when") if c not in CONDITIONS]
-    for where, row in _rows(data, "always", ("action",), out):
+    for where, row in _rows(data, "always", ("action", "when"), out):
+        out += [f"{where} when: {c!r}: an always action may only ask for an answer"
+                for c in _strings_list(row, "when", out, f"{where} when")
+                if not (c in CONDITIONS and c.startswith("answer:"))]
         name = _text(row, "action", out, f"{where} action")
         if name and name not in actions:
             out.append(f"{where}: unknown action {name!r}")

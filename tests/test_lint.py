@@ -20,6 +20,9 @@ HUNT, ISO, DIS = "hunt@technique:T1021.001", f"isolate-host@{D}", f"disable-acco
 RESET, REMOVE, REBUILD = f"reset-credential@{U}", f"remove-scheduled-task@{P}", f"rebuild-host@{D}"
 POINT, RESTORE, RETURN = f"choose-restore-point@{D}", f"restore-data@{D}", f"return-to-service@{D}"
 GROUP, SCOPE, UNSURE = "group:containment", "decision:scope-settled", "decision:unconfirmed"
+IDENT = "decision:identity-plane"
+GONE, DEAD, CLEAN = f"verify-absent@{P}", f"verify-credential-dead@{U}", f"verify-clean-host@{D}"
+ROTATE, ROTATED = "rotate-directory-secrets@incident", "verify-rotation@incident"
 
 
 class Base(unittest.TestCase):
@@ -173,10 +176,9 @@ class OneEach(Base):
         self.drop(ISO, RESET)
         self.refused("I05", RESET, D)
 
-    def test_i06_returned_before_the_removal(self):
-        self.drop(REMOVE, RETURN)
-        self.drop(RESTORE, RETURN)
-        self.refused("I06", RETURN, REMOVE)
+    def test_i06_restored_before_the_removal(self):
+        self.drop(REMOVE, RESTORE)
+        self.refused("I06", RESTORE, REMOVE)
 
     def test_i07_removed_before_scope_is_settled(self):
         self.drop(SCOPE, REMOVE)
@@ -214,6 +216,7 @@ class OneEach(Base):
         self.data["protected"] = [{"kind": "user", "name": "M.Ortiz", "why": "w", "by": "a"}]
         self.step(DIS)["gate"] = "approve"
         self.step(RESET)["gate"] = "two-person"
+        self.step(DEAD)["gate"] = "two-person"
         self.plan["groups"][0]["gate"] = "approve"
         self.refused("I11", DIS)
 
@@ -350,6 +353,83 @@ class OwnerChanges(Base):
         self.refused("I20", "incident-lead")
 
 
+class IdentityPlane(Base):
+    """R10: while the identity plane is not known to be clean."""
+
+    def rotation(self, verified=True):
+        self.answer("identity_plane_compromised", "yes")
+        self.add(ROTATE, after=[CONFIRM, SCOPE, IDENT, UNSURE, ISO, DIS], standing="suspected")
+        if verified:
+            self.add(ROTATED, after=[ROTATE])
+            self.join(ROTATED, RETURN)
+        waves = {s["id"]: s["wave"] for s in self.plan["steps"]}
+        self.step(ROTATE)["wave"] = waves[RESET]
+        if verified:
+            self.step(ROTATED)["wave"] = waves[RESET] + 1
+            self.step(RETURN)["wave"] = waves[RESET] + 5
+
+    def test_reset_without_the_decision(self):
+        self.drop(IDENT, RESET)
+        self.refused("I22", RESET, IDENT)
+
+    def test_a_decision_without_its_hunts(self):
+        self.drop(HUNT, IDENT)
+        self.refused("I22", "no hunt")
+
+    def test_a_hunt_the_decision_names_and_does_not_wait_for(self):
+        self.decision(IDENT)["informed_by"].append(CAP)
+        self.refused("I22", CAP)
+
+    def test_a_plane_known_clean_asks_nothing(self):
+        self.answer("identity_plane_compromised", "no")
+        self.drop(IDENT, RESET)
+        self.assertEqual(self.problems(), [])
+
+    def test_compromised_needs_the_directory_wide_rotation(self):
+        self.answer("identity_plane_compromised", "yes")
+        self.refused("I22", "rotate-directory-secrets")
+        self.plan["record_sha256"] = ""
+        self.rotation()
+        self.assertEqual(self.problems(), [])
+
+    def test_the_rotation_is_gated_by_two_and_by_the_decision(self):
+        self.rotation()
+        self.step(ROTATE)["gate"] = "approve"
+        self.assertIn("I22", {p.split()[0] for p in self.problems()})
+        self.step(ROTATE)["gate"] = "two-person"
+        self.drop(IDENT, ROTATE)
+        self.refused("I22", ROTATE)
+
+    def test_compromised_the_plane_is_cleaned_before_any_reset(self):
+        self.data["device"][0]["function"] = "directory"
+        self.rotation()
+        found = self.problems()
+        self.assertEqual({p.split()[0] for p in found}, {"I22"}, found)
+        self.assertTrue(any(REBUILD in p and RESET in p for p in found), found)
+
+
+class Verified(Base):
+    """R15: every eradication is verified, and return to service waits for it."""
+
+    def test_an_eradication_nothing_verifies(self):
+        self.drop(REMOVE, GONE)
+        self.refused("I23", REMOVE)
+
+    def test_a_reset_nothing_verifies(self):
+        self.plan["steps"] = [s for s in self.plan["steps"] if s["id"] != DEAD]
+        self.plan["edges"] = [e for e in self.plan["edges"] if DEAD not in (e["from"], e["to"])]
+        self.refused("I23", RESET)
+
+    def test_returned_before_the_verification(self):
+        self.drop(CLEAN, RETURN)
+        self.refused("I23", RETURN, CLEAN)
+
+    def test_lifted_before_the_verification(self):
+        self.add(f"lift-isolation@{D}", after=[CONFIRM, REBUILD, REMOVE, GONE])
+        self.step(f"lift-isolation@{D}")["wave"] = 20
+        self.refused("I23", "lift-isolation", CLEAN)
+
+
 class SmallIncident(Base):
     def setUp(self):
         super().setUp()
@@ -358,7 +438,9 @@ class SmallIncident(Base):
         self.data["finding"] = [f for f in self.data["finding"] if f["id"] in ("f1", "f4")]
         self.answer("identity_plane_compromised", "no")
         self.answer("privileged_credential_exposed", "no")
-        for sid in (DIS, RESET):
+        self.plan["decisions"] = [d for d in self.plan["decisions"] if d["id"] != IDENT]
+        self.plan["edges"] = [e for e in self.plan["edges"] if IDENT not in (e["from"], e["to"])]
+        for sid in (DIS, RESET, DEAD):
             self.plan["steps"] = [s for s in self.plan["steps"] if s["id"] != sid]
             self.plan["edges"] = [e for e in self.plan["edges"] if sid not in (e["from"], e["to"])]
         self.plan["groups"][0]["members"] = [ISO]

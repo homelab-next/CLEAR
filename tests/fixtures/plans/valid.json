@@ -55,6 +55,32 @@
    ],
    "wave": 0,
    "why": "Because."
+  },
+  {
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:identity-plane",
+   "informed_by": [
+    "hunt@technique:T1021.001"
+   ],
+   "options": [
+    {
+     "answer": "proceed",
+     "unblocks": [
+      "reset-credential@user:m.ortiz"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "unblocks": []
+    }
+   ],
+   "question": "Proceed?",
+   "rules": [
+    "R10"
+   ],
+   "wave": 1,
+   "why": "Because."
   }
  ],
  "edges": [
@@ -129,6 +155,13 @@
    "why": "Because."
   },
   {
+   "from": "decision:identity-plane",
+   "kind": "rule",
+   "rule": "R10",
+   "to": "reset-credential@user:m.ortiz",
+   "why": "Because."
+  },
+  {
    "from": "decision:scope-settled",
    "kind": "rule",
    "rule": "R03",
@@ -189,6 +222,13 @@
    "kind": "rule",
    "rule": "R07",
    "to": "isolate-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "hunt@technique:T1021.001",
+   "kind": "rule",
+   "rule": "R10",
+   "to": "decision:identity-plane",
    "why": "Because."
   },
   {
@@ -269,6 +309,13 @@
    "why": "Because."
   },
   {
+   "from": "rebuild-host@device:ws-0142",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-clean-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
    "from": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
    "kind": "rule",
    "rule": "R14",
@@ -280,6 +327,20 @@
    "kind": "rule",
    "rule": "R13",
    "to": "return-to-service@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "reset-credential@user:m.ortiz",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "verify-credential-dead@user:m.ortiz",
    "why": "Because."
   },
   {
@@ -308,6 +369,20 @@
    "kind": "rule",
    "rule": "R02",
    "to": "isolate-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "return-to-service@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "verify-clean-host@device:ws-0142",
+   "kind": "rule",
+   "rule": "R15",
+   "to": "return-to-service@device:ws-0142",
    "why": "Because."
   }
  ],
@@ -659,6 +734,7 @@
    "action": "reset-credential",
    "after": [
     "confirm-record@incident",
+    "decision:identity-plane",
     "decision:scope-settled",
     "disable-account@user:m.ortiz",
     "isolate-host@device:ws-0142"
@@ -723,7 +799,9 @@
     "confirm-record@incident",
     "rebuild-host@device:ws-0142",
     "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
-    "restore-data@device:ws-0142"
+    "restore-data@device:ws-0142",
+    "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
+    "verify-clean-host@device:ws-0142"
    ],
    "approver": "system-owner",
    "because": [
@@ -771,6 +849,90 @@
    "verify": "",
    "visible": false,
    "wave": 0
+  },
+  {
+   "action": "verify-absent",
+   "after": [
+    "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f4"
+   ],
+   "breaks": "",
+   "do": "Verify absent.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
+   "needs": [],
+   "phase": "verify",
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "persistence:scheduled-task/exampleupdater@ws-0142",
+   "verify": "",
+   "visible": false,
+   "wave": 4
+  },
+  {
+   "action": "verify-clean-host",
+   "after": [
+    "rebuild-host@device:ws-0142"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f1"
+   ],
+   "breaks": "",
+   "do": "Verify the host is clean.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "verify-clean-host@device:ws-0142",
+   "needs": [],
+   "phase": "verify",
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "device:ws-0142",
+   "verify": "",
+   "visible": false,
+   "wave": 4
+  },
+  {
+   "action": "verify-credential-dead",
+   "after": [
+    "reset-credential@user:m.ortiz"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f3"
+   ],
+   "breaks": "",
+   "do": "Verify the credential is dead.",
+   "domain": "identity",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "verify-credential-dead@user:m.ortiz",
+   "needs": [],
+   "phase": "verify",
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "user:m.ortiz",
+   "verify": "",
+   "visible": false,
+   "wave": 4
   }
  ],
  "strategy": "contain-first"
