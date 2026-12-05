@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Open an out-of-band channel for responders"
+phase = "coordinate"
+domain = "coordination"
+target = "incident"
+classes = ["coordinate", "responder-access"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+do = "Agree how responders talk and share files without using any account, mail, chat or machine that may be part of the incident, and name who is in it."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

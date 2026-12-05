@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove the account the attacker made"
+phase = "eradicate"
+domain = "identity"
+target = "persistence"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "identity-admin"
+do = "Remove the account and what was granted to it, after recording its memberships and rights. If it may be a legitimate account that was taken over, add that to the record instead."
+breaks = "Anything that signs in as this account."
+verify = "The account cannot sign in and holds no right."
+rollback = "Recreate it from the record of it. Its credential and history are not brought back."
+visible = true
+visible_how = "The attacker loses what was planted."
+platforms = ["Identity Provider", "Windows", "Linux", "macOS", "SaaS", "Office Suite", "IaaS"]

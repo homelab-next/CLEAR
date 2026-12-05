@@ -1,0 +1,33 @@
+author = "claude-sonnet-5-5"
+
+[role.incident-lead]
+title = "Incident lead"
+decides = "Scope, doubtful evidence, and anything with no other owner."
+
+[role.system-owner]
+title = "System owner"
+decides = "What may be done to a system and when, and which restore point."
+
+[role.identity-admin]
+title = "Identity administrator"
+decides = "Changes to accounts, credentials and the directory."
+
+[role.network-admin]
+title = "Network administrator"
+decides = "Changes to network paths and name resolution."
+
+[role.cloud-admin]
+title = "Cloud administrator"
+decides = "Changes to cloud and hosted resources and their access."
+
+[role.forensics]
+title = "Forensic examiner"
+decides = "What is captured and kept, and what the evidence shows."
+
+[role.legal]
+title = "Legal"
+decides = "Whether and whom to notify, and by when."
+
+[role.executive]
+title = "Executive"
+decides = "Business risk that no one else may accept."

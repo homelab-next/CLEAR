@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Take an image of the disk"
+phase = "preserve"
+domain = "endpoint"
+target = "device"
+classes = ["preserve-durable"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Take a forensic image or full snapshot of the storage of the device and record its hash, before anything wipes or rebuilds it."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "ESXi", "Network Devices"]

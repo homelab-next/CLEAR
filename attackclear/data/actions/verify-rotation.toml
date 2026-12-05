@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Verify the changed secrets"
+phase = "verify"
+domain = "identity"
+target = "incident"
+classes = ["verify"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Show that each secret changed for the incident is the new one wherever it is held, that the old ones are refused, and that no sign-in since rests on an old one."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

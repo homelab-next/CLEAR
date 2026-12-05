@@ -230,7 +230,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
     record_sha256 = records.sha256(data)
     if confirmed is not None and confirmed.get("record_sha256") != record_sha256:
         raise PlanRejected("the confirmation is of another record")
-    loaded = rules.load(library.data_dir)
+    loaded = library.ruleset()
     binding = None if binding_name is None else library.binding(binding_name)
     implied = derive.implied(record, library)
     contradictions = derive.contradictions(record, implied)

@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Choose the point to restore from"
+phase = "restore"
+domain = "data"
+target = "dataset"
+classes = ["restore-point"]
+effect = "read-only"
+reversible = "yes"
+approver = "system-owner"
+do = "Choose a copy made before the earliest the compromise can have begun, and check that it is readable and holds none of what the attacker did."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

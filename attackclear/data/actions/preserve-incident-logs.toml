@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Preserve the logs held centrally"
+phase = "preserve"
+domain = "data"
+target = "incident"
+classes = ["preserve-logs"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Extend retention of, or export, the central logs that cover the incident window: identity and sign-in, administration, cloud, network, mail and data access. Keep them where the incident cannot reach."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

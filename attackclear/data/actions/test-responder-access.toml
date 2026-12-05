@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Test the access responders depend on"
+phase = "coordinate"
+domain = "coordination"
+target = "incident"
+classes = ["responder-access"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+do = "Show that the break-glass and responder accounts still sign in and still reach what they must, before anything is cut off or disabled."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

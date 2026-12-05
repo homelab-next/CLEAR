@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Decide which sub-technique was used"
+phase = "coordinate"
+domain = "coordination"
+target = "incident"
+classes = ["coordinate"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+do = "Read the triage notes of the technique against the evidence, add the sub-technique to the record and plan again."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

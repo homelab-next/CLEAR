@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Record the notification decision"
+phase = "handover"
+domain = "data"
+target = "incident"
+classes = ["handover"]
+effect = "read-only"
+reversible = "yes"
+approver = "legal"
+do = "Record who decided whether and whom to notify, on what facts, and any deadline that applies."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

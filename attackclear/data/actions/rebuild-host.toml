@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Rebuild the device from a trusted source"
+phase = "eradicate"
+domain = "endpoint"
+target = "device"
+classes = ["rebuild", "destroys-volatile", "destroys-disk", "attacker-visible"]
+effect = "destructive"
+reversible = "no"
+approver = "system-owner"
+needs = ["A trusted build source.", "The evidence of the device already preserved."]
+do = "Wipe the device and build it again from a trusted image or installation source, patched, with new local secrets. Do not carry programs or settings over from the old system."
+breaks = "Everything on the device is lost, and its service is down until the build is done."
+verify = "The build record shows the trusted source and nothing of the incident is found on the new system."
+visible = true
+visible_how = "The attacker loses everything on the device."
+platforms = ["Windows", "Linux", "macOS", "ESXi", "Network Devices"]

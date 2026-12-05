@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove the web shell"
+phase = "eradicate"
+domain = "endpoint"
+target = "persistence"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "system-owner"
+do = "Delete the planted web file or module after preserving it, and compare the rest of the web content with a known good copy."
+breaks = "The application if the file was part of it."
+verify = "The address of the planted file no longer answers as it did and no changed file remains."
+rollback = "Restore the preserved copy."
+visible = true
+visible_how = "The attacker loses what was planted."
+platforms = ["Windows", "Linux", "macOS"]

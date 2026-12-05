@@ -394,3 +394,49 @@ Before this the planner selected, and I18 demanded, disabling and revoking the s
 - A read-only controller's `krbtgt_<number>`, an account called krbtgt that cannot be placed (no domain, no relative
   id) and the relative id 502 under another name get nothing: the plan is **incomplete** (I18) and a person decides.
   A suspicion alone draws neither. `.\krbtgt`, domain "." and `krbtgt@host` are local accounts, handled as any other.
+
+## Task 27: the shipped rules and actions
+All of it is `drafted`, written by claude-sonnet-5-5.
+
+**Not shipped, because Tasks 23 to 26 are not built** (the order of work asked for 27 and 28 next): R24's two rules,
+`rules/research.toml`, `research-procedure`, `approve-procedure`, the three `establish-product*` actions, and the
+runbook mark on `rebuild-host` in `synthetic-stack`. The format cannot say any of them yet (no `procedure` relation or
+target, no `then:procedural`, no `runbook` key, none of the classes). No rule kind was added.
+
+**The rules.** `why` begins with the design rule's number; ids from R50 are further rows of one design rule. R23 has no
+row (the engine does it). One class is new (`second-reset`, see the directory account). R04 has no `ensure`: an
+`ensure` would list "capture memory does not apply" for every account contained while harm is known not to be active;
+memory capture is instead selected for every device with a hostile finding.
+
+**Actions added beyond the plan's list:** `check-network` (informs R22), `preserve-incident-logs` (the log action for
+the incident that the artefacts of accounts and resources need; in every plan), `preserve-file` (I13 for `remove-file`),
+`restrict-resource` (containment of a resource, I18), `remove-implant` (persistence kinds `implant` and `other`),
+`rotate-directory-secrets-again`, and `verify-host`, `verify-resource`, `verify-file-removed`, `verify-rotation` (a
+verification for every eradication; `verify-absent` takes a persistence only).
+
+**Selection.** No default asks for an answer. A compromised device gets containment and evidence only: the way back
+comes from the response that removes something. An account that is compromised or exposed is disabled, its sessions
+ended, its credential changed, verified and then enabled again.
+
+**Two things the content showed, fixed in engine and linter separately:** a contradiction about a process, file or
+persistence also stands before whatever rebuilds or wipes what it lives on (I21); an account is enabled again only
+after a step that changes its credential (I27: with no foothold the reset is held, and the enabling was planned
+without it).
+
+**Shipped and selected by nothing:** `restrict-lateral` (the milder alternative a person chooses), `lift-block` (the
+block is handed to HARDEN to keep or lift), `rotate-service-credential` (a select condition cannot say "not a service
+account", so `reset-credential` covers service accounts and says how), `rebuild-resource`, `settle-scope` (the
+decision `scope-settled` is a node of its own), `decide-notification` (so is `notification`), `verify-resource`.
+
+**Gaps a person must see** (none makes a plan incomplete, because no invariant asks for them): a compromised device
+that no response covers stays isolated with nothing that removes or returns it; a compromised resource stays
+restricted; `config-changed` and `data-accessed` select no action of their own.
+
+**Random records** (`tests/test_content.py`, 4 000 seeds): none refused; the only incomplete plans are the named case.
+- **Named incomplete case:** a record with a directory service account that nothing here handles (`krbtgt_<number>`,
+  a `krbtgt` that cannot be placed, relative id 502 under another name), found at least probably compromised or its
+  credential exposed. The plan says it lacks a step that "changes the secret of this directory service account, for
+  which no procedure is written". No shipped action may do it: Microsoft's procedure is for the writable domain
+  controllers' `krbtgt` only.
+
+`Library.ruleset()` reads the rules once for each library: reading them for every plan read the 706 skeletons twice.

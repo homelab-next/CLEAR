@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Disable the account"
+phase = "contain"
+domain = "identity"
+target = "user"
+classes = ["contain", "attacker-visible", "temporary"]
+effect = "changes"
+reversible = "yes"
+approver = "identity-admin"
+do = "Disable the account so that no new sign-in succeeds. Do not delete it. For a service account, tell its owner first what will stop."
+breaks = "Its user, and anything that runs as this account, cannot sign in."
+verify = "A new sign-in with the account is refused."
+rollback = "Enable the account again."
+visible = true
+visible_how = "The attacker's next sign-in with it fails."
+platforms = ["Identity Provider", "Windows", "Linux", "macOS", "SaaS", "Office Suite", "IaaS"]

@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Verify the planted item is gone"
+phase = "verify"
+domain = "endpoint"
+target = "persistence"
+classes = ["verify"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Look again for the item, for what it started and for the same thing elsewhere, with the hunt for its technique where there is one. Look a second time after a restart or a sign-in."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

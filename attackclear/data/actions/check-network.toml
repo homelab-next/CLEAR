@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Check what the device is and whether it is connected"
+phase = "locate"
+domain = "network"
+target = "device"
+classes = ["locate"]
+effect = "read-only"
+reversible = "yes"
+approver = "network-admin"
+do = "From the network side and without signing in to the device, establish which machine this is, whether it is connected now and what it talks to. Add the answer to the record."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Network Devices", "Windows", "Linux", "macOS"]

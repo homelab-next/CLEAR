@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Verify the file is gone"
+phase = "verify"
+domain = "endpoint"
+target = "file"
+classes = ["verify"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Search by hash and path for the file where it was and where it could have been copied."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

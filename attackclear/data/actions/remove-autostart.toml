@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove the automatic start entry"
+phase = "eradicate"
+domain = "endpoint"
+target = "persistence"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "system-owner"
+do = "Delete the entry that starts the program at boot or sign-in, and the program it starts, after both are preserved."
+breaks = "Whatever depended on the entry."
+verify = "The entry is gone and does not return after a restart or a sign-in."
+rollback = "Recreate it from the preserved definition. What it had stored or was doing is not brought back."
+visible = true
+visible_how = "The attacker loses what was planted."
+platforms = ["Windows", "Linux", "macOS"]

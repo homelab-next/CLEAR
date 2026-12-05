@@ -1,0 +1,15 @@
+author = "claude-sonnet-5-5"
+title = "Enable the account again"
+phase = "restore"
+domain = "identity"
+target = "user"
+classes = ["lift"]
+effect = "changes"
+reversible = "yes"
+approver = "identity-admin"
+do = "Enable the account once its credential has been changed and that has been verified, with its rights reviewed."
+breaks = "Nothing, unless the account is still held."
+verify = "The rightful holder signs in with the new credential."
+rollback = "Disable the account again."
+visible = false
+platforms = ["Identity Provider", "Windows", "Linux", "macOS", "SaaS", "Office Suite", "IaaS"]

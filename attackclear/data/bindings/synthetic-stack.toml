@@ -7,8 +7,296 @@
 # approver = "example platform team"
 # automated = false            # whether an executor may do it after approval
 # window = "any time"          # optional
-#
-# No action is shipped yet, so none is bound.
+
+[action.block-endpoint]
+how = "Follow the example runbook for: block the attacker's address or name."
+approver = "example network team"
+automated = false
+
+[action.capture-volatile]
+how = "Follow the example runbook for: capture volatile evidence."
+approver = "example forensics team"
+automated = false
+
+[action.check-clean-admin-path]
+how = "Follow the example runbook for: check a clean path to administer from."
+approver = "example identity team"
+automated = false
+
+[action.check-network]
+how = "Follow the example runbook for: check what the device is and whether it is connected."
+approver = "example network team"
+automated = false
+
+[action.choose-restore-point]
+how = "Follow the example runbook for: choose the point to restore from."
+approver = "example platform team"
+automated = false
+
+[action.confirm-record]
+how = "Follow the example runbook for: confirm the incident record."
+approver = "example incident leads"
+automated = false
+
+[action.decide-notification]
+how = "Follow the example runbook for: record the notification decision."
+approver = "example legal team"
+automated = false
+
+[action.decide-sub-technique]
+how = "Follow the example runbook for: decide which sub-technique was used."
+approver = "example incident leads"
+automated = false
+
+[action.disable-account]
+how = "Follow the example runbook for: disable the account."
+approver = "example identity team"
+automated = false
+
+[action.enable-account]
+how = "Follow the example runbook for: enable the account again."
+approver = "example identity team"
+automated = false
+
+[action.establish-data-left]
+how = "Follow the example runbook for: establish what data left."
+approver = "example forensics team"
+automated = false
+
+[action.hand-over]
+how = "Follow the example runbook for: hand over what remains."
+approver = "example incident leads"
+automated = false
+
+[action.hunt]
+how = "Follow the example runbook for: hunt for a technique across the environment."
+approver = "example incident leads"
+automated = false
+
+[action.image-disk]
+how = "Follow the example runbook for: take an image of the disk."
+approver = "example forensics team"
+automated = false
+
+[action.isolate-host]
+how = "Follow the example runbook for: isolate the device from the network."
+approver = "example platform team"
+automated = false
+
+[action.lift-block]
+how = "Follow the example runbook for: lift the block on an address or name."
+approver = "example network team"
+automated = false
+
+[action.lift-isolation]
+how = "Follow the example runbook for: lift the isolation."
+approver = "example platform team"
+automated = false
+
+[action.lockout-check]
+how = "Follow the example runbook for: check that responders will not be locked out."
+approver = "example incident leads"
+automated = false
+
+[action.monitor-entity]
+how = "Follow the example runbook for: monitor the returned device."
+approver = "example incident leads"
+automated = false
+
+[action.open-responder-channel]
+how = "Follow the example runbook for: open an out-of-band channel for responders."
+approver = "example incident leads"
+automated = false
+
+[action.preserve-artefact]
+how = "Follow the example runbook for: preserve the planted item and its definition."
+approver = "example forensics team"
+automated = false
+
+[action.preserve-file]
+how = "Follow the example runbook for: preserve the file."
+approver = "example forensics team"
+automated = false
+
+[action.preserve-incident-logs]
+how = "Follow the example runbook for: preserve the logs held centrally."
+approver = "example forensics team"
+automated = false
+
+[action.preserve-logs]
+how = "Follow the example runbook for: preserve the logs of this device."
+approver = "example forensics team"
+automated = false
+
+[action.quarantine-file]
+how = "Follow the example runbook for: quarantine the file."
+approver = "example platform team"
+automated = false
+
+[action.rebuild-host]
+how = "Follow the example runbook for: rebuild the device from a trusted source."
+approver = "example platform team"
+automated = false
+
+[action.rebuild-resource]
+how = "Follow the example runbook for: rebuild the resource from a trusted definition."
+approver = "example cloud team"
+automated = false
+
+[action.remove-account]
+how = "Follow the example runbook for: remove the account the attacker made."
+approver = "example identity team"
+automated = false
+
+[action.remove-app-consent]
+how = "Follow the example runbook for: remove the application consent."
+approver = "example identity team"
+automated = false
+
+[action.remove-autostart]
+how = "Follow the example runbook for: remove the automatic start entry."
+approver = "example platform team"
+automated = false
+
+[action.remove-cloud-identity]
+how = "Follow the example runbook for: remove the key, identity, role or trust."
+approver = "example cloud team"
+automated = false
+
+[action.remove-factor]
+how = "Follow the example runbook for: remove the sign-in factor the attacker added."
+approver = "example identity team"
+automated = false
+
+[action.remove-file]
+how = "Follow the example runbook for: remove the file."
+approver = "example platform team"
+automated = false
+
+[action.remove-implant]
+how = "Follow the example runbook for: remove what was planted."
+approver = "example platform team"
+automated = false
+
+[action.remove-mail-rule]
+how = "Follow the example runbook for: remove the mail rule."
+approver = "example platform team"
+automated = false
+
+[action.remove-scheduled-task]
+how = "Follow the example runbook for: remove the scheduled task."
+approver = "example platform team"
+automated = false
+
+[action.remove-service]
+how = "Follow the example runbook for: remove the service."
+approver = "example platform team"
+automated = false
+
+[action.remove-web-shell]
+how = "Follow the example runbook for: remove the web shell."
+approver = "example platform team"
+automated = false
+
+[action.reset-credential]
+how = "Follow the example runbook for: change the account's credential."
+approver = "example identity team"
+automated = false
+
+[action.restore-data]
+how = "Follow the example runbook for: restore the data."
+approver = "example platform team"
+automated = false
+
+[action.restrict-lateral]
+how = "Follow the example runbook for: restrict the paths from the device to others."
+approver = "example network team"
+automated = false
+
+[action.restrict-resource]
+how = "Follow the example runbook for: cut off access to the resource."
+approver = "example cloud team"
+automated = false
+
+[action.return-to-service]
+how = "Follow the example runbook for: return the device to service."
+approver = "example platform team"
+automated = false
+
+[action.revoke-cloud-key]
+how = "Follow the example runbook for: disable the stolen or planted key or token."
+approver = "example identity team"
+automated = false
+
+[action.revoke-sessions]
+how = "Follow the example runbook for: end the account's sessions and tokens."
+approver = "example identity team"
+automated = false
+
+[action.rotate-directory-secrets-again]
+how = "Follow the example runbook for: change the directory account secret, second time."
+approver = "example identity team"
+automated = false
+
+[action.rotate-directory-secrets]
+how = "Follow the example runbook for: change the directory-wide secrets, first time."
+approver = "example identity team"
+automated = false
+
+[action.rotate-exposed-secrets]
+how = "Follow the example runbook for: change the secrets held in the data that left."
+approver = "example platform team"
+automated = false
+
+[action.rotate-service-credential]
+how = "Follow the example runbook for: change a service account's credential."
+approver = "example identity team"
+automated = false
+
+[action.settle-scope]
+how = "Follow the example runbook for: write down what is believed to be in scope."
+approver = "example incident leads"
+automated = false
+
+[action.snapshot-resource]
+how = "Follow the example runbook for: snapshot the resource."
+approver = "example forensics team"
+automated = false
+
+[action.test-responder-access]
+how = "Follow the example runbook for: test the access responders depend on."
+approver = "example incident leads"
+automated = false
+
+[action.verify-absent]
+how = "Follow the example runbook for: verify the planted item is gone."
+approver = "example forensics team"
+automated = false
+
+[action.verify-credential-dead]
+how = "Follow the example runbook for: verify the old credential is refused."
+approver = "example forensics team"
+automated = false
+
+[action.verify-file-removed]
+how = "Follow the example runbook for: verify the file is gone."
+approver = "example forensics team"
+automated = false
+
+[action.verify-host]
+how = "Follow the example runbook for: verify the device is clean."
+approver = "example forensics team"
+automated = false
+
+[action.verify-resource]
+how = "Follow the example runbook for: verify the resource is as it should be."
+approver = "example forensics team"
+automated = false
+
+[action.verify-rotation]
+how = "Follow the example runbook for: verify the changed secrets."
+approver = "example forensics team"
+automated = false
 
 [[protected]]
 kind = "user"

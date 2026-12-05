@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Monitor the returned device"
+phase = "monitor"
+domain = "endpoint"
+target = "device"
+classes = ["monitor"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+do = "Watch the device for the agreed monitoring period for the indicators and techniques of the incident, with named exit criteria."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "ESXi", "Network Devices"]

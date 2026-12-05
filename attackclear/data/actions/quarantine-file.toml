@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Quarantine the file"
+phase = "contain"
+domain = "endpoint"
+target = "file"
+classes = ["contain", "attacker-visible", "temporary"]
+effect = "changes"
+reversible = "yes"
+approver = "system-owner"
+do = "Make the file unable to run or be opened without destroying it, and stop it from being copied further."
+breaks = "Anything that legitimately needed the file."
+verify = "The file cannot be run or opened."
+rollback = "Release the file from quarantine."
+visible = true
+visible_how = "What the attacker starts from the file fails."
+platforms = ["Windows", "Linux", "macOS", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Isolate the device from the network"
+phase = "contain"
+domain = "endpoint"
+target = "device"
+classes = ["contain", "attacker-visible", "temporary"]
+effect = "changes"
+reversible = "yes"
+approver = "system-owner"
+do = "Cut the device off from the network while leaving it powered, keeping only the access responders need. Where its owner cannot accept that, record it and restrict its lateral paths instead."
+breaks = "Everyone and everything that uses the device loses it until the isolation is lifted."
+verify = "No connection to or from the device is seen except the responders'."
+rollback = "Reconnect the device."
+visible = true
+visible_how = "The attacker's connections to and through the device drop."
+platforms = ["Windows", "Linux", "macOS", "ESXi", "Network Devices"]

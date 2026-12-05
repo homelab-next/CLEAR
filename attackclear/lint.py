@@ -871,10 +871,18 @@ class _Plan:
             if found["id"] not in listed:
                 out.append(f"I21 the plan does not show the contradiction {found['id']}")
             node = f"decision:{found['id']}"
-            if late := [sid for sid in self.changing()
-                        if self.steps[sid]["target"] in found["entities"] and node not in self.above(sid)]:
+            if late := [sid for sid in self.changing() if node not in self.above(sid)
+                        and (self.steps[sid]["target"] in found["entities"]
+                             or self.loses(sid, found["entities"]))]:
                 out.append(f"I21 changed before {node} is decided: {', '.join(late)}")
         return out + self.disputed()
+
+    def loses(self, sid, targets):
+        """Whether a step rebuilds or destroys what one of these targets lives on."""
+        eid = self.entity(sid)
+        return eid is not None and bool({"rebuild", "destroys-disk", "destroys-volatile"}
+                                        & set(self.action(sid).classes)) and any(
+            self.host(e) == eid and self.record.step_target(e) in targets for e in self.entities)
 
     def disputed_directories(self):
         """The targets of the compromised directory devices and taken directory accounts, where the identity plane is
@@ -1227,6 +1235,10 @@ class _Plan:
                 out += [line] if own else self.lacking(line, target, "puts in place the measure to be lifted", [sid])
             if not verifications & self.above(sid):
                 out.append(f"I27 {sid} lifts before any verification")
+            if self.kind(self.entity(sid)) == "user" and not any(
+                    self.steps[r]["target"] == target and (r in self.above(sid) or self.done(r))
+                    for r in self.of_class("credential-reset")):
+                out.append(f"I27 {sid} enables an account whose credential nothing has reset first")
         lifted = {self.steps[sid]["target"] for sid in lifts}
         back = {self.steps[sid]["target"] for sid in returns}
         out += [f"I27 {sid}: what it is on returns to service, and no step of its own lifts it" for sid in measures

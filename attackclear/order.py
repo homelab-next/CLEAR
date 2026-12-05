@@ -18,6 +18,8 @@ from .select import RANK, Step, View, done_rows, strongest
 
 SCOPE = "scope-settled"
 DEFAULT = "do not proceed"
+# a step of one of these loses what lives on its target
+DESTROYING = ("rebuild", "destroys-disk", "destroys-volatile")
 # a device brought back (R13, R15): its containment, its cleaning, a verification of both, then the way back
 BACK = ("return", "lift")
 CLEARED = ("Nothing in this plan removes anything from this device or rebuilds it. Has a person cleared it?")
@@ -145,10 +147,16 @@ class _Order:
         """Whether a contradiction stands in the way of a step. A disputed "the identity plane is clean" stands in the
         way of every reset, and of changing the directory itself, but not of cutting it off."""
         if contradiction["kind"] != "answer":
-            return step.target in contradiction["entities"]
+            return step.target in contradiction["entities"] or self.destroys(step, contradiction["entities"])
         classes, device = self.action(step).classes, self.device_of(step)
         on_it = device is not None and self.view.targets[device] in contradiction["entities"]
         return "credential-reset" in classes or (on_it and "contain" not in classes)
+
+    def destroys(self, step, targets):
+        """Whether a step rebuilds or destroys what one of these targets lives on."""
+        eid = self.entity(step)
+        return eid is not None and bool(set(DESTROYING) & set(self.action(step).classes)) and any(
+            self.view.host(e) == eid and self.view.targets[e] in targets for e in self.view.entities)
 
     def _passes(self, name, step):
         eid, action = self.entity(step), self.action(step)
@@ -294,6 +302,7 @@ class _Order:
         if self.foothold():
             self._add_hunts()
             self._add_needed()
+        self.drop_enabling_unreset()
 
     def _add_needed(self):
         added = True
@@ -378,6 +387,15 @@ class _Order:
             for key in self.of_class("verify"):
                 if self.steps[key].target == "incident":
                     del self.steps[key]
+
+    def drop_enabling_unreset(self):
+        """An account's disabling is not lifted where nothing resets its credential."""
+        reset = {self.steps[key].target for key in self.of_class("credential-reset")}
+        for key in self.of_class("lift"):
+            step = self.steps[key]
+            if step.target.startswith("user:") and step.target not in reset:
+                self.unmet.add(("R16", key, "no step resets its credential, so nothing enables it again"))
+                del self.steps[key]
 
     def of_class(self, name):
         return [key for key, step in sorted(self.steps.items()) if name in self.action(step).classes]

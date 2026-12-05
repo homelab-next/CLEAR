@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove the file"
+phase = "eradicate"
+domain = "endpoint"
+target = "file"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "system-owner"
+do = "Delete the file after it is preserved, and look for copies of it by hash."
+breaks = "Whatever needed the file."
+verify = "No file with that hash is found where it was looked for."
+rollback = "Restore the preserved copy."
+visible = true
+visible_how = "The attacker loses the file."
+platforms = ["Windows", "Linux", "macOS", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

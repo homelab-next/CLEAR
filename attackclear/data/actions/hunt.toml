@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Hunt for a technique across the environment"
+phase = "locate"
+domain = "coordination"
+target = "technique"
+classes = ["locate"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+do = "Run the HUNT plan for this technique over the hosts, accounts and time window of the incident, and add what it finds, or that it finds nothing, to the record."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

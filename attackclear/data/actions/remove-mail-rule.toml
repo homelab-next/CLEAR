@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove the mail rule"
+phase = "eradicate"
+domain = "identity"
+target = "persistence"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "system-owner"
+do = "Delete the forwarding or hiding rule, after saving its definition, and check for other rules and forwarding settings on the same mailbox."
+breaks = "Whatever relied on the rule."
+verify = "A test message is handled as without the rule."
+rollback = "Recreate it from the preserved definition. What it had stored or was doing is not brought back."
+visible = true
+visible_how = "The attacker loses what was planted."
+platforms = ["SaaS", "Office Suite", "Windows", "Linux", "macOS"]

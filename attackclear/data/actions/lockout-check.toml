@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Check that responders will not be locked out"
+phase = "coordinate"
+domain = "coordination"
+target = "incident"
+classes = ["lockout-check"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+do = "For every protected account or system a later step acts on, name another way in that does not depend on it, and have it tried."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

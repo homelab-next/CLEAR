@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove the key, identity, role or trust"
+phase = "eradicate"
+domain = "identity"
+target = "persistence"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "cloud-admin"
+do = "Delete the key, token, role, identity or trust relationship the attacker made, after recording what it could reach. Restore what the attacker changed on existing ones."
+breaks = "Anything that legitimately used it."
+verify = "It is not listed and a request using it is refused."
+rollback = "Create it again from the record of it, with new secrets."
+visible = true
+visible_how = "The attacker loses what was planted."
+platforms = ["IaaS", "SaaS", "Office Suite", "Identity Provider", "Containers", "Windows", "Linux", "macOS"]

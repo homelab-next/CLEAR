@@ -1,0 +1,15 @@
+author = "claude-sonnet-5-5"
+title = "Return the device to service"
+phase = "restore"
+domain = "endpoint"
+target = "device"
+classes = ["return"]
+effect = "changes"
+reversible = "yes"
+approver = "system-owner"
+do = "Put the cleaned or rebuilt device back into use, with the hardening agreed for it."
+breaks = "Nothing, unless the device is not yet clean: then the incident resumes."
+verify = "The service works and its monitoring reports."
+rollback = "Take it out of service and isolate it again."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "ESXi", "Network Devices"]

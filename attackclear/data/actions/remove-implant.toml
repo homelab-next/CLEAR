@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove what was planted"
+phase = "eradicate"
+domain = "endpoint"
+target = "persistence"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "system-owner"
+do = "Remove the planted component by the means its maker or the platform's owner documents. Where removal cannot be shown to be complete, do not clean: add that to the record and rebuild."
+breaks = "Whatever the component was attached to."
+verify = "The component and what started it are not found again."
+rollback = "Restore the preserved copy."
+visible = true
+visible_how = "The attacker loses what was planted."
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

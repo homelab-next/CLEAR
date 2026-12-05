@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Verify the resource is as it should be"
+phase = "verify"
+domain = "cloud"
+target = "resource"
+classes = ["verify"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Compare the resource, its access policy and its activity with the trusted definition."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

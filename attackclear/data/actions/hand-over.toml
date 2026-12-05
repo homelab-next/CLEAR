@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Hand over what remains"
+phase = "handover"
+domain = "coordination"
+target = "incident"
+classes = ["handover"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+do = "Give what is still to be hunted, hardened and re-tested to those who own it, with the temporary measures still in force and who will lift or keep each."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

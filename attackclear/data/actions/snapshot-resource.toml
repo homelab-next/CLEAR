@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Snapshot the resource"
+phase = "preserve"
+domain = "cloud"
+target = "resource"
+classes = ["preserve-durable"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Take a snapshot or export of the resource, its configuration, its access policy and its attached storage before anything changes or removes it."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import checks, status as statuses
+from . import checks, rules, status as statuses
 from .model import (Action, ModuleRejected, Response, Technique, UnknownAction, UnknownBinding, UnknownTechnique,
                     load_attack, nearest_technique, same)
 
@@ -30,6 +30,7 @@ class Library:
                           for p in [*s["platforms"], *(p for a in s["detection"]["analytics"] for p in a["platforms"])]}
         # an action that fails its checks is left out, so a response that needs it is not served
         self.actions, self._raw_actions, self.rejected_actions = {}, {}, {}
+        self._ruleset = None
         for path in sorted(self.data_dir.glob("actions/*.toml")):
             data, broken = checks.load(path)
             problems = [broken] if broken else checks.action_problems(path.stem, data, set(self.platforms))
@@ -38,6 +39,12 @@ class Library:
             else:
                 self._raw_actions[path.stem] = data
                 self.actions[path.stem] = Action(id=path.stem, **data, sha256=file_sha256(path))
+
+    def ruleset(self):
+        """The rules (rules.load), read once for each library: reading them reads and checks the whole data folder."""
+        if self._ruleset is None:
+            self._ruleset = rules.load(self.data_dir)
+        return self._ruleset
 
     def name_of(self, number):
         return self.skeletons.get(number, {}).get("name", "")

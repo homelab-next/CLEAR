@@ -1,0 +1,15 @@
+author = "claude-sonnet-5-5"
+title = "Lift the isolation"
+phase = "restore"
+domain = "endpoint"
+target = "device"
+classes = ["lift"]
+effect = "changes"
+reversible = "yes"
+approver = "system-owner"
+do = "Remove the isolation put in place for this device, and any restriction that stood in for it."
+breaks = "Nothing, unless the device is not yet clean."
+verify = "The device reaches what it should."
+rollback = "Isolate it again."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "ESXi", "Network Devices"]

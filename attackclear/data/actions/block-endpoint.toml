@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Block the attacker's address or name"
+phase = "contain"
+domain = "network"
+target = "endpoint"
+classes = ["contain", "attacker-visible", "temporary"]
+effect = "changes"
+reversible = "yes"
+approver = "network-admin"
+do = "Block connections to this address or name wherever traffic leaves the environment and in name resolution, and log what is blocked. Check first that nothing of the organisation's own depends on it."
+breaks = "Whatever else used the same address or name."
+verify = "Connections to it are refused and logged."
+rollback = "Remove the block."
+visible = true
+visible_how = "The attacker's traffic stops arriving."
+platforms = ["Network Devices", "Windows", "Linux", "macOS"]

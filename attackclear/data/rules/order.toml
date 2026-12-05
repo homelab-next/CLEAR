@@ -1,0 +1,412 @@
+# The ordering rules (design 2.2). Each why begins with its design rule's number; ids from R50 are further
+# rows of one design rule. R23 (a done step that was early is planned again) is the engine's; R24 waits for
+# the research stage (docs/notes.md).
+author = "claude-sonnet-5-5"
+
+[[rule]]
+id = "R01"
+kind = "before"
+first = "confirm-record"
+then = "any"
+relate = "incident"
+where = ["then:changing"]
+ensure = "confirm-record"
+why = "R01: A person confirms the record before anything is changed."
+risk = "Acting on a misread."
+
+[[rule]]
+id = "R02"
+kind = "before"
+first = "responder-access"
+then = "contain"
+relate = "incident"
+ensure = "test-responder-access"
+why = "R02: A trusted channel and working responder access come before containment."
+risk = "Responders are locked out or overheard."
+
+[[rule]]
+id = "R03"
+kind = "before"
+first = "preserve-volatile"
+then = "destroys-volatile"
+relate = "same"
+ensure = "capture-volatile"
+why = "R03: Memory is captured before anything destroys it."
+risk = "Evidence is lost."
+
+[[rule]]
+id = "R04"
+kind = "before"
+first = "preserve-volatile"
+then = "contain"
+relate = "same"
+when = ["answer:active_harm=no"]
+why = "R04: With no active harm, memory is captured before the device is isolated."
+risk = "Evidence is lost."
+
+[[rule]]
+id = "R05"
+kind = "before"
+first = "preserve-durable"
+then = "remove"
+relate = "same"
+ensure = "preserve-artefact"
+why = "R05: What is removed is preserved first."
+risk = "Evidence is lost."
+
+[[rule]]
+id = "R50"
+kind = "before"
+first = "preserve-durable"
+then = "destroys-disk"
+relate = "same"
+ensure = "image-disk"
+why = "R05: A disk is imaged before it is destroyed."
+risk = "Evidence is lost."
+
+[[rule]]
+id = "R51"
+kind = "before"
+first = "preserve-logs"
+then = "remove"
+relate = "on"
+why = "R05: The logs are kept before what they describe is removed."
+risk = "Evidence is lost."
+
+[[rule]]
+id = "R52"
+kind = "before"
+first = "preserve-logs"
+then = "destroys-disk"
+relate = "same"
+why = "R05: A device's logs are kept before it is wiped."
+risk = "Evidence is lost."
+
+[[rule]]
+id = "R06"
+kind = "before"
+first = "contain"
+then = "attacker-visible"
+relate = "incident"
+why = "R06: Nothing the attacker can see comes before containment."
+risk = "The attacker is tipped off and moves."
+
+[[rule]]
+id = "R07"
+kind = "together"
+then = "contain"
+group = "containment"
+window = "one change window, as close together as can be done"
+fallback = ["identity", "network", "machines"]
+warning = "If this is not done at once the attacker may notice: contain identities first, then network paths, then machines."
+partial_when = ["answer:active_harm=yes"]
+doubtful = ["then:contradicted", "then:weak-identity", "then:irreversible"]
+why = "R07: Containment is one move."
+risk = "The attacker answers a partial move."
+
+[[rule]]
+id = "R08"
+kind = "before"
+first = "contain"
+then = "credential-reset"
+relate = "logged-on"
+where = ["first:compromised"]
+ensure = "isolate-host"
+why = "R08: A credential is changed only after every compromised device it was used on is contained."
+risk = "The new credential is taken from the same device."
+
+[[rule]]
+id = "R09"
+kind = "before"
+first = "contain"
+then = "credential-reset"
+relate = "same"
+why = "R09: Disabling and ending sessions are containment and come first; changing the credential is eradication."
+risk = "A change the attacker watches, or one that is not containment."
+
+[[rule]]
+id = "R10"
+kind = "gate"
+first = "identity-plane"
+then = "credential-reset"
+when = ["answer:identity_plane_compromised!=no"]
+decider = "incident-lead"
+question = "Is the directory or identity provider compromised, and if so where is the foothold? (Hunts: replication of the directory, forged tickets.)"
+informed_by = ["T1003.006", "T1558.001", "T1558.002"]
+why = "R10: No credential is changed while the identity plane may be held."
+risk = "The attacker keeps or regains access."
+
+[[rule]]
+id = "R53"
+kind = "before"
+first = "remove"
+then = "credential-reset"
+relate = "incident"
+when = ["answer:identity_plane_compromised=yes"]
+why = "R10: What was planted is removed before credentials are changed in a compromised identity plane."
+risk = "The attacker keeps or regains access."
+
+[[rule]]
+id = "R54"
+kind = "before"
+first = "rebuild"
+then = "credential-reset"
+relate = "incident"
+when = ["answer:identity_plane_compromised=yes"]
+why = "R10: Machines are rebuilt before credentials are changed in a compromised identity plane."
+risk = "The attacker keeps or regains access."
+
+[[rule]]
+id = "R55"
+kind = "before"
+first = "credential-reset"
+then = "second-reset"
+relate = "same"
+why = "R10: The directory account's secret is changed a second time, only after the first and the wait it needs."
+risk = "The old secret stays usable, or replication and sign-in break."
+
+[[rule]]
+id = "R11"
+kind = "together"
+then = "credential-reset"
+group = "resets"
+window = "one change window, from the clean path"
+why = "R11: Credentials of one identity system are changed in one window."
+risk = "Staggered changes leave a live credential to take the next."
+
+[[rule]]
+id = "R68"
+kind = "before"
+first = "clean-path"
+then = "credential-reset"
+relate = "incident"
+ensure = "check-clean-admin-path"
+why = "R11: Credentials are changed from a clean path."
+risk = "The new credential is typed where the attacker reads it."
+
+[[rule]]
+id = "R12"
+kind = "gate"
+first = "scope-settled"
+then = "any"
+where = ["then:eradication"]
+decider = "incident-lead"
+question = "Is the scope settled: is every locate step closed?"
+one_step_when_small = true
+why = "R12: Nothing is eradicated until scope is settled."
+risk = "Footholds remain while the attacker watches one go."
+
+[[rule]]
+id = "R13"
+kind = "before"
+first = "remove"
+then = "return"
+relate = "on"
+why = "R13: What was planted on a device is removed before it returns."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R56"
+kind = "before"
+first = "rebuild"
+then = "return"
+relate = "same"
+why = "R13: A device to be rebuilt returns only after it."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R57"
+kind = "before"
+first = "remove"
+then = "restore"
+relate = "incident"
+why = "R13: Removals come before any restore."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R58"
+kind = "before"
+first = "rebuild"
+then = "restore"
+relate = "incident"
+why = "R13: Rebuilds come before any restore."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R14"
+kind = "gate"
+first = "restore-point"
+then = "restore"
+when = ["answer:backups_clean!=yes"]
+decider = "system-owner"
+question = "Which restore point is earlier than the earliest known compromise and can be trusted?"
+why = "R14: Unless the backups are known clean, a person chooses the restore point."
+risk = "The intruder is restored."
+
+[[rule]]
+id = "R59"
+kind = "before"
+first = "restore-point"
+then = "restore"
+relate = "same"
+ensure = "choose-restore-point"
+why = "R14: The point is chosen before restoring."
+risk = "The intruder is restored."
+
+[[rule]]
+id = "R15"
+kind = "before"
+first = "remove"
+then = "verify"
+relate = "same"
+why = "R15: A removal is verified."
+risk = "Success is assumed."
+
+[[rule]]
+id = "R60"
+kind = "before"
+first = "rebuild"
+then = "verify"
+relate = "same"
+why = "R15: A rebuild is verified."
+risk = "Success is assumed."
+
+[[rule]]
+id = "R61"
+kind = "before"
+first = "credential-reset"
+then = "verify"
+relate = "same"
+why = "R15: A credential change is verified."
+risk = "Success is assumed."
+
+[[rule]]
+id = "R62"
+kind = "before"
+first = "second-reset"
+then = "verify"
+relate = "same"
+why = "R15: The second change is verified."
+risk = "Success is assumed."
+
+[[rule]]
+id = "R63"
+kind = "before"
+first = "verify"
+then = "return"
+relate = "incident"
+why = "R15: Return to service waits for the verifications."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R16"
+kind = "before"
+first = "return"
+then = "monitor"
+relate = "same"
+why = "R16: Return to service comes before the monitoring period."
+risk = "Monitoring is closed before the thing is in use."
+
+[[rule]]
+id = "R64"
+kind = "before"
+first = "contain"
+then = "lift"
+relate = "same"
+why = "R16: A measure is lifted only after it was put in place."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R65"
+kind = "before"
+first = "verify"
+then = "lift"
+relate = "incident"
+why = "R16: Temporary measures are lifted only after verification."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R66"
+kind = "before"
+first = "lift"
+then = "return"
+relate = "same"
+why = "R16: A device's isolation is lifted as it returns."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R17"
+kind = "before"
+first = "lockout-check"
+then = "any"
+relate = "incident"
+where = ["then:protected"]
+ensure = "lockout-check"
+why = "R17: A step on a protected entity is checked for lock-out."
+risk = "Responders are locked out or overheard."
+
+[[rule]]
+id = "R18"
+kind = "gate"
+first = "unconfirmed"
+then = "any"
+where = ["then:unconfirmed", "then:irreversible"]
+decider = "incident-lead"
+question = "This cannot be wholly undone and what it rests on is not confirmed. Is the evidence enough?"
+why = "R18: A step that cannot be undone, resting on less than confirmed, waits for a person."
+risk = "Something is destroyed on a suspicion."
+
+[[rule]]
+id = "R19"
+kind = "gate"
+first = "identify"
+then = "any"
+where = ["then:weak-identity", "then:changing"]
+decider = "incident-lead"
+question = "The device is known by an address only. Has it been identified (then add its name to the record)?"
+why = "R19: A device known by address only gets no change until a person says which it is."
+risk = "The wrong machine is changed."
+
+[[rule]]
+id = "R20"
+kind = "before"
+first = "preserve-logs"
+then = "data-loss"
+relate = "incident"
+ensure = "preserve-incident-logs"
+why = "R20: The evidence of a transfer is kept before it is examined."
+risk = "Evidence is lost."
+
+[[rule]]
+id = "R67"
+kind = "gate"
+first = "notification"
+then = "handover"
+when = ["answer:data_left!=no"]
+decider = "legal"
+question = "Does what is known about the data require anyone to be told, and by when?"
+informed_by = ["establish-data-left"]
+why = "R20: The notification decision is made before handover."
+risk = "Data loss goes unmanaged."
+
+[[rule]]
+id = "R21"
+kind = "before"
+first = "locate"
+then = "contain"
+relate = "incident"
+when = ["strategy:scope-first", "answer:active_harm=no"]
+why = "R21: A person chose scope-first and no harm is active: the hunts come before containment."
+risk = "A wide intrusion is answered piecemeal."
+
+[[rule]]
+id = "R22"
+kind = "gate"
+first = "contradiction"
+then = "any"
+where = ["then:contradicted", "then:changing"]
+decider = "incident-lead"
+question = "Which account is right?"
+informed_by = ["check-network"]
+why = "R22: A contradiction is decided before anything it touches is changed."
+risk = "Acting on the wrong version."

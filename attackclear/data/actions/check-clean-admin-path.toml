@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Check a clean path to administer from"
+phase = "coordinate"
+domain = "identity"
+target = "incident"
+classes = ["clean-path"]
+effect = "read-only"
+reversible = "yes"
+approver = "identity-admin"
+do = "Name the machine and the account that credential changes are made from, and show that neither is among the suspected or compromised ones."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

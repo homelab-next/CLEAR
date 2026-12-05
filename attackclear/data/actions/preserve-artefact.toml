@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Preserve the planted item and its definition"
+phase = "preserve"
+domain = "endpoint"
+target = "persistence"
+classes = ["preserve-durable"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Save the definition of the planted item as it is now, and any file it starts or points to, with hashes, owner and times, before anything changes it."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

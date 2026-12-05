@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Preserve the logs of this device"
+phase = "preserve"
+domain = "endpoint"
+target = "device"
+classes = ["preserve-logs"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Copy the logs held on the device to storage the incident cannot reach, with hashes, and stop them from rolling over or being cleared."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "ESXi", "Network Devices"]

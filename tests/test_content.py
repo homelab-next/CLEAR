@@ -1,0 +1,360 @@
+"""The shipped rules and actions (plan task 27): what they must hold, whoever writes them."""
+
+import shutil
+import tempfile
+import tomllib
+import unittest
+from pathlib import Path
+
+import randomrecords
+from attackclear import checks, derive, lint, plan, record, rules, status
+from attackclear.library import DATA, Library
+from attackclear.model import (CLASSES, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS, QUESTIONS, ModuleRejected,
+                               PlanConflict, PlanRejected)
+from test_plan import ancestors, steps
+
+LISTED = """open-responder-channel test-responder-access confirm-record lockout-check capture-volatile
+preserve-artefact preserve-logs image-disk snapshot-resource isolate-host restrict-lateral disable-account
+revoke-sessions block-endpoint revoke-cloud-key quarantine-file hunt settle-scope check-clean-admin-path
+reset-credential rotate-service-credential rotate-directory-secrets remove-scheduled-task remove-service
+remove-autostart remove-account remove-factor remove-app-consent remove-mail-rule remove-web-shell
+remove-cloud-identity remove-file rebuild-host rebuild-resource choose-restore-point restore-data verify-absent
+verify-credential-dead return-to-service enable-account lift-isolation lift-block monitor-entity
+establish-data-left decide-notification rotate-exposed-secrets decide-sub-technique hand-over""".split()
+# what the invariants and the traps need beyond the list (docs/notes.md says why each is there)
+ADDED = """check-network preserve-incident-logs preserve-file restrict-resource remove-implant
+rotate-directory-secrets-again verify-host verify-resource verify-file-removed verify-rotation""".split()
+UNPLACED = "changes the secret of this directory service account, for which no procedure is written"
+BY = {"basis": "asserted", "by": "a"}
+
+
+def device(eid, name=None, **more):
+    return {"id": eid, **({"hostname": name} if name else {}), **BY, **more}
+
+
+def finding(fid, kind, about, standing="confirmed", **more):
+    return {"id": fid, "kind": kind, "about": about, "standing": standing, **BY, **more}
+
+
+def answers(**given):
+    return {k: v for q, value in given.items() if value for k, v in ((q, value), (f"{q}_by", "a"))}
+
+
+def incident(**tables):
+    return {"schema": "clear-record/1", "id": "INC-0200", "author": "a", **tables}
+
+
+def every_kind(**given):
+    """One entity of every kind, a persistence of every kind, and every finding kind."""
+    persistence = [{"id": f"p{n}", "kind": kind, "name": f"thing{n}", "on": on, **BY} for n, (kind, on) in enumerate(
+        zip(PERSISTENCE_KINDS, ("d2", "d2", "d2", "d1", "u1", "u1", "r1", "u1", "d2", "r1", "d1", "d1")))]
+    findings = [
+        finding("s0", "compromised", ["d1"], time="2026-03-01T10:00:00Z"),
+        finding("s1", "credential-exposed", ["u1"], time="2026-03-01T10:00:00Z"),
+        finding("s2", "malicious", ["e1"], time="2026-03-01T10:00:00Z"),
+        finding("s3", "persistence-present", ["p0"], time="2026-03-01T10:00:00Z"),
+        finding("s4", "config-changed", ["d2"], time="2026-03-01T10:00:00Z"),
+        finding("s5", "data-accessed", ["ds1"], time="2026-03-01T10:00:00Z"),
+        finding("s6", "data-exfiltrated", ["ds1"], time="2026-03-01T10:00:00Z"),
+        finding("s7", "data-impacted", ["ds1"], time="2026-03-01T10:00:00Z"),
+        finding("q0", "on", ["x1", "d1"]), finding("q1", "logged-on", ["u1", "d1"]),
+        finding("q2", "connected", ["d1", "e1"]), finding("q3", "executed", ["pr1", "d1"]),
+        finding("m1", "malicious", ["x1"], time="2026-03-01T10:00:00Z"),
+        finding("m2", "compromised", ["r1"], time="2026-03-01T10:00:00Z"),
+        *[finding(f"k{n}", "persistence-present", [f"p{n}"], time="2026-03-01T10:00:00Z")
+          for n in range(1, len(PERSISTENCE_KINDS))]]
+    return incident(
+        device=[device("d1", "WS-0142"), device("d2", "FS-02", function="server")],
+        user=[{"id": "u1", "name": "m.ortiz", **BY}],
+        process=[{"id": "pr1", "name": "bad.exe", "device": "d1", **BY}],
+        file=[{"id": "x1", "path": "C:\\Temp\\bad.exe", "device": "d1", **BY}],
+        endpoint=[{"id": "e1", "domain": "updates.example.net", **BY}],
+        resource=[{"id": "r1", "uid": "res-1", **BY}], persistence=persistence,
+        dataset=[{"id": "ds1", "name": "payroll", "held_on": "d2", **BY}],
+        finding=findings, answers=answers(**given))
+
+
+class Shipped(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.library = Library()
+
+    def loaded(self):
+        try:
+            return rules.load(DATA)
+        except ModuleRejected as error:
+            self.fail(f"the shipped rules are not served: {error}")
+
+    def of(self, data, library=None):
+        library = library or self.library
+        self.loaded()
+        self.assertEqual(record.problems(data, library.skeletons, library.actions), [])
+        made = record.Record(data)
+        try:
+            found = plan.build(made, library)
+        except (PlanRejected, PlanConflict) as error:
+            self.fail(f"no plan is served: {error}")
+        self.assertEqual(lint.problems(found, made, library), [])
+        return found
+
+    def with_class(self, found, name):
+        return sorted(s for s, step in steps(found).items() if name in self.library.actions[step["action"]].classes)
+
+
+class TheContent(Shipped):
+    def test_it_checks_clean(self):
+        self.assertEqual(checks.check(DATA), [])
+
+    def test_the_actions(self):
+        self.assertEqual(sorted(self.library.actions), sorted(LISTED + ADDED))
+        self.assertEqual({a.author for a in self.library.actions.values()}, {"claude-sonnet-5-5"})
+        self.assertEqual({status.of_action(self.library, name) for name in self.library.actions}, {"drafted"})
+        carried = {c for a in self.library.actions.values() for c in a.classes}
+        self.assertEqual(sorted(set(CLASSES) - carried), [])
+
+    def test_every_rule_cites_its_design_rule(self):
+        found = self.loaded()
+        cited = [row["why"].partition(":")[0] for row in found.order]
+        # R23 is done by the engine for every record, R24 needs the research stage (docs/notes.md)
+        self.assertEqual(sorted(set(cited)), [f"R{n:02d}" for n in range(1, 23)])
+        for row in found.order:
+            if row["why"].startswith(row["id"] + ":"):
+                continue
+            self.assertGreaterEqual(row["id"], "R50", row["id"])     # a second row of one design rule
+        for row in found.order:
+            if "ensure" in row:
+                self.assertIn(row["ensure"], self.library.actions)
+
+    def test_the_questions_have_the_cautious_values(self):
+        questions = self.loaded().questions
+        self.assertEqual(sorted(questions), sorted(QUESTIONS))
+        for name in ("identity_plane_compromised", "data_left", "privileged_credential_exposed", "active_harm"):
+            self.assertEqual(questions[name]["cautious"], "yes", name)
+        self.assertEqual(questions["backups_clean"]["cautious"], "no")
+
+    def test_a_key_is_revoked_in_the_identity_tier(self):
+        self.assertEqual(self.library.action("revoke-cloud-key").domain, "identity")
+
+    def test_what_the_second_change_waits_for_is_stated(self):
+        again = self.library.action("rotate-directory-secrets-again")
+        self.assertIn("10 hours", " ".join(again.needs))
+        self.assertIn("maximum ticket lifetime", " ".join(again.needs))
+        first = self.library.action("rotate-directory-secrets")
+        for words in ("twice", "10 hours", "writable", "read-only"):
+            self.assertIn(words, " ".join([first.do, first.verify]), words)
+
+    def test_the_synthetic_binding_binds_every_action(self):
+        binding = self.library.binding("synthetic-stack")
+        self.assertEqual(self.library.missing(binding, list(self.library.actions)), [])
+
+
+class EveryKind(Shipped):
+    def test_it_is_planned_whole(self):
+        for plane in ("yes", "no", None):
+            for harm in ("yes", "no"):
+                with self.subTest(plane=plane, harm=harm):
+                    found = self.of(every_kind(identity_plane_compromised=plane, active_harm=harm))
+                    self.assertEqual(found["incomplete"], [])
+                    self.assertTrue(found["steps"])
+
+    def test_nothing_identified_on_the_identity_plane(self):
+        data = every_kind(identity_plane_compromised="yes", active_harm="yes")
+        gone = {"d1", "d2", "u1", "r1"}
+        data = incident(device=[device("d1", "WS-0142")], user=[{"id": "u1", "name": "m.ortiz", **BY}],
+                        finding=[finding("q1", "logged-on", ["u1", "d1"])], answers=data["answers"])
+        self.assertTrue(gone)
+        found = self.of(data)
+        self.assertIn("decision:foothold", {d["id"] for d in found["decisions"]})
+        self.assertIs(found["return_to_hunt"], True)
+
+
+class AnAnswerNobodyGave(Shipped):
+    def both(self, question, cautious):
+        absent = self.of(every_kind(active_harm="yes"))
+        given = self.of(every_kind(active_harm="yes", **{question: cautious}))
+        self.assertIn(question, {u["matters_for"] for u in absent["unknowns"]})
+        return absent, given
+
+    def decisions(self, found):
+        return {d["id"] for d in found["decisions"]}
+
+    def test_the_identity_plane(self):
+        absent, given = self.both("identity_plane_compromised", "yes")
+        for found in (absent, given):
+            self.assertIn("decision:identity-plane", self.decisions(found))
+            resets = self.with_class(found, "credential-reset")
+            self.assertTrue(resets)
+            for sid in resets:
+                before = ancestors(found, sid)
+                self.assertIn("decision:identity-plane", before)
+                self.assertIn("hunt@technique:T1003.006", before)
+                self.assertIn("hunt@technique:T1558.001", before)
+        # the rotation itself is planned only on a yes: an unanswered question adds no step that cannot be undone
+        self.assertNotIn("rotate-directory-secrets@incident", steps(absent))
+        self.assertIn("rotate-directory-secrets@incident", steps(given))
+
+    def test_data_left(self):
+        absent, given = self.both("data_left", "yes")
+        for found in (absent, given):
+            self.assertIn("establish-data-left@incident", steps(found))
+            self.assertIn("decision:notification", self.decisions(found))
+            self.assertIn("decision:notification", ancestors(found, "hand-over@incident"))
+            self.assertIn("preserve-incident-logs@incident", ancestors(found, "establish-data-left@incident"))
+
+    def test_a_privileged_credential(self):
+        data = incident(device=[device("d1", "WS-0142")],
+                        finding=[finding("f1", "persistence-present", ["p1"])],
+                        persistence=[{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "d1", **BY}],
+                        answers=answers(identity_plane_compromised="no", management_plane_compromised="no"))
+        found = self.of(data)
+        scope = next(d for d in found["decisions"] if d["id"] == "decision:scope-settled")
+        self.assertIs(scope["one_step"], False)
+
+    def test_backups(self):
+        absent, given = self.both("backups_clean", "no")
+        for found in (absent, given):
+            self.assertIn("decision:restore-point", ancestors(found, "restore-data@dataset:payroll"))
+
+    def test_no_selection_waits_for_a_yes_to_be_careful(self):
+        found = self.loaded()
+        careful = {q: row["cautious"] for q, row in found.questions.items()}
+        for row in found.defaults:
+            self.assertFalse([c for c in row.get("when", []) if c.startswith("answer:")], row)
+        # what an unanswered question does not select is only what it would be destructive to assume
+        for row in found.always:
+            for condition in row.get("when", []):
+                question, _, value = condition.removeprefix("answer:").partition("=")
+                self.assertEqual(value, careful[question])
+                action = self.library.action(row["action"])
+                self.assertTrue(action.phase in ("eradicate", "verify"), row)
+
+
+class TheTraps(Shipped):
+    def test_whatever_is_hostile_on_a_host_has_it_isolated(self):
+        living = {"process": ("process", {"id": "x1", "name": "bad.exe", "device": "d1", **BY}),
+                  "file": ("file", {"id": "x1", "path": "C:\\bad.exe", "device": "d1", **BY}),
+                  "persistence": ("persistence",
+                                  {"id": "x1", "kind": "service", "name": "bad", "on": "d1", **BY})}
+        for what, kind, about, entity in (("a malicious process", "malicious", ["x1"], "process"),
+                                          ("an executed process", "executed", ["x1", "d1"], "process"),
+                                          ("a malicious file", "malicious", ["x1"], "file"),
+                                          ("a persistence", "persistence-present", ["x1"], "persistence")):
+            with self.subTest(what):
+                table, row = living[entity]
+                found = self.of(incident(device=[device("d1", "WS-0142")], finding=[finding("f1", kind, about)],
+                                         answers=answers(active_harm="yes"), **{table: [row]}))
+                self.assertIn("isolate-host@device:ws-0142", steps(found))
+
+    def test_nothing_comes_back_where_nothing_is_removed(self):
+        found = self.of(incident(device=[device("d1", "WS-0142")], finding=[finding("f1", "compromised", ["d1"])]))
+        self.assertIn("isolate-host@device:ws-0142", steps(found))
+        for name in ("return", "lift", "verify"):
+            self.assertEqual(self.with_class(found, name), [], name)
+
+    def without_rule(self, rid, data):
+        """What is refused where one rule is taken out of a copy of the shipped data."""
+        self.of(data)
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "data"
+            shutil.copytree(DATA, copy)
+            path = copy / "rules" / "order.toml"
+            head, *rows = path.read_text(encoding="utf-8").split("[[rule]]")
+            kept = [r for r in rows if tomllib.loads("[[rule]]" + r)["rule"][0]["id"] != rid]
+            self.assertEqual(len(kept), len(rows) - 1)
+            path.write_text("[[rule]]".join([head, *kept]), encoding="utf-8")
+            with self.assertRaises(PlanRejected) as caught:
+                plan.build(record.Record(data), Library(copy))
+        return str(caught.exception)
+
+    def test_the_weak_identity_gate_is_needed(self):
+        data = incident(device=[device("d1", ip=["192.0.2.7"])], finding=[finding("f1", "compromised", ["d1"])],
+                        answers=answers(active_harm="yes"))
+        self.assertIn("I14", self.without_rule("R19", data))
+
+    def test_the_contradiction_gate_is_needed_and_holds_the_doubtful_out(self):
+        data = incident(device=[device("d1", "WS-0142"), device("d2", "FS-02")],
+                        finding=[finding("f1", "compromised", ["d1"]), finding("f2", "compromised", ["d1"], "refuted"),
+                                 finding("f3", "compromised", ["d2"])], answers=answers(active_harm="yes"))
+        self.assertIn("I21", self.without_rule("R22", data))
+        found = self.of(data)
+        group = next(g for g in found["groups"] if g["id"] == "containment")
+        self.assertEqual([row["step"] for row in group["held_out"]], ["isolate-host@device:ws-0142"])
+        self.assertIn("decision:c:standing:f1+f2", ancestors(found, "isolate-host@device:ws-0142"))
+        self.assertIn("check-network@device:ws-0142", ancestors(found, "isolate-host@device:ws-0142"))
+        self.assertNotIn("decision:c:standing:f1+f2", ancestors(found, "isolate-host@device:fs-02"))
+
+    def test_a_reset_waits_for_a_merely_suspected_host(self):
+        data = incident(device=[device("d1", "WS-0142")], user=[{"id": "u1", "name": "m.ortiz", **BY}],
+                        finding=[finding("f1", "compromised", ["d1"], "suspected"),
+                                 finding("f2", "logged-on", ["u1", "d1"]),
+                                 finding("f3", "credential-exposed", ["u1"])])
+        found = self.of(data)
+        self.assertIn("isolate-host@device:ws-0142", ancestors(found, "reset-credential@user:m.ortiz"))
+
+    def test_a_resource_and_a_stolen_key_are_each_contained(self):
+        for kind in ("compromised", "credential-exposed"):
+            with self.subTest(kind):
+                found = self.of(incident(resource=[{"id": "r1", "uid": "res-1", **BY}],
+                                         finding=[finding("f1", kind, ["r1"])]))
+                self.assertTrue([s for s in self.with_class(found, "contain") if s.endswith("@resource:res-1")])
+                self.assertEqual(found["incomplete"], [])
+        for kind in ("persistence-present", "credential-exposed", "compromised", "malicious"):
+            with self.subTest(key=kind):
+                found = self.of(incident(
+                    user=[{"id": "u1", "name": "m.ortiz", **BY}], finding=[finding("f1", kind, ["p1"])],
+                    persistence=[{"id": "p1", "kind": "key-or-token", "name": "k1", "on": "u1", **BY}]))
+                self.assertTrue([s for s in self.with_class(found, "contain") if s.startswith("revoke-cloud-key@")])
+                self.assertEqual(found["incomplete"], [])
+
+    def test_a_removal_off_any_host_waits_for_the_logs(self):
+        for table, row in (("resource", {"id": "w1", "uid": "res-1"}), ("user", {"id": "w1", "name": "m.ortiz"})):
+            with self.subTest(table):
+                found = self.of(incident(
+                    persistence=[{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "w1", **BY}],
+                    finding=[finding("f1", "persistence-present", ["p1"])], **{table: [{**row, **BY}]}))
+                removal = next(s for s in steps(found) if s.startswith("remove-scheduled-task@"))
+                self.assertIn("preserve-incident-logs@incident", ancestors(found, removal))
+
+
+class RandomRecords(Shipped):
+    """None refused, none incomplete but the one named case (docs/notes.md): a directory service account for which
+    nothing is written (a read-only controller's, or one that cannot be placed), taken."""
+
+    COUNT = 4000
+
+    def unplaced(self, made):
+        implied = derive.implied(made, self.library)
+        found = [*made.findings(least="probable"), *(f for f in implied if f["standing"] != "suspected")]
+        return {made.step_target(row["id"]) for _, row in made.entities("user")
+                if derive.directory_account(row) == "unplaced"
+                and any(f["kind"] in ("compromised", "credential-exposed") and row["id"] in f["about"] for f in found)}
+
+    def test_none_refused_none_incomplete_but_the_named_case(self):
+        self.loaded()
+        planned, wrong, named = 0, [], 0
+        for seed in range(self.COUNT):
+            data = randomrecords.valid(seed, self.library)
+            if data is None:
+                continue
+            made = record.Record(data)
+            try:
+                found = plan.build(made, self.library)
+            except (PlanRejected, PlanConflict) as error:
+                wrong.append((seed, str(error).splitlines()[:2]))
+                continue
+            planned += 1
+            expected = self.unplaced(made)
+            rows = {(r["target"], lack) for r in found["incomplete"] for lack in r["lacks"]}
+            named += bool(expected)
+            if rows != {(target, UNPLACED) for target in expected}:
+                wrong.append((seed, sorted(rows), sorted(expected)))
+            if made.answer("active_harm") != "no" and not self.with_class(found, "contain") \
+                    and not found["return_to_hunt"]:
+                wrong.append((seed, "harm may be active, nothing contained, no return to the hunt"))
+        self.assertEqual(wrong[:8], [], f"{len(wrong)} of {planned}")
+        self.assertGreater(planned, self.COUNT * 0.9)
+        self.assertGreater(named, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

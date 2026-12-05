@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Restore the data"
+phase = "restore"
+domain = "data"
+target = "dataset"
+classes = ["restore"]
+effect = "changes"
+reversible = "partly"
+approver = "system-owner"
+needs = ["A chosen restore point.", "The present, impacted data kept aside before anything overwrites it."]
+do = "Restore from the chosen copy to a cleaned or rebuilt place, and compare the result with what is expected before anyone uses it."
+breaks = "Changes made after the restore point are lost from the restored copy."
+verify = "The restored data opens, is complete as far as expected and holds none of the attacker's changes."
+rollback = "Return to the data kept aside."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

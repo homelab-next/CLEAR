@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Verify the device is clean"
+phase = "verify"
+domain = "endpoint"
+target = "device"
+classes = ["verify"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Look on the device for everything the record and the hunts found there and for the indicators of the incident, before it returns to service."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "ESXi", "Network Devices"]

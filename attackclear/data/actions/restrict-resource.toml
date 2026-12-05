@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Cut off access to the resource"
+phase = "contain"
+domain = "cloud"
+target = "resource"
+classes = ["contain", "attacker-visible", "temporary"]
+effect = "changes"
+reversible = "yes"
+approver = "cloud-admin"
+do = "Narrow the network and access rules of the resource so that only responders can reach or change it, keeping the previous rules to restore. Do not stop or delete it."
+breaks = "Applications and people that use the resource lose access."
+verify = "Access other than the responders' is refused."
+rollback = "Restore the previous rules."
+visible = true
+visible_how = "The attacker's access to the resource is refused."
+platforms = ["IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

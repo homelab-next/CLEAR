@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove the application consent"
+phase = "eradicate"
+domain = "identity"
+target = "persistence"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "identity-admin"
+do = "Revoke the consent and the application's access, and the tokens issued to it. Look for the same application consented to elsewhere."
+breaks = "Whoever used the application."
+verify = "The application holds no access and its tokens are refused."
+rollback = "Grant the consent again."
+visible = true
+visible_how = "The attacker loses what was planted."
+platforms = ["Identity Provider", "SaaS", "Office Suite", "IaaS"]

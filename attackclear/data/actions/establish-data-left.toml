@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Establish what data left"
+phase = "locate"
+domain = "data"
+target = "incident"
+classes = ["data-loss"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "From the preserved logs, establish which data was read or sent out, how much, when and to where, and whether it holds secrets or regulated data. Say what the logs cannot show."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

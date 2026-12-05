@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove the sign-in factor the attacker added"
+phase = "eradicate"
+domain = "identity"
+target = "persistence"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "identity-admin"
+do = "Remove the multi-factor device or method the attacker registered, and confirm the remaining ones with their owner by a separate channel."
+breaks = "Sign-ins that used that factor."
+verify = "The factor is not listed and the owner confirms each remaining one."
+rollback = "Register it again."
+visible = true
+visible_how = "The attacker loses what was planted."
+platforms = ["Identity Provider", "Windows", "Linux", "macOS", "SaaS", "Office Suite", "IaaS"]

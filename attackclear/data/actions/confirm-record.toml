@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Confirm the incident record"
+phase = "coordinate"
+domain = "coordination"
+target = "incident"
+classes = ["confirm-record"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+do = "A person reads the record against its sources and confirms it, or corrects it and plans again."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

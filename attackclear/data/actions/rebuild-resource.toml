@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Rebuild the resource from a trusted definition"
+phase = "eradicate"
+domain = "cloud"
+target = "resource"
+classes = ["rebuild", "destroys-disk", "attacker-visible"]
+effect = "destructive"
+reversible = "no"
+approver = "cloud-admin"
+needs = ["A trusted definition of the resource."]
+do = "Delete the resource after its snapshot is taken and create it again from a trusted definition, with new secrets and reviewed access."
+breaks = "Whatever uses the resource, until it is recreated. Data not preserved or held elsewhere is lost."
+verify = "The new resource matches the trusted definition."
+visible = true
+visible_how = "The attacker loses the resource."
+platforms = ["IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Disable the stolen or planted key or token"
+phase = "contain"
+domain = "identity"
+target = "persistence"
+classes = ["contain", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "identity-admin"
+do = "Deactivate or revoke the key or token so that it is no longer accepted. Where it can only be revoked and not suspended, say so before approval. Find out first what legitimately uses it."
+breaks = "Whatever legitimately used the key or token stops working."
+verify = "A request using it is refused."
+rollback = "Reactivate it where it was only suspended. A revoked one is replaced with a new one for its owner."
+visible = true
+visible_how = "The attacker's requests with it fail."
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

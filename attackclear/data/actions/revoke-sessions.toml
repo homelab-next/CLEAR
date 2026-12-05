@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "End the account's sessions and tokens"
+phase = "contain"
+domain = "identity"
+target = "user"
+classes = ["contain", "revoke-sessions", "attacker-visible"]
+effect = "changes"
+reversible = "yes"
+approver = "identity-admin"
+do = "End the sessions the account has and revoke what was issued to it that stays valid after a password change or a disabling, such as refresh tokens and application passwords. Note what cannot be revoked and when it expires."
+breaks = "The user and anything running as the account must sign in again."
+verify = "No session or token issued before this time is accepted."
+rollback = "Nothing to restore: whoever is entitled signs in again."
+visible = true
+visible_how = "The attacker's live session ends."
+platforms = ["Identity Provider", "Windows", "Linux", "macOS", "SaaS", "Office Suite", "IaaS"]

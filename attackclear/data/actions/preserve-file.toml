@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Preserve the file"
+phase = "preserve"
+domain = "endpoint"
+target = "file"
+classes = ["preserve-durable"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Copy the file to evidence storage without running it, with its hash, path, owner and times."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Remove the scheduled task"
+phase = "eradicate"
+domain = "endpoint"
+target = "persistence"
+classes = ["remove", "attacker-visible"]
+effect = "changes"
+reversible = "partly"
+approver = "system-owner"
+do = "Delete the scheduled task or job and the program it starts, after both are preserved. Check for copies under other names that start the same program."
+breaks = "Whatever depended on the task."
+verify = "No task of that name or starting that program is listed."
+rollback = "Recreate it from the preserved definition. What it had stored or was doing is not brought back."
+visible = true
+visible_how = "The attacker loses what was planted."
+platforms = ["Windows", "Linux", "macOS"]
