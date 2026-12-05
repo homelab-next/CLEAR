@@ -411,6 +411,7 @@ class _Merge:
         self.findings = {self._same_finding(f): f for f in self.record.get("finding", [])}
         self.techniques = {(t["id"], t["platform"]): t for t in self.record.get("technique", [])}
         self.number = {}
+        self.disagreements = {(tuple(c["between"]), c["why"]) for c in self.record.get("contradiction", [])}
 
     def new_id(self, kind):
         number = self.number.get(kind, 0) + 1
@@ -461,7 +462,8 @@ class _Merge:
     def disagreement(self, there, name, value, row):
         why = f"{name}: {str(there[name])[:200]!r} and {str(value)[:200]!r}"
         listed = self.record.setdefault("contradiction", [])
-        if not any(c["between"] == [there["id"]] and c["why"] == why for c in listed):
+        if ((there["id"],), why) not in self.disagreements:
+            self.disagreements.add(((there["id"],), why))
             at = list(dict.fromkeys([*there.get("at", [])[:2], *row.get("at", [])[:2]]))
             listed.append({"between": [there["id"]], "why": why, **({"at": at} if at else {})})
 

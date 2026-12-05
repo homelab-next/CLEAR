@@ -27,40 +27,49 @@ def moment_of(text):
         return None
 
 
-def _contradiction(record, kind, members, why):
-    findings = {f["id"]: f for f in record.data.get("finding", [])}
+def _contradiction(record, findings, kind, members, why):
+    """findings: every finding of the record, by id."""
     members = sorted(set(members))
     entities = {e for m in members for e in (findings[m]["about"] if m in findings else [m])}
     return {"id": f"c:{kind}:{'+'.join(members)}", "kind": kind, "between": members,
             "entities": sorted(record.step_target(e) for e in entities), "why": why}
 
 
-def _standing(record, findings):
-    for refuted in (f for f in findings if f["standing"] == "refuted"):
-        for other in findings:
-            if (other["standing"] == "confirmed" and other["kind"] == refuted["kind"]
-                    and set(other["about"]) == set(refuted["about"])
-                    # one technique ruled out says nothing about another
-                    and (not other.get("technique") or not refuted.get("technique")
-                         or other["technique"] == refuted["technique"])):
-                yield _contradiction(record, "standing", [other["id"], refuted["id"]],
+def _standing(record, by_id):
+    confirmed = {}
+    for finding in by_id.values():
+        if finding["standing"] == "confirmed":
+            confirmed.setdefault((finding["kind"], frozenset(finding["about"])), []).append(finding)
+    for refuted in (f for f in by_id.values() if f["standing"] == "refuted"):
+        for other in confirmed.get((refuted["kind"], frozenset(refuted["about"])), []):
+            # one technique ruled out says nothing about another
+            if not other.get("technique") or not refuted.get("technique") or other["technique"] == refuted["technique"]:
+                yield _contradiction(record, by_id, "standing", [other["id"], refuted["id"]],
                                      f"{other['kind']} is both confirmed and refuted")
 
 
-def _time(record, findings):
+def _time(record, by_id, data):
     kinds = {row["id"]: kind for kind, row in record.entities()}
     # (the member that says something ended, the device, when)
-    ended = [(d["target"], d["target"], moment_of(d.get("time"))) for d in record.data.get("done", [])
+    ended = [(d["target"], d["target"], moment_of(d.get("time"))) for d in data.get("done", [])
              if d["action"] in ISOLATIONS and kinds.get(d["target"]) == "device"]
-    ended += [(f["id"], e, moment_of(f.get("time_end") or f.get("time"))) for f in findings
+    ended += [(f["id"], e, moment_of(f.get("time_end") or f.get("time"))) for f in by_id.values()
               if f.get("ends") and f["standing"] != "refuted" for e in f["about"] if kinds.get(e) == "device"]
-    for member, device, when in ended:
-        for later in findings:
-            at = moment_of(later.get("time"))
-            if (when and at and at > when and device in later["about"] and later["standing"] != "refuted"
-                    and not later.get("ends")):
-                yield _contradiction(record, "time", [member, later["id"]],
-                                     f"{record.step_target(device)} had ended activity before {later['id']}")
+    later = {}              # device -> (when, id) of what it did that has not ended
+    for finding in by_id.values():
+        at = moment_of(finding.get("time"))
+        if at and finding["standing"] != "refuted" and not finding.get("ends"):
+            for eid in finding["about"]:
+                later.setdefault(eid, []).append((at, finding["id"]))
+    # one ending per device says it all: the earliest
+    first = {}
+    for member, device, when in sorted((e for e in ended if e[2]), key=lambda e: (e[2], e[0])):
+        first.setdefault(device, (member, when))
+    for device, (member, when) in sorted(first.items()):
+        for at, other in later.get(device, []):
+            if at > when:
+                yield _contradiction(record, by_id, "time", [member, other],
+                                     f"{record.step_target(device)} had ended activity before {other}")
 
 
 def _same_thing(kind, a, b):
@@ -73,23 +82,25 @@ def _same_thing(kind, a, b):
     return any(shared(name) for name in names)
 
 
-def _attribute(record):
+def _attribute(record, by_id):
     for kind in (k for k in ENTITY_KINDS if k in _ATTRIBUTES):
         for (_, a), (_, b) in itertools.combinations(record.entities(kind), 2):
             if _same_thing(kind, a, b):
                 differ = [n for n in _ATTRIBUTES[kind] if a.get(n) and b.get(n) and a[n].casefold() != b[n].casefold()]
                 if differ:
-                    yield _contradiction(record, "attribute", [a["id"], b["id"]],
+                    yield _contradiction(record, by_id, "attribute", [a["id"], b["id"]],
                                          f"two values for {', '.join(differ)}")
 
 
 def contradictions(record):
     """{"id", "kind", "between", "entities", "why"}, sorted by id."""
-    findings = sorted(record.data.get("finding", []), key=lambda f: f["id"])
-    listed = (_contradiction(record, "listed", row["between"], row["why"])
-              for row in sorted(record.data.get("contradiction", []), key=lambda r: r["why"]))
+    data = record.data
+    by_id = {f["id"]: f for f in sorted(data.get("finding", []), key=lambda f: f["id"])}
+    listed = (_contradiction(record, by_id, "listed", row["between"], row["why"])
+              for row in sorted(data.get("contradiction", []), key=lambda r: r["why"]))
     found = {}
-    for entry in itertools.chain(_standing(record, findings), _time(record, findings), _attribute(record), listed):
+    for entry in itertools.chain(_standing(record, by_id), _time(record, by_id, data), _attribute(record, by_id),
+                                 listed):
         if entry["id"] in found and entry["why"] not in found[entry["id"]]["why"]:
             found[entry["id"]]["why"] += f"; {entry['why']}"
         found.setdefault(entry["id"], entry)
@@ -110,17 +121,19 @@ def _devices(record, ids):
     return out
 
 
-def _of_technique(record, entry):
+def _of_technique(findings, entry):
     """(the findings of one [[technique]] that are not refuted, whether it has any at all)."""
     on = set(entry.get("on", []))
-    linked = [f for f in record.data.get("finding", []) if f["id"] in entry.get("findings", [])
+    named = set(entry.get("findings", []))
+    linked = [f for f in findings if f["id"] in named
               or (f.get("technique") == entry["id"] and (not on or on & set(f["about"])))]
     return [f for f in linked if f["standing"] != "refuted"], bool(linked)
 
 
 def implied(record, library):
     """Findings the response modules say follow from the record's techniques; sorted by id."""
-    known = {(f["kind"], e) for f in record.data.get("finding", []) if f["standing"] == "confirmed" for e in f["about"]}
+    findings = record.data.get("finding", [])
+    known = {(f["kind"], e) for f in findings if f["standing"] == "confirmed" for e in f["about"]}
     logons = record.findings(kind="logged-on")
     found = {}
     for entry in record.techniques():
@@ -128,7 +141,7 @@ def implied(record, library):
         technique.refuse_if_rejected()
         if technique.response is None:
             continue
-        live, any_finding = _of_technique(record, entry)
+        live, any_finding = _of_technique(findings, entry)
         if any_finding and not live:
             continue                # everything that showed it is refuted
         observed = entry["standing"] == "observed" or any(f["standing"] == "confirmed" for f in live)
