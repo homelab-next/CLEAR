@@ -28,6 +28,7 @@ id = "f1"
 kind = "compromised"
 about = ["d1"]
 standing = "confirmed"
+time = "2026-03-01T00:00:00Z"
 basis = "asserted"
 by = "responder-one"
 

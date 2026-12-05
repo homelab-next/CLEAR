@@ -244,7 +244,7 @@ spread over eighty files and never reviewed as a whole).
 | R11 | Credential resets are one synchronised group per identity system, from a clean administrative path, with sessions and tokens revoked in the same window | staggered resets, reuse of a live session |
 | R12 | "Scope settled" (a decision, by the incident lead) precedes every eradication step | removing one foothold while others watch |
 | R13 | Persistence and attacker artefacts are removed from a device before it is restored or returned to service | re-infection |
-| R14 | Unless `backups_clean = yes`: a person chooses a restore point earlier than the earliest known compromise before any restore | restoring the intruder |
+| R14 | Unless `backups_clean = yes`, and always where no time bounds the compromise: a person chooses a restore point earlier than the earliest known compromise before any restore | restoring the intruder |
 | R15 | Every eradication is followed by a verification, and return to service waits for it | assumed success |
 | R16 | Return to service precedes the monitoring period; temporary containment measures are lifted only after verification, each by its own step | forgotten blocks, early closure |
 | R17 | A step on a protected entity gets a lock-out check and a second approver | locking out responders |

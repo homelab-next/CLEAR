@@ -975,12 +975,16 @@ class _Plan:
         return None if not starts or None in starts else min(starts)[1]
 
     def i26_restore_bound(self):
-        """R14: the plan says what a chosen restore point must be earlier than."""
+        """R14: the plan says what a chosen restore point must be earlier than; where nothing says, a person chooses
+        before every restore."""
         out, earliest = [], self.bound()
         if self.plan.get("earliest_compromise", "") != earliest:
             out.append(f"I26 the earliest known compromise is {earliest}, and the plan does not say so")
         out += [f"I26 {sid} does not say its restore point is earlier than {earliest}"
                 for sid in self.of_class("restore") if self.steps[sid].get("restore_before", "") != earliest]
+        if earliest is None:
+            out += [f"I26 {sid} has no time its restore point must be earlier than, and no {RESTORE_POINT} comes first"
+                    for sid in self.of_class("restore") if RESTORE_POINT not in self.above(sid)]
         return out
 
     def i27_return_and_lift(self):

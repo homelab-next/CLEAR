@@ -84,7 +84,7 @@
   }
  ],
  "done_unmatched": [],
- "earliest_compromise": null,
+ "earliest_compromise": "2026-03-01T00:00:00Z",
  "edges": [
   {
    "from": "capture-volatile@device:ws-0142",
@@ -1094,7 +1094,7 @@
    "id": "restore-data@device:ws-0142",
    "needs": [],
    "phase": "restore",
-   "restore_before": null,
+   "restore_before": "2026-03-01T00:00:00Z",
    "reversible": "partly",
    "rollback": "Undo it, or nothing to undo.",
    "standing": "confirmed",

@@ -40,6 +40,10 @@ DIRECTORY_ACCOUNT = re.compile(r"krbtgt(_[0-9]+)?")
 PLANE_TECHNIQUES = ("T1003.006", "T1558.001", "T1558.002")
 # the rotation of what the data that left holds: never dropped, it waits for the foothold
 EXPOSED_ROTATION = "rotate-exposed-secrets@incident"
+RESTORE_POINT = "decision:restore-point"
+NO_BOUND_ASK = ("No time bounds when the compromise began. Which restore point is earlier than anything the attacker "
+                "did?")
+NO_BOUND_WHY = "With nothing to bound it, only a person can say that a restore point holds none of the attacker's work."
 NO_FOOTHOLD = "no foothold on the identity plane is identified: nothing is reset until one is"
 # design 2.6
 PARTIAL = "Containment is partial: the attacker may notice."
@@ -385,6 +389,26 @@ class _Order:
                  "about": sorted({self.steps[key].target for key in gated}),
                  "options": [{"answer": "proceed", "unblocks": gated}, {"answer": DEFAULT, "unblocks": []}]}]
 
+    # --- what is restored ---
+
+    def restore_point(self, graph, decisions):
+        """With no bound on when the compromise began, a person chooses before every restore, whatever is said of the
+        backups. Adds to the decision a rule made, or makes it."""
+        restores = self.of_class("restore")
+        if not restores or derive.earliest(self.record) is not None:
+            return
+        decision = next((d for d in decisions if d["id"] == RESTORE_POINT), None)
+        if decision is None:
+            graph.add(RESTORE_POINT)
+            decision = {"id": RESTORE_POINT, "question": NO_BOUND_ASK, "decider": "system-owner", "why": NO_BOUND_WHY,
+                        "rules": ["R14"], "default": DEFAULT, "informed_by": [], "about": [],
+                        "options": [{"answer": "proceed", "unblocks": []}, {"answer": DEFAULT, "unblocks": []}]}
+            decisions.append(decision)
+        for key in restores:
+            graph.edge(RESTORE_POINT, key, "gate", "R14", NO_BOUND_WHY)
+        decision["options"][0]["unblocks"] = sorted({*decision["options"][0]["unblocks"], *restores})
+        decision["about"] = sorted({*decision["about"], *(self.steps[key].target for key in restores)})
+
     # --- what comes back ---
 
     def device_of(self, step):
@@ -683,6 +707,8 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
     work.before_edges(graph, member_of)
     decisions = sorted([*work.decisions(graph), *work.come_back(graph), *work.foothold_decision(graph)],
                        key=lambda d: d["id"])
+    work.restore_point(graph, decisions)
+    decisions.sort(key=lambda d: d["id"])
     work.hold_out(graph, groups, held)
     # the edges the rules themselves drew, before a group made them everyone's
     drawn = {(e["from"], e["to"]) for e in graph.edges() if not e["from"].startswith("group:")}

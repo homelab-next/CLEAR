@@ -422,7 +422,49 @@ class ACoarseTimeStillBoundsLint(test_lint.Base):
                 self.assertTrue([p for p in found if p.startswith("I26 ") and str(expected) in p], found)
                 self.plan["earliest_compromise"] = expected
                 next(s for s in self.plan["steps"] if s["id"] == test_lint.RESTORE)["restore_before"] = expected
-                self.assertEqual([p for p in self.problems() if p.startswith("I26 ")], [])
+                # with no bound the hand-written plan still lacks the person's choice
+                left = [p for p in self.problems() if p.startswith("I26 ")]
+                self.assertEqual(len(left), 0 if expected else 1, left)
+
+def restoring(**more):
+    data = compromised()
+    data["answers"].update(answers(backups_clean="yes"))
+    data["finding"][0].update(more)
+    return data
+
+
+class CleanBackupsStillNeedABound(Built):
+    POINT = "decision:restore-point"
+    RESTORED = f"restore-data@{WS}"
+
+    def of_restoring(self, data):
+        select = planning.SELECT + planning._default("compromised", "device", "restore-data")
+        return self.of(data, library=self.other_library(select=select))
+
+    def test_with_no_bound_a_person_chooses(self):
+        found = self.of_restoring(restoring())
+        self.assertIsNone(steps(found)[self.RESTORED]["restore_before"])
+        self.assertIn(self.POINT, ancestors(found, self.RESTORED))
+        decision = next(d for d in found["decisions"] if d["id"] == self.POINT)
+        self.assertEqual((decision["decider"], decision["default"], decision["about"]),
+                         ("system-owner", "do not proceed", [WS]))
+
+    def test_with_a_bound_the_clean_backups_will_do(self):
+        found = self.of_restoring(restoring(time="2026-03-03T10:00:00Z"))
+        self.assertNotIn(self.POINT, [d["id"] for d in found["decisions"]])
+
+
+class CleanBackupsStillNeedABoundLint(test_lint.Base):
+    def test_i26_neither_a_bound_nor_a_decision(self):
+        del next(f for f in self.data["finding"] if f["id"] == "f1")["time"]
+        self.answer("backups_clean", "yes")
+        self.plan["record_sha256"] = ""
+        self.plan["earliest_compromise"] = None
+        self.step(test_lint.RESTORE)["restore_before"] = None
+        found = self.problems()
+        self.assertEqual([p.split()[0] for p in found], ["I26"], found)
+        self.assertIn(test_lint.RESTORE, found[0])
+
 
 DISPUTE = f"decision:c:answer:{WS}"
 
