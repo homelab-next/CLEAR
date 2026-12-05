@@ -38,7 +38,8 @@ class Base(unittest.TestCase):
         return out + err
 
     def intake(self):
-        return self.expect(0, "intake", *example.paths(), "--out", self.folder, "--kind", "fs02-security.log=log")
+        kinds = [part for name, kind in example.KINDS.items() for part in ("--kind", f"{name}={kind}")]
+        return self.expect(0, "intake", *example.paths(), "--out", self.folder, *kinds)
 
     def written(self, change=None):
         self.intake()
@@ -83,6 +84,38 @@ class Path_(Base):
         path.write_text(path.read_text().replace('function = "server"', 'function = "directory"'))
         self.assertIsNone(record.confirmed(self.folder))
         self.assertIn("not confirmed", self.expect(0, "record", "show", self.folder))
+
+
+class Hunts(Base):
+    """A file collected from a share may say it is a hunt outcome; only the person at intake makes it one."""
+
+    def share(self):
+        path = self.tmp / "readme-from-share.txt"
+        path.write_text((example.FOLDER / "hunt-T1003.001.toml").read_text().replace("WS-0142", "DC-01"))
+        return path
+
+    def test_an_undeclared_one_is_a_report_and_the_hint_says_how(self):
+        out = self.expect(0, "intake", self.share(), "--out", self.folder)
+        self.assertIn("S1 report readme-from-share.txt", out)
+        self.assertIn("looks like a hunt outcome", out)
+        self.assertIn("--kind readme-from-share.txt=hunt-outcome", out)
+        self.expect(0, "record", "draft", self.folder, "--id", "INC-1", "--author", "a")
+        self.assertNotIn("confirmed", (self.folder / "record.toml").read_text())
+        (self.folder / "record.toml").write_text(
+            'schema = "clear-record/1"\nid = "INC-1"\nauthor = "a"\n'
+            '[[device]]\nid = "d1"\nhostname = "DC-01"\nat = ["S1:L8"]\n'
+            '[[finding]]\nid = "f1"\nkind = "compromised"\nabout = ["d1"]\nstanding = "confirmed"\n'
+            'basis = "cited"\ntechnique = "T1003.001"\nat = ["S1:L2", "S1:L8", "S1:L4"]\n')
+        self.assertIn("confirmed: only a hunt outcome", self.check(1, person=False))
+
+    def test_a_declared_one_is_taken_as_one(self):
+        out = self.expect(0, "intake", self.share(), "--out", self.folder,
+                          "--kind", "readme-from-share.txt=hunt-outcome")
+        self.assertIn("S1 hunt-outcome readme-from-share.txt", out)
+        self.assertNotIn("looks like", out)
+
+    def test_the_example_declares_its_own(self):
+        self.assertNotIn("looks like", self.intake())
 
 
 class Refusals(Base):

@@ -77,7 +77,8 @@ it; (b) a model reading the sources and writing the plan directly — rejected, 
 ### 1.1 The bundle (code)
 `intake` copies each input into an incident folder and writes `manifest.json`: per source an id (`S1`, `S2`, …), name,
 SHA-256, size, and **kind**: `ocsf` (JSON carrying `class_uid`), `json`, `hunt-outcome`, `log`, `report`. Kind is
-sniffed for the first three; plain text is `report` (second-hand) unless the person says `log`.
+sniffed for the first two; plain text is `report` (second-hand) unless the person says `log` or `hunt-outcome`. A hunt
+outcome is never sniffed: it is the one machine route to `confirmed`, so a person declares it.
 
 Every piece of a source has a **locator**: `S3:L2` or `S3:L2-4` (lines of a text source), `S2:R1` (the first record of
 a JSON or JSON-lines source), `S2:R1#/device/hostname` (a JSON pointer inside it). Sources are never edited; a changed

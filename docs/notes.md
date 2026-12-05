@@ -473,3 +473,5 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
 ## Fixes after the full review (2026-12-05)
 - A process launch (class 1007) is no finding: it yields its entities and its technique. `executed` is hostile and is
   said by a person or a model.
+- A hunt outcome is declared at intake (`--kind NAME=hunt-outcome`), never read from a file's content; an undeclared
+  one is a `report` and `intake` says so. HUNT is to be asked for a named hunter in `hunt-outcome/1`.

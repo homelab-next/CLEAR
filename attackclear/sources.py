@@ -92,7 +92,9 @@ def _records(data):
     return found or None
 
 
-def _is_hunt(data):
+def is_hunt(data):
+    """Whether the bytes are in the form of a hunt outcome. Anyone can write a file of that form: it is never a reason
+    to take it as one."""
     if HUNT_SCHEMA.encode() not in data:
         return False
     try:
@@ -102,11 +104,11 @@ def _is_hunt(data):
 
 
 def sniff(data):
-    """ocsf | json | hunt-outcome | report."""
+    """ocsf | json | report. Never hunt-outcome: that is what a person declares at intake."""
     records = _records(data)
     if records is not None:
         return "ocsf" if any(isinstance(r, dict) and "class_uid" in r for r in records) else "json"
-    return "hunt-outcome" if _is_hunt(data) else "report"
+    return "report"
 
 
 def _step(pointer, key):
@@ -168,7 +170,7 @@ def _content(name, data, kind):
             raise ValueError(f"{name}: {wrong}")
         content = _clean(records)
     else:
-        if kind == "hunt-outcome" and not _is_hunt(data):
+        if kind == "hunt-outcome" and not is_hunt(data):
             raise ValueError(f"{name}: not a {HUNT_SCHEMA} file")
         content = lines_of(data)
     if len(content) > MAX_ITEMS:

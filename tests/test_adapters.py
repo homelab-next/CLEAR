@@ -21,10 +21,10 @@ class Base(unittest.TestCase):
         self.count = 0
         self.table = adapters.load_table()
 
-    def made(self, *paths):
+    def made(self, *paths, kinds=None):
         self.count += 1
         out = self.tmp / f"bundle{self.count}"
-        sources.intake(list(paths), out)
+        sources.intake(list(paths), out, kinds)
         return sources.Bundle(out)
 
     def event(self, value, name="e.json"):
@@ -218,7 +218,7 @@ class Hunt(Base):
         path = self.tmp / f"{disposition}.toml"
         text = (example.FOLDER / "hunt-T1003.001.toml").read_text().replace('"confirm"', f'"{disposition}"')
         path.write_text(text + extra, encoding="utf-8")
-        bundle = self.made(path)
+        bundle = self.made(path, kinds={path.name: "hunt-outcome"})
         return bundle, adapters.from_hunt(bundle, "S1")
 
     def test_each_disposition(self):

@@ -161,8 +161,13 @@ def intake(args):
     out = Path(args.out).resolve()
     if any((parent / ".git").exists() for parent in (out, *out.parents)):
         print("clearplan: warning: an incident folder belongs outside every repository", file=sys.stderr)
-    for entry in sources.intake(args.files, args.out, kinds)["sources"]:
+    entries = sources.intake(args.files, args.out, kinds)["sources"]
+    bundle = sources.Bundle(args.out)
+    for entry in entries:
         _say(f"{entry['id']} {entry['kind']} {entry['name']} ({entry['items']} items)")
+        if entry["kind"] in ("report", "log") and sources.is_hunt("\n".join(bundle.data(entry["id"])).encode("utf-8")):
+            _say(f"note: {entry['name']} looks like a hunt outcome and is not taken as one; if it is HUNT's, take the "
+                 f"files again with --kind {entry['name']}=hunt-outcome")
     return 0
 
 

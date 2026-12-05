@@ -19,7 +19,7 @@ class Base(unittest.TestCase):
             paths.append(self.tmp / name)
             paths[-1].write_text(text, encoding="utf-8")
         out = self.tmp / f"bundle{len(list(self.tmp.iterdir()))}"
-        sources.intake(paths, out)
+        sources.intake(paths, out, {name: "hunt-outcome" for name in files if name == "h.toml"})
         return sources.Bundle(out)
 
     def values(self, text):

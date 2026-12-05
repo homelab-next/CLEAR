@@ -8,7 +8,7 @@ from attackclear import sources
 FOLDER = Path(__file__).parent / "fixtures" / "example"
 # in the order that gives them S1 to S4
 NAMES = ("helpdesk-note.txt", "alert.json", "fs02-security.log", "hunt-T1003.001.toml")
-KINDS = {"fs02-security.log": "log"}
+KINDS = {"fs02-security.log": "log", "hunt-T1003.001.toml": "hunt-outcome"}
 
 
 def paths():

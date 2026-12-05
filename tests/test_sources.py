@@ -29,7 +29,9 @@ class Sniff(unittest.TestCase):
     def test_each_kind(self):
         for data, kind in ((b'{"class_uid": 3002}', "ocsf"), (b'[{"class_uid": 3002}]', "ocsf"),
                            (b'{"class_uid": 1007}\n{"class_uid": 3002}\n', "ocsf"), (b'{"a": 1}\n{"a": 2}\n', "json"),
-                           (b'[1, 2]', "json"), (b'schema = "hunt-outcome/1"\ntechnique = "T1003"\n', "hunt-outcome"),
+                           (b'[1, 2]', "json"),
+                           # a hunt outcome confirms a compromise, so no file's content makes it one
+                           (b'schema = "hunt-outcome/1"\ntechnique = "T1003"\n', "report"),
                            (b"a note\n", "report"), (b"12\n", "report"), (b'{"a": 1}\nnot json\n', "report"),
                            (b"[" * 100_000, "report"), (b"\xff\xfe\x00", "report")):
             with self.subTest(data=data[:40]):
@@ -48,6 +50,12 @@ class Intake(Base):
         sources.intake(example.paths(), self.tmp / "b", example.KINDS)
         self.assertEqual((self.tmp / "a" / "manifest.json").read_bytes(),
                          (self.tmp / "b" / "manifest.json").read_bytes())
+
+    def test_a_hunt_outcome_only_when_it_is_declared_one(self):
+        text = 'schema = "hunt-outcome/1"\ntechnique = "T1003"\n'
+        self.assertEqual(self.made({"h.toml": text}, out="a").sources["S1"]["kind"], "report")
+        self.assertEqual(self.made({"h.toml": text}, {"h.toml": "hunt-outcome"}, "b").sources["S1"]["kind"],
+                         "hunt-outcome")
 
     def test_a_folder_that_is_not_empty_is_refused(self):
         (self.tmp / "out").mkdir()
