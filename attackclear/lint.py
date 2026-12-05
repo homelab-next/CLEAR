@@ -1230,9 +1230,12 @@ class _Plan:
         if not isinstance(rows, list) or len(rows) != len(said) or said != found \
                 or any(r["decision"] != UNHANDLED + r["target"] for r in self.incomplete()):
             out.append("I40 what the plan lists as incomplete is not what its decisions say is missing")
+        confirm = set(self.of_class("confirm-record"))
         for node in found:
             if self.decisions[node]["decider"] != "incident-lead":
                 out.append(f"I40 {node} is for the incident-lead")
+            if not confirm & self.above(node):
+                out.append(f"I40 {node} is asked before the record is confirmed")
             if missing := sorted({sid for sid in self.steps if node in self.above(sid)} - self.refusal(node)):
                 out.append(f"I40 refusing {node} must list what it blocks; not listed: {', '.join(missing)}")
         return out

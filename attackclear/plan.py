@@ -123,9 +123,29 @@ def _blocks(ordered):
                 option["blocks"] = sorted(ordered.graph.descendants(decision["id"]) & nodes)
 
 
-def _leave_to_a_person(ordered, missing):
-    """For each place where something is missing, one decision before everything that would have come after it. Returns
-    the plan's "incomplete" rows. Edges are only added; what was done behind such a decision is to be done again."""
+CONFIRM_WHY = "Nothing is decided about a record nobody has confirmed."
+
+
+def _confirmation(ordered, library, confirmed):
+    """The ids of the steps that confirm the record, adding one where no other rule asked for it."""
+    found = [s.id for s in ordered.steps if "confirm-record" in library.actions[s.action].classes]
+    if found:
+        return found
+    for name, action in sorted(library.actions.items()):
+        if "confirm-record" in action.classes and action.target == "incident":
+            step = select.Step(f"{name}@incident", name, "incident", [], "suspected",
+                               None if confirmed is None else {"by": str(confirmed.get("by", ""))})
+            ordered.steps = sorted([*ordered.steps, step], key=lambda s: s.id)
+            ordered.graph.add(step.id)
+            return [step.id]
+    return []               # the linter refuses the plan
+
+
+def _leave_to_a_person(ordered, missing, library, confirmed):
+    """For each place where something is missing, one decision before everything that would have come after it, and
+    after the record is confirmed. Returns the plan's "incomplete" rows. Steps and edges are only added; what was done
+    behind such a decision is to be done again."""
+    confirm = _confirmation(ordered, library, confirmed)
     places = {}
     for line in missing:
         places.setdefault(line.target, []).append(line)
@@ -136,6 +156,8 @@ def _leave_to_a_person(ordered, missing):
         why = f"No step of the plan {'; no step of the plan '.join(lacks)}."
         waits = sorted({sid for line in lines for sid in line.waits})
         ordered.graph.add(node)
+        for first in confirm:
+            ordered.graph.edge(first, node, "gate", "R01", CONFIRM_WHY)
         for line in sorted(lines):
             for sid in line.waits:
                 ordered.graph.edge(node, sid, "gate", line[:3], why)
@@ -269,7 +291,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
     found = assemble([])
     problems = lint.problems(found, record, library)
     if problems and all(isinstance(line, lint.Missing) for line in problems):
-        found = assemble(_leave_to_a_person(ordered, problems))
+        found = assemble(_leave_to_a_person(ordered, problems, library, confirmed))
         problems = lint.problems(found, record, library)
     if problems:
         raise PlanRejected("\n".join(problems))

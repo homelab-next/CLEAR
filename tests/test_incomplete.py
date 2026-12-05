@@ -47,6 +47,25 @@ class MissingIsNotThrownAway(Built):
         refusal = next(o for o in decision["options"] if o["answer"] == "do not proceed")
         self.assertIn(f"return-to-service@{WS}", refusal["blocks"])
 
+    def test_the_record_is_confirmed_before_a_person_is_asked(self):
+        found = self.of(with_key())
+        self.assertIn("confirm-record@incident", ancestors(found, UNHANDLED + KEY))
+
+    def test_also_where_nothing_else_would_have_asked_for_the_confirmation(self):
+        data = incident(resource=[{"id": "r1", "uid": "key-123", **BY}], finding=[finding("f1", "compromised", ["r1"])],
+                        answers=answers(active_harm="no", data_left="no"))
+        found = self.of(data)
+        self.assertEqual([s["id"] for s in found["steps"] if s["effect"] != "read-only"], [])
+        self.assertIn("confirm-record@incident", ancestors(found, UNHANDLED + KEY))
+
+    def test_the_linter_asks_for_it(self):
+        data = with_key()
+        found = self.of(data)
+        found["edges"] = [e for e in found["edges"]
+                          if (e["from"], e["to"]) != ("confirm-record@incident", UNHANDLED + KEY)]
+        lines = lint.problems(found, record.Record(data), self.library)
+        self.assertTrue([p for p in lines if p.startswith("I40 ") and "confirmed" in p], lines)
+
     def test_a_removal_with_no_log_step_that_reaches_it(self):
         data = incident(resource=[{"id": "r1", "uid": "key-123", **BY}],
                         persistence=[{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "r1", **BY}],
