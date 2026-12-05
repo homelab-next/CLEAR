@@ -433,6 +433,42 @@ def restoring(**more):
     return data
 
 
+# whatever says something was done to the environment, and so could be where it all began
+TIMELESS = ("compromised", "credential-exposed", "malicious", "persistence-present", "config-changed",
+            "data-accessed", "data-exfiltrated", "data-impacted", "executed")
+
+
+def timeless(kind, standing="suspected"):
+    return incident(device=[device("d1", "WS1")], answers=answers(active_harm="yes"), finding=[
+        finding("f1", "compromised", ["d1"], time="2026-03-03T10:00:00Z"), finding("f2", kind, ["d1"], standing)])
+
+
+class ACompromiseWithNoTimeLeavesNoBound(unittest.TestCase):
+    def test_any_that_is_not_refuted(self):
+        for kind in TIMELESS:
+            with self.subTest(kind):
+                self.assertIsNone(derive.earliest(record.Record(timeless(kind))))
+                self.assertEqual(derive.earliest(record.Record(timeless(kind, "refuted"))), "2026-03-03T10:00:00Z")
+
+    def test_a_relation_is_none(self):
+        for kind in ("logged-on", "connected", "on"):
+            with self.subTest(kind):
+                self.assertEqual(derive.earliest(record.Record(timeless(kind))), "2026-03-03T10:00:00Z")
+
+
+class ACompromiseWithNoTimeLeavesNoBoundLint(test_lint.Base):
+    def test_i26(self):
+        self.time("f1", "2026-03-03T10:00:00Z")
+        for kind in TIMELESS:
+            with self.subTest(kind):
+                self.finding("f9", kind, [self.data["device"][0]["id"]], "suspected", time=None)
+                made = lambda: lint._Plan(self.plan, record.Record(self.data), self.library).bound()
+                self.assertIsNone(made())
+                self.data["finding"][-1]["standing"] = "refuted"
+                self.assertIsNotNone(made())
+                self.data["finding"].pop()
+
+
 class CleanBackupsStillNeedABound(Built):
     POINT = "decision:restore-point"
     RESTORED = f"restore-data@{WS}"

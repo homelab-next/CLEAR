@@ -9,10 +9,12 @@ import hashlib
 import itertools
 import re
 
-from .model import ENTITY_KINDS
+from .model import ENTITY_KINDS, FINDING_STATES
 
 # done actions that cut a device off: activity on it afterwards does not fit
 ISOLATIONS = ("isolate-host",)
+# the kinds of finding that say something was done to the environment: any of them could be where it all began
+_COMPROMISE = (*FINDING_STATES, "executed")
 _RANK = {"refuted": 0, "suspected": 1, "probable": 2, "confirmed": 3}
 # attributes with one value, and what shows two entries to be about one thing
 _ATTRIBUTES = {"device": ("os_type", "function"), "user": ("type",), "resource": ("type",)}
@@ -244,11 +246,12 @@ def _earliest_it_can_mean(time, precision):
 
 def earliest(record):
     """What every compromise the record tells of, however weakly (not refuted), is no earlier than: the exact time as
-    written, or the start of what a coarser time states. None if there is no time, or one that cannot be bounded (a
-    person then chooses)."""
-    times = [_earliest_it_can_mean(f["time"], f.get("time_precision"))
-             for f in record.findings(least="suspected") if "time" in f]
-    return None if not times or None in times else min(times)[1]
+    written, or the start of what a coarser time states. None if there is no time, one that cannot be bounded, or a
+    compromise with no time at all (a person then chooses)."""
+    found = record.findings(least="suspected")
+    times = [_earliest_it_can_mean(f["time"], f.get("time_precision")) for f in found if "time" in f]
+    untimed = any("time" not in f and f["kind"] in _COMPROMISE for f in found)
+    return None if untimed or not times or None in times else min(times)[1]
 
 
 def unknowns(record, consulted):

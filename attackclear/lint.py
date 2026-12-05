@@ -52,6 +52,9 @@ FOOTHOLD = "decision:foothold"
 # decisions about the incident as a whole: none of them is a person looking at what one step rests on
 GENERAL = (SCOPE, "decision:identity-plane", RESTORE_POINT, NOTIFICATION, FOOTHOLD)
 TIERS = ["identity", "network", "machines"]
+# the findings that tell of something done to the environment; the others only say what is related to what
+DONE_TO_IT = ("compromised", "credential-exposed", "malicious", "persistence-present", "config-changed",
+              "data-accessed", "data-exfiltrated", "data-impacted", "executed")
 # a device is compromised if one of these is found of it or of anything living on it
 ON_A_COMPROMISED_DEVICE = ("compromised", "malicious", "persistence-present", "executed")
 NOTICE = "attacker may notice"
@@ -1085,14 +1088,17 @@ class _Plan:
         return out
 
     def bound(self):
-        """What every restore point must be earlier than, or None where a person has to choose: no time at all, or
-        one that cannot be bounded. A suspicion counts: only what is refuted does not. A coarse time bounds by the
-        start of what it states."""
+        """What every restore point must be earlier than, or None where a person has to choose: no time at all, one
+        that cannot be bounded, or something done with no time said, which may be earlier than all of them. A suspicion
+        counts: only what is refuted does not. A coarse time bounds by the start of what it states."""
         starts = []
         for finding in self.standing:
-            if finding["id"] in self.implied or "time" not in finding:
+            if finding["id"] in self.implied:
                 continue
-            starts.append(start_of(finding["time"], finding.get("time_precision")))
+            if "time" in finding:
+                starts.append(start_of(finding["time"], finding.get("time_precision")))
+            elif finding["kind"] in DONE_TO_IT:
+                return None
         return None if not starts or None in starts else min(starts)[1]
 
     def i26_restore_bound(self):

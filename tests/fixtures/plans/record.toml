@@ -45,6 +45,7 @@ id = "f3"
 kind = "credential-exposed"
 about = ["u1"]
 standing = "confirmed"
+time = "2026-03-05T00:00:00Z"
 basis = "asserted"
 by = "responder-one"
 
@@ -53,6 +54,7 @@ id = "f4"
 kind = "persistence-present"
 about = ["p1", "d1"]
 standing = "probable"
+time = "2026-03-05T00:00:00Z"
 basis = "asserted"
 by = "responder-one"
 

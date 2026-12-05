@@ -360,3 +360,6 @@ releases something, or a return of, or reset beside, an uncontained device witho
   an account other than `krbtgt`, or a directory device, that a containment step of the plan acts on. This replaces
   what "Foothold, widened" says of T1003.006, T1558.001, T1558.002 and the directory's own account. A record's
   technique with an empty `on` and no finding is therefore never a foothold.
+- **No time, no bound:** a finding that is not refuted, of a state kind or `executed`, with no `time`, makes
+  `earliest_compromise` null (R14, I26): it may be older than every time stated. The relations `on`, `logged-on` and
+  `connected` need none, and implied findings are not asked.

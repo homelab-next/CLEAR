@@ -118,9 +118,10 @@ class Base(unittest.TestCase):
     def entity(self, table, **row):
         self.data.setdefault(table, []).append({"basis": "asserted", "by": "a", **row})
 
-    def finding(self, fid, kind, about, standing="confirmed"):
+    def finding(self, fid, kind, about, standing="confirmed", time="2026-03-05T00:00:00Z"):
+        """time: later than the compromise of the fixture, so that it moves no bound; None for none."""
         self.data["finding"].append({"id": fid, "kind": kind, "about": about, "standing": standing,
-                                     "basis": "asserted", "by": "a"})
+                                     "basis": "asserted", "by": "a", **({} if time is None else {"time": time})})
 
 
 class Valid(Base):
