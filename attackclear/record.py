@@ -499,3 +499,45 @@ class Record:
 
     def step_target(self, eid):
         return f"{self._entities[eid][0]}:{self._key(eid)}"
+
+
+MAX_CONFIRMATIONS = 1_000_000
+
+
+def record_path(folder):
+    """The record of an incident folder: record.toml, or record.json. None for none; both raise ValueError."""
+    found = [path for name in ("record.toml", "record.json")
+             if (path := Path(folder, name)).exists() or path.is_symlink()]
+    if len(found) > 1:
+        raise ValueError("both record.toml and record.json are there; keep one")
+    return found[0] if found else None
+
+
+def confirmations(folder):
+    """The entries of confirmations.toml; [] for no file. A file that cannot be read raises ValueError."""
+    path = Path(folder, "confirmations.toml")
+    if not (path.exists() or path.is_symlink()):
+        return []
+    try:
+        rows = tomllib.loads(read_regular(path, MAX_CONFIRMATIONS).decode("utf-8")).get("confirmation", [])
+    except RecursionError:
+        raise ValueError("confirmations.toml is not readable") from None
+    if not isinstance(rows, list) or not all(
+            isinstance(row, dict) and all(isinstance(row.get(k), str) for k in ("record_sha256", "by", "date"))
+            for row in rows):
+        raise ValueError("confirmations.toml does not hold confirmations")
+    return rows
+
+
+def confirmed(folder):
+    """The latest confirmation naming the hash the record has now, or None. Whatever cannot be read counts for
+    nothing."""
+    try:
+        path = record_path(folder)
+        data = load(path)[0] if path else None
+        if data is None:
+            return None
+        current = sha256(data)
+        return next((row for row in reversed(confirmations(folder)) if row["record_sha256"] == current), None)
+    except (ValueError, TypeError, RecursionError):
+        return None

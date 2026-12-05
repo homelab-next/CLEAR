@@ -17,7 +17,7 @@ _RANK = {"refuted": 0, "suspected": 1, "probable": 2, "confirmed": 3}
 _ATTRIBUTES = {"device": ("os_type", "function"), "user": ("type",), "resource": ("type",)}
 
 
-def _moment(text):
+def moment_of(text):
     """The time as a comparable value; None for none and for one that does not say its zone."""
     if not isinstance(text, str) or not text.endswith("Z"):
         return None
@@ -50,13 +50,13 @@ def _standing(record, findings):
 def _time(record, findings):
     kinds = {row["id"]: kind for kind, row in record.entities()}
     # (the member that says something ended, the device, when)
-    ended = [(d["target"], d["target"], _moment(d.get("time"))) for d in record.data.get("done", [])
+    ended = [(d["target"], d["target"], moment_of(d.get("time"))) for d in record.data.get("done", [])
              if d["action"] in ISOLATIONS and kinds.get(d["target"]) == "device"]
-    ended += [(f["id"], e, _moment(f.get("time_end") or f.get("time"))) for f in findings
+    ended += [(f["id"], e, moment_of(f.get("time_end") or f.get("time"))) for f in findings
               if f.get("ends") and f["standing"] != "refuted" for e in f["about"] if kinds.get(e) == "device"]
     for member, device, when in ended:
         for later in findings:
-            at = _moment(later.get("time"))
+            at = moment_of(later.get("time"))
             if (when and at and at > when and device in later["about"] and later["standing"] != "refuted"
                     and not later.get("ends")):
                 yield _contradiction(record, "time", [member, later["id"]],
@@ -171,7 +171,7 @@ def implied(record, library):
 def earliest(record):
     """The earliest time of a finding at least probable, as written; None if no such finding has a comparable time."""
     times = [(moment, f["time"]) for f in record.findings(least="probable")
-             if (moment := _moment(f.get("time"))) is not None]
+             if (moment := moment_of(f.get("time"))) is not None]
     return min(times)[1] if times else None
 
 

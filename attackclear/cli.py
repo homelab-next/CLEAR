@@ -1,16 +1,20 @@
-"""The clearplan command, content side: get a technique's response or one section of it, show an action, list
-techniques, check the written files, print the hashes for a record.
+"""The clearplan command.
 
-Exit 0, or 1 for a failed check or a rejected file, or 2 for input it does not know.
+Content: get a technique's response or one section of it, show an action, list techniques, check the written files,
+print the hashes for a record. Input: take sources into an incident folder, list their candidates, draft, check, show
+and confirm the incident record. It reads and writes files; it never acts.
+
+Exit 0, or 1 for a failed check or a rejected file or record, or 2 for input it does not know.
 """
 
 import argparse
 import sys
+from pathlib import Path
 
-from . import checks, status
+from . import adapters, candidates, checks, derive, grounding, record, sources, status, tomlout
 from .library import DATA, Library
-from .model import (SECTIONS, STATUSES, ModuleRejected, UnknownAction, UnknownBinding, UnknownPlatform,
-                    UnknownSection, UnknownTechnique)
+from .model import (QUESTIONS, SECTIONS, SOURCE_KINDS, STATUSES, ModuleRejected, RecordRejected, UnknownAction,
+                    UnknownBinding, UnknownPlatform, UnknownSection, UnknownTechnique)
 
 # the sections of a whole response, in order; MITRE's mitigations are shown only when asked for
 WHOLE = ("residue", "uses", "implies", "locate", "harden", "assess", "blind", "sources")
@@ -102,6 +106,204 @@ def listing(library, args):
     return 0
 
 
+NOTES = 50          # printed of one kind; the rest are counted
+
+
+def _safe(text):
+    """Text from a source or a record, fit for a terminal: no control character reaches it."""
+    return "".join(c if c.isprintable() else c.encode("unicode_escape").decode("ascii") for c in str(text))
+
+
+def _say(text):
+    print(_safe(text))
+
+
+def _notes(notes):
+    for note in notes[:NOTES]:
+        _say(f"note: {note}")
+    if len(notes) > NOTES:
+        _say(f"note: and {len(notes) - NOTES} more")
+
+
+def _bundle(folder):
+    if not Path(folder, "manifest.json").is_file():
+        raise ValueError(f"no incident folder (no manifest.json) at {str(folder)!r}")
+    try:
+        return sources.Bundle(folder)
+    except ValueError as error:
+        raise RecordRejected(str(error)) from None
+
+
+def _record(folder):
+    """(the path, the data) of the folder's record."""
+    path = record.record_path(folder)
+    if path is None:
+        raise ValueError(f"no record.toml or record.json in {str(folder)!r}")
+    data, why = record.load(path)
+    if data is None:
+        raise RecordRejected(f"{path.name}: {why}")
+    return path, data
+
+
+def _formed(library, data):
+    return record.problems(data, library.skeletons, library.actions)
+
+
+def intake(args):
+    kinds = {}
+    for given in args.kind or []:
+        name, equals, kind = given.rpartition("=")
+        if not equals or kind not in SOURCE_KINDS:
+            raise ValueError(f"--kind is NAME=KIND, KIND one of: {', '.join(SOURCE_KINDS)}")
+        kinds[name] = kind
+    out = Path(args.out).resolve()
+    if any((parent / ".git").exists() for parent in (out, *out.parents)):
+        print("clearplan: warning: an incident folder belongs outside every repository", file=sys.stderr)
+    for entry in sources.intake(args.files, args.out, kinds)["sources"]:
+        _say(f"{entry['id']} {entry['kind']} {entry['name']} ({entry['items']} items)")
+    return 0
+
+
+def listed_candidates(args):
+    for found in candidates.find(_bundle(args.folder)):
+        _say(f"{found['kind']} {grounding.cut_secrets(found['value']) if found['kind'] == 'url' else found['value']}"
+             f"  {found['at']}  x{found['count']}")
+    return 0
+
+
+def new_record(args):
+    if args.folder is None:
+        print(record.template(), end="")
+        return 0
+    if not Path(args.folder).is_dir():
+        raise ValueError(f"no folder at {args.folder!r}")
+    _write_record(args.folder, record.template())
+    return 0
+
+
+def _write_record(folder, text):
+    refused = "there is a record already; it is not overwritten"
+    if record.record_path(folder) is not None:
+        raise RecordRejected(refused)
+    try:
+        with open(Path(folder, "record.toml"), "x", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+    except FileExistsError:
+        raise RecordRejected(refused) from None
+    _say(f"wrote {Path(folder, 'record.toml')}")
+
+
+def draft(args):
+    library = Library(args.data)
+    bundle, notes = _bundle(args.folder), []
+    data = adapters.draft_record(bundle, args.id, args.author, library.data_dir, notes)
+    _write_record(args.folder, tomlout.dumps(data))
+    _notes(notes)
+    found = _formed(library, data)
+    for problem in found:
+        _say(problem)
+    return 1 if found else 0
+
+
+def _check(library, folder, model_author):
+    """(data, problems, notes) of the folder's record."""
+    _, data = _record(folder)
+    bundle = _bundle(folder)
+    found = _formed(library, data)
+    if found:
+        return data, found, []
+    model = model_author is not None and data["author"] == model_author
+    found = grounding.problems(data, bundle, model_author=model) + grounding.secrets(data)
+    if model:
+        found += grounding.model_authored_problems(data, bundle)
+    notes = [f"not accounted for: {c['kind']} {grounding.cut_secrets(c['value'])} ({c['at']})"
+             for c in grounding.unaccounted(data, bundle)]
+    notes += [f"contradiction {c['id']}: {c['why']}" for c in derive.contradictions(record.Record(data))]
+    skipped = grounding.asserted(data)
+    if skipped:
+        notes.append(f"{skipped} asserted entries are a person's word; no source was checked for them")
+    return data, found, notes
+
+
+def check_record(args):
+    _, found, notes = _check(Library(args.data), args.folder, args.model_author)
+    for problem in found:
+        _say(problem)
+    _notes(notes)
+    if not found:
+        print("clean")
+    return 1 if found else 0
+
+
+def _timeline(view):
+    def when(finding):
+        moment = derive.moment_of(finding.get("time"))
+        return (moment is None, moment.isoformat() if moment else "", finding["id"])
+
+    for finding in sorted(view.data.get("finding", []), key=when):
+        unknown = when(finding)[0]
+        targets = ", ".join(view.step_target(e) for e in finding["about"])
+        written = f": {finding['time']} as written" if unknown and finding.get("time") else ""
+        _say(f"{'-' if unknown else finding['time']}  {finding['id']}  {finding['kind']} {finding['standing']}  "
+             f"{targets}" + (f"  (unknown time{written})" if unknown else ""))
+
+
+def show(args):
+    library = Library(args.data)
+    _, data = _record(args.folder)
+    found = _formed(library, data)
+    if found:
+        for problem in found:
+            _say(problem)
+        return 1
+    view = record.Record(data)
+    by = record.confirmed(args.folder)
+    state = f"confirmed by {by['by']} on {by['date']}" if by else "not confirmed"
+    _say(f"{view.id}  author: {view.author}  strategy: {view.strategy}  {state}")
+    if args.timeline:
+        _timeline(view)
+        return 0
+    for kind, row in view.entities():
+        _say(f"entity {row['id']}  {view.step_target(row['id'])}")
+    for finding in sorted(data.get("finding", []), key=lambda f: f["id"]):
+        targets = ", ".join(view.step_target(e) for e in finding["about"])
+        _say(f"finding {finding['id']}  {finding['kind']} {finding['standing']}  {targets}")
+    for technique in view.techniques():
+        _say(f"technique {technique['id']}  {technique['standing']}  {technique['platform']}")
+    for question in QUESTIONS:
+        _say(f"answer {question}: {view.answer(question)}")
+    for contradiction in derive.contradictions(view):
+        _say(f"contradiction {contradiction['id']}: {contradiction['why']}")
+    return 0
+
+
+def confirm(args):
+    name = args.by.strip()
+    if not name or len(name) > 100 or not name.isprintable():
+        raise ValueError("--by is a person's name")
+    if checks.as_date(args.date) is None:
+        raise ValueError("--date is a real calendar date, YYYY-MM-DD")
+    if args.model_author is not None and name == args.model_author:
+        raise RecordRejected("a model does not confirm a record: a person does")
+    data, found, notes = _check(Library(args.data), args.folder, args.model_author)
+    if found:
+        for problem in found:
+            _say(problem)
+        raise RecordRejected("the record fails its check, so it is not confirmed")
+    try:
+        rows = record.confirmations(args.folder)
+    except ValueError as error:
+        raise RecordRejected(str(error)) from None
+    path = Path(args.folder, "confirmations.toml")
+    if path.is_symlink():
+        raise RecordRejected("confirmations.toml is a link")
+    row = {"record_sha256": record.sha256(data), "by": name, "date": args.date}
+    path.write_text(tomlout.dumps({"confirmation": [*rows, row]}), encoding="utf-8")
+    _notes(notes)
+    _say(f"confirmed {row['record_sha256']} by {name} on {args.date}")
+    return 0
+
+
 def parser():
     top = argparse.ArgumentParser(prog="clearplan",
                                   description="Response modules for MITRE ATT&CK techniques. It plans; it never acts.")
@@ -132,6 +334,34 @@ def parser():
     of.add_argument("--binding", help="also the hash of the binding a test run went through")
     of.add_argument("--rules", action="store_true", help="the hash of the rules files")
     of.add_argument("--action", help="the hash of an action file")
+    taken = command("intake", help="copy sources into a new incident folder")
+    taken.add_argument("files", nargs="+")
+    taken.add_argument("--out", required=True, help="a new or empty folder, outside every repository")
+    taken.add_argument("--kind", action="append", metavar="NAME=KIND", help=", ".join(SOURCE_KINDS))
+    found = command("candidates", help="what in the sources looks like an entity or a technique")
+    found.add_argument("folder")
+    of_record = command("record", help="the incident record")
+    steps = of_record.add_subparsers(dest="step", required=True)
+
+    def step(name, **kwargs):
+        return steps.add_parser(name, parents=[shared], **kwargs)
+
+    step("new", help="a template to fill in by hand").add_argument("folder", nargs="?")
+    drafted = step("draft", help="a record from the events and hunt outcomes")
+    drafted.add_argument("folder")
+    drafted.add_argument("--id", required=True)
+    drafted.add_argument("--author", required=True)
+    checked = step("check", help="form, grounding, secrets; coverage and contradictions as notes")
+    checked.add_argument("folder")
+    shown_record = step("show", help="the record in short")
+    shown_record.add_argument("folder")
+    shown_record.add_argument("--timeline", action="store_true", help="the findings in time order")
+    confirmed = step("confirm", help="a person confirms the record as it is now")
+    confirmed.add_argument("folder")
+    confirmed.add_argument("--by", required=True)
+    confirmed.add_argument("--date", required=True, help="YYYY-MM-DD")
+    for one_ in (checked, confirmed):
+        one_.add_argument("--model-author", help="if the record's author is this, it is held to a model's rules")
     return top
 
 
@@ -142,12 +372,19 @@ def main(argv=None):
             problems = checks.check(args.data or DATA)
             print("\n".join(problems) or "clean")
             return 1 if problems else 0
+        if args.command == "intake":
+            return intake(args)
+        if args.command == "candidates":
+            return listed_candidates(args)
+        if args.command == "record":
+            return {"new": new_record, "draft": draft, "check": check_record, "show": show,
+                    "confirm": confirm}[args.step](args)
         run = {"get": get, "action": action, "list": listing, "hash": hashes}[args.command]
         return run(Library(args.data), args)
-    # a rejected file is a ValueError too, so it is caught first
-    except ModuleRejected as error:
-        print(f"clearplan: {error}", file=sys.stderr)
+    # a rejected file or record is a ValueError too, so these are caught first
+    except (ModuleRejected, RecordRejected) as error:
+        print(f"clearplan: {_safe(error)}", file=sys.stderr)
         return 1
-    except (UnknownTechnique, UnknownAction, UnknownSection, UnknownPlatform, UnknownBinding, ValueError) as error:
-        print(f"clearplan: {error}", file=sys.stderr)
+    except (UnknownTechnique, UnknownAction, UnknownSection, UnknownPlatform, UnknownBinding, ValueError, OSError) as error:
+        print(f"clearplan: {_safe(error)}", file=sys.stderr)
         return 2

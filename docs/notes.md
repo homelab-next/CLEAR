@@ -51,3 +51,62 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 ## State after Stage 1
 - No action or response module is shipped yet (Tasks 21 and 22), so on the shipped data every technique is a
   `skeleton` or `external`.
+
+## Task 8
+- Further caps, all refusing: 100 sources, 64 MB together, file name 200, JSON depth 64, a pointer 2 000 characters.
+- A bundle keeps only a plain extension of a file's name; the name itself is in the manifest, unprintables replaced.
+- `span` of a record is its values, one per line, and the keys that are data (not a plain field name), so that field
+  names cannot ground an entity. `items` yields one item per value, with its pointer.
+
+## Task 9
+- Technique IDs are reported as written, not lower-cased (an ID is taken only as MITRE spells it).
+- Each candidate also has `count`. UNC paths are `windows-path`. Only a URL's or e-mail's own occurrence hides its
+  host from `domain`. A line over `MAX_SPAN` yields candidates but cannot be cited by line.
+
+## Task 10
+- A persistence says where it lives in `on` (device, resource or user), required; the design names no key.
+- `process.device`, `process.user`, `file.device`, `dataset.held_on` are entity ids.
+- `key(kind, entity, others=None)`: `others` gives the device of a process and the place of a persistence.
+- `[answers]` stays one level: `<question>_at` or `<question>_by` beside the answer; yes and no need one.
+- `done.target` may be `incident`. `record.problems` needs the known actions, and no action file ships yet, so a
+  record with `[[done]]` is refused on the shipped data until Task 21.
+- Further caps: 5 000 rows per other table, 200 entries per list, 8 MB per record file.
+
+## Task 11
+- The design's `logged-on` finding for adm.kline on WS-0142 cites `S1:L4`, which says "that laptop": it cannot pass the
+  citation rule the plan states, so the fixture cites `S1:L1` too. The rule was not loosened.
+- `grounding.problems(record, bundle, model_author=True)`: strict by default. The design's example record passes only
+  as a person's (two findings name a technique no line spells). The command line treats the author as a person unless
+  `--model-author` names it.
+- `model_authored_problems(record, bundle=None)`: without the bundle every confirmed finding is reported. It also
+  reports `by`, `inferred`, `ends` and `scope-first`.
+- Grounded beyond identity: `user.domain`, `process.parent` and `cmd_line` (piecewise around `[cut]`), `file.name`,
+  `resource.account`, a protected name that cites a place. Not grounded: pid, port, type, region, criticality,
+  sensitivity, a technique's platform and `on`, free text (`note`, `why`, `what`).
+- `secrets` also finds credentials inside a URL. The base64 rule for `cmd_line` also hits long paths without dots.
+
+## Task 12
+- Isolation, for the `time` contradiction, is a done `isolate-host`; only times ending in Z are compared. A finding the
+  person marks `ends = true` counts too.
+- `standing` contradictions are not raised between findings naming different techniques.
+- `implied` follows `[[technique]]` entries only; `given = "standing:suspected"` means at least suspected.
+- `from` is per target: the dump and that user's own `logged-on`. `unknowns` also returns the record's `[[unknown]]`.
+
+## Task 13
+- OCSF 1.10.0, checked 2026-12-05 at https://schema.ocsf.io/1.10.0/api/classes/ (authentication 3002, process_activity
+  1007, network_activity 4001, scheduled_job_activity 1006, file_activity 1001, detection_finding 2004) and
+  /api/objects/ (device, user, process, file, network_endpoint, resource_details, job, actor, evidences, attack,
+  sub_technique, os, fingerprint). 2004 gives no finding, so it is not in the table.
+- `evidences[]` is walked too: a detection finding has its process and endpoints there, not at the top.
+- `attacks[].sub_technique.uid` is taken before `technique.uid`. A technique with no known platform is `unknown`.
+- A failed event is no finding; a logon without a success status, or with no destination, is only suspected.
+- Hunt outcome: `confirm` and `open` give the technique (observed, suspected); `refute` gives only a refuted finding,
+  not an observed technique as the plan's sentence could be read. `carry.host` must be on its own line.
+- `merge` keeps both sides of a differing single value as a `[[contradiction]]` of that one entity. Past 50 places an
+  entry is cited again only for a new value.
+
+## Task 14
+- `record new [DIR]`: prints the template, or writes `DIR/record.toml`.
+- Everything printed from a record or a source has control characters escaped.
+- `intake` warns, and goes on, when `--out` is inside a repository.
+- `record confirm` also refuses `--by` equal to `--model-author`, whoever wrote the record.
