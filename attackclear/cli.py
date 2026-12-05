@@ -307,11 +307,12 @@ INCOMPLETE = 3
 
 def planned(args):
     library = Library(args.data)
-    _, data = _record(args.folder)
-    found = _formed(library, data)
+    data, found, notes = _check(library, args.folder, args.model_author, args.person_authored)
     if found:
+        # what `record check` refuses is not planned: a read-only step may run before anyone has confirmed it
         for problem in found:
             _say(problem)
+        _notes(notes[:1])
         return 1
     made = planner.build(record.Record(data), library, args.binding, record.confirmed(args.folder), args.min_status)
     print(planner.dumps(made) if args.format == "json" else render.markdown(made), end="")
@@ -409,7 +410,7 @@ def parser():
     confirmed.add_argument("folder")
     confirmed.add_argument("--by", required=True)
     confirmed.add_argument("--date", required=True, help="YYYY-MM-DD")
-    for one_ in (checked, confirmed):
+    for one_ in (checked, confirmed, of_plan):
         one_.add_argument("--person-authored", action="store_true",
                           help="a person wrote it: lifts the rules for a model, for this run")
         one_.add_argument("--model-author", help="a model's name: if the record is its, nothing lifts its rules")

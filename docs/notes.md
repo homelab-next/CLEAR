@@ -475,3 +475,5 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   said by a person or a model.
 - A hunt outcome is declared at intake (`--kind NAME=hunt-outcome`), never read from a file's content; an undeclared
   one is a `report` and `intake` says so. HUNT is to be asked for a named hunter in `hunt-outcome/1`.
+- `plan` runs the check of `record check` (form, grounding, secrets) and takes `--person-authored` and
+  `--model-author`; it needs the incident folder's sources.

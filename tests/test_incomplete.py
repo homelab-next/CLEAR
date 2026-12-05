@@ -11,7 +11,7 @@ from unittest import mock
 
 import planning
 import test_lint
-from attackclear import cli, lint, plan, record, render, tomlout
+from attackclear import cli, lint, plan, record, render, sources, tomlout
 from attackclear.model import PlanRejected
 from test_lint import CAP, CLEAN, D, DIS, GONE, IMG, ISO, KEEP, LOGS, OPEN, PATH, REBUILD, REMOVE, RESET, REVOKE, TEST
 from test_plan import ancestors, steps
@@ -104,17 +104,19 @@ class MissingIsNotThrownAway(Built):
     def test_the_command_exits_with_what_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:
             for name, data, code in (("whole", compromised(), 0), ("part", with_key(), 3)):
-                folder = Path(tmp) / name
-                folder.mkdir()
+                folder, note = Path(tmp) / name, Path(tmp) / "note.txt"
+                note.write_text("an invented note\n", encoding="utf-8")
+                sources.intake([note], folder)
                 (folder / "record.toml").write_text(tomlout.dumps(data), encoding="utf-8")
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out):
-                    given = cli.main(["--data", str(self.library.data_dir), "plan", str(folder)])
+                    given = cli.main(["--data", str(self.library.data_dir), "plan", str(folder), "--person-authored"])
                 self.assertEqual(given, code, name)
                 self.assertEqual("INCOMPLETE" in out.getvalue(), code == 3)
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out):
-                    given = cli.main(["--data", str(self.library.data_dir), "plan", str(folder), "--format", "json"])
+                    given = cli.main(["--data", str(self.library.data_dir), "plan", str(folder), "--person-authored",
+                                      "--format", "json"])
                 self.assertEqual((given, bool(json.loads(out.getvalue())["incomplete"])), (code, code == 3))
 
     def test_a_changed_incomplete_plan_is_refused(self):
