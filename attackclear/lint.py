@@ -501,6 +501,29 @@ class _Plan:
                 out.append(f"I18 the sessions of {name} are not revoked with the containment")
         return out
 
+    def i19_foothold(self):
+        """Active harm never ends with nothing to do: with nothing to contain, the plan goes back to the hunt, with
+        at least one hunt and a decision. return_to_hunt says exactly that the decision is there."""
+        out, decision = [], self.decisions.get(FOOTHOLD)
+        needed = self.record.answer("active_harm") != "no" and not self.of_class("contain")
+        if needed and decision is None:
+            out.append(f"I19 harm may be active and nothing is contained, and there is no {FOOTHOLD}")
+        said = self.plan.get("return_to_hunt", False)
+        if said is not (decision is not None or needed):
+            out.append(f"I19 return_to_hunt must be true exactly when the plan stops at {FOOTHOLD}")
+        if decision is None and not needed:
+            return out
+        hunts = [sid for sid in self.of_class("locate") if self.steps[sid]["target"].startswith("technique:")]
+        if not hunts:
+            return [*out, "I19 the plan goes back to the hunt and holds no hunt"]
+        if decision is None:
+            return out
+        if decision["decider"] != "incident-lead":
+            out.append(f"I19 {FOOTHOLD} is for the incident-lead")
+        if late := [sid for sid in hunts if sid not in self.above(FOOTHOLD)]:
+            out.append(f"I19 {FOOTHOLD} is asked before these hunts: {', '.join(late)}")
+        return out
+
     def i19_harm(self):
         """R04: unless harm is known not to be active, isolation waits for no capture and no hunt; if it is known not
         to be, memory is captured first. Every compromised device is contained either way."""

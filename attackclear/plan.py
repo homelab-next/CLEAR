@@ -191,6 +191,8 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
         "earliest_compromise": derive.earliest(record),
         "min_status": min_status,
         "standing": _standing(library, made),
+        # the hunt has to find what to act on: the plan stops at decision:foothold
+        "return_to_hunt": any(d["id"] == order.FOOTHOLD for d in ordered.decisions),
         "assumptions": _assumptions(record, implied, loaded, consulted),
         "unknowns": derive.unknowns(record, consulted),
         "contradictions": contradictions,

@@ -263,8 +263,10 @@ class _Order:
         return [] if self.of_class("contain") else self.of_class("attacker-visible")
 
     def foothold(self):
-        """Whether the plan has to stop and go back to the hunt."""
-        return bool(self.unseen_containment())
+        """Whether the plan has to stop and go back to the hunt: the attacker would see a step and nothing is
+        contained, or harm may be active and there is nothing to contain."""
+        return bool(self.unseen_containment()) \
+            or (self.record.answer("active_harm") != "no" and not self.of_class("contain"))
 
     def hunts(self):
         return [key for key, step in sorted(self.steps.items())

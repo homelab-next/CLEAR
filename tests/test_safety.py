@@ -1,12 +1,13 @@
 """Defects an independent review found. Each is held here twice: what the planner builds, and what the linter, written
 on its own, refuses."""
 
+import json
 import unittest
 
 import planning
 import test_lint
 import test_plan
-from attackclear import derive, lint, plan, record
+from attackclear import derive, lint, plan, record, render
 from test_lint import CAP, CLEAN, D, ISO, LIFT, REBUILD, REMOVE, RESET, RETURN
 from test_plan import ancestors, steps
 
@@ -195,6 +196,56 @@ class NothingToContainIsStillPlanned(Built):
         found["edges"] = [e for e in found["edges"] if e["from"] != FOOTHOLD]
         refused = lint.problems(found, record.Record(data), self.library)
         self.assertTrue([p for p in refused if p.startswith("I10 ")], refused)
+
+class ActiveHarmNeverEndsWithNothingToDo(Built):
+    def test_an_empty_record_goes_back_to_the_hunt(self):
+        for value in ("yes", "unknown"):
+            found = self.of(incident() if value == "unknown" else nothing_to_contain())
+            self.assertIs(found.get("return_to_hunt"), True)
+            self.assertIn(FOOTHOLD, [d["id"] for d in found["decisions"]])
+            self.assertLessEqual(FALLBACK, ancestors(found, FOOTHOLD))
+            self.assertIn(FOOTHOLD, ancestors(found, HANDOVER))
+
+    def test_the_hunts_the_record_names_are_used(self):
+        found = self.of(incident(unknown=[{"what": "How?", "matters_for": "active_harm", "resolve": ["T1021.001"]}]))
+        self.assertEqual([s for s in steps(found) if s.startswith("hunt@")], ["hunt@technique:T1021.001"])
+
+    def test_with_harm_known_not_active_and_nothing_to_hold_there_is_no_stop(self):
+        found = self.of(nothing_to_contain(active_harm="no"))
+        self.assertIs(found["return_to_hunt"], False)
+
+    def test_with_containment_there_is_no_return_to_the_hunt(self):
+        self.assertIs(self.of(compromised())["return_to_hunt"], False)
+
+    def test_the_markdown_begins_with_it(self):
+        text = render.markdown(self.of(incident()))
+        start = text.split("## Before you start")[1].split("##")
+        self.assertIn("Go back to the hunt", start[1])
+        self.assertIn("hunt@technique:T1003", start[1])
+
+    def test_the_linter_asks_for_all_three(self):
+        data = incident()
+        good = self.of(data)
+
+        def refused(change):
+            found = json.loads(json.dumps(good))
+            change(found)
+            lines = lint.problems(found, record.Record(data), self.library)
+            self.assertTrue([p for p in lines if p.startswith("I19 ")], lines)
+
+        def without(node):
+            def change(found):
+                for name in ("steps", "decisions"):
+                    found[name] = [n for n in found[name] if not n["id"].startswith(node)]
+                found["edges"] = [e for e in found["edges"]
+                                  if not e["from"].startswith(node) and not e["to"].startswith(node)]
+                for step in found["steps"]:
+                    step["after"] = [n for n in step["after"] if not n.startswith(node)]
+            return change
+
+        refused(lambda found: found.update(return_to_hunt=False))
+        refused(without(FOOTHOLD))
+        refused(without("hunt@"))
 
 
 if __name__ == "__main__":

@@ -71,6 +71,11 @@ def _before_you_start(plan):
         if lines:
             out.extend([f"### {title}", "", *(f"- {line}" for line in lines), ""])
 
+    if plan.get("return_to_hunt"):
+        part("Go back to the hunt", [
+            "The attacker's foothold has not been identified. Run these hunts, add what they find to the record and "
+            "plan again.",
+            *(inert(s["id"]) for s in plan["steps"] if s["target"].startswith("technique:"))])
     part("Unknowns", [f"{inert(u['what'])} (matters for {inert(u['matters_for'])})" for u in plan["unknowns"]])
     part("Contradictions", [f"{inert(c['id'])}: {inert(c['why'])}; about {_listed(c['entities'])}"
                             for c in plan["contradictions"]])
