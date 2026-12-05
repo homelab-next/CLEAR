@@ -1,0 +1,19 @@
+# Owner decisions (these override design.md and plan.md where they differ)
+
+Dated 2026-12-05.
+
+- Package `attackclear`, command `clearplan`. Licence Apache-2.0. Private repository to start.
+- The ordering rules R01–R23 are approved, with these changes:
+  - **R12:** a small incident (one machine, no sign of spread, no identity involvement) lets the incident lead settle scope in
+    one step. A hunt result showing spread reopens it.
+  - **R07:** when containment cannot all happen at once, the plan gives an explicit order (identity, then network paths, then
+    machines) and says the attacker may notice.
+  - **R04:** if it cannot be told whether harm is active, treat it as active and isolate.
+- Default strategy `contain-first`. Rebuild rather than clean where privileged code execution is confirmed.
+- No command lines in public modules. The eight approver roles; two people for destructive or not fully reversible steps.
+- Real incident text is never sent to a remote model.
+- OCSF version **1.10.0** (the version HUNT's binding uses), not 1.3.0.
+- CLEAR adopts `hunt-outcome/1` and HUNT will be asked to emit it. Incident folders live outside every repository.
+- Monitoring period 30 days.
+- CLEAR only produces plans. It never takes an action.
+- Each library ships its own read-only MCP server, in the same shape as HUNT's (add after the command line exists).
