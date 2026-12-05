@@ -18,3 +18,13 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 - `classes` and `platforms` must not be empty. `needs` is optional. `author` is capped at 100, as in HUNT.
 - The command-line pattern is applied to `do`, `verify` and `rollback` only, as listed; `title`, `breaks`, `needs`
   and `visible_how` are left to review. The pattern also refuses a semicolon between words.
+
+## Task 4
+- In `[[uses]]` every key but `when` is required, `platform` too.
+- `function:` and `type:` take only the design's values (`model.DEVICE_FUNCTIONS`, whose list ends in "…" in the design
+  and is closed here; `model.USER_TYPES`), so a misspelt condition is refused instead of never holding.
+- A parent technique may have entity `uses` when it has `[[triage]]`; without triage, only incident `uses`.
+- The command-line pattern is applied to `residue`, `blind`, `why`, `claim` and `external` (also prose), not to
+  `weakness` or a triage `if`.
+- `ref:` sources are HUNT's: sigma, splunk, atomic, car, hearth; such a basis is not read for denied terms.
+- A response that names an action whose file is rejected is rejected too.

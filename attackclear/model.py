@@ -26,6 +26,10 @@ ROLES = ("incident-lead", "system-owner", "identity-admin", "network-admin", "cl
          "executive")
 SOURCE_KINDS = ("ocsf", "json", "hunt-outcome", "log", "report")
 STATUSES = ("skeleton", "drafted", "reviewed", "tested", "external")
+PERSISTENCE_KINDS = ("scheduled-task", "service", "autostart", "account", "key-or-token", "mfa-device", "app-consent",
+                     "mail-rule", "web-shell", "cloud-role", "implant", "other")
+DEVICE_FUNCTIONS = ("workstation", "server", "directory", "management", "network-device")
+USER_TYPES = ("person", "admin", "service", "break-glass")
 
 EXTERNAL_TACTICS = frozenset({"reconnaissance", "resource-development"})
 

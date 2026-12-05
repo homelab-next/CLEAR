@@ -5,7 +5,8 @@ import re
 import tomllib
 from pathlib import Path
 
-from .model import CLASSES, DOMAINS, EFFECTS, ENTITY_KINDS, PHASES, REVERSIBLE, ROLES
+from .model import (ANSWERS, CLASSES, DEVICE_FUNCTIONS, DOMAINS, EFFECTS, ENTITY_KINDS, FINDING_STATES, PERSISTENCE_KINDS,
+                    PHASES, QUESTIONS, REVERSIBLE, ROLES, USER_TYPES, is_external, load_attack, same)
 
 # written text names evidence, never a security product, a SIEM or a vendor's field. Operating-system artefacts and
 # attacker tools are allowed. An entry ending in "." or "_" is a field prefix.
@@ -34,6 +35,26 @@ ACTION_TARGETS = (*ENTITY_KINDS, "incident", "technique")
 ACTION_CAPS = {"author": 100, "title": 80, "do": 600, "breaks": 400, "verify": 400, "rollback": 400,
                "visible_how": 300, "needs": 200}
 NEEDS = 6
+
+RESPONSE_KEYS = ("author", "residue", "blind", "locate", "external", "uses", "implies", "harden", "assess", "triage")
+USE_KEYS = ("action", "target", "when", "platform", "why", "basis")
+IMPLIES_KEYS = ("finding", "about", "given", "why")
+HARDEN_KEYS = ("mitigation", "weakness")
+ASSESS_KEYS = ("claim",)
+TRIAGE_KEYS = ("if", "then")
+USE_TARGETS = ("device", "user", "process", "file", "endpoint", "resource", "dataset",
+               *(f"persistence:{kind}" for kind in PERSISTENCE_KINDS), "incident")
+IMPLIES_ABOUT = ("users-logged-on", "device", "user")
+GIVEN = ("standing:observed", "standing:suspected")
+# every condition a use's "when" may state; there is no other syntax
+CONDITIONS = frozenset((
+    *GIVEN, *(f"answer:{q}={a}" for q in QUESTIONS for a in ANSWERS),
+    *(f"function:{f}" for f in DEVICE_FUNCTIONS), *(f"type:{t}" for t in USER_TYPES)))
+RESPONSE_CAP = 600
+USES = 16
+LOCATE = 12
+# a basis "ref:<source>:<id>" names a public reference, as in HUNT
+REF_BASIS = re.compile(r"ref:(sigma|splunk|atomic|car|hearth):[A-Za-z0-9._-]+")
 
 
 def _strings(value):
@@ -179,3 +200,159 @@ def action_problems(name, data, platforms):
         out += [f"platforms: no technique has {p!r}" for p in named if p.lower() not in platforms]
     _commands(data, ("do", "verify", "rollback"), out)
     return out + _denied(data)
+
+
+def _without_refs(data):
+    """The response without its well-formed ref bases: a source's name in one is not the text naming a product."""
+    uses = data.get("uses")
+    if not isinstance(uses, list):
+        return data
+    return {**data, "uses": [
+        {key: value for key, value in use.items()
+         if not (key == "basis" and isinstance(value, str) and REF_BASIS.fullmatch(value))}
+        if isinstance(use, dict) else use for use in uses]}
+
+
+def _prose(table, key, out, label=None):
+    """A required piece of written text: capped, and no command."""
+    _text(table, key, out, label, RESPONSE_CAP)
+    _commands(table, (key,), out, "" if label is None else label[:-len(key)])
+
+
+def _rows(data, key, keys, out):
+    """(where, table) of each table under key, its unknown keys reported."""
+    for position, table in enumerate(_tables(data, key, out), 1):
+        where = f"{key} {position}"
+        _unknown(table, keys, f" in {where}", out)
+        yield where, table
+
+
+def _use_problems(where, use, number, skeleton, actions, out):
+    action = _text(use, "action", out, f"{where} action")
+    _one_of(use, "target", USE_TARGETS, out, f"{where} target")
+    platform = _text(use, "platform", out, f"{where} platform")
+    _prose(use, "why", out, f"{where} why")
+    if platform and not any(same(platform, p) for p in skeleton["platforms"]):
+        out.append(f"{where} platform: {number} does not list {platform!r}")
+    if action and action not in actions:
+        out.append(f"{where}: unknown or rejected action {action!r}")
+    elif action:
+        target, wanted = use.get("target"), actions[action]["target"]
+        if target in USE_TARGETS and target.partition(":")[0] != wanted:
+            out.append(f"{where} target: {action} applies to {wanted}, not {target}")
+        if platform and not any(same(platform, p) for p in actions[action]["platforms"]):
+            out.append(f"{where}: the action {action} does not apply to {platform}")
+    for condition in _strings_list(use, "when", out, f"{where} when"):
+        if condition not in CONDITIONS:
+            out.append(f"{where} when: {condition!r} is not a condition")
+    basis = _text(use, "basis", out, f"{where} basis")
+    listed = {f"mitigation:{m['id']}" for m in skeleton["mitigations"]}
+    if basis and basis != "writer" and basis not in listed and not REF_BASIS.fullmatch(basis):
+        out.append(f"{where} basis: {basis!r} is not writer, ref:<source>:<id> or mitigation:<id> with an id MITRE "
+                   f"lists for {number}")
+
+
+def response_problems(number, data, skeletons, actions):
+    """What is wrong with data/responses/<number>.toml. actions: the sound action files, by id."""
+    skeleton = skeletons.get(number)
+    if skeleton is None:
+        return [f"{number!r} is not a live technique ID"]
+    out = []
+    _unknown(data, RESPONSE_KEYS, "", out)
+    _text(data, "author", out, cap=ACTION_CAPS["author"])
+    out += _denied(_without_refs(data))
+    if is_external(skeleton["tactics"]):
+        _prose(data, "external", out)
+        if set(data) & set(RESPONSE_KEYS) - {"author", "external"}:
+            out.append("an external technique has only author and external")
+        return out
+    if "external" in data:
+        out.append("external is only for a reconnaissance or resource-development technique")
+    for key in ("residue", "blind"):
+        _prose(data, key, out)
+
+    locate = _strings_list(data, "locate", out)
+    if len(locate) > LOCATE:
+        out.append(f"locate has {len(locate)} entries, the cap is {LOCATE}")
+    for other in locate:
+        if other == number:
+            out.append("locate names the technique itself")
+        elif other not in skeletons:
+            out.append(f"locate: {other!r} is not a live technique ID")
+
+    uses = list(_rows(data, "uses", USE_KEYS, out))
+    if len(uses) > USES:
+        out.append(f"uses has {len(uses)} entries, the cap is {USES}")
+    for where, use in uses:
+        _use_problems(where, use, number, skeleton, actions, out)
+
+    for where, row in _rows(data, "implies", IMPLIES_KEYS, out):
+        for key, values in (("finding", FINDING_STATES), ("about", IMPLIES_ABOUT), ("given", GIVEN)):
+            _one_of(row, key, values, out, f"{where} {key}")
+        _prose(row, "why", out, f"{where} why")
+    listed = {m["id"] for m in skeleton["mitigations"]}
+    for where, row in _rows(data, "harden", HARDEN_KEYS, out):
+        mitigation = _text(row, "mitigation", out, f"{where} mitigation")
+        if mitigation and mitigation not in listed:
+            out.append(f"{where} mitigation: MITRE does not list {mitigation!r} for {number}")
+        _text(row, "weakness", out, f"{where} weakness", RESPONSE_CAP)
+    for where, row in _rows(data, "assess", ASSESS_KEYS, out):
+        _prose(row, "claim", out, f"{where} claim")
+
+    triage = list(_rows(data, "triage", TRIAGE_KEYS, out))
+    for where, row in triage:
+        _text(row, "if", out, f"{where} if", RESPONSE_CAP)
+        then = _text(row, "then", out, f"{where} then")
+        if then and then not in skeleton["subtechniques"]:
+            out.append(f"{where} then: {then!r} is not a sub-technique of {number}")
+    if skeleton["subtechniques"] and not triage and any(use.get("target") != "incident" for _, use in uses):
+        out.append("a technique with sub-techniques needs triage, or uses of the incident only")
+    return out
+
+
+def _folder(data_dir, folder, names, wrong, problems_of, subfolders=()):
+    """The problems of every file of one folder, each starting with the file."""
+    out = []
+    directory = Path(data_dir, folder)
+    for path in sorted(directory.iterdir()) if directory.is_dir() else []:
+        label = f"{folder}/{path.name}"
+        if path.is_dir() and path.name in subfolders:
+            continue
+        if path.suffix != ".toml" or not path.is_file() or (names is not None and path.stem not in names):
+            out.append(f"{label}: {wrong}")
+            continue
+        data, broken = load(path)
+        out += [f"{label}: {p}" for p in ([broken] if broken else problems_of(path.stem, data))]
+    return out
+
+
+def platforms_of(skeletons):
+    """Every platform a technique or one of its analytics names, in lower case."""
+    return {p.lower() for s in skeletons.values()
+            for p in [*s["platforms"], *(p for a in s["detection"]["analytics"] for p in a["platforms"])]}
+
+
+def sound_actions(data_dir, platforms):
+    """The action files that pass their checks, by id."""
+    found = {}
+    for path in sorted(Path(data_dir, "actions").glob("*.toml")):
+        data, broken = load(path)
+        if not broken and not action_problems(path.stem, data, platforms):
+            found[path.stem] = data
+    return found
+
+
+def check(data_dir):
+    """"<file>: <problem>" for every fault in the written files; an empty list is clean. An absent folder is clean."""
+    data_dir = Path(data_dir)
+    skeletons = load_attack(data_dir)
+    if not skeletons:
+        return ["attack: no skeletons"]
+    platforms = platforms_of(skeletons)
+    actions = sound_actions(data_dir, platforms)
+    return [
+        *_folder(data_dir, "actions", None, "not a TOML file",
+                 lambda name, data: action_problems(name, data, platforms)),
+        *_folder(data_dir, "responses", skeletons, "not a live technique ID",
+                 lambda number, data: response_problems(number, data, skeletons, actions)),
+    ]
