@@ -17,3 +17,8 @@ Dated 2026-12-05.
 - Monitoring period 30 days.
 - CLEAR only produces plans. It never takes an action.
 - Each library ships its own read-only MCP server, in the same shape as HUNT's (add after the command line exists).
+
+## Added 2026-12-05, later
+- **Containment with a doubtful item while harm is active:** contain at once everything that is certain; hold only the doubtful item for a person's decision. The plan says containment is partial and the attacker may notice. When harm is not active, the whole group still waits.
+- **Identity plane compromised with nothing identified to contain:** stop for a person's decision and send the hunt back to find the foothold. Do not rotate directory secrets first.
+- **How to clear something is usually not known in advance.** Research of source documentation is a required part of CLEAR, not an optional extra: removal and restore methods are looked up for the incident at hand. CLEAR still takes no action and makes no network contact; an executor does the research.
