@@ -104,9 +104,14 @@ class Library:
     def binding(self, name):
         """A binding file's content."""
         data, broken = checks.load(self._binding_path(name))
-        if broken:
-            raise ModuleRejected(f"the binding {name} is rejected, run clearplan check: {broken}")
+        problems = [broken] if broken else checks.binding_problems(data, self._raw_actions)
+        if problems:
+            raise ModuleRejected(f"the binding {name} is rejected, run clearplan check: {'; '.join(problems[:3])}")
         return data
+
+    def missing(self, binding, action_names):
+        """The actions the binding does not say how to do, sorted."""
+        return sorted(set(action_names) - set(binding.get("action", {})))
 
     def binding_hash(self, name):
         return file_sha256(self._binding_path(name))

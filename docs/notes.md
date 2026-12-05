@@ -37,3 +37,7 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 - Rules files have no required author, so any reviewer's pass counts unless a rules file names that reviewer under
   `author`. An empty `rules/` is never `reviewed`.
 - `check` also reads `rules/` (readable TOML, denied terms) until Task 15 gives it a format.
+
+## Task 6
+- `how`, `approver` and `automated` are required for a bound action; `window` and `[defaults]` are optional.
+- `synthetic-stack` binds no action: the actions arrive with Task 21, which should add its `[action.*]` entries.

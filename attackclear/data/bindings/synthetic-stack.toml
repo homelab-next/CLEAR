@@ -1,0 +1,29 @@
+# An invented environment: how a binding looks. A real one is private and lives outside this repository.
+#
+# For each action it can do, a table like this one ("how" may hold the private procedure, runbook or tool call):
+#
+# [action.<action id>]
+# how = "Open the runbook in the example runbook system."
+# approver = "example platform team"
+# automated = false            # whether an executor may do it after approval
+# window = "any time"          # optional
+#
+# No action is shipped yet, so none is bound.
+
+[[protected]]
+kind = "user"
+name = "breakglass.one"
+why = "The account responders sign in with when everything else is shut."
+
+[[protected]]
+kind = "device"
+name = "LOG-01"
+why = "The logging pipeline: without it nothing can be verified."
+
+[[protected]]
+kind = "device"
+name = "MGMT-01"
+why = "The management plane responders work from."
+
+[defaults]
+monitor_days = 30

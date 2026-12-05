@@ -149,6 +149,48 @@ def record_problems(data, tests=True):
     return out + _denied(data)
 
 
+BINDING_KEYS = ("action", "protected", "defaults")
+BOUND_KEYS = ("how", "approver", "automated", "window")
+PROTECTED_KEYS = ("kind", "name", "why")
+PROTECTED_KINDS = ("user", "device", "resource")
+DEFAULTS_KEYS = ("monitor_days",)
+# a binding is private: "how" may hold commands and product names, so neither is looked for here
+BINDING_CAPS = {"how": 2000, "approver": 100, "window": 200, "name": 200, "why": 600}
+
+
+def binding_problems(data, actions):
+    """What is wrong with data/bindings/<name>.toml. actions: the ids of the sound action files."""
+    out = []
+    _unknown(data, BINDING_KEYS, "", out)
+    bound = data.get("action", {})
+    if not isinstance(bound, dict):
+        out.append("action must be a table")
+        bound = {}
+    for name, entry in bound.items():
+        if name not in actions:
+            out.append(f"unknown or rejected action {name!r}")
+        if not isinstance(entry, dict):
+            out.append(f"action {name} must be a table")
+            continue
+        _unknown(entry, BOUND_KEYS, f" in action {name}", out)
+        for key in ("how", "approver", "window"):
+            _text(entry, key, out, f"action {name} {key}", BINDING_CAPS[key], required=key != "window")
+        if not isinstance(entry.get("automated"), bool):
+            out.append(f"action {name} automated must be true or false")
+    for where, row in _rows(data, "protected", PROTECTED_KEYS, out):
+        _one_of(row, "kind", PROTECTED_KINDS, out, f"{where} kind")
+        for key in ("name", "why"):
+            _text(row, key, out, f"{where} {key}", BINDING_CAPS[key])
+    defaults = data.get("defaults", {})
+    if not isinstance(defaults, dict):
+        return [*out, "defaults must be a table"]
+    _unknown(defaults, DEFAULTS_KEYS, " in defaults", out)
+    days = defaults.get("monitor_days")
+    if days is not None and (type(days) is not int or days < 1):
+        out.append("defaults monitor_days must be a whole number of days, at least 1")
+    return out
+
+
 def load(path):
     """(the file's content, None) or (None, the problem)."""
     try:
@@ -404,4 +446,5 @@ def check(data_dir):
         *_record_files(data_dir, skeletons),
         # the format of the rules is checked once there is one; they must read and name no product
         *_folder(data_dir, "rules", None, "not a TOML file", lambda _, data: _denied(data)),
+        *_folder(data_dir, "bindings", None, "not a TOML file", lambda _, data: binding_problems(data, actions)),
     ]
