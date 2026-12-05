@@ -171,11 +171,10 @@ The planner marks such steps done, and flags any that was done out of order (a p
 planned again).
 
 **Answers** to the questions the planner needs, each `yes`, `no` or `unknown` with `at` or `by`. Absent means unknown.
-`active_harm` (damage or data loss in progress), `attacker_active`, `identity_plane_compromised` (directory or
-identity provider), `privileged_credential_exposed`, `management_plane_compromised` (logging, deployment, hypervisor,
-security tooling), `data_left`, `regulated_data_involved`, `backups_clean`, `responder_channel_trusted`.
-In a model's record an answer is `unknown` or the cautious one (`yes`; `no` for `backups_clean` and
-`responder_channel_trusted`), and a `[[done]]` row is a person's to assert; a cited `[[done]]` names its target in what
+`active_harm` (damage or data loss in progress), `identity_plane_compromised` (directory or identity provider),
+`privileged_credential_exposed`, `management_plane_compromised` (logging, deployment, hypervisor, security tooling),
+`data_left`, `backups_clean`. A question is asked only where a rule, a selection or the size of an incident reads it.
+In a model's record an answer is `unknown` or the cautious one (`yes`; `no` for `backups_clean`), and a `[[done]]` row is a person's to assert; a cited `[[done]]` names its target in what
 it cites. A person who confirms a record vouches for what is asserted `by` exactly their name.
 
 **Unknowns.** `[[unknown]]`: `what`, `matters_for` (an answer or an entity), `resolve = [technique IDs to hunt]`.

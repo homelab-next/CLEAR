@@ -178,7 +178,7 @@ def _leave_to_a_person(ordered, missing, library, confirmed):
     return rows
 
 
-def _step(step, library, record, implied, binding, ordered, waves, held, group_of):
+def _step(step, library, record, implied, binding, ordered, waves, held, group_of, earliest):
     action = library.actions[step.action]
     bound = (binding or {}).get("action", {}).get(step.action)
     return {
@@ -190,7 +190,7 @@ def _step(step, library, record, implied, binding, ordered, waves, held, group_o
         "status": status.of_action(library, step.action), "responses": _statuses(library, record, step.because),
         "done": step.done, "held": step.id in held,
         # R14: whatever point is chosen to restore from must be earlier than this; null: not known
-        "restore_before": derive.earliest(record) if "restore" in action.classes else None,
+        "restore_before": earliest if "restore" in action.classes else None,
     }
 
 
@@ -241,11 +241,15 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
                           confirmed=None if confirmed is None else {"by": str(confirmed.get("by", ""))})
     held = set() if min_status is None else _hold(ordered, library, record, min_status)
 
+    # of the whole record, so once for the plan
+    earliest = derive.earliest(record)
+
     def assemble(incomplete):
         _blocks(ordered)
         waves = ordered.graph.waves()
         group_of = {member: g["id"] for g in ordered.groups for member in g["members"]}
-        made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of) for s in ordered.steps]
+        made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of, earliest)
+                for s in ordered.steps]
         made.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
         gates = {s["id"]: s["gate"] for s in made}
         groups = [{**g, "wave": waves[f"group:{g['id']}"],
@@ -264,7 +268,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
             "binding": binding_name,
             "binding_sha256": None if binding_name is None else library.binding_hash(binding_name),
             "strategy": record.strategy,
-            "earliest_compromise": derive.earliest(record),
+            "earliest_compromise": earliest,
             "min_status": min_status,
             "standing": _standing(library, made),
             # the hunt has to find what to act on: the plan stops at decision:foothold

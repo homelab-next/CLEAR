@@ -481,3 +481,8 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   and what was already a person's. `record confirm --by NAME` allows entries asserted by exactly NAME (never by a
   proposer or the named model); `plan` and `record check` read the same name from the confirmation of that hash. A cited
   done row must name its target, so the example's now cites line 1 too.
+- Removed: `derive.out_of_order`; the actions `settle-scope`, `decide-notification`, `rotate-service-credential`,
+  `restrict-lateral`, `lift-block`, `rebuild-resource` (nothing selected them; `verify-resource` stays for the resource's
+  way back); the questions `attacker_active`, `regulated_data_involved`, `responder_channel_trusted` (nothing read
+  them; a record naming one is now refused). A `[[default]]` takes a list of findings, and `persistence` with no kind
+  for what does not remove; the selection is the same, in 43 rows.

@@ -181,6 +181,17 @@ class OtherFiles(Base):
         self.refused("applies to device", select=row.replace('"device"', '"user"'))
         self.refused("is not a condition", select=row + 'when = ["sometimes"]\n')
 
+    def test_a_default_of_several_findings_and_of_any_persistence(self):
+        row = ('[[default]]\nfinding = ["compromised", "malicious"]\ntarget = "device"\naction = "isolate-host"\n')
+        self.assertEqual(self.problems(select=row), [])
+        self.refused("finding must be one of", select=row.replace('"malicious"', '"odd"'))
+        self.refused("finding", select=row.replace('["compromised", "malicious"]', "[]"))
+        found = rules.load(self.data(order=toml_rules([rule(**TOGETHER)]), select=row))
+        self.assertEqual([d["finding"] for d in found.defaults], ["compromised", "malicious"])
+        # an eradication says what kind of persistence it removes
+        any_kind = '[[default]]\nfinding = "compromised"\ntarget = "persistence"\naction = "remove-scheduled-task"\n'
+        self.refused("which kind of persistence", select=any_kind)
+
     def test_always_may_name_answers_only(self):
         row = '[[always]]\naction = "confirm-record"\nwhen = ["answer:data_left=yes"]\n'
         self.assertEqual(self.problems(select=row), [])

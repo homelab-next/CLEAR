@@ -14,13 +14,13 @@ from attackclear.model import (CLASSES, FINDING_RELATIONS, FINDING_STATES, PERSI
 from test_plan import ancestors, steps
 
 LISTED = """open-responder-channel test-responder-access confirm-record lockout-check capture-volatile
-preserve-artefact preserve-logs image-disk snapshot-resource isolate-host restrict-lateral disable-account
-revoke-sessions block-endpoint revoke-cloud-key quarantine-file hunt settle-scope check-clean-admin-path
-reset-credential rotate-service-credential rotate-directory-secrets remove-scheduled-task remove-service
+preserve-artefact preserve-logs image-disk snapshot-resource isolate-host disable-account
+revoke-sessions block-endpoint revoke-cloud-key quarantine-file hunt  check-clean-admin-path
+reset-credential rotate-directory-secrets remove-scheduled-task remove-service
 remove-autostart remove-account remove-factor remove-app-consent remove-mail-rule remove-web-shell
-remove-cloud-identity remove-file rebuild-host rebuild-resource choose-restore-point restore-data verify-absent
-verify-credential-dead return-to-service enable-account lift-isolation lift-block monitor-entity
-establish-data-left decide-notification rotate-exposed-secrets decide-sub-technique hand-over""".split()
+remove-cloud-identity remove-file rebuild-host choose-restore-point restore-data verify-absent
+verify-credential-dead return-to-service enable-account lift-isolation monitor-entity
+establish-data-left rotate-exposed-secrets decide-sub-technique hand-over""".split()
 # what the invariants and the traps need beyond the list (docs/notes.md says why each is there)
 ADDED = """check-network preserve-incident-logs preserve-file restrict-resource remove-implant
 rotate-directory-secrets-again verify-host verify-resource verify-file-removed verify-rotation""".split()
@@ -214,6 +214,15 @@ class AnAnswerNobodyGave(Shipped):
         absent, given = self.both("backups_clean", "no")
         for found in (absent, given):
             self.assertIn("decision:restore-point", ancestors(found, "restore-data@dataset:payroll"))
+
+    def test_the_selection_is_short_enough_to_read(self):
+        written = tomllib.loads((DATA / "rules" / "select.toml").read_text(encoding="utf-8"))
+        self.assertLess(len(written["default"]) + len(written["always"]), 60)
+        # and a persistence of every kind is kept and verified gone, whatever was said of it
+        found = self.loaded()
+        for name in ("preserve-artefact", "verify-absent"):
+            rows = {d["finding"] for d in found.defaults if d["action"] == name and d["target"] == "persistence"}
+            self.assertEqual(rows, {"compromised", "malicious", "persistence-present"}, name)
 
     def test_no_selection_waits_for_a_yes_to_be_careful(self):
         found = self.loaded()

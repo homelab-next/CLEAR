@@ -639,15 +639,23 @@ def _order_problems(data, actions, skeletons):
 def _select_problems(data, actions):
     out = []
     _unknown(data, SELECT_KEYS, "", out)
-    targets = tuple(t for t in USE_TARGETS if t != "incident")
+    # "persistence" with no kind: a persistence of every kind
+    targets = (*(t for t in USE_TARGETS if t != "incident"), "persistence")
+    kinds = (*FINDING_STATES, *FINDING_RELATIONS)
     for where, row in _rows(data, "default", DEFAULT_KEYS, out):
-        _one_of(row, "finding", (*FINDING_STATES, *FINDING_RELATIONS), out, f"{where} finding")
+        if isinstance(row.get("finding"), list):
+            if not row["finding"] or not all(isinstance(k, str) and k in kinds for k in row["finding"]):
+                out.append(f"{where} finding must be one of, or a list of: {', '.join(kinds)}")
+        else:
+            _one_of(row, "finding", kinds, out, f"{where} finding")
         _one_of(row, "target", targets, out, f"{where} target")
         name = _text(row, "action", out, f"{where} action")
         if name and name not in actions:
             out.append(f"{where}: unknown action {name!r}")
         elif name and row.get("target") in targets and row["target"].partition(":")[0] != actions[name]["target"]:
             out.append(f"{where}: {name} applies to {actions[name]['target']}, not {row['target']}")
+        elif name and row.get("target") == "persistence" and {"remove", "rebuild"} & set(actions[name]["classes"]):
+            out.append(f"{where}: {name} removes: say which kind of persistence, persistence:<kind>")
         out += [f"{where} when: {c!r} is not a condition"
                 for c in _strings_list(row, "when", out, f"{where} when") if c not in CONDITIONS]
     for where, row in _rows(data, "always", ("action", "when"), out):

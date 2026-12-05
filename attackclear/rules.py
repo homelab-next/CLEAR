@@ -45,7 +45,9 @@ def load(data_dir):
     cautious = {name: entry["cautious"] for name, entry in questions.items()}
     order = [{**row, "cautious": cautious} for row in sorted(files["order"]["rule"], key=lambda r: r["id"])]
     always = sorted(files["select"].get("always", []), key=lambda r: r["action"])
-    defaults = sorted(files["select"].get("default", []),
+    # one row of each finding, however the file writes them
+    defaults = sorted(({**row, "finding": kind} for row in files["select"].get("default", [])
+                       for kind in (row["finding"] if isinstance(row["finding"], list) else [row["finding"]])),
                       key=lambda r: (r["finding"], r["target"], r["action"], r.get("when", [])))
     return Rules(order, defaults, always, questions, files["roles"].get("role", {}))
 

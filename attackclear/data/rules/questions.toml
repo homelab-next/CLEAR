@@ -6,10 +6,6 @@ author = "claude-sonnet-5-5"
 ask = "Is damage or data loss going on now?"
 cautious = "yes"
 
-[question.attacker_active]
-ask = "Is the attacker acting now?"
-cautious = "yes"
-
 [question.identity_plane_compromised]
 ask = "Is the directory or the identity provider compromised?"
 cautious = "yes"
@@ -26,14 +22,6 @@ cautious = "yes"
 ask = "Did data leave?"
 cautious = "yes"
 
-[question.regulated_data_involved]
-ask = "Is regulated data involved?"
-cautious = "yes"
-
 [question.backups_clean]
 ask = "Are the backups known to be clean?"
-cautious = "no"
-
-[question.responder_channel_trusted]
-ask = "Is the channel responders use known to be trusted?"
 cautious = "no"

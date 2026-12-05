@@ -154,8 +154,6 @@ class Rest(unittest.TestCase):
         with self.assertRaises(ValueError):
             derive.unknowns(made(), ["aliens"])
 
-    def test_out_of_order_waits_for_the_rules(self):
-        self.assertEqual(derive.out_of_order(made()), [])
 
 
 if __name__ == "__main__":

@@ -42,117 +42,48 @@ target = "device"
 action = "isolate-host"
 
 [[default]]
-finding = "compromised"
+finding = ["compromised", "malicious", "executed", "persistence-present"]
 target = "device"
 action = "capture-volatile"
 
 [[default]]
-finding = "compromised"
+finding = ["compromised", "malicious", "executed", "persistence-present", "config-changed"]
 target = "device"
 action = "preserve-logs"
 
+# an account that is compromised or whose credential is exposed
 [[default]]
-finding = "malicious"
-target = "device"
-action = "capture-volatile"
-
-[[default]]
-finding = "malicious"
-target = "device"
-action = "preserve-logs"
-
-[[default]]
-finding = "executed"
-target = "device"
-action = "capture-volatile"
-
-[[default]]
-finding = "executed"
-target = "device"
-action = "preserve-logs"
-
-[[default]]
-finding = "persistence-present"
-target = "device"
-action = "capture-volatile"
-
-[[default]]
-finding = "persistence-present"
-target = "device"
-action = "preserve-logs"
-
-[[default]]
-finding = "config-changed"
-target = "device"
-action = "preserve-logs"
-
-[[default]]
-finding = "compromised"
+finding = ["compromised", "credential-exposed"]
 target = "user"
 action = "disable-account"
 
 [[default]]
-finding = "compromised"
+finding = ["compromised", "credential-exposed"]
 target = "user"
 action = "revoke-sessions"
 
 [[default]]
-finding = "compromised"
+finding = ["compromised", "credential-exposed"]
 target = "user"
 action = "reset-credential"
 
 [[default]]
-finding = "compromised"
+finding = ["compromised", "credential-exposed"]
 target = "user"
 action = "verify-credential-dead"
 
 [[default]]
-finding = "compromised"
+finding = ["compromised", "credential-exposed"]
 target = "user"
 action = "enable-account"
 
 [[default]]
-finding = "compromised"
+finding = ["compromised", "credential-exposed"]
 target = "resource"
 action = "restrict-resource"
 
 [[default]]
-finding = "compromised"
-target = "resource"
-action = "snapshot-resource"
-
-[[default]]
-finding = "credential-exposed"
-target = "user"
-action = "disable-account"
-
-[[default]]
-finding = "credential-exposed"
-target = "user"
-action = "revoke-sessions"
-
-[[default]]
-finding = "credential-exposed"
-target = "user"
-action = "reset-credential"
-
-[[default]]
-finding = "credential-exposed"
-target = "user"
-action = "verify-credential-dead"
-
-[[default]]
-finding = "credential-exposed"
-target = "user"
-action = "enable-account"
-
-[[default]]
-finding = "credential-exposed"
-target = "resource"
-action = "restrict-resource"
-
-[[default]]
-finding = "credential-exposed"
+finding = ["compromised", "credential-exposed"]
 target = "resource"
 action = "snapshot-resource"
 
@@ -181,565 +112,76 @@ finding = "malicious"
 target = "file"
 action = "verify-file-removed"
 
+# what was left behind: kept, removed by its kind, and verified gone
 [[default]]
-finding = "persistence-present"
-target = "persistence:scheduled-task"
+finding = ["persistence-present", "malicious", "compromised"]
+target = "persistence"
 action = "preserve-artefact"
 
 [[default]]
-finding = "persistence-present"
-target = "persistence:scheduled-task"
-action = "remove-scheduled-task"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:scheduled-task"
+finding = ["persistence-present", "malicious", "compromised"]
+target = "persistence"
 action = "verify-absent"
 
 [[default]]
-finding = "persistence-present"
-target = "persistence:service"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:service"
-action = "remove-service"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:service"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:autostart"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:autostart"
-action = "remove-autostart"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:autostart"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:account"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:account"
-action = "remove-account"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:account"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:key-or-token"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:key-or-token"
-action = "remove-cloud-identity"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:key-or-token"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:mfa-device"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:mfa-device"
-action = "remove-factor"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:mfa-device"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:app-consent"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:app-consent"
-action = "remove-app-consent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:app-consent"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:mail-rule"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:mail-rule"
-action = "remove-mail-rule"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:mail-rule"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:web-shell"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:web-shell"
-action = "remove-web-shell"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:web-shell"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:cloud-role"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:cloud-role"
-action = "remove-cloud-identity"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:cloud-role"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:implant"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:implant"
-action = "remove-implant"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:implant"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:other"
-action = "preserve-artefact"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:other"
-action = "remove-implant"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:other"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:scheduled-task"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:scheduled-task"
 action = "remove-scheduled-task"
 
 [[default]]
-finding = "malicious"
-target = "persistence:scheduled-task"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:service"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:service"
 action = "remove-service"
 
 [[default]]
-finding = "malicious"
-target = "persistence:service"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:autostart"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:autostart"
 action = "remove-autostart"
 
 [[default]]
-finding = "malicious"
-target = "persistence:autostart"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:account"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:account"
 action = "remove-account"
 
 [[default]]
-finding = "malicious"
-target = "persistence:account"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:key-or-token"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised", "credential-exposed"]
 target = "persistence:key-or-token"
 action = "remove-cloud-identity"
 
 [[default]]
-finding = "malicious"
-target = "persistence:key-or-token"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:mfa-device"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:mfa-device"
 action = "remove-factor"
 
 [[default]]
-finding = "malicious"
-target = "persistence:mfa-device"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:app-consent"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:app-consent"
 action = "remove-app-consent"
 
 [[default]]
-finding = "malicious"
-target = "persistence:app-consent"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:mail-rule"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:mail-rule"
 action = "remove-mail-rule"
 
 [[default]]
-finding = "malicious"
-target = "persistence:mail-rule"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:web-shell"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:web-shell"
 action = "remove-web-shell"
 
 [[default]]
-finding = "malicious"
-target = "persistence:web-shell"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:cloud-role"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:cloud-role"
 action = "remove-cloud-identity"
 
 [[default]]
-finding = "malicious"
-target = "persistence:cloud-role"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:implant"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:implant"
 action = "remove-implant"
 
 [[default]]
-finding = "malicious"
-target = "persistence:implant"
-action = "verify-absent"
-
-[[default]]
-finding = "malicious"
-target = "persistence:other"
-action = "preserve-artefact"
-
-[[default]]
-finding = "malicious"
+finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:other"
 action = "remove-implant"
-
-[[default]]
-finding = "malicious"
-target = "persistence:other"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:scheduled-task"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:scheduled-task"
-action = "remove-scheduled-task"
-
-[[default]]
-finding = "compromised"
-target = "persistence:scheduled-task"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:service"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:service"
-action = "remove-service"
-
-[[default]]
-finding = "compromised"
-target = "persistence:service"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:autostart"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:autostart"
-action = "remove-autostart"
-
-[[default]]
-finding = "compromised"
-target = "persistence:autostart"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:account"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:account"
-action = "remove-account"
-
-[[default]]
-finding = "compromised"
-target = "persistence:account"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:key-or-token"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:key-or-token"
-action = "remove-cloud-identity"
-
-[[default]]
-finding = "compromised"
-target = "persistence:key-or-token"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:mfa-device"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:mfa-device"
-action = "remove-factor"
-
-[[default]]
-finding = "compromised"
-target = "persistence:mfa-device"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:app-consent"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:app-consent"
-action = "remove-app-consent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:app-consent"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:mail-rule"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:mail-rule"
-action = "remove-mail-rule"
-
-[[default]]
-finding = "compromised"
-target = "persistence:mail-rule"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:web-shell"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:web-shell"
-action = "remove-web-shell"
-
-[[default]]
-finding = "compromised"
-target = "persistence:web-shell"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:cloud-role"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:cloud-role"
-action = "remove-cloud-identity"
-
-[[default]]
-finding = "compromised"
-target = "persistence:cloud-role"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:implant"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:implant"
-action = "remove-implant"
-
-[[default]]
-finding = "compromised"
-target = "persistence:implant"
-action = "verify-absent"
-
-[[default]]
-finding = "compromised"
-target = "persistence:other"
-action = "preserve-artefact"
-
-[[default]]
-finding = "compromised"
-target = "persistence:other"
-action = "remove-implant"
-
-[[default]]
-finding = "compromised"
-target = "persistence:other"
-action = "verify-absent"
-
-[[default]]
-finding = "persistence-present"
-target = "persistence:key-or-token"
-action = "revoke-cloud-key"
-
-[[default]]
-finding = "malicious"
-target = "persistence:key-or-token"
-action = "revoke-cloud-key"
-
-[[default]]
-finding = "compromised"
-target = "persistence:key-or-token"
-action = "revoke-cloud-key"
-
-[[default]]
-finding = "credential-exposed"
-target = "persistence:key-or-token"
-action = "revoke-cloud-key"
 
 [[default]]
 finding = "credential-exposed"
@@ -749,12 +191,12 @@ action = "preserve-artefact"
 [[default]]
 finding = "credential-exposed"
 target = "persistence:key-or-token"
-action = "remove-cloud-identity"
+action = "verify-absent"
 
 [[default]]
-finding = "credential-exposed"
+finding = ["persistence-present", "malicious", "compromised", "credential-exposed"]
 target = "persistence:key-or-token"
-action = "verify-absent"
+action = "revoke-cloud-key"
 
 [[default]]
 finding = "data-impacted"

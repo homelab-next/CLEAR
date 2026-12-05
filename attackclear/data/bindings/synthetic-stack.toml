@@ -38,11 +38,6 @@ how = "Follow the example runbook for: confirm the incident record."
 approver = "example incident leads"
 automated = false
 
-[action.decide-notification]
-how = "Follow the example runbook for: record the notification decision."
-approver = "example legal team"
-automated = false
-
 [action.decide-sub-technique]
 how = "Follow the example runbook for: decide which sub-technique was used."
 approver = "example incident leads"
@@ -81,11 +76,6 @@ automated = false
 [action.isolate-host]
 how = "Follow the example runbook for: isolate the device from the network."
 approver = "example platform team"
-automated = false
-
-[action.lift-block]
-how = "Follow the example runbook for: lift the block on an address or name."
-approver = "example network team"
 automated = false
 
 [action.lift-isolation]
@@ -136,11 +126,6 @@ automated = false
 [action.rebuild-host]
 how = "Follow the example runbook for: rebuild the device from a trusted source."
 approver = "example platform team"
-automated = false
-
-[action.rebuild-resource]
-how = "Follow the example runbook for: rebuild the resource from a trusted definition."
-approver = "example cloud team"
 automated = false
 
 [action.remove-account]
@@ -208,11 +193,6 @@ how = "Follow the example runbook for: restore the data."
 approver = "example platform team"
 automated = false
 
-[action.restrict-lateral]
-how = "Follow the example runbook for: restrict the paths from the device to others."
-approver = "example network team"
-automated = false
-
 [action.restrict-resource]
 how = "Follow the example runbook for: cut off access to the resource."
 approver = "example cloud team"
@@ -246,16 +226,6 @@ automated = false
 [action.rotate-exposed-secrets]
 how = "Follow the example runbook for: change the secrets held in the data that left."
 approver = "example platform team"
-automated = false
-
-[action.rotate-service-credential]
-how = "Follow the example runbook for: change a service account's credential."
-approver = "example identity team"
-automated = false
-
-[action.settle-scope]
-how = "Follow the example runbook for: write down what is believed to be in scope."
-approver = "example incident leads"
 automated = false
 
 [action.snapshot-resource]

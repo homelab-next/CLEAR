@@ -272,9 +272,6 @@ def _earliest_it_can_mean(time, precision):
     if precision is None:
         moment = moment_of(time)
         return None if moment is None else (moment, time)
-    found = _PARTS.match(time)
-    if not found:
-        return None
     kept = _PRECISIONS.get(precision.strip().lower())
     found = _PARTS.match(time)
     if kept is None or not found:
@@ -319,8 +316,3 @@ def unknowns(record, consulted):
         found[key] = {"id": key, "what": row["what"], "matters_for": row["matters_for"],
                       "resolve": sorted(row.get("resolve", []))}
     return [found[key] for key in sorted(found)]
-
-
-def out_of_order(record):
-    """The done actions the rules must plan again. Filled with the rules (Task 17); nothing is judged before."""
-    return []

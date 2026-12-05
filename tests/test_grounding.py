@@ -316,7 +316,7 @@ class OnlyAPerson(Base):
 
     def test_an_answer_is_unknown_or_cautious(self):
         cautious = {q: "yes" for q in QUESTIONS}
-        cautious.update(backups_clean="no", responder_channel_trusted="no")
+        cautious.update(backups_clean="no")
         self.assertEqual(model.CAUTIOUS, {q: cautious[q] for q in QUESTIONS})
         for question, value in cautious.items():
             other = "no" if value == "yes" else "yes"

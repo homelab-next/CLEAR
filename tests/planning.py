@@ -184,7 +184,7 @@ SELECT = "".join(f'[[always]]\naction = "{a}"\n' for a in ("open-responder-chann
 
 ROLES_FILE = "".join(f'[role.{r}]\ntitle = "{r}"\ndecides = "What falls to the {r}."\n' for r in ROLES)
 QUESTIONS_FILE = "".join(
-    f'[question.{q}]\nask = "{q}?"\ncautious = "{"no" if q in ("backups_clean", "responder_channel_trusted") else "yes"}"\n'
+    f'[question.{q}]\nask = "{q}?"\ncautious = "{"no" if q == "backups_clean" else "yes"}"\n'
     for q in QUESTIONS)
 RULE_FILES = {"order": ORDER, "select": SELECT, "roles": ROLES_FILE, "questions": QUESTIONS_FILE}
 

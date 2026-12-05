@@ -28,6 +28,11 @@ class Model(unittest.TestCase):
         self.assertTrue(model.same("Windows", "windows"))
         self.assertFalse(model.same("Windows", "linux"))
 
+    def test_no_question_that_nothing_reads(self):
+        # a question that no rule, selection or size of an incident reads only looks as if it mattered
+        for gone in ("attacker_active", "regulated_data_involved", "responder_channel_trusted"):
+            self.assertNotIn(gone, model.QUESTIONS)
+
 
 if __name__ == "__main__":
     unittest.main()
