@@ -226,11 +226,12 @@ class _Plan:
         return any(f["kind"] == kind and eid in f["about"] and STANDING[f["standing"]] >= STANDING[least]
                    for f in self.standing)
 
-    def compromised_devices(self):
-        """The ids of the devices that are, at least probably, compromised, in the order of their targets."""
+    def compromised_devices(self, least="probable"):
+        """The ids of the devices that are, at least probably (or as said), compromised, in the order of their
+        targets."""
         found = set()
         for finding in self.standing:
-            if finding["kind"] in ON_A_COMPROMISED_DEVICE and STANDING[finding["standing"]] >= STANDING["probable"]:
+            if finding["kind"] in ON_A_COMPROMISED_DEVICE and STANDING[finding["standing"]] >= STANDING[least]:
                 for eid in finding["about"]:
                     found.update(e for e in self.with_host(eid) if self.kind(e) == "device")
         return sorted(found, key=self.record.step_target)
@@ -1006,10 +1007,10 @@ class _Plan:
         return out + self.uncleaned()
 
     def uncleaned(self):
-        """A device that is compromised or that the plan isolates comes back, or a measure on it is lifted, only after
-        it is contained, something has cleaned it (or a person has decided about it), and a verification of it has
-        followed both."""
-        out, compromised = [], set(self.compromised_devices())
+        """A device that is compromised, however weakly suspected, or that the plan isolates comes back, or a measure
+        on it is lifted, only after it is contained, something has cleaned it (or a person has decided about it), and a
+        verification of it has followed both. Where nothing isolates it, that is something missing."""
+        out, compromised = [], set(self.compromised_devices("suspected"))
         isolations = self.isolations()
         for sid in self.of_class("return", "lift"):
             device = next((e for e in self.with_host(self.entity(sid)) if self.kind(e) == "device"), None)
@@ -1030,8 +1031,8 @@ class _Plan:
             if not cleaned:
                 out.append(f"I23 {sid}: nothing removes anything from {name} or rebuilds it, and no decision about "
                            f"that comes first")
-            elif contains and not any(self.lives_on(v, device) and contains & self.above(v) and cleaned & self.above(v)
-                                      for v in self.of_class("verify") if v in before):
+            elif not any(self.lives_on(v, device) and (not contains or contains & self.above(v))
+                         and cleaned & self.above(v) for v in self.of_class("verify") if v in before):
                 out.append(f"I23 {sid}: no verification of {name} follows both its containment and its cleaning")
         return out
 

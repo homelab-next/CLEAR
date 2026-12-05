@@ -184,6 +184,47 @@ class ThePlannerPutsWhatItHasInOrder(Built):
         self.whole(with_task(), REMOVAL, f"verify-clean-host@{WS}", select=select)
 
 
+def unisolated(standing="suspected"):
+    """A device something says is compromised, with a way back selected and no isolation."""
+    data = compromised()
+    data["finding"] = [finding("f1", "compromised", ["d1"], standing)]
+    return data
+
+
+class ASuspectedDeviceNothingIsolatesDoesNotJustComeBack(Built):
+    CLEARED = f"decision:cleared:{WS}"
+
+    def test_a_person_decides_before_it_comes_back(self):
+        select = planning.SELECT
+        for found in ("compromised", "persistence-present"):
+            select = select.replace(planning._default(found, "device", "isolate-host"), "")
+        found = self.of(unisolated(), library=self.other_library(select=select))
+        self.assertNotIn(ISOLATE, steps(found))
+        self.assertIn(WS, [row["target"] for row in found["incomplete"]])
+        back = ancestors(found, f"return-to-service@{WS}")
+        self.assertLessEqual({UNHANDLED + WS, self.CLEARED, f"verify-clean-host@{WS}"}, back)
+
+
+class ASuspectedDeviceNothingIsolatesLint(test_lint.Base):
+    def test_i23_the_isolation_is_missing(self):
+        for found in self.data["finding"]:
+            if found["id"] in ("f1", "f4"):
+                found["standing"] = "suspected"
+        self.take_out(ISO)
+        lines = [p for p in self.problems() if p.startswith("I23 ") and "not contained" in p]
+        self.assertEqual(len(lines), 2, self.problems())        # the return and the lift
+        for line in lines:
+            self.assertIsInstance(line, lint.Missing, line)
+
+    def test_i23_it_is_verified_all_the_same(self):
+        for found in self.data["finding"]:
+            if found["id"] in ("f1", "f4"):
+                found["standing"] = "suspected"
+        self.take_out(ISO, CLEAN, GONE)
+        self.assertTrue([p for p in self.problems() if p.startswith("I23 ") and "no verification of" in p],
+                        self.problems())
+
+
 class MissingOrInTheWrongOrder(test_lint.Base):
     """For each: the step taken out of the plan is something missing; the step there and not first is wrong order."""
 

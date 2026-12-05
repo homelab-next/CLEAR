@@ -480,10 +480,6 @@ class _Order:
         """The edges to each return and lift, and a decision where nothing in the plan cleans the device."""
         found = {}
         for key, device in self.coming_back():
-            # a suspicion that nothing is isolated for: the rules' own order stands
-            if not self.isolated(device) \
-                    and not any(RANK[f["standing"]] >= RANK["probable"] for f in self.view.compromise(device)):
-                continue
             contains = self.on_device(device, lambda s: "contain" in self.action(s).classes)
             cleaned = self.on_device(device, lambda s: self.action(s).phase == "eradicate")
             checks = self.on_device(device, lambda s: "verify" in self.action(s).classes)

@@ -365,3 +365,6 @@ releases something, or a return of, or reset beside, an uncontained device witho
   (`keep_and_check`), and those from what preserves a thing on a disk to what destroys the disk, so that no gap in a
   rules file turns into a refused plan. I13 does not ask that every artefact on a disk has a step of its own: where it
   has none, the image of the disk holds it.
+- **Suspected and not isolated (I23):** a device with any standing finding of compromise is held to the come-back rule,
+  isolated or not. Where no step isolates it, that is something missing (incomplete), and the cleaning or the person's
+  decision and the verification are asked for all the same. This replaces "a suspicion: the rules' own order stands".
