@@ -332,11 +332,8 @@ active had neither containment nor `return_to_hunt`. They are requirements of Ta
   that account) (I22).
 
 ## Missing or in the wrong order (design 2.3)
-- "Missing" is judged per thing: no step **of the step's own target** (durable evidence, verification), **of the place**
-  (logs) or **of the entity** (containment, capture, sessions); for the incident-wide ones (access, clean path, lock-out
-  check) none at all. An incident-wide log step, or a disk image or host verification, that no rule places before the
-  step does not make it "wrong order": otherwise the commonest gaps would refuse the whole plan again. It still
-  satisfies the invariant where it does come first.
+- "Missing" means no step anywhere in the plan that would satisfy the invariant for that thing. (Changed by the third
+  review: it was judged by the step's own target, so a wrong order was served as incomplete.)
 - I22 (no directory rotation), I29, I07, I12, I14, I16, I20, I21 and I26 stay refusals although something may be absent:
   they are faults of the rules file, not of one thing in the record.
 - I40, not I32: design 7.12 already gives I32 to I39 to research.
@@ -363,3 +360,8 @@ releases something, or a return of, or reset beside, an uncontained device witho
 - **No time, no bound:** a finding that is not refuted, of a state kind or `executed`, with no `time`, makes
   `earliest_compromise` null (R14, I26): it may be older than every time stated. The relations `on`, `logged-on` and
   `connected` need none, and implied findings are not asked.
+- **Order, not incompleteness (I13, I23):** an incident-wide log step, a disk image of the host or a verification of
+  the host that is in the plan and comes at the wrong time is refused. The planner draws those edges itself
+  (`keep_and_check`), and those from what preserves a thing on a disk to what destroys the disk, so that no gap in a
+  rules file turns into a refused plan. I13 does not ask that every artefact on a disk has a step of its own: where it
+  has none, the image of the disk holds it.

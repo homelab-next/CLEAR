@@ -311,6 +311,13 @@
    "why": "Because."
   },
   {
+   "from": "preserve-artefact@persistence:scheduled-task/exampleupdater@ws-0142",
+   "kind": "rule",
+   "rule": "R05",
+   "to": "rebuild-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
    "from": "image-disk@device:ws-0142",
    "kind": "rule",
    "rule": "R03",
@@ -972,6 +979,7 @@
     "disable-account@user:m.ortiz",
     "image-disk@device:ws-0142",
     "isolate-host@device:ws-0142",
+    "preserve-artefact@persistence:scheduled-task/exampleupdater@ws-0142",
     "preserve-logs@device:ws-0142",
     "revoke-sessions@user:m.ortiz"
    ],

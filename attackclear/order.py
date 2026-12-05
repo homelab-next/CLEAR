@@ -45,6 +45,8 @@ RESTORE_POINT = "decision:restore-point"
 NO_BOUND_ASK = ("No time bounds when the compromise began. Which restore point is earlier than anything the attacker "
                 "did?")
 NO_BOUND_WHY = "With nothing to bound it, only a person can say that a restore point holds none of the attacker's work."
+KEPT_WHY = "What is destroyed or removed cannot be kept afterwards."
+CHECKED_WHY = "A verification that does not follow an eradication does not verify it."
 NO_FOOTHOLD = "no foothold on the identity plane is identified: nothing is reset until one is"
 # design 2.6
 PARTIAL = "Containment is partial: the attacker may notice."
@@ -590,6 +592,32 @@ class _Order:
                     kind = "ensure" if first.id in self.ensured else "rule"
                     graph.edge(first.id, step.id, kind, rule["id"], rule["why"])
 
+    def keep_and_check(self, graph):
+        """What would keep or verify comes before or after what it keeps or verifies, whether or not a rule says so
+        (R05, R15): before a removal or the destroying of a disk, whatever preserves anything durable of its target or
+        of what that lives on, and the logs of there or of the incident; before a disk is destroyed, also what
+        preserves anything living on it; after an eradication, every verification of its target or of what it lives
+        on."""
+        def reached(key):
+            step = self.steps[key]
+            return {step.target, *(self.view.targets[e] for e in self._with_host(self.entity(step)))}
+
+        for key, step in sorted(self.steps.items()):
+            action, eid = self.action(step), self.entity(step)
+            if {"remove", "destroys-disk"} & set(action.classes):
+                places, place = self._with_host(eid), self.view.host(eid) or eid
+                for first, other in sorted(self.steps.items()):
+                    classes, on = self.action(other).classes, self.entity(other)
+                    logs = "preserve-logs" in classes and (other.target == "incident" or (on and on == place))
+                    durable = "preserve-durable" in classes and "preserve-logs" not in classes and (
+                        on in places or ("destroys-disk" in action.classes and eid in self._with_host(on)))
+                    if first != key and (logs or (durable and on is not None)):
+                        graph.edge(first, key, "rule", "R05", KEPT_WHY)
+            if action.phase == "eradicate":
+                for check in self.of_class("verify"):
+                    if check != key and self.steps[check].target in reached(key):
+                        graph.edge(key, check, "rule", "R15", CHECKED_WHY)
+
     def _places(self, rule, gated, informants):
         """(decision node, contradiction or None, the steps behind it, what informs it) for one gate."""
         if "then:contradicted" not in rule.get("where", []):
@@ -743,6 +771,7 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
     decisions = sorted([*work.decisions(graph), *work.come_back(graph), *work.foothold_decision(graph)],
                        key=lambda d: d["id"])
     work.restore_point(graph, decisions)
+    work.keep_and_check(graph)
     decisions.sort(key=lambda d: d["id"])
     work.hold_out(graph, groups, held)
     # the edges the rules themselves drew, before a group made them everyone's

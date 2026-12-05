@@ -13,7 +13,7 @@ import planning
 import test_lint
 from attackclear import cli, lint, plan, record, render, tomlout
 from attackclear.model import PlanRejected
-from test_lint import CAP, D, DIS, GONE, ISO, KEEP, LOGS, OPEN, PATH, REBUILD, REMOVE, RESET, REVOKE, TEST
+from test_lint import CAP, CLEAN, D, DIS, GONE, IMG, ISO, KEEP, LOGS, OPEN, PATH, REBUILD, REMOVE, RESET, REVOKE, TEST
 from test_plan import ancestors, steps
 from test_safety import BY, Built, compromised, finding, incident, answers
 
@@ -50,7 +50,8 @@ class MissingIsNotThrownAway(Built):
     def test_a_removal_with_no_log_step_that_reaches_it(self):
         data = incident(resource=[{"id": "r1", "uid": "key-123", **BY}],
                         persistence=[{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "r1", **BY}],
-                        finding=[finding("f1", "persistence-present", ["p1", "r1"])], answers=answers(active_harm="no"))
+                        finding=[finding("f1", "persistence-present", ["p1", "r1"])],
+                        answers=answers(active_harm="no", data_left="no"))
         found = self.of(data)
         remove = "remove-scheduled-task@persistence:scheduled-task/x@key-123"
         self.assertIn(UNHANDLED + KEY, ancestors(found, remove))
@@ -134,6 +135,55 @@ class MissingIsNotThrownAway(Built):
         self.assertEqual(len(calls), 2)
 
 
+TASK = "persistence:scheduled-task/x@ws1"
+REMOVAL = f"remove-scheduled-task@{TASK}"
+
+
+def with_task(**more):
+    data = compromised(persistence=[{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "d1", **BY}], **more)
+    data["finding"].append(finding("f2", "persistence-present", ["p1", "d1"]))
+    return data
+
+
+class ThePlannerPutsWhatItHasInOrder(Built):
+    """A step that keeps or verifies something, and that no rule places, is placed by the planner: the plan is neither
+    refused nor incomplete."""
+
+    def whole(self, data, first, then, select=None, rows=planning.RULES, responses=None):
+        library = self.other_library(select=select or planning.SELECT, order=planning.toml_rules(rows),
+                                     **({} if responses is None else {"responses": responses}))
+        found = self.of(data, library=library)
+        self.assertEqual(found["incomplete"], [])
+        self.assertIn(first, ancestors(found, then))
+
+    def test_the_logs_of_the_incident_before_a_removal(self):
+        data = incident(resource=[{"id": "r1", "uid": "key-123", **BY}],
+                        persistence=[{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "r1", **BY}],
+                        finding=[finding("f1", "persistence-present", ["p1", "r1"])],
+                        answers=answers(active_harm="no", data_left="yes"))
+        self.whole(data, "preserve-service-logs@incident",
+                   "remove-scheduled-task@persistence:scheduled-task/x@key-123")
+
+    def test_the_image_of_the_host_before_a_removal(self):
+        select = planning.SELECT.replace(
+            planning._default("persistence-present", "persistence:scheduled-task", "preserve-artefact"), "") \
+            + planning._default("compromised", "device", "image-disk")
+        rows = [r for r in planning.RULES if r["id"] != "R05"]
+        self.whole(with_task(), f"image-disk@{WS}", REMOVAL, select=select, rows=rows)
+
+    def test_what_lives_on_a_host_before_its_rebuild(self):
+        select = planning.SELECT + planning._default("compromised", "device", "rebuild-host")
+        self.whole(with_task(), f"preserve-artefact@{TASK}", f"rebuild-host@{WS}", select=select)
+
+    def test_the_verification_of_the_host_after_a_removal(self):
+        select = planning.SELECT.replace(
+            planning._default("persistence-present", "persistence:scheduled-task", "verify-absent"), "")
+        for way_back in ("return-to-service", "lift-isolation"):
+            for found in ("compromised", "persistence-present"):
+                select = select.replace(planning._default(found, "device", way_back), "")
+        self.whole(with_task(), REMOVAL, f"verify-clean-host@{WS}", select=select)
+
+
 class MissingOrInTheWrongOrder(test_lint.Base):
     """For each: the step taken out of the plan is something missing; the step there and not first is wrong order."""
 
@@ -164,10 +214,31 @@ class MissingOrInTheWrongOrder(test_lint.Base):
         self.wrong("I05", RESET, lambda: self.cut(ISO))
 
     def test_i13_what_is_kept_and_the_logs(self):
-        self.missing("I13", REMOVE, lambda: self.take_out(KEEP))
+        self.missing("I13", REMOVE, lambda: self.take_out(KEEP, IMG))
         self.wrong("I13", REMOVE, lambda: self.drop(KEEP, REMOVE))
         self.missing("I13", "logs", lambda: self.take_out(LOGS))
         self.wrong("I13", "logs", lambda: self.drop(LOGS, REMOVE))
+
+    def test_i13_any_step_that_would_keep_it_makes_it_a_wrong_order(self):
+        # the image of the host would hold what is removed, and no longer comes first
+        self.wrong("I13", "anything durable", lambda: (self.take_out(KEEP), self.assertNotIn(
+            (IMG, REMOVE), [(e["from"], e["to"]) for e in self.plan["edges"]])))
+        # the logs of the whole incident would reach it
+        self.wrong("I13", "logs", lambda: (self.take_out(LOGS), self.add("preserve-service-logs@incident")))
+
+    def test_i13_what_lives_on_a_disk_is_kept_before_the_disk_is_destroyed(self):
+        self.setUp()
+        self.drop(KEEP, REBUILD)
+        found = self.lines("I13", KEEP)
+        self.assertIn(REBUILD, found[0])
+        self.assertNotIsInstance(found[0], lint.Missing)
+
+    def test_i23_a_verification_of_the_host_placed_elsewhere_makes_it_a_wrong_order(self):
+        self.setUp()
+        self.take_out(GONE)
+        self.assertIn(CLEAN, [s["id"] for s in self.plan["steps"]])
+        for line in self.lines("I23", f"{REMOVE} is followed by no verification"):
+            self.assertNotIsInstance(line, lint.Missing, line)
 
     def test_i17_responder_access(self):
         self.missing("I17", "containment", lambda: self.take_out(TEST, OPEN))

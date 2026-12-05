@@ -531,17 +531,21 @@ class _Plan:
             durable = [other for other in kept if self.entity(other) in places]
             if not set(durable) & self.above(sid):
                 line = f"I13 {sid} destroys or removes before anything durable is preserved"
-                target = self.steps[sid]["target"]
-                out += [line] if any(self.steps[o]["target"] == target for o in durable) else \
-                    self.lacking(line, target, "preserves anything durable of it", [sid])
+                out += [line] if durable else self.lacking(line, self.steps[sid]["target"],
+                                                           "preserves anything durable of it", [sid])
+            if "destroys-disk" in self.action(sid).classes:
+                # what lives on the disk cannot be kept once it is gone
+                out += [f"I13 {sid} destroys the disk before {other} has kept what lives on it" for other in kept
+                        if other != sid and eid is not None and self.entity(other) != eid
+                        and self.lives_on(other, eid) and other not in self.above(sid)]
             place = self.host(eid) or eid
             reaching = [other for other in logs
-                        if self.entity(other) == place or self.steps[other]["target"] == "incident"]
+                        if (place is not None and self.entity(other) == place)
+                        or self.steps[other]["target"] == "incident"]
             if not set(reaching) & self.above(sid):
                 line = f"I13 {sid} destroys or removes before the logs of where it is are preserved"
                 where = self.steps[sid]["target"] if place is None else self.record.step_target(place)
-                own = place is not None and any(self.entity(o) == place for o in reaching)
-                out += [line] if own else self.lacking(line, where, "preserves the logs of it", [sid])
+                out += [line] if reaching else self.lacking(line, where, "preserves the logs of it", [sid])
         return out
 
     def i14_weak(self):
@@ -956,12 +960,16 @@ class _Plan:
         return self.action(sid).domain == "identity" or any(
             self.entities[e][1].get("function") == "directory" for e in self.with_host(self.entity(sid)))
 
-    def verifications(self, sid):
-        """The verify steps that come after a step and look at it: at its target, at what that lives on, or, for a
-        step on the incident, at the incident."""
+    def lookers(self, sid):
+        """The verify steps that look at what a step acts on: at its target, at what that lives on, or, for a step on
+        the incident, at the incident."""
         target, eid = self.steps[sid]["target"], self.entity(sid)
         places = {self.record.step_target(e) for e in self.with_host(eid)} | {target}
-        return [v for v in self.of_class("verify") if self.steps[v]["target"] in places and sid in self.above(v)]
+        return [v for v in self.of_class("verify") if self.steps[v]["target"] in places]
+
+    def verifications(self, sid):
+        """Those of them that come after the step."""
+        return [v for v in self.lookers(sid) if sid in self.above(v)]
 
     def waiting_on(self, first):
         """What would wait for the verification of an eradication."""
@@ -985,10 +993,8 @@ class _Plan:
                 verified[sid] = self.verifications(sid)
                 if not verified[sid]:
                     line = f"I23 {sid} is followed by no verification"
-                    target = self.steps[sid]["target"]
-                    own = any(self.steps[v]["target"] == target for v in self.of_class("verify"))
-                    out += [line] if own else self.lacking(
-                        line, target, "verifies what was removed from it", self.waiting_on(sid))
+                    out += [line] if self.lookers(sid) else self.lacking(
+                        line, self.steps[sid]["target"], "verifies what was removed from it", self.waiting_on(sid))
         for sid in self.of_class("return", "lift"):
             eid = self.entity(sid)
             place = self.host(eid) or eid
