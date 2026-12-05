@@ -363,7 +363,9 @@ after which the ordinary R10 path is planned.
 Directory replication, a forged ticket (observed, or found at least probably) and the loss of the directory service's
 own account (`krbtgt`) are **not a foothold by themselves**: they count only where they name something to contain, an
 account other than that one (the replicating account) or a directory device, and the plan holds a containment step on
-it. Nobody disables `krbtgt`, and a technique that names nothing, or only a workstation, says that someone is in the
+it. That account is told by its own name (`krbtgt` or `krbtgt_<number>`, ASCII letters only; an alias says
+nothing) together with a domain or the relative id 502; `krbtgt@host` and `.\krbtgt` are local accounts and are not it.
+An account whose own name is `krbtgt`, qualified or not, is never counted as something to contain. Nobody disables `krbtgt`, and a technique that names nothing, or only a workstation, says that someone is in the
 directory and not where: with nothing identified to contain, nothing is rotated.
 
 **Nothing to contain while harm may be active.** The same decision and `return_to_hunt = true`, with at least one hunt:

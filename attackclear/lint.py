@@ -859,7 +859,7 @@ class _Plan:
         accounts = any(self.has_finding(e, "compromised", "probable")
                        or self.has_finding(e, "credential-exposed", "probable")
                        for e, (kind, row) in self.entities.items()
-                       if kind == "user" and row.get("type") in PRIVILEGED and not self.of_the_directory(row))
+                       if kind == "user" and row.get("type") in PRIVILEGED and self.before_krbtgt(row) is None)
         planted = any(kind == "persistence" and row.get("kind") in PLANE_PERSISTENCE
                       and self.kind(self.host(e)) in ("user", "resource")
                       and any(self.has_finding(e, k, "probable")
@@ -888,19 +888,30 @@ class _Plan:
             if eid is None or not any(eid in self.with_host(name) for name in names):
                 continue
             kind, row = self.entities[eid]
-            if (kind == "user" and not self.of_the_directory(row)) \
+            if (kind == "user" and self.before_krbtgt(row) is None) \
                     or (kind == "device" and row.get("function") == "directory"):
                 return True
         return False
 
+    def before_krbtgt(self, row):
+        """What stands before the backslash in an account's own name, where the rest is krbtgt or krbtgt_<number> in
+        ASCII; else None. An alias says nothing."""
+        name = row.get("name")
+        if not isinstance(name, str):
+            return None
+        before, _, short = name.rpartition("\\")
+        if not short.isascii():         # some other letters lower to these
+            return None
+        head, mark, number = short.lower().partition("_")
+        return before if head == "krbtgt" and (not mark or number.isdigit()) else None
+
     def of_the_directory(self, row):
-        """Whether a name of an account, without its domain, is that of the directory service's own."""
-        for name in (row.get("name"), *row.get("aliases", [])):
-            if isinstance(name, str):
-                short = name.casefold().split("\\")[-1].split("@")[0]
-                if short == "krbtgt" or re.fullmatch(r"krbtgt_\d+", short, re.ASCII):
-                    return True
-        return False
+        """The directory service's own account: so called, and of a domain or of relative id 502, not a local one."""
+        before = self.before_krbtgt(row)
+        if before is None or before == ".":
+            return False
+        return (before or row.get("domain", "")) not in ("", ".") \
+            or re.fullmatch(r"S-1-5-21(-\d+){3}-502", row.get("uid", ""), re.ASCII) is not None
 
     def linked(self, technique):
         """The recorded findings behind one technique of the record."""

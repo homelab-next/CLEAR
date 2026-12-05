@@ -644,10 +644,30 @@ def found_by(number, about):
     return identity(extra_findings=[finding("f9", "compromised", about, "probable", technique=number)])
 
 
-def krbtgt_and(about, **more):
-    data = exposed_account("krbtgt", "service", **more)
+def krbtgt_and(about, name="krbtgt", **more):
+    data = exposed_account(name, "service", **(more or {"domain": "EXAMPLE"}))
     data["finding"][-1]["about"] = ["u2", *about]
     return data
+
+
+SID_502 = "S-1-5-21-1004336348-1177238915-682003330-502"
+# how the directory service's own account is told: by its own name, in ASCII, with a domain or relative id 502
+THE_DIRECTORYS_OWN = {
+    "with a domain": krbtgt_and(["u1"]),
+    "with the domain in the name": krbtgt_and(["u1"], "EXAMPLE\\krbtgt", uid="k1"),
+    "by its relative id": krbtgt_and(["u1"], "KRBTGT", uid=SID_502),
+    "of a read-only controller": krbtgt_and(["u1"], "krbtgt_20111", domain="EXAMPLE"),
+}
+NOT_THE_DIRECTORYS_OWN = {
+    "neither a domain nor a relative id": krbtgt_and(["u1"], uid="k1"),
+    "only an alias": krbtgt_and(["u1"], "kt", domain="EXAMPLE", aliases=["EXAMPLE\\krbtgt"]),
+    "a local account at a host": krbtgt_and(["u1"], "krbtgt@ws1", domain="EXAMPLE"),
+    "a local account of this machine": krbtgt_and(["u1"], ".\\krbtgt", uid="k1"),
+    "a sign that only folds to the letter": krbtgt_and(["u1"], "\u212arbtgt", domain="EXAMPLE"),
+    "another relative id": krbtgt_and(["u1"], uid=SID_502[:-3] + "1502"),
+    "a bare number for an id": krbtgt_and(["u1"], uid="502"),
+    "another name with that relative id": krbtgt_and(["u1"], "kt", uid=SID_502),
+}
 
 
 # each is, by itself, a way into the identity plane
@@ -660,6 +680,8 @@ FOOTHOLDS = {
     "a forged ticket observed for an account that is contained": named("T1558.001", ["u1"]),
     "a forged service ticket found, naming the account": found_by("T1558.002", ["u1"]),
     "the directory's own account exposed with the account that replicated it": krbtgt_and(["u1"]),
+    "an administrator that only has the alias": exposed_account("root.kline", "admin", aliases=["EXAMPLE\\krbtgt"]),
+    "a local administrator that is called that": exposed_account("krbtgt@ws1", "admin"),
 }
 NOT_FOOTHOLDS = {
     "an ordinary service account": exposed_account("backup-svc", "service"),
@@ -672,7 +694,10 @@ NOT_FOOTHOLDS = {
     "replication observed on a workstation": named("T1003.006", ["d1"]),
     "a forged ticket found on a workstation": found_by("T1558.001", ["d1"]),
     "replication observed on a directory nothing contains": named("T1003.006", ["d2"], directory=True),
-    "the directory's own account exposed, and nothing else": exposed_account("krbtgt", "service"),
+    "the directory's own account exposed, and nothing else": exposed_account("krbtgt", "service", domain="EXAMPLE"),
+    # however it is written, an account of that name is nothing to contain
+    "replication that names only an account of that name": {**exposed_account("krbtgt"),
+                                                           "technique": named("T1003.006", ["u2"])["technique"]},
     "the directory's own account as an administrator": exposed_account("krbtgt", "admin"),
 }
 
@@ -692,6 +717,15 @@ class WhatIsAFootholdOnTheIdentityPlane(Built):
                 self.assertNotIn(ROTATE, steps(found))
                 self.assertNotIn(RESET_MO, steps(found))
                 self.assertIn(FOOTHOLD, ancestors(found, EXPOSED))
+
+    def test_which_account_is_the_directorys_own(self):
+        for expected, cases in ((False, THE_DIRECTORYS_OWN), (True, NOT_THE_DIRECTORYS_OWN)):
+            for what, data in cases.items():
+                with self.subTest(what):
+                    found = self.of(data)
+                    self.assertEqual(FOOTHOLD in [d["id"] for d in found["decisions"]], expected)
+                    made = lint._Plan(found, record.Record(data), self.library)
+                    self.assertEqual(made.plane_foothold_missing(), expected)
 
     def test_the_linter_says_the_same_on_its_own(self):
         def missing(data):

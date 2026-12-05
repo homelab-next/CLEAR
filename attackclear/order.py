@@ -34,8 +34,10 @@ FOOTHOLD_WHY = "What the attacker would see from a foothold nobody has found can
 # what, held by an attacker, is a way into a directory or identity provider
 PLANE_PERSISTENCE = ("account", "key-or-token", "mfa-device", "app-consent", "cloud-role")
 PRIVILEGED = ("admin", "break-glass")
-# the account of the directory service itself, which a record has no type for
-DIRECTORY_ACCOUNT = re.compile(r"krbtgt(_[0-9]+)?")
+# the account of the directory service itself, which a record has no type for: told by its own name (never an alias),
+# in ASCII only, and by a domain or the relative id 502
+DIRECTORY_NAME = re.compile(r"krbtgt(_[0-9]+)?", re.ASCII | re.IGNORECASE)
+DIRECTORY_SID = re.compile(r"S-1-5-21(-[0-9]+){3}-502", re.ASCII)
 # replication of the directory's secrets, and forged tickets: only whoever is in the directory can have done them. They
 # are a foothold only where they name something to contain
 PLANE_TECHNIQUES = ("T1003.006", "T1558.001", "T1558.002")
@@ -292,10 +294,20 @@ class _Order:
 
     # --- the foothold ---
 
+    def _called_krbtgt(self, row):
+        """Whether an account's own name is krbtgt, with or without a domain before it. However it is meant, it is
+        never counted as something to contain."""
+        name = row.get("name")
+        return isinstance(name, str) and DIRECTORY_NAME.fullmatch(name.rpartition("\\")[2]) is not None
+
     def _directory_account(self, row):
-        """Whether any name of an account is that of the directory service's own."""
-        names = (n for n in (row.get("name"), *row.get("aliases", [])) if isinstance(n, str))
-        return any(DIRECTORY_ACCOUNT.fullmatch(n.casefold().rpartition("\\")[2].partition("@")[0]) for n in names)
+        """Whether it is the directory service's own: so called, and of a domain or of relative id 502. A local
+        account (krbtgt@host, .\\krbtgt) is not."""
+        if not self._called_krbtgt(row):
+            return False
+        before = row["name"].rpartition("\\")[0]
+        domain = before or row.get("domain", "")
+        return before != "." and (domain not in ("", ".") or DIRECTORY_SID.fullmatch(row.get("uid", "")) is not None)
 
     def _plane_named(self):
         """The ids named by what only whoever is in the directory can have done (observed, or found at least
@@ -324,7 +336,7 @@ class _Order:
         for eid in named:
             for other in self._with_host(eid):
                 kind, row = self.view.entities[other]
-                if other in contained and ((kind == "user" and not self._directory_account(row))
+                if other in contained and ((kind == "user" and not self._called_krbtgt(row))
                                            or (kind == "device" and row.get("function") == "directory")):
                     return True
         return False
@@ -340,7 +352,7 @@ class _Order:
         for eid, (kind, row) in self.view.entities.items():
             if kind == "device" and row.get("function") in ("directory", "management"):
                 found = self.view.compromise(eid)
-            elif kind == "user" and row.get("type") in PRIVILEGED and not self._directory_account(row):
+            elif kind == "user" and row.get("type") in PRIVILEGED and not self._called_krbtgt(row):
                 found = [*self.about(eid, "compromised"), *self.about(eid, "credential-exposed")]
             elif kind == "persistence" and row.get("kind") in PLANE_PERSISTENCE \
                     and self.view.kind(self.view.host(eid)) in ("user", "resource"):

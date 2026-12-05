@@ -368,3 +368,7 @@ releases something, or a return of, or reset beside, an uncontained device witho
 - **Suspected and not isolated (I23):** a device with any standing finding of compromise is held to the come-back rule,
   isolated or not. Where no step isolates it, that is something missing (incomplete), and the cleaning or the person's
   decision and the verification are asked for all the same. This replaces "a suspicion: the rules' own order stands".
+- **Which account is the directory's own:** the account's `name` only, ASCII, `krbtgt` or `krbtgt_<number>`, with a
+  domain (the `domain` field or before a backslash) or a SID ending in 502. One-sided on purpose: an account named
+  `krbtgt` with neither is not taken to be it (so its exposure draws nothing else in), and is still never counted as
+  something to contain or as a privileged account. This replaces "named or aliased, domain ignored".
