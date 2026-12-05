@@ -95,6 +95,7 @@ class _Order:
     def __init__(self, steps, record, library, rules, implied, contradictions, protected):
         self.view = View(record, implied)
         self.record, self.library = record, library
+        self.implied = implied
         self.contradictions = sorted(contradictions, key=lambda c: c["id"])
         self.protected = {(p["kind"], p["name"].casefold()) for p in protected}
         self.steps = {s.id: replace(s, because=list(s.because)) for s in steps}
@@ -102,7 +103,7 @@ class _Order:
         self.consulted, self.unmet, self.ensured = set(), set(), set()
         self.rules = []
         for rule in sorted(rules.order, key=lambda r: r["id"]):
-            holds, asked = rule_book.holds(rule, record)
+            holds, asked = rule_book.holds(rule, record, implied)
             self.consulted.update(asked)
             if holds:
                 self.rules.append(rule)
@@ -482,7 +483,7 @@ class _Order:
         not one; neither is content below a minimum status, nor protection: the whole move waits for those."""
         if "partial_when" not in rule:
             return {}
-        holds, asked = rule_book.holds({**rule, "when": rule["partial_when"]}, self.record)
+        holds, asked = rule_book.holds({**rule, "when": rule["partial_when"]}, self.record, self.implied)
         self.consulted.update(asked)
         if not holds:
             return {}

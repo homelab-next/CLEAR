@@ -233,7 +233,9 @@ def _check(library, folder, model_author, person_authored):
         held = "held to the rules for a model (--person-authored if a person wrote it)"
     notes = [f"not accounted for: {c['kind']} {grounding.cut_secrets(c['value'])} ({c['at']})"
              for c in grounding.unaccounted(data, bundle)]
-    notes += [f"contradiction {c['id']}: {c['why']}" for c in derive.contradictions(record.Record(data))]
+    made = record.Record(data)
+    notes += [f"contradiction {c['id']}: {c['why']}"
+              for c in derive.contradictions(made, derive.implied(made, library))]
     skipped = grounding.asserted(data)
     if skipped:
         notes.append(f"{skipped} asserted entries are a person's word; no source was checked for them")
@@ -287,7 +289,7 @@ def show(args):
         _say(f"technique {technique['id']}  {technique['standing']}  {technique['platform']}")
     for question in QUESTIONS:
         _say(f"answer {question}: {view.answer(question)}")
-    for contradiction in derive.contradictions(view):
+    for contradiction in derive.contradictions(view, derive.implied(view, library)):
         _say(f"contradiction {contradiction['id']}: {contradiction['why']}")
     return 0
 

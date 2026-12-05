@@ -172,7 +172,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
     loaded = rules.load(library.data_dir)
     binding = None if binding_name is None else library.binding(binding_name)
     implied = derive.implied(record, library)
-    contradictions = derive.contradictions(record)
+    contradictions = derive.contradictions(record, implied)
     steps, not_planned = select.steps(record, library, loaded, implied)
     protected = [{"kind": row["kind"], "name": row["name"]}
                  for row in (*data.get("protected", []), *(binding or {}).get("protected", []))]

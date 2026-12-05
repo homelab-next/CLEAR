@@ -93,15 +93,17 @@ def _attribute(record, by_id):
                                          f"two values for {', '.join(differ)}")
 
 
-def disputed_identity(record):
+def disputed_identity(record, implied=()):
     """{directory device id: the findings that say it is compromised}, where the record also says the identity plane
-    is not. A device is compromised when it, or anything living on it, is at least probably so."""
+    is not. A device is compromised when it, or anything living on it, is at least probably so, whether the record
+    says it or a technique implies it (implied: from implied())."""
     if record.answer("identity_plane_compromised") != "no":
         return {}
     directories = {eid["id"] for _, eid in record.entities("device") if eid.get("function") == "directory"}
     living = {row["id"]: row.get("device") or row.get("on") or row.get("held_on") for _, row in record.entities()}
     found = {}
-    for finding in record.findings(least="probable"):
+    for finding in (*record.findings(least="probable"),
+                    *(f for f in implied if _RANK[f["standing"]] >= _RANK["probable"])):
         if finding["kind"] in ("compromised", "malicious", "persistence-present", "executed"):
             for eid in finding["about"]:
                 for device in directories & {eid, living.get(eid)}:
@@ -109,22 +111,23 @@ def disputed_identity(record):
     return found
 
 
-def _disputes(record):
-    for device, members in disputed_identity(record).items():
+def _disputes(record, implied):
+    for device, members in disputed_identity(record, implied).items():
         target = record.step_target(device)
         yield {"id": f"c:answer:{target}", "kind": "answer", "between": sorted(members), "entities": [target],
                "why": f"{target} is a directory and is compromised, yet identity_plane_compromised is answered no"}
 
 
-def contradictions(record):
-    """{"id", "kind", "between", "entities", "why"}, sorted by id."""
+def contradictions(record, implied=()):
+    """{"id", "kind", "between", "entities", "why"}, sorted by id. implied: what implied() returns, so that a compromise
+    only a technique tells of is disputed too."""
     data = record.data
     by_id = {f["id"]: f for f in sorted(data.get("finding", []), key=lambda f: f["id"])}
     listed = (_contradiction(record, by_id, "listed", row["between"], row["why"])
               for row in sorted(data.get("contradiction", []), key=lambda r: r["why"]))
     found = {}
     for entry in itertools.chain(_standing(record, by_id), _time(record, by_id, data), _attribute(record, by_id),
-                                 listed, _disputes(record)):
+                                 listed, _disputes(record, implied)):
         if entry["id"] in found and entry["why"] not in found[entry["id"]]["why"]:
             found[entry["id"]]["why"] += f"; {entry['why']}"
         found.setdefault(entry["id"], entry)

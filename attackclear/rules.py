@@ -50,7 +50,7 @@ def load(data_dir):
     return Rules(order, defaults, always, questions, files["roles"].get("role", {}))
 
 
-def holds(rule, record):
+def holds(rule, record, implied=()):
     """(whether every "when" of the rule holds, the questions it looked at, sorted).
 
     A condition that cannot be decided raises PlanConflict: a rule is never silently passed over.
@@ -64,7 +64,7 @@ def holds(rule, record):
             consulted.add(question)
             answer = record.answer(question)
             # a "no" the record itself disputes is not known
-            if question == "identity_plane_compromised" and derive.disputed_identity(record):
+            if question == "identity_plane_compromised" and derive.disputed_identity(record, implied):
                 answer = "unknown"
             if answer == "unknown":
                 answer = OWNER_CAUTIOUS.get(question) or rule.get("cautious", {}).get(question)

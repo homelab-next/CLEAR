@@ -540,6 +540,37 @@ class WhatIsNeverSmallLint(test_lint.Base):
         found = self.problems()
         self.assertTrue([p for p in found if p.startswith("I21 ") and D in p], found)
 
+IMPLIES_COMPROMISE = {**planning.RESPONSES,
+                      "T1053.005": planning.response(implies=[("compromised", "device", "standing:observed")])}
+
+
+def implied_directory():
+    """Only a technique says the directory is compromised."""
+    data = one_machine("directory")
+    data["persistence"], data["finding"] = [], []
+    data["technique"] = [{"id": "T1053.005", "standing": "observed", "platform": "Windows", "on": ["d1"], **BY}]
+    return data
+
+
+class ACompromiseATechniqueImpliesIsDisputedToo(Built):
+    def test_the_contradiction_is_raised_and_decided_before_the_directory_is_changed(self):
+        data, library = implied_directory(), self.other_library(responses=IMPLIES_COMPROMISE)
+        found = self.of(data, library=library)
+        self.assertEqual([c["id"] for c in found["contradictions"]], [DISPUTE.removeprefix("decision:")])
+        self.assertIn(DISPUTE, [d["id"] for d in found["decisions"]])
+        made = record.Record(data)
+        self.assertEqual([c["kind"] for c in derive.contradictions(made, derive.implied(made, library))], ["answer"])
+        # the rules take the answer as unknown
+        self.assertIn(ISOLATE, steps(found))
+
+    def test_i21_without_it(self):
+        data, library = implied_directory(), self.other_library(responses=IMPLIES_COMPROMISE)
+        found = self.of(data, library=library)
+        found["contradictions"] = []
+        lines = lint.problems(found, record.Record(data), library)
+        self.assertTrue([p for p in lines if p.startswith("I21 ") and WS in p], lines)
+
+
 ROTATE, RESET_MO = "rotate-directory-secrets@incident", "reset-credential@user:m.ortiz"
 
 

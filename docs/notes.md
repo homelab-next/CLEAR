@@ -279,7 +279,8 @@ The case once open here (nothing to contain, and an attacker-visible step refuse
 - R12 "small" also needs `management_plane_compromised = no` and no device of function `directory` or `management`.
 - A compromised directory with `identity_plane_compromised = no` is a contradiction of kind `answer`: the rules take the
   answer as unknown; it is decided before every reset and before changing the directory, never before cutting it off.
-  Findings implied by techniques do not raise it (`derive.contradictions` has no library).
+  Changed by the second review: a compromise only a technique implies raises it too (the implied findings are passed to
+  `derive.contradictions`, by the planner, the linter and the `record` commands).
 
 ## Task 22 (no foothold) and the stop for one
 - Built into the engine, not the rules file: `plan:has=`, `plan:lacks=` and `standalone` of plan.md were **not** added,

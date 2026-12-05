@@ -577,7 +577,7 @@ class _Plan:
         weak = any(self.kind(e) == "device" and not self.entities[e][1].get("hostname")
                    and not self.entities[e][1].get("uid") for e in self.with_host(self.entity(sid)))
         contradicted = any(c["kind"] != "answer" and step["target"] in c["entities"]
-                           for c in derive.contradictions(self.record))
+                           for c in derive.contradictions(self.record, list(self.implied.values())))
         return weak or contradicted or action.reversible != "yes" or action.effect == "destructive"
 
     def partial(self, holder, group, members, held, contain):
@@ -735,7 +735,7 @@ class _Plan:
     def i21_contradictions(self):
         out = []
         listed = {c["id"] for c in self.plan["contradictions"]}
-        for found in derive.contradictions(self.record):
+        for found in derive.contradictions(self.record, list(self.implied.values())):
             if found["kind"] == "answer":
                 continue        # judged below, from the record alone
             if found["id"] not in listed:
