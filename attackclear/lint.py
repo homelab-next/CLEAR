@@ -27,8 +27,9 @@ EXPOSED_ROTATION = "rotate-exposed-secrets@incident"
 # the actions that are containment by their name, whatever they say of themselves (R09)
 CONTAINMENT_ACTIONS = ("disable-account", "revoke-sessions")
 NOTIFICATION = "decision:notification"
+FOOTHOLD = "decision:foothold"
 # decisions about the incident as a whole: none of them is a person looking at what one step rests on
-GENERAL = (SCOPE, "decision:identity-plane", RESTORE_POINT)
+GENERAL = (SCOPE, "decision:identity-plane", RESTORE_POINT, NOTIFICATION, FOOTHOLD)
 TIERS = ["identity", "network", "machines"]
 # a device is compromised if one of these is found of it or of anything living on it
 ON_A_COMPROMISED_DEVICE = ("compromised", "malicious", "persistence-present", "executed")
@@ -305,9 +306,12 @@ class _Plan:
 
     def i10_visible(self):
         members = set(self.groups.get(GROUP, {}).get("members", []))
+        # where nothing at all is contained, only a person's decision that the foothold is dealt with will do
+        nothing = not self.of_class("contain")
         return [f"I10 {sid}: the attacker can see it, and it is neither in nor after containment"
                 for sid in self.of_class("attacker-visible")
-                if sid not in members and GROUP_NODE not in self.above(sid)]
+                if sid not in members and GROUP_NODE not in self.above(sid)
+                and not (nothing and FOOTHOLD in self.above(sid))]
 
     def protected(self):
         rows = list(self.data.get("protected", []))

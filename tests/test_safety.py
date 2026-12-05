@@ -158,6 +158,44 @@ class NothingComesBackUncleanedLint(test_lint.Base):
         self.decide(RETURN, LIFT, CLEAN)
         self.assertEqual([p for p in self.problems() if p.startswith(("I01", "I23"))], [])
 
+FOOTHOLD = "decision:foothold"
+HANDOVER = "hand-over@incident"
+FALLBACK = {f"hunt@technique:{n}" for n in ("T1003", "T1078", "T1098", "T1556", "T1484", "T1558")}
+
+
+def nothing_to_contain(**given):
+    return incident(answers=answers(**{"active_harm": "yes", **given}))
+
+
+class NothingToContainIsStillPlanned(Built):
+    def held(self, found, sid):
+        self.assertIn(FOOTHOLD, ancestors(found, sid), sid)
+        self.assertTrue([h for h in ancestors(found, FOOTHOLD) if h.startswith("hunt@")])
+
+    def test_data_left_and_nothing_to_contain(self):
+        found = self.of(nothing_to_contain(data_left="yes"))
+        self.held(found, "rotate-exposed-secrets@incident")
+        self.assertLessEqual({"preserve-service-logs@incident", "establish-data-left@incident"}, set(steps(found)))
+        self.assertIn("decision:notification", ancestors(found, HANDOVER))
+        for sid in ("preserve-service-logs@incident", "establish-data-left@incident"):
+            self.assertNotIn(FOOTHOLD, ancestors(found, sid))
+
+    def test_a_directory_rotation_and_nothing_to_contain(self):
+        found = self.of(nothing_to_contain(identity_plane_compromised="yes"))
+        if "rotate-directory-secrets@incident" in steps(found):
+            self.held(found, "rotate-directory-secrets@incident")
+
+    def test_the_same_when_harm_is_known_not_to_be_active(self):
+        found = self.of(nothing_to_contain(active_harm="no", data_left="yes"))
+        self.held(found, "rotate-exposed-secrets@incident")
+
+    def test_the_linter_still_refuses_it_without_that_decision(self):
+        data = nothing_to_contain(data_left="yes")
+        found = self.of(data)
+        found["edges"] = [e for e in found["edges"] if e["from"] != FOOTHOLD]
+        refused = lint.problems(found, record.Record(data), self.library)
+        self.assertTrue([p for p in refused if p.startswith("I10 ")], refused)
+
 
 if __name__ == "__main__":
     unittest.main()

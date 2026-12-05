@@ -21,6 +21,14 @@ DEFAULT = "do not proceed"
 BACK = ("return", "lift")
 CLEARED = ("Nothing in this plan removes anything from this device or rebuilds it. Has a person cleared it?")
 CLEARED_WHY = "A compromised device comes back only once something has cleaned it and that has been verified."
+# the decision that nothing holding the attacker's foothold has been found yet, and the hunts that look for it when
+# the record names none: dumped credentials, valid accounts, account changes, changed authentication, changed trust and
+# policy, forged or stolen tickets
+FOOTHOLD = "decision:foothold"
+FALLBACK_HUNTS = ("T1003", "T1078", "T1098", "T1556", "T1484", "T1558")
+FOOTHOLD_ASK = ("The attacker's foothold has not been identified. Is one found (then add it to the record and plan "
+                "again), or none (then keep hunting, or a person adds what they know to the record)?")
+FOOTHOLD_WHY = "What the attacker would see from a foothold nobody has found can be undone from it."
 REOPENS = ("A hunt result showing spread (another machine, an account or an identity) reopens it: add it to the "
            "record and plan again; scope is then settled only when every locate step is closed.")
 # kinds of persistence that are a way into an identity
@@ -229,6 +237,12 @@ class _Order:
         return found
 
     def add_all(self):
+        self._add_needed()
+        if self.foothold():
+            self._add_hunts()
+            self._add_needed()
+
+    def _add_needed(self):
         added = True
         while added:
             added = False
@@ -238,6 +252,52 @@ class _Order:
                 elif rule["kind"] == "gate" and (gated := self.then_steps(rule)):
                     for name, target in self.informants(rule, gated):
                         added |= self._add(name, target, [], "suspected")
+
+    # --- the foothold ---
+
+    def of_class(self, name):
+        return [key for key, step in sorted(self.steps.items()) if name in self.action(step).classes]
+
+    def unseen_containment(self):
+        """What the attacker can see and no containment can come before, because nothing is contained."""
+        return [] if self.of_class("contain") else self.of_class("attacker-visible")
+
+    def foothold(self):
+        """Whether the plan has to stop and go back to the hunt."""
+        return bool(self.unseen_containment())
+
+    def hunts(self):
+        return [key for key, step in sorted(self.steps.items())
+                if step.target.startswith("technique:") and "locate" in self.action(step).classes]
+
+    def _add_hunts(self):
+        """The hunts that look for the foothold: those the record's unknowns name, and if the record leads to none at
+        all, a fixed list."""
+        numbers = {n for row in self.record.data.get("unknown", []) for n in row.get("resolve", [])}
+        if not numbers and not self.hunts():
+            numbers = {n for n in FALLBACK_HUNTS if n in self.library.skeletons}
+        for number in sorted(numbers):
+            if "hunt" not in self.library.actions:
+                raise PlanConflict("the action hunt is needed to find the foothold and is not available")
+            self._add("hunt", f"technique:{number}", [], "suspected")
+        if not self.hunts():
+            raise PlanConflict("nothing is identified to contain and there is no hunt to look for it with")
+
+    def foothold_decision(self, graph):
+        if not self.foothold():
+            return []
+        gated = sorted({*self.unseen_containment(),
+                        *(key for key, step in self.steps.items()
+                          if self.action(step).phase in ("eradicate", "restore", "handover"))})
+        graph.add(FOOTHOLD)
+        for hunt in self.hunts():
+            graph.edge(hunt, FOOTHOLD, "gate", "R10", FOOTHOLD_WHY)
+        for key in gated:
+            graph.edge(FOOTHOLD, key, "gate", "R10", FOOTHOLD_WHY)
+        return [{"id": FOOTHOLD, "question": FOOTHOLD_ASK, "decider": "incident-lead", "why": FOOTHOLD_WHY,
+                 "rules": ["R10"], "default": DEFAULT, "informed_by": self.hunts(),
+                 "about": sorted({self.steps[key].target for key in gated}),
+                 "options": [{"answer": "proceed", "unblocks": gated}, {"answer": DEFAULT, "unblocks": []}]}]
 
     # --- what comes back ---
 
@@ -473,7 +533,8 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
         graph.add(key)
     groups, member_of = work.groups(graph)
     work.before_edges(graph, member_of)
-    decisions = sorted([*work.decisions(graph), *work.come_back(graph)], key=lambda d: d["id"])
+    decisions = sorted([*work.decisions(graph), *work.come_back(graph), *work.foothold_decision(graph)],
+                       key=lambda d: d["id"])
     # the edges the rules themselves drew, before a group made them everyone's
     drawn = {(e["from"], e["to"]) for e in graph.edges() if not e["from"].startswith("group:")}
     if cycle := graph.cycle():

@@ -41,11 +41,16 @@ class Base(unittest.TestCase):
         self.found = found
         return found
 
+    # these steps are given by hand, often with nothing to contain: the engine's own stop for a foothold, which
+    # test_safety covers, is left out of what the rules are judged by
     def pairs(self, found=None):
-        return {(e["from"], e["to"]) for e in (found or self.found).graph.edges()}
+        return {(e["from"], e["to"]) for e in (found or self.found).graph.edges()
+                if "decision:foothold" not in (e["from"], e["to"])}
 
     def ids(self):
-        return [s.id for s in self.found.steps]
+        added = {f"hunt@technique:{n}" for n in order.FALLBACK_HUNTS}
+        return [s.id for s in self.found.steps
+                if s.id not in added or self.found.graph.after(s.id) != ["decision:foothold"]]
 
 
 class Before(Base):
