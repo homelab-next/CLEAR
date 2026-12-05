@@ -41,3 +41,13 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 ## Task 6
 - `how`, `approver` and `automated` are required for a bound action; `window` and `[defaults]` are optional.
 - `synthetic-stack` binds no action: the actions arrive with Task 21, which should add its `[action.*]` entries.
+
+## Task 7
+- `get --binding` prints `missing actions here: ...` before the status line, as HUNT prints missing evidence.
+- `hash` takes exactly one of an ID, `--rules` or `--action`; `--binding` only with an ID.
+- A technique's sections are `summary, mitigations, residue, uses, implies, locate, harden, assess, blind, sources`;
+  a whole `get` shows all but `mitigations`.
+
+## State after Stage 1
+- No action or response module is shipped yet (Tasks 21 and 22), so on the shipped data every technique is a
+  `skeleton` or `external`.
