@@ -14,6 +14,8 @@ RANK = {"suspected": 1, "probable": 2, "confirmed": 3}
 # a key of an entity naming the entity it lives on
 HOSTS = ("device", "on", "held_on")
 DONE_KEYS = ("time", "time_precision", "by", "at")
+# a finding of one of these about a device, or about anything living on it, says the device is compromised
+HOSTILE = ("compromised", "malicious", "persistence-present", "executed")
 
 
 @dataclass
@@ -57,6 +59,13 @@ class View:
         """Whether a finding is about this entity, something living on it or what it lives on."""
         about = set(finding["about"])
         return eid in about or self.host(eid) in about or any(self.host(other) == eid for other in about)
+
+    def compromise(self, eid):
+        """The findings that say a device is compromised: of it or of anything living on it."""
+        if self.kind(eid) != "device":
+            return []
+        return [f for f in self.findings
+                if f["kind"] in HOSTILE and any(e == eid or self.host(e) == eid for e in f["about"])]
 
     def matches(self, eid, wanted):
         """Whether the entity is of a target's kind: "device", or "persistence:<kind>"."""
@@ -186,6 +195,19 @@ def _finding_steps(view, rules, finding, out):
                 out.add(default["action"], view.targets[eid], because, finding["standing"])
 
 
+def _host_steps(view, rules, out):
+    """What the defaults give a compromised device is given to the host of whatever is shown to be hostile on it."""
+    for eid in sorted((e for e in view.entities if view.kind(e) == "device"), key=view.targets.get):
+        shown = [f for f in view.compromise(eid) if RANK[f["standing"]] >= RANK["probable"]]
+        if not shown:
+            continue
+        because = [*(f["id"] for f in shown), *(f["technique"] for f in shown if f.get("technique"))]
+        for default in rules.defaults:
+            if default["finding"] == "compromised" and default["target"] == "device" \
+                    and all(_condition(c, view, eid, True) for c in default.get("when", [])):
+                out.add(default["action"], view.targets[eid], because, strongest(f["standing"] for f in shown))
+
+
 def done_rows(view):
     """(step id, what the record says of it) for each [[done]], sorted."""
     rows = []
@@ -205,6 +227,7 @@ def steps(record, library, rules, implied):
         _technique_steps(view, library, entry, out, not_planned)
     for finding in view.findings:
         _finding_steps(view, rules, finding, out)
+    _host_steps(view, rules, out)
     for key, done in done_rows(view):
         if key in out.found and out.found[key].done is None:
             out.found[key].done = done

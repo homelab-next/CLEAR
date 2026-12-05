@@ -85,12 +85,23 @@ class Before(Base):
         self.apply([before("R31", "preserve-durable", "contain", "executed")], [f"image-disk@{WS}"])
         self.assertEqual(self.pairs(), set())
 
-    def test_first_and_then_filters(self):
+    def not_fs(self):
+        """The example with nothing said to be on fs-02."""
+        data = example.record()
+        example.entry(data, "finding", "f6")["standing"] = "refuted"
+        return data
+
+    def test_a_device_with_persistence_on_it_is_compromised(self):
         self.apply([before("R08", "contain", "credential-reset", "logged-on", where=["first:compromised"])],
                    [f"isolate-host@{WS}", f"isolate-host@{FS}", f"reset-credential@{AK}"])
+        self.assertIn((f"isolate-host@{FS}", f"reset-credential@{AK}"), self.pairs())
+
+    def test_first_and_then_filters(self):
+        self.apply([before("R08", "contain", "credential-reset", "logged-on", where=["first:compromised"])],
+                   [f"isolate-host@{WS}", f"isolate-host@{FS}", f"reset-credential@{AK}"], data=self.not_fs())
         self.assertEqual(self.pairs(), {(f"isolate-host@{WS}", f"reset-credential@{AK}")})
         self.apply([before("R30", "responder-access", "contain", "incident", where=["then:compromised"])],
-                   ["test-responder-access@incident", f"isolate-host@{WS}", f"isolate-host@{FS}"])
+                   ["test-responder-access@incident", f"isolate-host@{WS}", f"isolate-host@{FS}"], data=self.not_fs())
         self.assertEqual(self.pairs(), {("test-responder-access@incident", f"isolate-host@{WS}")})
 
     def test_ensure_adds_exactly_one_step_and_edge(self):
@@ -105,8 +116,8 @@ class Before(Base):
 
     def test_ensure_on_each_related_entity_and_on_the_incident(self):
         self.apply([before("R08", "contain", "credential-reset", "logged-on", ensure="isolate-host",
-                           where=["first:compromised"])], [f"reset-credential@{AK}"])
-        # fs-02 has no compromised finding: only ws-0142 is ensured
+                           where=["first:compromised"])], [f"reset-credential@{AK}"], data=self.not_fs())
+        # nothing says fs-02 is compromised: only ws-0142 is ensured
         self.assertEqual(self.ids(), [f"isolate-host@{WS}", f"reset-credential@{AK}"])
         self.apply([before("R02", "responder-access", "contain", "incident", ensure="test-responder-access")],
                    [f"isolate-host@{WS}", f"isolate-host@{FS}"])

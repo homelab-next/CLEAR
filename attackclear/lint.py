@@ -30,6 +30,8 @@ NOTIFICATION = "decision:notification"
 # decisions about the incident as a whole: none of them is a person looking at what one step rests on
 GENERAL = (SCOPE, "decision:identity-plane", RESTORE_POINT)
 TIERS = ["identity", "network", "machines"]
+# a device is compromised if one of these is found of it or of anything living on it
+ON_A_COMPROMISED_DEVICE = ("compromised", "malicious", "persistence-present", "executed")
 NOTICE = "attacker may notice"
 IDENTITY_PERSISTENCE = ("account", "key-or-token", "mfa-device", "app-consent", "mail-rule", "cloud-role")
 SPREAD_TACTICS = ("lateral-movement", "credential-access")
@@ -155,6 +157,15 @@ class _Plan:
         return any(f["kind"] == kind and eid in f["about"] and STANDING[f["standing"]] >= STANDING[least]
                    for f in self.standing)
 
+    def compromised_devices(self):
+        """The ids of the devices that are, at least probably, compromised, in the order of their targets."""
+        found = set()
+        for finding in self.standing:
+            if finding["kind"] in ON_A_COMPROMISED_DEVICE and STANDING[finding["standing"]] >= STANDING["probable"]:
+                for eid in finding["about"]:
+                    found.update(e for e in self.with_host(eid) if self.kind(e) == "device")
+        return sorted(found, key=self.record.step_target)
+
     # --- the invariants ---
 
     def i01_graph(self):
@@ -232,8 +243,7 @@ class _Plan:
 
     def i05_reset(self):
         out = []
-        compromised = {e for e in self.entities
-                       if self.kind(e) == "device" and self.has_finding(e, "compromised", "probable")}
+        compromised = set(self.compromised_devices())
         for sid in self.of_class("credential-reset"):
             user = self.entity(sid)
             # a reset of more than one account (the whole directory) is of every account that logged on
@@ -491,8 +501,7 @@ class _Plan:
         to be, memory is captured first. Every compromised device is contained either way."""
         out = []
         contain = self.of_class("contain")
-        devices = [e for e in sorted(self.entities, key=self.record.step_target)
-                   if self.kind(e) == "device" and self.has_finding(e, "compromised", "probable")]
+        devices = self.compromised_devices()
         out += [f"I19 {self.record.step_target(e)} is compromised and no step contains it" for e in devices
                 if not any(self.entity(sid) == e for sid in contain)]
         if self.record.answer("active_harm") != "no":

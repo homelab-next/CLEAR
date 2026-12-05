@@ -16,7 +16,7 @@ EXPECTED = sorted([
     "verify-clean-host@device:ws-0142", "verify-credential-dead@user:m.ortiz", "verify-credential-dead@user:adm.kline",
     "return-to-service@device:ws-0142", "monitor-entity@device:ws-0142",
     "isolate-host@device:fs-02", "capture-volatile@device:fs-02", "return-to-service@device:fs-02",
-    "monitor-entity@device:fs-02",
+    "monitor-entity@device:fs-02", "verify-clean-host@device:fs-02",
     "disable-account@user:m.ortiz", "revoke-sessions@user:m.ortiz", "reset-credential@user:m.ortiz",
     "disable-account@user:adm.kline", "revoke-sessions@user:adm.kline", "reset-credential@user:adm.kline",
     f"preserve-artefact@{TASK}", f"remove-scheduled-task@{TASK}", f"verify-absent@{TASK}",
@@ -63,7 +63,7 @@ class Selecting(Base):
 
     def test_one_step_with_both_reasons(self):
         step = self.select()["isolate-host@device:ws-0142"]
-        self.assertEqual(step.because, ["T1003.001", "f2"])
+        self.assertEqual(step.because, ["T1003.001", "T1059.001", "f1", "f2"])
         self.assertEqual(step.standing, "confirmed")
 
     def test_standing_is_the_strongest_reason(self):

@@ -82,6 +82,8 @@ class _Order:
         return self.view.ids.get(step.target)
 
     def about(self, eid, kind):
+        if kind == "compromised" and self.view.kind(eid) == "device":
+            return self.view.compromise(eid)        # R08: of it or of anything living on it
         return [f for f in self.view.findings if f["kind"] == kind and eid in f["about"]]
 
     def _with_host(self, eid):
