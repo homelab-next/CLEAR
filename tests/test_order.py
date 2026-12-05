@@ -17,7 +17,9 @@ ENDPOINT = "endpoint:updates.example.net"
 
 TOGETHER = rule(id="R07", kind="together", then="contain", group="containment", window="one change window",
                 fallback=["identity", "network", "machines"],
-                warning="If this is not done at once the attacker may notice.")
+                warning="If this is not done at once the attacker may notice.",
+                partial_when=["answer:active_harm=yes"],
+                doubtful=["then:contradicted", "then:weak-identity", "then:irreversible"])
 
 
 class Base(unittest.TestCase):
@@ -210,6 +212,93 @@ class Together(Base):
                 before("R31", "preserve-durable", "contain", "same")]
         with self.assertRaises(PlanConflict):
             self.apply(rows, [f"isolate-host@{FS}", f"image-disk@{WS}", f"isolate-host@{WS}"])
+
+
+DOUBTS = [gate("R19", "identify", "any", where=["then:weak-identity", "then:changing"]),
+          gate("R22", "contradiction", "any", where=["then:contradicted", "then:changing"])]
+
+
+class PartialContainment(Base):
+    """design 2.6: while harm is active, what is certain goes at once and a doubtful step is held out."""
+
+    A, B, C = "isolate-host@device:app-a", "isolate-host@device:app-b", "isolate-host@device:app-c"
+
+    def three(self, harm=None, between=("f3",), extra=()):
+        data = {"schema": "clear-record/1", "id": "INC-0005", "author": "a", "answers": {},
+                "device": [{"id": f"d{n}", "hostname": f"APP-{c}", "basis": "asserted", "by": "a"}
+                           for n, c in enumerate("ABC", 1)],
+                "user": [{"id": "u1", "name": "m.ortiz", "basis": "asserted", "by": "a"}],
+                "finding": [{"id": f"f{n}", "kind": "compromised", "about": [f"d{n}"], "standing": "confirmed",
+                             "basis": "asserted", "by": "a"} for n in (1, 2, 3)]
+                + [{"id": "f4", "kind": "logged-on", "about": ["u1", "d3"], "standing": "confirmed",
+                    "basis": "asserted", "by": "a"}],
+                "contradiction": [{"between": [one], "why": "Two accounts of it.", "by": "a"} for one in between]}
+        if harm:
+            data["answers"] = {"active_harm": harm, "active_harm_by": "a"}
+        rows = [TOGETHER, before("R06", "contain", "attacker-visible", "incident"),
+                before("R30", "responder-access", "contain", "incident"),
+                gate("R12", "scope-settled", "any", where=["then:eradication"]), *DOUBTS]
+        return self.apply(rows, [self.A, self.B, self.C, "test-responder-access@incident",
+                                 f"reset-credential@{MO}", *extra], data=data)
+
+    def test_the_certain_go_and_the_doubtful_is_held_out(self):
+        for harm in ("yes", None):
+            found = self.three(harm)
+            (group,) = [g for g in found.groups if g["id"] == "containment"]
+            self.assertEqual(group["members"], [self.A, self.B])
+            self.assertEqual((group["partial"], group["held_out"]),
+                             (True, [{"step": self.C, "doubt": "contradicted"}]))
+            self.assertIn("partial", group["warning"])
+            self.assertIn("attacker may notice", group["warning"])
+            (decision,) = [d["id"] for d in found.decisions if d["id"].startswith("decision:c:")]
+            for member in group["members"]:
+                self.assertFalse(found.graph.reaches(decision, member))
+                self.assertTrue(found.graph.reaches(member, self.C))
+            self.assertTrue(found.graph.reaches(decision, self.C))
+            for later in (f"reset-credential@{MO}", "decision:scope-settled"):
+                self.assertTrue(found.graph.reaches(self.C, later), later)
+            self.assertEqual([t["steps"] for t in group["if_not_at_once"]["order"]], [[], [], [self.A, self.B]])
+            self.assertIsNone(found.no_group)
+
+    def test_with_harm_known_not_active_all_of_it_waits(self):
+        found = self.three("no")
+        (group,) = [g for g in found.groups if g["id"] == "containment"]
+        self.assertEqual(group["members"], [self.A, self.B, self.C])
+        self.assertEqual((group["partial"], group["held_out"]), (False, []))
+        (decision,) = [d["id"] for d in found.decisions if d["id"].startswith("decision:c:")]
+        for member in group["members"]:
+            self.assertTrue(found.graph.reaches(decision, member))
+
+    def test_all_doubtful_leaves_no_group_and_the_plan_says_so(self):
+        found = self.three("yes", between=("f1", "f2", "f3"))
+        self.assertEqual([g["id"] for g in found.groups], [])
+        self.assertNotIn("group:containment", found.graph.nodes())
+        self.assertEqual([r["step"] for r in found.no_group["held_out"]], [self.A, self.B, self.C])
+        self.assertIn("partial", found.no_group["warning"])
+        for sid in (self.A, self.B, self.C):
+            self.assertTrue([n for n in found.graph.before(sid) if n.startswith("decision:c:")], sid)
+
+    def test_a_suspected_device_is_still_isolated(self):
+        data_rows = [TOGETHER, gate("R18", "unconfirmed", "any", where=["then:unconfirmed", "then:irreversible"]),
+                     *DOUBTS]
+        found = self.apply(data_rows, [f"isolate-host@{WS}"], fields={f"isolate-host@{WS}": {"standing": "suspected"}},
+                           contradictions=[])
+        self.assertEqual(found.groups[0]["members"], [f"isolate-host@{WS}"])
+
+    def test_an_account_held_while_machines_are_isolated_is_the_worst_signal(self):
+        found = self.three("yes", between=("f4",), extra=[f"disable-account@{MO}"])
+        group = next(g for g in found.groups if g["id"] == "containment")
+        self.assertIn(f"disable-account@{MO}", [r["step"] for r in group["held_out"]])
+        self.assertIn("worst signal", group["warning"])
+
+    def test_whatever_the_order_of_what_is_given(self):
+        first = self.three("yes")
+        for seed in range(20):
+            data_ids = [self.A, self.B, self.C, "test-responder-access@incident", f"reset-credential@{MO}"]
+            random.Random(seed).shuffle(data_ids)
+            again = self.three("yes")
+            self.assertEqual((again.groups, again.decisions, again.graph.edges()),
+                             (first.groups, first.decisions, first.graph.edges()))
 
 
 class Gates(Base):

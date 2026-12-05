@@ -204,6 +204,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
         "steps": made,
         "decisions": [{**d, "wave": waves[d["id"]]} for d in ordered.decisions],
         "groups": groups,
+        "no_group": ordered.no_group,
         "edges": ordered.graph.edges(),
         "stop": [dict(entry) for entry in STOP],
         "handover": {},

@@ -11,7 +11,7 @@ from unittest import mock
 
 import example
 import planning
-from attackclear import lint, order, plan, record
+from attackclear import lint, order, plan, record, render
 from attackclear.graph import Graph
 from attackclear.model import ModuleRejected, PlanConflict, PlanRejected
 
@@ -90,8 +90,9 @@ class Building(Base):
         self.assertEqual(found["attack_version"], "20.1")
         self.assertEqual(found["sha256"], plan.plan_sha256(found))
         group = next(g for g in found["groups"] if g["id"] == "containment")
-        self.assertIn(f"isolate-host@{WS}", group["members"])
-        self.assertIn("disable-account@user:adm.kline", group["members"])
+        # the contradiction about the machines and adm.kline holds those steps out while harm may be active
+        self.assertIn("disable-account@user:m.ortiz", group["members"])
+        self.assertIn(f"isolate-host@{WS}", [r["step"] for r in group["held_out"]])
         self.assertEqual(group["if_not_at_once"]["order"][0]["tier"], "identity")
         self.assertEqual(found["repeated"], ["reset-credential@user:m.ortiz"])
         self.assertIn(f"capture-volatile@{WS}", ancestors(found, f"rebuild-host@{WS}"))
@@ -133,6 +134,8 @@ class Building(Base):
         self.assertEqual(by_id[f"isolate-host@{FS}"]["gate"], "two-person")
         self.assertEqual(by_id[f"isolate-host@{WS}"]["gate"], "approve")
         self.assertIn("lockout-check@incident", ancestors(found, f"isolate-host@{FS}"))
+        # held out while harm may be active (the contradiction); all of one move when it is known not to be
+        found = self.build(answered(active_harm="no"), binding_name="lab")
         self.assertEqual(next(g for g in found["groups"] if g["id"] == "containment")["gate"], "two-person")
 
     def test_the_gate_table(self):
@@ -335,6 +338,33 @@ class SmallIncident(Base):
         # the old plan is refused against the new record
         refused = {p.split()[0] for p in lint.problems(found, self.made(self.spread), library)}
         self.assertLessEqual({"I15", "I19", "I20"}, refused)
+
+
+class Partial(Base):
+    """The example has a contradiction about both machines and one account, and harm is not known to be off."""
+
+    def test_built_and_linted(self):
+        found = self.build()
+        group = next(g for g in found["groups"] if g["id"] == "containment")
+        held = [r["step"] for r in group["held_out"]]
+        self.assertEqual(held, ["disable-account@user:adm.kline", f"isolate-host@{FS}", f"isolate-host@{WS}",
+                                "revoke-sessions@user:adm.kline"])
+        self.assertIn("disable-account@user:m.ortiz", group["members"])
+        self.assertTrue(group["partial"])
+        for sid in held:
+            self.assertIsNone(steps(found)[sid]["group"])
+        text = render.markdown(found)
+        top = text.split("## Wave 0")[0]
+        self.assertIn("Containment is partial", top)
+        for sid in held:
+            self.assertIn(sid, top)
+
+    def test_a_minimum_status_does_not_hold_a_step_out(self):
+        found = self.build(answered(active_harm="yes"), min_status="reviewed")
+        group = next(g for g in found["groups"] if g["id"] == "containment")
+        self.assertIn("disable-account@user:m.ortiz", group["members"])
+        for member in group["members"]:
+            self.assertIn("decision:held:disable-account@user:m.ortiz", ancestors(found, member))
 
 
 class ActiveHarm(Base):

@@ -485,7 +485,7 @@ RELATE = ("same", "incident", *FINDING_RELATIONS)
 # (required, optional) keys of a rule of each kind, besides the ones every rule has
 _RULE_SHARED = ("id", "kind", "why", "risk"), ("where", "when")
 _RULE_KEYS = {"before": (("first", "then", "relate"), ("ensure",)),
-              "together": (("then", "group", "window"), ("fallback", "warning")),
+              "together": (("then", "group", "window"), ("fallback", "warning", "partial_when", "doubtful")),
               "gate": (("first", "then", "decider", "question"), ("informed_by", "one_step_when_small"))}
 _RULE_ID = re.compile(r"R\d{2}")
 _NAME = re.compile(r"[a-z][a-z0-9-]{1,39}")
@@ -498,6 +498,9 @@ FIRST_WHERE = tuple(f"first:{f}" for f in FINDING_STATES)
 # docs/decisions.md, R07: the order when containment cannot all happen at once, and what is said about it
 TIERS = ["identity", "network", "machines"]
 NOTICE = "attacker may notice"
+# design 2.6: when what is certain goes at once, and what holds a containment step out for a person's decision
+PARTIAL_WHEN = ["answer:active_harm=yes"]
+DOUBTFUL = ("then:contradicted", "then:weak-identity", "then:irreversible")
 CAUTIOUS = ("yes", "no")
 SELECT_KEYS = ("author", "default", "always")
 DEFAULT_KEYS = ("finding", "target", "action", "when")
@@ -571,13 +574,21 @@ def _rule_problems(where, row, actions, skeletons, out):
         if (row.get("then") == "contain") != (group == "containment"):
             out.append(f"{where}: containment is one group: the group must be 'containment' exactly when then is contain")
         if group == "containment":
-            out += [f"{where}: missing {key}" for key in ("fallback", "warning") if key not in row]
+            out += [f"{where}: missing {key}" for key in ("fallback", "warning", "partial_when", "doubtful")
+                    if key not in row]
+            if "partial_when" in row and row["partial_when"] != PARTIAL_WHEN:
+                out.append(f"{where} partial_when must be {PARTIAL_WHEN}")
+            doubtful = row.get("doubtful")
+            if "doubtful" in row and not (isinstance(doubtful, list) and doubtful
+                                          and all(d in DOUBTFUL for d in doubtful)):
+                out.append(f"{where} doubtful must list some of: {', '.join(DOUBTFUL)}")
             if "fallback" in row and row["fallback"] != TIERS:
                 out.append(f"{where} fallback must be, in this order: {', '.join(TIERS)}")
             if "warning" in row and NOTICE not in str(row["warning"]):
                 out.append(f"{where} warning must say that the {NOTICE}")
         else:
-            out += [f"{where}: {key} is for the containment group" for key in ("fallback", "warning") if key in row]
+            out += [f"{where}: {key} is for the containment group"
+                    for key in ("fallback", "warning", "partial_when", "doubtful") if key in row]
 
     if kind == "gate":
         first = row.get("first")

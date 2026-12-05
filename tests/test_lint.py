@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import planning
-from attackclear import lint, record
+from attackclear import derive, lint, record
 
 HERE = Path(__file__).resolve().parent
 PLANS = HERE / "fixtures" / "plans"
@@ -379,6 +379,124 @@ class OwnerChanges(Base):
     def test_r12_only_the_incident_lead(self):
         self.decision(SCOPE)["decider"] = "system-owner"
         self.refused("I20", "incident-lead")
+
+
+class PartialContainment(Base):
+    """design 2.6, restated: what may be held out of the one move, and what then waits for it."""
+
+    def held(self):
+        """The isolation held out for a contradiction about its device; the rest of the plan as it was."""
+        self.data["contradiction"] = [{"between": ["d1"], "why": "Two accounts of it.", "by": "a"}]
+        made = record.Record(self.data)
+        (found,) = derive.contradictions(made)
+        self.node = f"decision:{found['id']}"
+        self.plan["contradictions"] = [found]
+        group = self.plan["groups"][0]
+        group["members"].remove(ISO)
+        for tier in group["if_not_at_once"]["order"]:
+            tier["steps"] = [s for s in tier["steps"] if s != ISO]
+        group.update(partial=True, held_out=[{"step": ISO, "doubt": "contradicted"}],
+                     warning="Containment is partial: the attacker may notice.")
+        self.step(ISO)["group"] = None
+        self.drop(GROUP, ISO)
+        members = list(group["members"])
+        self.plan["decisions"].append({"id": self.node, "decider": "incident-lead", "default": "do not proceed",
+                                       "about": [D], "wave": 0, "options": [], "informed_by": []})
+        for first in (self.node, GROUP, *members):
+            self.join(first, ISO)
+        # everything that changes the device waits for the decision, and later steps for the held one
+        for sid in [s["id"] for s in self.plan["steps"] if s["target"] == D and s["effect"] != "read-only"
+                    and s["id"] != ISO]:
+            self.join(self.node, sid)
+        for later in (SCOPE, RESET, RESETS):
+            self.join(ISO, later)
+        self.waves()
+
+    def waves(self):
+        nodes = {**{s["id"]: s for s in self.plan["steps"]}, **{d["id"]: d for d in self.plan["decisions"]},
+                 **{f"group:{g['id']}": g for g in self.plan["groups"]}}
+        for _ in nodes:
+            for edge in self.plan["edges"]:
+                if nodes[edge["to"]]["wave"] <= nodes[edge["from"]]["wave"]:
+                    nodes[edge["to"]]["wave"] = nodes[edge["from"]]["wave"] + 1
+
+    def group(self):
+        return self.plan["groups"][0]
+
+    def lines(self, invariant, *words):
+        found = [p for p in self.problems() if p.startswith(invariant + " ")]
+        self.assertTrue(found, self.problems())
+        for word in words:
+            self.assertIn(word, " ".join(found))
+
+    def test_as_the_rules_would_have_it(self):
+        self.held()
+        self.assertEqual(self.problems(), [])
+
+    def test_outside_the_group_and_not_listed(self):
+        self.held()
+        self.group().update(partial=False, held_out=[])
+        self.lines("I18", ISO)
+
+    def test_not_while_harm_is_known_not_to_be_active(self):
+        self.held()
+        self.answer("active_harm", "no")
+        self.plan["record_sha256"] = ""
+        self.lines("I18", "not active")
+
+    def test_a_certain_step_is_not_held_out(self):
+        self.held()
+        del self.data["contradiction"]
+        self.plan["record_sha256"], self.plan["contradictions"] = "", []
+        self.lines("I18", "no doubt")
+
+    def test_no_decision_about_it_directly_before(self):
+        self.held()
+        self.decision(self.node)["about"] = []
+        self.lines("I18", "decision about")
+
+    def alone(self):
+        """Nothing but its own decision before the held-out step."""
+        for first in {e["from"] for e in self.plan["edges"] if e["to"] == ISO} - {self.node}:
+            self.drop(first, ISO)
+
+    def test_not_after_the_group(self):
+        self.held()
+        self.alone()
+        self.lines("I10", ISO)
+
+    def test_not_after_the_members_or_the_access_steps(self):
+        self.held()
+        self.alone()
+        self.lines("I18", DIS, TEST)
+
+    def test_partial_says_so_exactly_when_something_is_held_out(self):
+        self.held()
+        self.group()["partial"] = False
+        self.lines("I18", "partial")
+        self.setUp()
+        self.group()["partial"] = True
+        self.lines("I18", "partial")
+
+    def test_the_warning(self):
+        self.held()
+        self.group()["warning"] = "The attacker may notice."
+        self.lines("I18", "partial")
+
+    def test_a_tier_lists_members_only(self):
+        self.held()
+        self.group()["if_not_at_once"]["order"][2]["steps"].append(ISO)
+        self.lines("I18", "member")
+
+    def test_resets_and_scope_wait_for_it(self):
+        for later in (SCOPE, RESET):
+            with self.subTest(later=later):
+                self.setUp()
+                self.held()
+                # also what carried the wait there
+                for then in sorted({e["to"] for e in self.plan["edges"] if e["from"] == ISO} & {later, RESETS, SCOPE}):
+                    self.drop(ISO, then)
+                self.lines("I18", later)
 
 
 class IdentityPlane(Base):

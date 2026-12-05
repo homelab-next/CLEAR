@@ -301,13 +301,19 @@ is working from; `next` refuses a ledger and a plan that do not match.
 ### 2.6 Two cases the owner decided after the engine was built
 
 **Partial containment (R07).** A containment step is **doubtful** when a decision about its own target stands in front
-of it: a contradiction that touches the target (R22), a device with weak identity (R19), or reasons no stronger than
-`suspected`. Today the barrier makes the whole group wait for that decision.
+of it and the doubt is about which thing the target is (a device with weak identity, R19), a contradiction listed in the
+plan that touches the target (R22), or the step not being wholly reversible (R18). A merely suspected device is **not**
+doubtful: it is isolated. Content below `--min-status` and a protected target are not doubts about the target either:
+the `min-status` decision of a member, and the lock-out check of a protected one, precede the whole group like any other
+predecessor, so nothing is held out for them. A held-out step keeps its own such decision and check.
 
 | `active_harm` | What the plan does |
 |---|---|
 | `yes`, or unknown (taken as yes, R04) | The certain members form the group and go at once. Each doubtful step is **held out**: it keeps its step id, is not a member, and follows both its own decision and the group. The group carries `partial = true`, `held_out = [step ids, each with the doubt]` and the warning "containment is partial; the attacker may notice". |
 | `no` | As before: one group, and all of it waits for the doubt to be settled. |
+
+When an account is held out while machines are isolated, the warning also says that this is the worst signal to the
+attacker, who can use the account the moment a machine drops. The tiers of the fallback order list members only.
 
 A held-out step is still containment for every later rule: a credential reset (R08) and "scope settled" wait for it or
 for the decision that drops it. If every member is doubtful there is no group; the plan says so and the decisions come

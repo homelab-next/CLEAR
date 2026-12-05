@@ -34,7 +34,9 @@ class Base(unittest.TestCase):
 
 BEFORE = dict(id="R08", kind="before", first="contain", then="credential-reset", relate="logged-on")
 TOGETHER = dict(id="R07", kind="together", then="contain", group="containment", window="one window",
-                fallback=["identity", "network", "machines"], warning="The attacker may notice.")
+                fallback=["identity", "network", "machines"], warning="The attacker may notice.",
+                partial_when=["answer:active_harm=yes"],
+                doubtful=["then:contradicted", "then:weak-identity", "then:irreversible"])
 GATE = dict(id="R12", kind="gate", first="scope-settled", then="remove", decider="incident-lead",
             question="Is scope settled?")
 
@@ -128,6 +130,17 @@ class OwnerChanges(Base):
             del row[key]
             self.refused(key, row)
         self.refused("group must be 'containment'", rule(**{**TOGETHER, "group": "other"}))
+
+    def test_r07_partial_containment_is_said_on_the_containment_rule_only(self):
+        for key in ("partial_when", "doubtful"):
+            row = rule(**TOGETHER)
+            del row[key]
+            self.refused(key, row)
+        self.refused("partial_when", rule(**{**TOGETHER, "partial_when": ["answer:data_left=yes"]}))
+        self.refused("doubtful", rule(**{**TOGETHER, "doubtful": ["then:suspected"]}))
+        self.refused("doubtful", rule(**{**TOGETHER, "doubtful": []}))
+        self.refused("doubtful", rule(**BEFORE, doubtful=["then:contradicted"]))
+        self.refused("partial_when", rule(**{**TOGETHER, "then": "credential-reset", "group": "resets"}))
 
     def test_r12_only_the_incident_lead_settles_scope(self):
         self.assertEqual(self.problems(order=toml_rules([rule(**GATE, one_step_when_small=True)])), [])

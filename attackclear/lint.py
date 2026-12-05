@@ -93,6 +93,12 @@ def _shape(plan):
         if not _rows(plan, name, texts, lists):
             out.append(f"I01 not a plan: {name} is missing or malformed")
     if not out:
+        for holder in (*plan["groups"], plan.get("no_group") or {}):
+            rows = holder.get("held_out", []) if isinstance(holder, dict) else None
+            if not isinstance(rows, list) or not all(
+                    isinstance(r, dict) and isinstance(r.get("step"), str) for r in rows):
+                out.append("I01 not a plan: held_out is malformed")
+    if not out:
         out += [f"I01 not a plan: {s['id']} has no wave" for s in plan["steps"] if type(s.get("wave")) is not int]
         out += [f"I01 not a plan: {n['id']} has no wave" for n in (*plan["decisions"], *plan["groups"])
                 if type(n.get("wave")) is not int]
@@ -341,11 +347,13 @@ class _Plan:
     def i10_visible(self):
         members = set(self.groups.get(GROUP, {}).get("members", []))
         # where nothing at all is contained, only a person's decision that the foothold is dealt with will do
-        nothing = not self.of_class("contain")
+        contain = set(self.of_class("contain"))
+        held = self.held_out() if GROUP not in self.groups else set()
         return [f"I10 {sid}: the attacker can see it, and it is neither in nor after containment"
                 for sid in self.of_class("attacker-visible")
                 if sid not in members and GROUP_NODE not in self.above(sid)
-                and not (nothing and FOOTHOLD in self.above(sid))]
+                and sid not in held and not (held and contain <= self.above(sid))
+                and not (not contain and FOOTHOLD in self.above(sid))]
 
     def protected(self):
         rows = list(self.data.get("protected", []))
@@ -493,10 +501,16 @@ class _Plan:
         uncontained = self.uncontained(contain)
         if not contain:
             return uncontained
-        if group is None:
+        holder = group or self.plan.get("no_group")
+        if not holder:
             return [*uncontained, "I18 containment is not one group"]
+        members = group["members"] if group else []
+        held = self.held_out()
         out = uncontained + [f"I18 {sid} contains outside the one containment group" for sid in contain
-                             if sid not in group["members"]]
+                             if sid not in members and sid not in held]
+        out += self.partial(holder, group, members, held, contain)
+        if group is None:
+            return out
         fallback = group.get("if_not_at_once")
         order = fallback.get("order") if isinstance(fallback, dict) else None
         if not isinstance(order, list) or not all(isinstance(t, dict) and _texts(t.get("steps")) for t in order):
@@ -506,10 +520,64 @@ class _Plan:
         if [t.get("tier") for t in order] != TIERS:
             return [*out, f"I18 the order must be {', '.join(TIERS)}"]
         listed = [sid for t in order for sid in t["steps"]]
-        if sorted(listed) != sorted(group["members"]):
+        out += [f"I18 the tier lists {sid}, which is no member of the group" for sid in listed
+                if sid not in group["members"]]
+        if sorted(s for s in listed if s in group["members"]) != sorted(group["members"]):
             return [*out, "I18 the order does not list each member of the containment group once"]
         out += [f"I18 {sid} belongs to the tier {self.tier(sid)}, not {t['tier']}" for t in order for sid in t["steps"]
                 if sid in self.steps and self.action(sid) and self.tier(sid) != t["tier"]]
+        return out
+
+    def held_out(self):
+        """The ids the plan says are held out of the one containment move."""
+        holder = self.groups.get(GROUP) or self.plan.get("no_group") or {}
+        return {row["step"] for row in holder.get("held_out", [])}
+
+    def doubt(self, sid):
+        """Whether there is a doubt that may hold a containment step out: about which thing its target is, a
+        contradiction that touches it, or that it cannot be wholly undone. A suspicion is none."""
+        action, step = self.action(sid), self.steps[sid]
+        weak = any(self.kind(e) == "device" and not self.entities[e][1].get("hostname")
+                   and not self.entities[e][1].get("uid") for e in self.with_host(self.entity(sid)))
+        contradicted = any(c["kind"] != "answer" and step["target"] in c["entities"]
+                           for c in derive.contradictions(self.record))
+        return weak or contradicted or action.reversible != "yes" or action.effect == "destructive"
+
+    def partial(self, holder, group, members, held, contain):
+        """design 2.6: what is held out, and what then waits for it."""
+        out = []
+        if group is not None and group.get("partial", False) is not bool(held):
+            out.append("I18 the group must say it is partial exactly when a step is held out of it")
+        if group is not None and group.get("partial") and not held:
+            out.append("I18 a partial containment lists what is held out")
+        if not held:
+            return out
+        if self.record.answer("active_harm") == "no":
+            out.append("I18 harm is not active: nothing is held out of the one move")
+        warning = str(holder.get("warning", ""))
+        if "partial" not in warning or NOTICE not in warning:
+            out.append(f"I18 the warning must say that containment is partial and that the {NOTICE}")
+        known = {sid for sid in held if sid in contain}
+        tiers = {sid: self.tier(sid) for sid in (*known, *(m for m in members if m in contain))}
+        if any(tiers[s] == "identity" for s in known) and any(tiers.get(m) == "machines" for m in members) \
+                and "worst signal" not in warning:
+            out.append("I18 an account is held while machines are isolated: the warning must say that is the worst "
+                       "signal to the attacker")
+        out += [f"I18 {sid} is listed as held out and is no containment step outside the group"
+                for sid in sorted(held) if sid not in known or sid in members]
+        first = [*self.of_class("responder-access"), *members]
+        later = [*self.of_class("credential-reset"), *([SCOPE] if SCOPE in self.decisions else [])]
+        for sid in sorted(known - set(members)):
+            if not self.doubt(sid):
+                out.append(f"I18 {sid} is held out and there is no doubt about it")
+            if not self.asked(sid):
+                out.append(f"I18 {sid} is held out with no decision about its own target directly before it")
+            if group is not None and GROUP_NODE not in self.above(sid):
+                out.append(f"I10 {sid} is held out and does not follow the containment group")
+            if early := [other for other in first if other not in self.above(sid)]:
+                out.append(f"I18 {sid} is held out and does not follow: {', '.join(early)}")
+            if early := [other for other in later if sid not in self.above(other)]:
+                out.append(f"I18 {', '.join(early)} does not wait for the held-out {sid}")
         return out
 
     def uncontained(self, contain):
@@ -571,9 +639,12 @@ class _Plan:
         if self.record.answer("active_harm") != "no":
             slow = set(self.of_class("preserve-volatile", "locate")) | {SCOPE}
             waited = {}
+            held = self.held_out()
             for sid in contain:
+                own = {n for n in self.before[sid] if sid in held and n in self.decisions and (n, sid) in self.direct}
                 # a person deciding which account of a contradiction is right may look first
-                for other in self.ancestors(sid, lambda node: node.startswith("decision:c:")) & slow:
+                # and what informs the decision a held-out step already waits for adds no wait of its own
+                for other in self.ancestors(sid, lambda node: node.startswith("decision:c:") or node in own) & slow:
                     waited.setdefault(other, []).append(sid)
             out += [f"I19 harm may be active, yet containment waits for {other}: {', '.join(late)}"
                     for other, late in sorted(waited.items())]

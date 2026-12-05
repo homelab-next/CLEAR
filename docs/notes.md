@@ -254,3 +254,27 @@ sessions and tokens).
 **Open:** when there is nothing to contain, an attacker-visible step (for example the directory-wide rotation with
 `identity_plane_compromised = yes` and no compromised entity) is refused by I10, so no plan is served. Found with random
 records; left as the cautious reading of R06 until the owner decides.
+
+## Task 21 (partial containment) and the independent review before it
+- Doubts that hold a step out: `then:contradicted`, `then:weak-identity`, `then:irreversible` (only with a decision in
+  front of it, which is R18's for what is below confirmed). `then:suspected` was dropped: a suspected device is isolated.
+- `min-status` and lock-out: neither holds a step out; the whole group waits for them (design 2.6).
+- `then:` filters apply whether or not a step is recorded done: a done step that is doubtful is held out too.
+- Every group carries `partial` and `held_out`; a partial one also `warning`. With every containment step held out there
+  is no group, and the plan's `no_group` holds `held_out` and the warning.
+- "Wait for the held step or the decision dropping it" is an edge from the held step; an executor treats a dropped step
+  as closed.
+- A device is compromised when it, or anything living on it, has a `compromised`, `malicious`, `persistence-present` or
+  `executed` finding (selection, R08, I05, I19, I23). It gets the `compromised` device defaults.
+- A compromised device returns, or a measure on it is lifted, only after its containment, an eradication on it or
+  `decision:cleared:<device>`, and a verification of it after both. With no verify step on it, neither return nor lift
+  is planned, and `unmet` says so. This is in the engine, not in the rules file.
+- A decision node has `about` (the targets it is about). Only a decision about a step's own target, drawn by more than a
+  group's barrier, answers I12 and I14.
+- A time with a `time_precision` bounds `earliest_compromise` by the start of what it states; with a precision of another
+  kind or an unknown zone, by the day before its date; with no date, the bound is null. With `backups_clean = yes` no
+  restore-point decision is made even when the bound is null: not changed here.
+- R12 "small" also needs `management_plane_compromised = no` and no device of function `directory` or `management`.
+- A compromised directory with `identity_plane_compromised = no` is a contradiction of kind `answer`: the rules take the
+  answer as unknown; it is decided before every reset and before changing the directory, never before cutting it off.
+  Findings implied by techniques do not raise it (`derive.contradictions` has no library).

@@ -29,6 +29,10 @@ FALLBACK_HUNTS = ("T1003", "T1078", "T1098", "T1556", "T1484", "T1558")
 FOOTHOLD_ASK = ("The attacker's foothold has not been identified. Is one found (then add it to the record and plan "
                 "again), or none (then keep hunting, or a person adds what they know to the record)?")
 FOOTHOLD_WHY = "What the attacker would see from a foothold nobody has found can be undone from it."
+# design 2.6
+PARTIAL = "Containment is partial: the attacker may notice."
+HELD_ACCOUNT = (" An account is held while machines are isolated: that is the worst signal to the attacker, who can "
+                "use the account the moment a machine drops.")
 REOPENS = ("A hunt result showing spread (another machine, an account or an identity) reopens it: add it to the "
            "record and plan again; scope is then settled only when every locate step is closed.")
 # kinds of persistence that are a way into an identity
@@ -41,6 +45,7 @@ class Ordered:
     steps: list = field(default_factory=list)          # with those the rules added
     decisions: list = field(default_factory=list)
     groups: list = field(default_factory=list)
+    no_group: dict | None = None                        # {"held_out", "warning"}: every containment step is held out
     graph: Graph = None                                 # step ids, "decision:<id>", "group:<id>"
     consulted: list = field(default_factory=list)       # questions looked at
     repeated: list = field(default_factory=list)        # step ids planned again although done
@@ -365,12 +370,60 @@ class _Order:
                 graph.edge(first, key, "rule", "R16", CLEARED_WHY)
         return list(found.values())
 
+    # --- partial containment ---
+
+    def gated(self):
+        """The ids of the steps a rule's gate puts a decision directly before."""
+        return {step.id for rule in self.rules if rule["kind"] == "gate" for step in self.then_steps(rule)}
+
+    def doubts(self, rule):
+        """{step id: its doubt} for each member of a together rule that is held out: harm may be active, a decision
+        stands in front of the step, and what the decision is about is a doubt the rule names. A suspicion alone is
+        not one; neither is content below a minimum status, nor protection: the whole move waits for those."""
+        if "partial_when" not in rule:
+            return {}
+        holds, asked = rule_book.holds({**rule, "when": rule["partial_when"]}, self.record)
+        self.consulted.update(asked)
+        if not holds:
+            return {}
+        gated, out = self.gated(), {}
+        for step in self.then_steps(rule):
+            found = sorted(name.removeprefix("then:") for name in rule["doubtful"]
+                           if self._passes(name.removeprefix("then:"), step))
+            if found and step.id in gated:
+                out[step.id] = ", ".join(found)
+        return out
+
+    def shown_held(self, held, members):
+        warning = PARTIAL
+        if any(self.tier(self.steps[s]) == "identity" for s in held) \
+                and any(self.tier(self.steps[m]) == "machines" for m in members):
+            warning += HELD_ACCOUNT
+        return [{"step": sid, "doubt": held[sid]} for sid in sorted(held)], warning
+
+    def hold_out(self, graph, groups, held):
+        """A held-out step follows the whole group; every reset and the settling of scope wait for it."""
+        later = [s for s in self.of_class("credential-reset")]
+        if f"decision:{SCOPE}" in graph.nodes():
+            later.append(f"decision:{SCOPE}")
+        for sid in sorted(held):
+            for other in later:
+                graph.edge(sid, other, "rule", "R07", PARTIAL)
+
+    def after_the_group(self, graph, groups, held):
+        group = groups.get("containment")
+        for sid in sorted(held):
+            for member in sorted(group["members"] if group else ()):
+                graph.edge(member, sid, "group", group["rule"], group["why"])
+
     # --- the graph ---
 
-    def groups(self, graph):
+    def groups(self, graph, held):
         groups, member_of = {}, {}
         for rule in (r for r in self.rules if r["kind"] == "together"):
-            members = [s.id for s in self.then_steps(rule)]
+            doubts = self.doubts(rule)
+            held.update(doubts)
+            members = [s.id for s in self.then_steps(rule) if s.id not in doubts]
             if not members:
                 continue
             name = rule["group"]
@@ -472,11 +525,14 @@ class _Order:
             return "network"
         return "machines"
 
-    def shown_groups(self, groups):
+    def shown_groups(self, groups, held):
         out = []
         for name, group in sorted(groups.items()):
             shown = {"id": name, "members": sorted(group["members"]), "window": group["window"], "why": group["why"],
-                     "rule": group["rule"]}
+                     "rule": group["rule"], "partial": False, "held_out": []}
+            if name == "containment" and held:
+                shown["partial"] = True
+                shown["held_out"], shown["warning"] = self.shown_held(held, shown["members"])
             if "fallback" in group:
                 order, warning = group["fallback"]
                 shown["if_not_at_once"] = {"warning": warning, "order": [
@@ -544,12 +600,15 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
     graph = Graph()
     for key in sorted(work.steps):
         graph.add(key)
-    groups, member_of = work.groups(graph)
+    held = {}
+    groups, member_of = work.groups(graph, held)
     work.before_edges(graph, member_of)
     decisions = sorted([*work.decisions(graph), *work.come_back(graph), *work.foothold_decision(graph)],
                        key=lambda d: d["id"])
+    work.hold_out(graph, groups, held)
     # the edges the rules themselves drew, before a group made them everyone's
     drawn = {(e["from"], e["to"]) for e in graph.edges() if not e["from"].startswith("group:")}
+    work.after_the_group(graph, groups, held)
     if cycle := graph.cycle():
         raise graph.conflict(cycle)
     close_groups(graph, {name: group["members"] for name, group in groups.items()})
@@ -559,7 +618,9 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
         work.confirm(confirmed)
     repeated = work.repeat(graph, drawn)
     return Ordered(steps=[work.steps[key] for key in sorted(work.steps)], decisions=decisions,
-                   groups=work.shown_groups(groups), graph=graph, consulted=sorted(work.consulted),
+                   groups=work.shown_groups(groups, held),
+                   no_group=None if "containment" in groups or not held else
+                   dict(zip(("held_out", "warning"), work.shown_held(held, []))), graph=graph, consulted=sorted(work.consulted),
                    repeated=repeated,
                    unmet=[{"rule": r, "step": s, "why": w} for r, s, w in sorted(work.unmet)],
                    protected={key for key, step in work.steps.items() if work._is_protected(work.entity(step))})

@@ -77,7 +77,7 @@ ACTIONS = {
 }
 
 _FIELDS = ("id", "kind", "first", "then", "relate", "where", "when", "ensure", "group", "window", "fallback",
-           "warning", "decider", "question", "informed_by", "one_step_when_small", "why", "risk")
+           "warning", "partial_when", "doubtful", "decider", "question", "informed_by", "one_step_when_small", "why", "risk")
 
 
 def rule(**fields):
@@ -110,7 +110,8 @@ RULES = [
     before("R06", "contain", "attacker-visible", "incident"),
     rule(id="R07", kind="together", then="contain", group="containment", window="one change window",
          fallback=["identity", "network", "machines"],
-         warning="If this is not done at once the attacker may notice."),
+         warning="If this is not done at once the attacker may notice.", partial_when=["answer:active_harm=yes"],
+         doubtful=["then:contradicted", "then:weak-identity", "then:irreversible"]),
     before("R08", "contain", "credential-reset", "logged-on", where=["first:compromised"], ensure="isolate-host"),
     gate("R10", "identity-plane", "credential-reset", when=["answer:identity_plane_compromised!=no"],
          informed_by=["T1003"]),

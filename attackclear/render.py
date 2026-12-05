@@ -76,6 +76,13 @@ def _before_you_start(plan):
             "The attacker's foothold has not been identified. Run these hunts, add what they find to the record and "
             "plan again.",
             *(inert(s["id"]) for s in plan["steps"] if s["target"].startswith("technique:"))])
+    for holder in [g for g in plan["groups"] if g.get("held_out")] + [plan.get("no_group")]:
+        if holder:
+            alone = [] if "members" in holder else ["Nothing is contained at once: every containment step waits "
+                                                     "for a decision."]
+            part("Containment is partial", [plain(holder["warning"]), *alone,
+                                            *(f"held out for a decision: {inert(r['step'])} ({plain(r['doubt'])})"
+                                              for r in holder["held_out"])])
     part("Unknowns", [f"{inert(u['what'])} (matters for {inert(u['matters_for'])})" for u in plan["unknowns"]])
     part("Contradictions", [f"{inert(c['id'])}: {inert(c['why'])}; about {_listed(c['entities'])}"
                             for c in plan["contradictions"]])
@@ -205,6 +212,10 @@ def approval(plan, node_id):
         raise ValueError(f"no step or group {node_id!r} in this plan")
     out = [f"# Approve the group {inert(group['id'])} as one", "", f"- window: {plain(group['window'])}",
            f"- gate: {group['gate']}", f"- why: {plain(group['why'])}", ""]
+    if group.get("held_out"):
+        out += [plain(group["warning"]), "",
+                *(f"- not part of this approval, held out: {inert(r['step'])} ({plain(r['doubt'])})"
+                  for r in group["held_out"]), ""]
     if "if_not_at_once" in group:
         out += ["## If it cannot all be done at once", "", *_fallback(group), ""]
     for member in group["members"]:
