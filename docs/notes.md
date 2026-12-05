@@ -469,3 +469,7 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
 5. With the identity plane unanswered, the resets wait for the rebuild and every removal (R10's cautious branch), days
    in practice; the accounts stay disabled meanwhile.
 6. `decision:unconfirmed` is asked in wave 0, before anything that could inform it.
+
+## Fixes after the full review (2026-12-05)
+- A process launch (class 1007) is no finding: it yields its entities and its technique. `executed` is hostile and is
+  said by a person or a model.

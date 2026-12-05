@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 import example
-from attackclear import adapters, checks, grounding, record, sources
+from attackclear import adapters, checks, grounding, plan, record, sources
+from attackclear.library import Library
 from attackclear.model import load_attack
 from support import DATA
 
@@ -52,7 +53,7 @@ class Base(unittest.TestCase):
 class Table(Base):
     def test_the_shipped_table(self):
         self.assertEqual(self.table["version"], "1.10.0")
-        self.assertEqual({c["uid"] for c in self.table["class"]}, {1001, 1006, 1007, 3002, 4001})
+        self.assertEqual({c["uid"] for c in self.table["class"]}, {1001, 1006, 3002, 4001})
         self.assertEqual(checks.intake_problems(self.table), [])
 
     def test_a_table_that_says_too_much(self):
@@ -131,12 +132,22 @@ class Classes(Base):
         self.assertEqual((shell["pid"], shell["path"]), (4242, "C:\\Windows\\System32\\powershell.exe"))
         self.assertEqual(self.only(parts, "device")["os_type"], "Windows")
         self.assertEqual(self.only(parts, "file")["hashes"], ["ab" * 32])
-        found = self.only(parts, "finding")
-        self.assertEqual((found["kind"], found["about"]), ("executed", [shell["id"], parts["device"][0]["id"]]))
+        self.assertEqual(parts.get("finding", []), [])
         technique = self.only(parts, "technique")
-        self.assertEqual((technique["id"], technique["platform"], technique["findings"]),
-                         ("T1059.001", "Windows", [found["id"]]))
+        self.assertEqual((technique["id"], technique["platform"], technique["on"], technique.get("findings")),
+                         ("T1059.001", "Windows", [parts["device"][0]["id"]], None))
         self.assertNotIn("hunter2", json.dumps(self.sound(self.bundle)))
+
+    def test_a_launch_says_nothing_about_the_host(self):
+        events = [{"class_uid": 1007, "activity_id": 1, "status_id": 1, "device": {"hostname": host},
+                   "process": {"name": name}} for host, name in (("WS-9", "notepad.exe"), ("FS-9", "backup.exe"))]
+        data, _ = self.sound(self.event(events))
+        self.assertEqual((len(data["device"]), len(data["process"])), (2, 2))
+        self.assertEqual(data.get("finding", []), [])
+        library = Library()
+        made = plan.build(record.Record(data), library)
+        self.assertTrue(made["steps"])
+        self.assertEqual([s["id"] for s in made["steps"] if "contain" in library.actions[s["action"]].classes], [])
 
     def test_connection_task_and_file(self):
         parts = self.parts("mixed.json")

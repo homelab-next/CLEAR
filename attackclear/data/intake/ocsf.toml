@@ -3,6 +3,8 @@
 # of the pinned version, https://schema.ocsf.io/1.10.0/api/classes/<class name>: authentication,
 # process_activity, network_activity, scheduled_job_activity, file_activity. This choice of meaning is this project's
 # judgement. A failed event (status_id 2) is never a finding; an adapter's finding is never above probable.
+# A process launch (process_activity, 1007) is not listed on purpose: every machine launches processes, and an
+# "executed" finding marks its host as compromised. A hostile execution is said by a person or a model.
 #
 # about names what the finding is about, from the event:
 #   user          the user of the event            host    the destination endpoint as a device, else the device
@@ -18,14 +20,6 @@ uid = 3002
 activity = 1
 finding = "logged-on"
 about = ["user", "host"]
-standing = "probable"
-
-# process_activity, activity Launch
-[[class]]
-uid = 1007
-activity = 1
-finding = "executed"
-about = ["process", "device"]
 standing = "probable"
 
 # network_activity, activity Open

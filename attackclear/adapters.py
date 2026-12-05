@@ -67,7 +67,7 @@ class _Event:
             name, into = name if isinstance(name, tuple) else (name, name)
             found = self.text(holder, name, pointer)
             if found and into not in row:
-                row[into] = [found[0]] if into in ("ip_list", "hashes") else found[0]
+                row[into] = found[0]
                 row["at"].append(found[1])
 
     def add(self, kind, row, *identity):
