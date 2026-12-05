@@ -13,4 +13,4 @@ verify = "Connections to it are refused and logged."
 rollback = "Remove the block."
 visible = true
 visible_how = "The attacker's traffic stops arriving."
-platforms = ["Network Devices", "Windows", "Linux", "macOS"]
+platforms = ["Network Devices", "Windows", "Linux", "macOS", "ESXi"]

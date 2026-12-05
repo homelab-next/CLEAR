@@ -1,0 +1,48 @@
+author = "claude-sonnet-5-5"
+residue = "The message in every mailbox that received it, the attachment, copies saved from it and whatever opening it started."
+blind = "Whether a recipient opened the attachment on a device that keeps no record cannot be told from the mail side alone."
+locate = ["T1204.002", "T1059.001"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Mail logs show who else received it and age out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Mail logs show who else received it and age out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Mail logs show who else received it and age out."
+basis = "writer"
+
+[[harden]]
+mitigation = "M1017"
+weakness = "The message was opened."
+
+[[harden]]
+mitigation = "M1049"
+weakness = "The attachment was not detected on arrival or when opened."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Nothing on the network path stopped the delivery or what followed."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Who received what was not reviewed."
+
+[[harden]]
+mitigation = "M1054"
+weakness = "The mail and office settings let the attachment run something."
+
+[[assess]]
+claim = "A test attachment of the same kind does not reach a mailbox."

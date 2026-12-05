@@ -1,0 +1,89 @@
+author = "claude-sonnet-5-5"
+residue = "Script files, profile scripts and command history on the machine, anything the commands downloaded or started, and the connections they opened."
+blind = "Commands run only in memory with no logging in force at the time leave nothing to show what they did."
+locate = ["T1105", "T1053.005", "T1547.001"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The interpreter and what it loaded may exist only in memory."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Command and script records are on the device and can roll over."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The commands reached out to it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The interpreter and what it loaded may exist only in memory."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Command and script records are on the device and can roll over."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The commands reached out to it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The interpreter and what it loaded may exist only in memory."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Command and script records are on the device and can roll over."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "The commands reached out to it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[harden]]
+mitigation = "M1026"
+weakness = "An account with more rights than its work needs ran the interpreter."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Any script could run: nothing restricted which."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "The interpreter was available where the work does not need it."
+
+[[harden]]
+mitigation = "M1045"
+weakness = "Unsigned scripts were allowed to run."
+
+[[assess]]
+claim = "A script that is not approved does not run on the machine."

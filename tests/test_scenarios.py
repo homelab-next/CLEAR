@@ -1,0 +1,176 @@
+"""The shipped scenarios (design 5), planned with the shipped content."""
+
+import copy
+import random
+import unittest
+
+import scenarios
+from attackclear import lint, plan, record
+from attackclear.library import DATA, Library
+from attackclear.model import ENTITY_KINDS, PlanConflict
+
+SCENARIOS = DATA / "scenarios"
+PHISHED = SCENARIOS / "phished-workstation"
+RESPONSES = ("T1003.001", "T1021.001", "T1041", "T1053.005", "T1059.001", "T1566.001")
+WS, FS = "device:ws-0142", "device:fs-02"
+KLINE, ORTIZ = "user:adm.kline", "user:m.ortiz"
+REBUILD = f"rebuild-host@{WS}"
+REMOVE = "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02"
+RESET = f"reset-credential@{KLINE}"
+CONTAIN = [f"isolate-host@{WS}", f"isolate-host@{FS}", f"disable-account@{KLINE}", f"disable-account@{ORTIZ}",
+           "block-endpoint@endpoint:updates.example.net"]
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.library = Library()
+
+    def data(self):
+        self.assertTrue((PHISHED / "record.toml").is_file(), "the scenario is not there")
+        return scenarios.read(PHISHED)[0]
+
+    def built(self, data=None):
+        return plan.build(record.Record(data or self.data()), self.library)
+
+
+class TheResponses(Base):
+    def test_they_are_written_and_drafted(self):
+        for number in RESPONSES:
+            with self.subTest(number):
+                technique = self.library.technique(number)
+                self.assertEqual(technique.rejected, [])
+                self.assertIsNotNone(technique.response)
+                self.assertEqual(technique.response.author, "claude-sonnet-5-5")
+
+    def test_what_removes_or_rebuilds_also_verifies_and_what_isolates_also_captures(self):
+        for number in RESPONSES:
+            response = self.library.technique(number).response
+            self.assertIsNotNone(response, number)
+            for platform in {u["platform"] for u in response.uses}:
+                chosen = {(u["action"], u["target"]) for u in response.uses if u["platform"] == platform}
+                for name, target in chosen:
+                    classes = set(self.library.actions[name].classes)
+                    if classes & {"remove", "rebuild"}:
+                        self.assertTrue(any(t == target and "verify" in self.library.actions[a].classes
+                                            for a, t in chosen), (number, platform, name))
+                    if name == "isolate-host":
+                        self.assertIn(("capture-volatile", target), chosen, number)
+                    if name == "return-to-service":
+                        self.assertIn(("lift-isolation", target), chosen, number)
+
+
+class Phished(Base):
+    def test_the_scenario_passes(self):
+        self.data()
+        self.assertEqual(scenarios.run(PHISHED, self.library), [])
+
+    def test_it_expects_what_the_plan_asks_at_least(self):
+        expect = scenarios.read(PHISHED)[2] if (PHISHED / "expect.toml").is_file() else {}
+        self.assertIn([f"capture-volatile@{WS}", REBUILD], expect.get("before", []))
+        self.assertIn(["group:containment", RESET], expect.get("before", []))
+        self.assertIn(["decision:scope-settled", REMOVE], expect.get("before", []))
+        self.assertIn(f"reset-credential@{ORTIZ}", expect.get("repeated", []))
+        self.assertIn(f"rebuild-host@{FS}", expect.get("exclude", []))
+        self.assertEqual(expect.get("gates", {}).get(REBUILD), "two-person")
+        self.assertIn("M1026", expect.get("harden", []))
+        mutations = expect.get("mutation", [])
+        self.assertEqual({m["op"] for m in mutations}, set(scenarios.OPS))
+        self.assertLessEqual({"I04", "I05", "I06", "I07", "I09", "I10", "I11", "I13"},
+                             {m["expect"] for m in mutations})
+
+    def test_with_no_active_harm_containment_is_one_group_of_all_of_it(self):
+        data = self.data()
+        data["answers"].update(active_harm="no", active_harm_by="responder-one")
+        found = self.built(data)
+        group = next(g for g in found["groups"] if g["id"] == "containment")
+        self.assertLessEqual(set(CONTAIN), set(group["members"]))
+        self.assertFalse(group["partial"])
+
+    def refused(self, data, found, *invariants):
+        lines = lint.problems(found, record.Record(data), self.library)
+        for invariant in invariants:
+            self.assertTrue([p for p in lines if p.startswith(invariant + " ")], (invariant, lines[:5]))
+
+    def moved(self, found, sid):
+        """The plan with a step moved to the very start: nothing precedes it."""
+        found = copy.deepcopy(found)
+        group = next((g["id"] for g in found["groups"] if sid in g["members"]), None)
+        if group:
+            found = scenarios.mutate(found, {"op": "leave-group", "step": sid})
+        found["edges"] = [e for e in found["edges"] if e["to"] != sid]
+        scenarios._after(found)
+        next(s for s in found["steps"] if s["id"] == sid)["wave"] = 0
+        return found
+
+    def test_a_step_moved_to_the_start_is_refused(self):
+        data = self.data()
+        found = self.built(data)
+        for sid, invariants in ((RESET, ("I05", "I07", "I08", "I22")), (REBUILD, ("I04", "I07", "I08", "I13")),
+                                (REMOVE, ("I07", "I13")), (f"return-to-service@{WS}", ("I06", "I23")),
+                                (f"lift-isolation@{FS}", ("I23", "I27")),
+                                (f"enable-account@{KLINE}", ("I27",))):
+            with self.subTest(sid):
+                self.refused(data, self.moved(found, sid), *invariants)
+
+    def test_random_parts_of_it_are_planned_or_refused_as_records(self):
+        whole = self.data()
+        planned = 0
+        for seed in range(50):
+            rng = random.Random(seed)
+            data = copy.deepcopy(whole)
+            kept = set()
+            for kind in sorted(ENTITY_KINDS, key=lambda k: k not in ("device", "user", "resource")):
+                # what lives on something that went, goes with it
+                rows = [row for row in data.get(kind, []) if rng.random() < 0.75
+                        and all(row.get(key) is None or row[key] in kept for key in ("device", "on", "held_on"))]
+                data[kind] = rows
+                kept |= {row["id"] for row in rows}
+            data = {k: v for k, v in data.items() if v != []}
+            data["finding"] = [f for f in data.get("finding", []) if set(f["about"]) <= kept]
+            findings = {f["id"] for f in data["finding"]}
+            for row in data.get("technique", []):
+                row["on"] = [e for e in row.get("on", []) if e in kept]
+                row["findings"] = [f for f in row.get("findings", []) if f in findings]
+                if not row["findings"]:
+                    del row["findings"]
+            data["done"] = [d for d in data.get("done", []) if d["target"] in kept]
+            data["contradiction"] = [c for c in data.get("contradiction", [])
+                                     if set(c["between"]) <= kept | findings]
+            if record.problems(data, self.library.skeletons, self.library.actions):
+                continue
+            with self.subTest(seed=seed):
+                try:
+                    found = plan.build(record.Record(data), self.library)
+                except PlanConflict as error:
+                    self.fail(str(error))
+                self.assertEqual(lint.problems(found, record.Record(data), self.library), [])
+                self.assertEqual(found["incomplete"], [])
+                planned += 1
+        self.assertGreater(planned, 40)
+
+
+class TheHarness(unittest.TestCase):
+    PLAN = {"steps": [{"id": "a", "group": "g", "after": [], "approver": "x", "rollback": "y", "gate": "two-person"},
+                      {"id": "b", "group": None, "after": ["a"]}],
+            "edges": [{"from": "a", "to": "b"}], "groups": [{"id": "g", "members": ["a"]}],
+            "decisions": [{"id": "decision:d"}]}
+
+    def test_each_fault_leaves_the_rest_well_formed(self):
+        made = scenarios.mutate(self.PLAN, {"op": "drop-edge", "from": "a", "to": "b"})
+        self.assertEqual((made["edges"], made["steps"][1]["after"]), ([], []))
+        self.assertEqual(len(self.PLAN["edges"]), 1)
+        made = scenarios.mutate(self.PLAN, {"op": "reverse-edge", "from": "a", "to": "b"})
+        self.assertEqual((made["steps"][0]["after"], made["steps"][1]["after"]), (["b"], []))
+        made = scenarios.mutate(self.PLAN, {"op": "drop-step", "step": "a"})
+        self.assertEqual(([s["id"] for s in made["steps"]], made["groups"][0]["members"]), (["b"], []))
+        self.assertEqual(scenarios.mutate(self.PLAN, {"op": "lower-gate", "step": "a"})["steps"][0]["gate"], "approve")
+        self.assertEqual(scenarios.mutate(self.PLAN, {"op": "drop-decision", "decision": "decision:d"})["decisions"], [])
+        for bad in ({"op": "drop-edge", "from": "b", "to": "a"}, {"op": "drop-step", "step": "c"},
+                    {"op": "wish"}, {"op": "leave-group", "step": "b"}):
+            with self.assertRaises(ValueError):
+                scenarios.mutate(self.PLAN, bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

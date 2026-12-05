@@ -335,6 +335,33 @@ why = "R16: A device's isolation is lifted as it returns."
 risk = "Something comes back before it is safe."
 
 [[rule]]
+id = "R69"
+kind = "before"
+first = "contain"
+then = "handover"
+relate = "incident"
+why = "R16: The handover tells what is still in force, so containment comes first."
+risk = "Forgotten blocks and early closure."
+
+[[rule]]
+id = "R70"
+kind = "before"
+first = "verify"
+then = "handover"
+relate = "incident"
+why = "R16: The handover says what was verified, so it comes after the verifications."
+risk = "Forgotten blocks and early closure."
+
+[[rule]]
+id = "R71"
+kind = "before"
+first = "monitor"
+then = "handover"
+relate = "incident"
+why = "R16: The handover closes the plan: it comes after the monitoring period."
+risk = "Forgotten blocks and early closure."
+
+[[rule]]
 id = "R17"
 kind = "before"
 first = "lockout-check"

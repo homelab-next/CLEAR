@@ -1,0 +1,75 @@
+author = "claude-sonnet-5-5"
+residue = "The connections to the receiving address, the program that sent, and staged or archived copies of what was sent."
+blind = "Data already sent cannot be recalled, and traffic that was encrypted does not show what it held."
+locate = ["T1048", "T1567", "T1074.001"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "ESXi"
+why = "Data left through it."
+basis = "mitigation:M1031"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "The record of the transfer is the evidence of what left."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Data left through it."
+basis = "mitigation:M1031"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The record of the transfer is the evidence of what left."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Data left through it."
+basis = "mitigation:M1031"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "The record of the transfer is the evidence of what left."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Data left through it."
+basis = "mitigation:M1031"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The record of the transfer is the evidence of what left."
+basis = "writer"
+
+[[harden]]
+mitigation = "M1031"
+weakness = "The outgoing connection was not stopped."
+
+[[harden]]
+mitigation = "M1057"
+weakness = "Nothing watched for the data leaving."
+
+[[assess]]
+claim = "A transfer of the same size to an unknown address is blocked or raised."

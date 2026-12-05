@@ -1,0 +1,9 @@
+schema = "hunt-outcome/1"
+technique = "T1003.001"
+platform = "Windows"
+disposition = "confirm"
+plan_sha256 = "1111111111111111111111111111111111111111111111111111111111111111"
+
+[carry]
+host = "WS-0142"
+time = "2026-03-03T10:14:30Z"

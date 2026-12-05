@@ -1,0 +1,108 @@
+author = "claude-sonnet-5-5"
+residue = "Memory dump files, the tools that made or read them and what started those tools. Above all, the credentials of every account that had a session on the machine are to be taken as known to the attacker."
+blind = "Copies of the credentials already taken away cannot be removed: only changing them ends their use. Which accounts' material was in memory cannot be listed completely afterwards."
+locate = ["T1021.001", "T1003.006", "T1558.001"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Whoever read the memory held the rights to do anything on the machine."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "What was running and connected is gone after the first change."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device's own record of what ran can roll over or be cleared."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Tools and dump files are evidence that the rebuild destroys."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "Privileged code ran there: cleaning cannot be shown to be complete."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The new system is checked before it is used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "The isolation is temporary and is lifted once the device is verified."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The service is restored once nothing of this is left."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "A foothold that was missed shows itself in use."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "Every session's credential material was in the memory that was read."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Privileged accounts signed in to a machine that did not need them."
+
+[[harden]]
+mitigation = "M1043"
+weakness = "Credential material in memory was not protected."
+
+[[harden]]
+mitigation = "M1025"
+weakness = "The process that holds credentials could be read by other programs."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "Local or shared passwords that open other machines."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "The system kept credential material it did not need."
+
+[[assess]]
+claim = "The process that holds credentials cannot be read by an administrator's program."
+
+[[assess]]
+claim = "No privileged account has a session on a workstation."

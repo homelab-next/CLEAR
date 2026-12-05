@@ -1,0 +1,179 @@
+"""The scenario harness: an invented incident (sources, the correct record, expect.toml), planned with the real
+content, held to what it expects, and its plan broken on purpose to show the linter refuses it."""
+
+import copy
+import random
+import tomllib
+from pathlib import Path
+
+from attackclear import grounding, lint, plan, record, sources
+from attackclear.model import PlanConflict, PlanRejected
+
+KEYS = ("include", "exclude", "before", "together", "decisions", "gates", "repeated", "harden", "not_planned",
+        "held_out", "mutation")
+OPS = ("drop-edge", "reverse-edge", "drop-step", "leave-group", "drop-approver", "drop-rollback", "lower-gate",
+       "drop-decision")
+LOWER = {"two-person": "approve", "approve": "none"}
+
+
+def _after(found):
+    for step in found["steps"]:
+        step["after"] = sorted({e["from"] for e in found["edges"] if e["to"] == step["id"]})
+
+
+def _step(found, sid):
+    for step in found["steps"]:
+        if step["id"] == sid:
+            return step
+    raise ValueError(f"there is no step {sid}")
+
+
+def _leave(found, sid):
+    for group in found["groups"]:
+        group["members"] = [m for m in group["members"] if m != sid]
+        for tier in (group.get("if_not_at_once") or {}).get("order", []):
+            tier["steps"] = [m for m in tier["steps"] if m != sid]
+
+
+def mutate(made, mutation):
+    """A deep copy of a plan with one fault. A mutation that names what is not there raises ValueError.
+
+    "also": further faults of the same kind of wrongness. A plan often holds one thing before another by several
+    paths, and the order is only wrong once each of them is cut."""
+    found = copy.deepcopy(made)
+    for other in mutation.get("also", []):
+        found = mutate(found, other)
+    op = mutation["op"]
+    if op not in OPS:
+        raise ValueError(f"unknown op {op!r}")
+    if op in ("drop-edge", "reverse-edge"):
+        pair = (mutation["from"], mutation["to"])
+        edges = [e for e in found["edges"] if (e["from"], e["to"]) == pair]
+        if not edges:
+            raise ValueError(f"there is no edge from {pair[0]} to {pair[1]}")
+        found["edges"] = [e for e in found["edges"] if (e["from"], e["to"]) != pair]
+        if op == "reverse-edge":
+            found["edges"] += [{**e, "from": pair[1], "to": pair[0]} for e in edges]
+    elif op == "drop-decision":
+        node = mutation["decision"]
+        if node not in {d["id"] for d in found["decisions"]}:
+            raise ValueError(f"there is no decision {node}")
+        found["decisions"] = [d for d in found["decisions"] if d["id"] != node]
+        found["edges"] = [e for e in found["edges"] if node not in (e["from"], e["to"])]
+    else:
+        sid = mutation["step"]
+        step = _step(found, sid)
+        if op == "drop-step":
+            found["steps"].remove(step)
+            found["edges"] = [e for e in found["edges"] if sid not in (e["from"], e["to"])]
+            _leave(found, sid)
+        elif op == "leave-group":
+            if not step.get("group"):
+                raise ValueError(f"{sid} is in no group")
+            found["edges"] = [e for e in found["edges"] if (e["from"], e["to"]) != (f"group:{step['group']}", sid)]
+            step["group"] = None
+            _leave(found, sid)
+        elif op == "drop-approver":
+            step["approver"] = ""
+        elif op == "drop-rollback":
+            step["rollback"] = ""
+        else:
+            step["gate"] = LOWER[step["gate"]]
+    _after(found)
+    return found
+
+
+def reaches(made, first, then):
+    before = {}
+    for edge in made["edges"]:
+        before.setdefault(edge["to"], set()).add(edge["from"])
+    seen, waiting = set(), [then]
+    while waiting:
+        for node in before.get(waiting.pop(), ()):
+            if node not in seen:
+                seen.add(node)
+                waiting.append(node)
+    return first in seen
+
+
+def read(folder):
+    """(the record's data, the bundle, what is expected)."""
+    folder = Path(folder)
+    data, broken = record.load(folder / "record.toml")
+    if broken:
+        raise ValueError(broken)
+    return data, sources.Bundle(folder), tomllib.loads((folder / "expect.toml").read_text(encoding="utf-8"))
+
+
+def shuffled(data, seed):
+    out, rng = copy.deepcopy(data), random.Random(seed)
+    for value in out.values():
+        if isinstance(value, list):
+            rng.shuffle(value)
+    return out
+
+
+def harden(made, data, library):
+    """The mitigations the responses of the record's observed techniques name (what the handover will carry, task 29)."""
+    found = set()
+    for entry in data.get("technique", []):
+        response = library.technique(entry["id"]).response
+        if entry["standing"] == "observed" and response:
+            found |= {row["mitigation"] for row in response.harden}
+    return found
+
+
+def _expectations(made, data, expect, library):
+    out = [f"expect.toml: unknown key {key!r}" for key in expect if key not in KEYS]
+    steps = {s["id"]: s for s in made["steps"]}
+    decisions = {d["id"] for d in made["decisions"]}
+    out += [f"include: {sid} is not there" for sid in expect.get("include", []) if sid not in steps]
+    out += [f"exclude: {sid} is there" for sid in expect.get("exclude", []) if sid in steps]
+    out += [f"before: {a} does not precede {b}" for a, b in expect.get("before", []) if not reaches(made, a, b)]
+    for wanted in expect.get("together", []):
+        if not any(set(wanted) <= set(g["members"]) for g in made["groups"]):
+            out.append(f"together: no one group holds {', '.join(wanted)}")
+    out += [f"decisions: decision:{name} is not there" for name in expect.get("decisions", [])
+            if f"decision:{name}" not in decisions]
+    out += [f"gates: {sid} is {steps.get(sid, {}).get('gate')}, not {gate}"
+            for sid, gate in expect.get("gates", {}).items() if steps.get(sid, {}).get("gate") != gate]
+    out += [f"repeated: {sid} is not repeated" for sid in expect.get("repeated", []) if sid not in made["repeated"]]
+    if missing := set(expect.get("harden", [])) - harden(made, data, library):
+        out.append(f"harden: not named: {', '.join(sorted(missing))}")
+    unplanned = {row["technique"] for row in made["not_planned"]}
+    out += [f"not_planned: {number} is not listed" for number in expect.get("not_planned", []) if number not in unplanned]
+    held = {row["step"] for group in made["groups"] for row in group.get("held_out", [])}
+    if "held_out" in expect and held != set(expect["held_out"]):
+        out.append(f"held_out: it is {', '.join(sorted(held)) or 'nothing'}")
+    return out
+
+
+def run(folder, library):
+    """The problems of one scenario; an empty list is a pass."""
+    data, bundle, expect = read(folder)
+    out = record.problems(data, library.skeletons, library.actions)
+    if out:
+        return out
+    out = grounding.problems(data, bundle, person_authored=True)
+    if out:
+        return out
+    made_record = record.Record(data)
+    try:
+        made = plan.build(made_record, library)
+    except (PlanRejected, PlanConflict) as error:
+        return [f"no plan: {error}"]
+    out = [f"lint: {line}" for line in lint.problems(made, made_record, library)]
+    out += [f"incomplete: {row['target']}: {', '.join(row['lacks'])}" for row in made["incomplete"]]
+    out += _expectations(made, data, expect, library)
+    for mutation in expect.get("mutation", []):
+        try:
+            lines = lint.problems(mutate(made, mutation), made_record, library)
+        except ValueError as error:
+            out.append(f"mutation {mutation['name']}: {error}")
+            continue
+        if not any(line.startswith(mutation["expect"] + " ") for line in lines):
+            out.append(f"mutation {mutation['name']}: no {mutation['expect']} line; got {lines[:3]}")
+    for seed in (0, 1, 2):
+        if plan.dumps(plan.build(record.Record(shuffled(data, seed)), library)) != plan.dumps(made):
+            out.append(f"the plan is not the same on another run with the record's tables shuffled ({seed})")
+    return out

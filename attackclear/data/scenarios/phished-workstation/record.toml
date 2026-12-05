@@ -1,0 +1,186 @@
+# the design's worked example, as the correct record; all of it is invented
+schema = "clear-record/1"
+id = "INC-0001"
+author = "responder-one"
+strategy = "contain-first"
+
+[[device]]
+id = "d1"
+hostname = "WS-0142"
+ip = ["192.0.2.42"]
+at = ["S1:L1", "S2:R1#/device/hostname", "S2:R1#/device/ip", "S4:L8"]
+
+[[device]]
+id = "d2"
+hostname = "FS-02"
+function = "server"
+at = ["S3:L1"]
+
+[[user]]
+id = "u1"
+name = "m.ortiz"
+at = ["S1:L1", "S2:R1#/actor/user/name"]
+
+[[user]]
+id = "u2"
+name = "adm.kline"
+at = ["S1:L4", "S3:L1"]
+
+[[process]]
+id = "pr1"
+name = "powershell.exe"
+parent = "winword.exe"
+device = "d1"
+at = ["S2:R1#/evidences/0/process"]
+
+[[file]]
+id = "x1"
+path = 'C:\ProgramData\exupd\exupd.exe'
+device = "d2"
+at = ["S3:L2-3"]
+
+[[endpoint]]
+id = "e1"
+domain = "updates.example.net"
+ip = "203.0.113.50"
+at = ["S2:R1#/evidences/0/dst_endpoint", "S3:L3"]
+
+[[persistence]]
+id = "p1"
+kind = "scheduled-task"
+name = '\ExampleUpdater'
+on = "d2"
+at = ["S3:L2"]
+
+[[finding]]
+id = "f1"
+kind = "executed"
+about = ["pr1", "d1"]
+standing = "probable"
+basis = "cited"
+at = ["S2:R1#/evidences/0/process", "S2:R1#/device/hostname", "S2:R1#/attacks/0/technique/uid"]
+time = "2026-03-03T10:12:44Z"
+technique = "T1059.001"
+
+[[finding]]
+id = "f2"
+kind = "compromised"
+about = ["d1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S4:L2", "S4:L8"]
+time = "2026-03-03T10:14:30Z"
+technique = "T1003.001"
+
+[[finding]]
+id = "f3"
+kind = "logged-on"
+about = ["u1", "d1"]
+standing = "probable"
+basis = "cited"
+at = ["S2:R1#/actor/user/name", "S2:R1#/device/hostname"]
+
+[[finding]]
+id = "f4"
+kind = "logged-on"
+about = ["u2", "d1"]
+standing = "probable"
+basis = "cited"
+# line 4 says "that laptop"; line 1 names it
+at = ["S1:L1", "S1:L4"]
+
+[[finding]]
+id = "f5"
+kind = "logged-on"
+about = ["u2", "d2"]
+standing = "probable"
+basis = "cited"
+at = ["S3:L1"]
+time = "2026-03-03T10:41:07Z"
+technique = "T1021.001"
+
+[[finding]]
+id = "f6"
+kind = "persistence-present"
+about = ["p1", "d2"]
+standing = "probable"
+basis = "cited"
+at = ["S3:L2"]
+time = "2026-03-03T10:43:52Z"
+technique = "T1053.005"
+
+# the address the document's script and the planted program talk to, from the alert and the server's log
+[[finding]]
+id = "f7"
+kind = "connected"
+about = ["d1", "e1"]
+standing = "probable"
+basis = "cited"
+at = ["S2:R1#/device/hostname", "S2:R1#/evidences/0/dst_endpoint"]
+time = "2026-03-03T10:12:44Z"
+
+[[finding]]
+id = "f8"
+kind = "malicious"
+about = ["e1"]
+standing = "probable"
+basis = "cited"
+at = ["S2:R1#/evidences/0/dst_endpoint", "S3:L3"]
+time = "2026-03-03T10:12:44Z"
+
+[[technique]]
+id = "T1059.001"
+standing = "observed"
+platform = "Windows"
+on = ["d1"]
+findings = ["f1"]
+at = ["S2:R1#/attacks/0/technique/uid"]
+
+[[technique]]
+id = "T1003.001"
+standing = "observed"
+platform = "Windows"
+on = ["d1"]
+findings = ["f2"]
+at = ["S4:L2"]
+
+# the techniques the findings name, so that their responses are planned
+[[technique]]
+id = "T1021.001"
+standing = "observed"
+platform = "Windows"
+on = ["u2", "d2"]
+findings = ["f5"]
+at = ["S3:L1"]
+
+[[technique]]
+id = "T1053.005"
+standing = "observed"
+platform = "Windows"
+on = ["p1", "d2"]
+findings = ["f6"]
+at = ["S3:L2"]
+
+[[technique]]
+id = "T1566.001"
+standing = "suspected"
+platform = "Windows"
+on = ["d1"]
+at = ["S1:L1"]
+
+[[done]]
+action = "reset-credential"
+target = "u1"
+time = "10:20"
+time_precision = "local time, zone not stated"
+at = ["S1:L2"]
+
+[[contradiction]]
+between = ["d1", "f5"]
+why = "The note has WS-0142 off the network by 10:30; the log has a logon from its address at 10:41 UTC."
+at = ["S1:L3", "S3:L1"]
+
+[answers]
+active_harm = "unknown"
+data_left = "unknown"
+identity_plane_compromised = "unknown"

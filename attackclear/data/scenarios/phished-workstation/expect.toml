@@ -1,0 +1,117 @@
+# What the plan of the design's worked example must hold, and the wrong plans the linter must refuse.
+# Harm is unknown, so it is taken as active (R04): what the contradiction about WS-0142 touches is held out for a
+# person and the rest of containment goes at once (design 2.6).
+include = [
+    "isolate-host@device:ws-0142", "isolate-host@device:fs-02",
+    "disable-account@user:adm.kline", "disable-account@user:m.ortiz",
+    "block-endpoint@endpoint:updates.example.net",
+    "capture-volatile@device:ws-0142", "capture-volatile@device:fs-02",
+    "preserve-artefact@persistence:scheduled-task/\\exampleupdater@fs-02",
+    "rebuild-host@device:ws-0142",
+    "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02",
+    "hunt@technique:T1003.006", "hunt@technique:T1558.001", "hunt@technique:T1041",
+    "establish-data-left@incident",
+]
+exclude = ["rebuild-host@device:fs-02", "rotate-directory-secrets@incident"]
+before = [
+    ["capture-volatile@device:ws-0142", "rebuild-host@device:ws-0142"],
+    ["group:containment", "reset-credential@user:adm.kline"],
+    ["isolate-host@device:ws-0142", "reset-credential@user:adm.kline"],
+    ["disable-account@user:adm.kline", "reset-credential@user:adm.kline"],
+    ["decision:scope-settled", "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02"],
+    ["decision:c:listed:d1+f5", "isolate-host@device:ws-0142"],
+    ["group:containment", "hand-over@incident"],
+    ["monitor-entity@device:ws-0142", "hand-over@incident"],
+    ["verify-credential-dead@user:adm.kline", "hand-over@incident"],
+]
+together = [
+    ["disable-account@user:m.ortiz", "revoke-sessions@user:m.ortiz", "block-endpoint@endpoint:updates.example.net"],
+    ["reset-credential@user:adm.kline", "reset-credential@user:m.ortiz"],
+]
+held_out = [
+    "disable-account@user:adm.kline", "revoke-sessions@user:adm.kline",
+    "isolate-host@device:ws-0142", "isolate-host@device:fs-02",
+]
+decisions = ["c:listed:d1+f5", "scope-settled", "identity-plane", "notification"]
+gates = { "rebuild-host@device:ws-0142" = "two-person", "isolate-host@device:fs-02" = "approve" }
+repeated = ["reset-credential@user:m.ortiz"]
+harden = ["M1026"]
+
+[[mutation]]
+name = "rebuilt without waiting for the memory capture"
+op = "drop-edge"
+from = "capture-volatile@device:ws-0142"
+to = "rebuild-host@device:ws-0142"
+expect = "I04"
+
+[[mutation]]
+name = "the disk imaged after it was wiped"
+op = "reverse-edge"
+from = "image-disk@device:ws-0142"
+to = "rebuild-host@device:ws-0142"
+expect = "I13"
+
+[[mutation]]
+name = "the task removed before its definition is kept"
+op = "drop-edge"
+from = "preserve-artefact@persistence:scheduled-task/\\exampleupdater@fs-02"
+to = "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02"
+expect = "I13"
+
+[[mutation]]
+name = "credentials reset with the laptop never isolated"
+op = "drop-step"
+step = "isolate-host@device:ws-0142"
+expect = "I05"
+
+[[mutation]]
+name = "a containment step left to be done on its own"
+op = "leave-group"
+step = "disable-account@user:m.ortiz"
+expect = "I10"
+
+[[mutation]]
+name = "a member of the group that does not wait for its approval"
+op = "drop-edge"
+from = "group:containment"
+to = "disable-account@user:m.ortiz"
+expect = "I09"
+
+[[mutation]]
+name = "the server back in service with nothing ordering the removal first"
+op = "drop-edge"
+from = "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02"
+to = "return-to-service@device:fs-02"
+expect = "I06"
+also = [
+    { op = "drop-edge", from = "lift-isolation@device:fs-02", to = "return-to-service@device:fs-02" },
+    { op = "drop-edge", from = "verify-absent@persistence:scheduled-task/\\exampleupdater@fs-02", to = "return-to-service@device:fs-02" },
+    { op = "drop-edge", from = "verify-host@device:fs-02", to = "return-to-service@device:fs-02" },
+    { op = "drop-edge", from = "verify-host@device:ws-0142", to = "return-to-service@device:fs-02" },
+    { op = "drop-edge", from = "verify-credential-dead@user:adm.kline", to = "return-to-service@device:fs-02" },
+    { op = "drop-edge", from = "verify-credential-dead@user:m.ortiz", to = "return-to-service@device:fs-02" },
+]
+
+[[mutation]]
+name = "eradication with nobody saying the scope is settled"
+op = "drop-decision"
+decision = "decision:scope-settled"
+expect = "I07"
+
+[[mutation]]
+name = "a rebuild that one person can approve"
+op = "lower-gate"
+step = "rebuild-host@device:ws-0142"
+expect = "I11"
+
+[[mutation]]
+name = "a rebuild nobody approves"
+op = "drop-approver"
+step = "rebuild-host@device:ws-0142"
+expect = "I03"
+
+[[mutation]]
+name = "an isolation that cannot be undone"
+op = "drop-rollback"
+step = "isolate-host@device:ws-0142"
+expect = "I03"

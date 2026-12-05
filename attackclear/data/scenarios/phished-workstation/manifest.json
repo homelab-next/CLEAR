@@ -1,0 +1,37 @@
+{
+ "schema": "clear-sources/1",
+ "sources": [
+  {
+   "bytes": 310,
+   "id": "S1",
+   "items": 4,
+   "kind": "report",
+   "name": "helpdesk-note.txt",
+   "sha256": "21203009804ee07717f42ea0612a2737039e1d680ae85c62b6e92fc7a45d3396"
+  },
+  {
+   "bytes": 413,
+   "id": "S2",
+   "items": 1,
+   "kind": "ocsf",
+   "name": "alert.json",
+   "sha256": "e21d6f60bdc242d0af8916c1d4ce618a60668e8dff2eb26f8aed8189c6580a84"
+  },
+  {
+   "bytes": 326,
+   "id": "S3",
+   "items": 3,
+   "kind": "log",
+   "name": "fs02-security.log",
+   "sha256": "6d73af3f13654feb3c205990495387b65b75530944b52050bd068e3c7f9614e1"
+  },
+  {
+   "bytes": 232,
+   "id": "S4",
+   "items": 9,
+   "kind": "hunt-outcome",
+   "name": "hunt-T1003.001.toml",
+   "sha256": "61de4fecff07504829bed6b9cab70f9d363c1747382fd5f2c88bb9d25946c9fa"
+  }
+ ]
+}

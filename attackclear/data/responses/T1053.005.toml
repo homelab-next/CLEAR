@@ -1,0 +1,103 @@
+author = "claude-sonnet-5-5"
+residue = "The task, its definition, the program or script it starts, copies under other names and what the program did each time it ran."
+blind = "A task that was made and removed again before the record begins leaves little or nothing on the machine."
+locate = ["T1021.001", "T1041", "T1543.003"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The task would run again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "What was running and connected is gone after the first change."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device's own record of what ran can roll over or be cleared."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "Removing the task destroys its definition."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "It starts the program again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "A second copy or a re-creation is the common failure."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The task may not be all that was left there."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "The isolation is temporary and is lifted once the device is verified."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The service is restored once nothing of this is left."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "A foothold that was missed shows itself in use."
+basis = "writer"
+when = ["standing:observed"]
+
+[[harden]]
+mitigation = "M1026"
+weakness = "An account that could register tasks was used where it should not have been."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "Tasks could be set to run with more rights than their creator needs."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Ordinary accounts could register tasks."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody reviewed which tasks exist."
+
+[[assess]]
+claim = "No task of that name, and none starting that program, exists on any host."

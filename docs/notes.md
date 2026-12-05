@@ -440,3 +440,32 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   controllers' `krbtgt` only.
 
 `Library.ruleset()` reads the rules once for each library: reading them for every plan read the 706 skeletons twice.
+
+## Task 28: scenarios and the first responses
+- **Not done, because Tasks 23 to 26 are not built:** the OS facts of the scenario, `research`, `waits` and `runbook`
+  in `expect.toml`, the ops `drop-procedure-gate`, `research-before`, `alter-request`, and the mutations for I32, I33,
+  I39. `expect.toml` refuses those keys.
+- `harden` is checked against the responses of the record's observed techniques: the plan's `handover` is Task 29.
+- A mutation may have `also` (further faults of the same wrongness): the I06 order is held by several paths.
+- **The scenario's record is the design's example plus** `[[technique]]` rows for T1021.001, T1053.005 and T1566.001
+  (a technique named only on a finding pulls no response) and two findings about the endpoint (`connected` to WS-0142,
+  `malicious`): without them nothing blocks the address.
+- **The plan's expectation that the containment group holds both isolations and both disablings predates design 2.6.**
+  Harm is unknown, so both isolations and adm.kline are held out (the contradiction touches them). `expect.toml` holds
+  that; `tests/test_scenarios.py` holds the one group of all of it with `active_harm = no`.
+- Rules added: R69 to R71 (R16): the hand-over follows containment, verification and monitoring. Without them it was
+  planned before anything was contained.
+
+### Read as a responder: what looks wrong and is not fixed
+1. While harm may be active, the two machines that most need isolating wait for a person to settle a time-zone
+   discrepancy in a note, while m.ortiz is disabled and the address blocked, which tells the attacker. The doubt rule
+   of design 2.6 does not ask whether the contradiction bears on the step.
+2. A technique already observed is never hunted elsewhere (`select`: a `locate` entry the record holds is skipped), so
+   nothing looks for the same scheduled task or remote desktop use on other hosts, and `scope-settled` can be
+   answered without it. The design's example expects both hunts.
+3. A technique named only on a finding pulls no response, and an entity with no state finding (the endpoint, the
+   dropped program, the process) gets no step and no line saying so.
+4. No action removes the phishing message from mailboxes.
+5. With the identity plane unanswered, the resets wait for the rebuild and every removal (R10's cautious branch), days
+   in practice; the accounts stay disabled meanwhile.
+6. `decision:unconfirmed` is asked in wave 0, before anything that could inform it.

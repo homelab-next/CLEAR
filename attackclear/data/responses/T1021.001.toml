@@ -1,0 +1,47 @@
+author = "claude-sonnet-5-5"
+residue = "Sign-in records at both ends, sessions still open or disconnected, and anything the session left on the destination: tools, tasks, services and accounts."
+blind = "What was done inside the session by hand may leave no record beyond the sign-in itself."
+locate = ["T1053.005", "T1041", "T1048", "T1078"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The sign-in records at both ends show where else the account went."
+basis = "mitigation:M1047"
+
+[[implies]]
+finding = "compromised"
+about = "user"
+given = "standing:observed"
+why = "The account was used to sign in by someone other than its holder."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "An administrative account signed in remotely from a workstation."
+
+[[harden]]
+mitigation = "M1035"
+weakness = "Remote desktop was reachable from machines that never need it."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Remote desktop was enabled where nobody needs it."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "A password alone opened the remote session."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "The network let a workstation reach a server's remote desktop."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "The account had remote sign-in rights it did not need."
+
+[[assess]]
+claim = "A workstation cannot open a remote desktop session to a file server."
+
+[[assess]]
+claim = "An administrative account cannot sign in remotely without a second factor."
