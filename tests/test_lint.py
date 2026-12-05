@@ -502,8 +502,14 @@ class PartialContainment(Base):
 class IdentityPlane(Base):
     """R10: while the identity plane is not known to be clean."""
 
-    def rotation(self, verified=True):
+    def foothold(self):
+        """The plane is compromised, and the account taken over is a privileged one: that is where to start."""
+        self.data["user"][0]["type"] = "admin"
+        self.finding("f8", "compromised", ["u1"])
         self.answer("identity_plane_compromised", "yes")
+
+    def rotation(self, verified=True):
+        self.foothold()
         self.decision(UNSURE)["about"].append("incident")
         self.add(ROTATE, after=[CONFIRM, SCOPE, IDENT, UNSURE, ISO, DIS, REVOKE, PATH, RESETS], standing="suspected",
                  group="resets")
@@ -542,9 +548,10 @@ class IdentityPlane(Base):
         self.assertEqual(self.problems(), [])
 
     def test_compromised_needs_the_directory_wide_rotation(self):
-        self.answer("identity_plane_compromised", "yes")
+        self.foothold()
         self.refused("I22", "rotate-directory-secrets")
         self.plan["record_sha256"] = ""
+        self.setUp()
         self.rotation()
         self.assertEqual(self.problems(), [])
 

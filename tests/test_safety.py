@@ -390,6 +390,87 @@ class WhatIsNeverSmallLint(test_lint.Base):
         found = self.problems()
         self.assertTrue([p for p in found if p.startswith("I21 ") and D in p], found)
 
+ROTATE, RESET_MO = "rotate-directory-secrets@incident", "reset-credential@user:m.ortiz"
+
+
+def identity(extra_devices=(), extra_findings=(), **more):
+    """The identity plane is compromised; a user's credential is exposed and a workstation is compromised, and
+    nothing says how the directory was taken."""
+    data = incident(device=[device("d1", "WS1"), *extra_devices], user=[{"id": "u1", "name": "m.ortiz", **BY}],
+                    finding=[finding("f1", "compromised", ["d1"]), finding("f3", "logged-on", ["u1", "d1"]),
+                             finding("f4", "credential-exposed", ["u1"]), *extra_findings],
+                    answers=answers(identity_plane_compromised="yes", active_harm="yes", data_left="yes"))
+    return {**data, **more}
+
+
+class NoFootholdOnTheIdentityPlane(Built):
+    def classes(self, found):
+        return {c for s in found["steps"] for c in self.library.actions[s["action"]].classes}
+
+    def test_nothing_is_reset_and_the_plan_goes_back_to_the_hunt(self):
+        found = self.of(identity())
+        self.assertNotIn("credential-reset", self.classes(found))
+        self.assertIs(found["return_to_hunt"], True)
+        decision = next(d for d in found["decisions"] if d["id"] == FOOTHOLD)
+        self.assertEqual((decision["decider"], decision["default"]), ("incident-lead", "do not proceed"))
+        self.assertIn("hunt@technique:T1003", ancestors(found, FOOTHOLD))
+        self.assertIn(FOOTHOLD, ancestors(found, HANDOVER))
+        # what is certain is still contained, at once
+        self.assertNotIn(FOOTHOLD, ancestors(found, ISOLATE))
+        self.assertTrue({RESET_MO, ROTATE} <= {u["step"] for u in found["unmet"]})
+        self.assertNotIn("verify-rotation@incident", steps(found))
+        text = render.markdown(found)
+        self.assertIn("Go back to the hunt", text.split("## Before you start")[1].split("##")[1])
+
+    def test_with_nothing_to_contain_either(self):
+        found = self.of(nothing_to_contain(identity_plane_compromised="yes"))
+        self.assertNotIn("credential-reset", self.classes(found))
+        self.assertIs(found["return_to_hunt"], True)
+
+    def test_a_foothold_on_the_identity_plane_is_planned_as_before(self):
+        directory = identity([device("d2", "DC1", function="directory")], [finding("f9", "compromised", ["d2"])])
+        admin = identity(extra_findings=[finding("f9", "compromised", ["u2"])])
+        admin["user"].append({"id": "u2", "name": "root.kline", "type": "admin", **BY})
+        planted = identity(extra_findings=[finding("f9", "persistence-present", ["p9"])],
+                           persistence=[{"id": "p9", "kind": "app-consent", "name": "x", "on": "u1", **BY}])
+        for data in (directory, admin, planted):
+            found = self.of(data)
+            self.assertIn(ROTATE, steps(found))
+            self.assertIn("group:containment", ancestors(found, ROTATE))
+            self.assertIs(found["return_to_hunt"], False)
+            self.assertNotIn(FOOTHOLD, [d["id"] for d in found["decisions"]])
+
+    def test_the_linter(self):
+        data = identity()
+        good = self.of(data)
+
+        def refused(invariant, change):
+            found = json.loads(json.dumps(good))
+            change(found)
+            lines = lint.problems(found, record.Record(data), self.library)
+            self.assertTrue([p for p in lines if p.startswith(invariant + " ")], lines)
+
+        def add(sid):
+            name, target = sid.split("@")
+            action = self.library.actions[name]
+
+            def change(found):
+                found["steps"].append({**steps(found)[HANDOVER], "id": sid, "action": name, "target": target,
+                                       **{k: getattr(action, k) for k in lint.LABELS}})
+            return change
+
+        refused("I22", add(ROTATE))
+        refused("I22", add(RESET_MO))
+
+        def no_decision(found):
+            found["decisions"] = [d for d in found["decisions"] if d["id"] != FOOTHOLD]
+            found["edges"] = [e for e in found["edges"] if FOOTHOLD not in (e["from"], e["to"])]
+
+        refused("I22", no_decision)
+        refused("I19", lambda found: found["edges"].remove(next(
+            e for e in found["edges"] if e["to"] == FOOTHOLD and e["from"].startswith("hunt@"))))
+        refused("I19", lambda found: found.update(return_to_hunt=False))
+
 
 if __name__ == "__main__":
     unittest.main()

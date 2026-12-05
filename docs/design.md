@@ -321,15 +321,18 @@ first. The linter: a containment step outside the group is allowed only as a lis
 `active_harm` is not `no`, only with a decision about its own target directly before it, and with the group among its
 ancestors (I18, I19, I10 amended).
 
-**Identity plane compromised, nothing to contain (R10).** When `identity_plane_compromised = yes` and the record
-identifies nothing that containment can act on, the plan holds **no** directory-wide rotation and no credential reset.
-It holds the coordination and preservation steps, the hunts that look for the foothold (the R10 gate's `informed_by`,
-and every `resolve` of the record's unknowns), and the decision `decision:foothold` (incident lead; default "do not
-proceed"; options: "a foothold is found: add it to the record and plan again", "none found: keep hunting, or a person
-adds what they know to the record"). The plan's header says `return_to_hunt = true` and the HUNT handover is its main
-content. Rotating first would be seen from a foothold nobody has found, and undone. A person who knows more than the
-sources overrules in the usual way: by asserting the finding in the record, by name, after which the ordinary R10 path
-is planned. This closes the open case in `notes.md` (the rotation refused by I10 with no plan served).
+**Identity plane compromised, no identified foothold on it (R10).** When `identity_plane_compromised = yes` and the
+record identifies no foothold **on the identity plane** (a compromised directory, a privileged account taken over,
+something planted that gives a way into an identity), the plan holds **no** directory-wide rotation and no credential
+reset, even if there are machines to contain; containment goes on. It holds the coordination and preservation steps, the
+hunts that look for the foothold (the R10 gate's `informed_by`, and every `resolve` of the record's unknowns), and the
+decision `decision:foothold` (incident lead; default "do not proceed"). The plan's header says `return_to_hunt = true`
+and the HUNT handover is its main content. Rotating first would be seen from a foothold nobody has found, and undone. A
+person who knows more than the sources overrules in the usual way: by asserting the finding in the record, by name,
+after which the ordinary R10 path is planned.
+
+**Nothing to contain while harm may be active.** The same decision and `return_to_hunt = true`, with at least one hunt:
+a plan never ends with nothing to do. A step the attacker can see, with nothing contained before it, waits behind it.
 
 ---
 

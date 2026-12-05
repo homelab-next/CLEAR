@@ -251,9 +251,8 @@ sessions and tokens).
   whose device returns; session revocation for compromised as well as exposed accounts; containment for malicious
   endpoints and stolen keys.
 
-**Open:** when there is nothing to contain, an attacker-visible step (for example the directory-wide rotation with
-`identity_plane_compromised = yes` and no compromised entity) is refused by I10, so no plan is served. Found with random
-records; left as the cautious reading of R06 until the owner decides.
+The case once open here (nothing to contain, and an attacker-visible step refused by I10 with no plan served) is closed:
+`test_safety.NothingToContainIsStillPlanned` and `NoFootholdOnTheIdentityPlane`.
 
 ## Task 21 (partial containment) and the independent review before it
 - Doubts that hold a step out: `then:contradicted`, `then:weak-identity`, `then:irreversible` (only with a decision in
@@ -278,3 +277,18 @@ records; left as the cautious reading of R06 until the owner decides.
 - A compromised directory with `identity_plane_compromised = no` is a contradiction of kind `answer`: the rules take the
   answer as unknown; it is decided before every reset and before changing the directory, never before cutting it off.
   Findings implied by techniques do not raise it (`derive.contradictions` has no library).
+
+## Task 22 (no foothold) and the stop for one
+- Built into the engine, not the rules file: `plan:has=`, `plan:lacks=` and `standalone` of plan.md were **not** added,
+  because the review changed the key from "nothing to contain" and a rules file must not be able to leave the stop out.
+- `decision:foothold` (incident lead, default "do not proceed") and `return_to_hunt = true` when any of: the identity
+  plane is answered `yes` and no foothold on it is identified; harm is not answered `no` and there is no containment
+  step; an attacker-visible step exists with no containment step. It gates every eradicate, restore and handover step
+  and, with nothing contained, every attacker-visible one.
+- A foothold on the identity plane: a compromised device of function `directory`; an `admin` or `break-glass` account
+  that is compromised; an `account`, `key-or-token`, `mfa-device`, `app-consent` or `cloud-role` persistence on a user
+  or resource, found at least probably. A compromised workstation or ordinary account is not one.
+- Without one, no step of class `credential-reset` is planned (`rotate-exposed-secrets` included); each is in `unmet`,
+  and incident-wide verifications with nothing to verify are left out.
+- The decision waits for every technique hunt: those selected, those the record's unknowns name, if neither gives any
+  then T1003, T1078, T1098, T1556, T1484 and T1558, and for the identity case what the `identity-plane` gate names.

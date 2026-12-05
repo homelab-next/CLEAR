@@ -276,7 +276,13 @@ class IdentityAndVerification(Base):
     """R10 and R15, built."""
 
     def test_a_compromised_identity_plane_is_cleaned_then_rotated(self):
-        found = self.build(answered(identity_plane_compromised="yes"))
+        def taken(data):
+            example.entry(data, "user", "u2")["type"] = "admin"
+            data["finding"].append({"id": "f9", "kind": "compromised", "about": ["u2"], "standing": "probable",
+                                    "basis": "asserted", "by": "a"})
+            answered(identity_plane_compromised="yes")(data)
+
+        found = self.build(taken)
         by_id = steps(found)
         self.assertEqual(by_id["rotate-directory-secrets@incident"]["gate"], "two-person")
         for reset in (s for s in by_id if s.startswith("reset-credential@")):

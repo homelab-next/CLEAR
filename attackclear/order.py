@@ -29,6 +29,10 @@ FALLBACK_HUNTS = ("T1003", "T1078", "T1098", "T1556", "T1484", "T1558")
 FOOTHOLD_ASK = ("The attacker's foothold has not been identified. Is one found (then add it to the record and plan "
                 "again), or none (then keep hunting, or a person adds what they know to the record)?")
 FOOTHOLD_WHY = "What the attacker would see from a foothold nobody has found can be undone from it."
+# what, held by an attacker, is a way into a directory or identity provider
+PLANE_PERSISTENCE = ("account", "key-or-token", "mfa-device", "app-consent", "cloud-role")
+PRIVILEGED = ("admin", "break-glass")
+NO_FOOTHOLD = "no foothold on the identity plane is identified: nothing is reset until one is"
 # design 2.6
 PARTIAL = "Containment is partial: the attacker may notice."
 HELD_ACCOUNT = (" An account is held while machines are isolated: that is the worst signal to the attacker, who can "
@@ -252,6 +256,8 @@ class _Order:
         return found
 
     def add_all(self):
+        if self.plane_foothold_missing():
+            self._hold_resets()
         self._add_needed()
         if self.foothold():
             self._add_hunts()
@@ -270,6 +276,39 @@ class _Order:
 
     # --- the foothold ---
 
+    def plane_foothold_missing(self):
+        """design 2.6: the identity plane is answered compromised, and nothing says where the attacker is in it: no
+        compromised directory, no privileged account taken over, nothing planted that gives a way in."""
+        if self.record.answer("identity_plane_compromised") != "yes":
+            return False
+        for eid, (kind, row) in self.view.entities.items():
+            if kind == "device" and row.get("function") == "directory":
+                found = self.view.compromise(eid)
+            elif kind == "user" and row.get("type") in PRIVILEGED:
+                found = self.about(eid, "compromised")
+            elif kind == "persistence" and row.get("kind") in PLANE_PERSISTENCE \
+                    and self.view.kind(self.view.host(eid)) in ("user", "resource"):
+                found = [f for f in self.view.findings
+                         if f["kind"] in ("persistence-present", "compromised", "malicious") and eid in f["about"]]
+            else:
+                continue
+            if any(RANK[f["standing"]] >= RANK["probable"] for f in found):
+                return False
+        return True
+
+    def _hold_resets(self):
+        """No credential is reset: each is named as not planned, and so are the verifications of the whole incident's
+        resets, which would then verify nothing."""
+        resets = [key for key in self.of_class("credential-reset")]
+        for key in resets:
+            self.unmet.add(("R10", key, NO_FOOTHOLD))
+            del self.steps[key]
+        if not any(step.target == "incident" and self.action(step).phase == "eradicate"
+                   for step in self.steps.values()):
+            for key in self.of_class("verify"):
+                if self.steps[key].target == "incident":
+                    del self.steps[key]
+
     def of_class(self, name):
         return [key for key, step in sorted(self.steps.items()) if name in self.action(step).classes]
 
@@ -280,7 +319,7 @@ class _Order:
     def foothold(self):
         """Whether the plan has to stop and go back to the hunt: the attacker would see a step and nothing is
         contained, or harm may be active and there is nothing to contain."""
-        return bool(self.unseen_containment()) \
+        return bool(self.unseen_containment()) or self.plane_foothold_missing() \
             or (self.record.answer("active_harm") != "no" and not self.of_class("contain"))
 
     def hunts(self):
@@ -293,6 +332,10 @@ class _Order:
         numbers = {n for row in self.record.data.get("unknown", []) for n in row.get("resolve", [])}
         if not numbers and not self.hunts():
             numbers = {n for n in FALLBACK_HUNTS if n in self.library.skeletons}
+        if self.plane_foothold_missing():
+            # the hunts that would have informed the decision before a reset
+            numbers |= {n for rule in self.rules if rule["kind"] == "gate" and rule["first"] == "identity-plane"
+                        for n in rule.get("informed_by", []) if n[:1] == "T"}
         for number in sorted(numbers):
             if "hunt" not in self.library.actions:
                 raise PlanConflict("the action hunt is needed to find the foothold and is not available")
