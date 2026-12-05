@@ -163,3 +163,19 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
   `credential-exposed` finding; no technique of lateral movement or credential access; `identity_plane_compromised` and
   `privileged_credential_exposed` answered `no` (unknown is not `no`); `management_plane_compromised` not `yes`.
   Otherwise every locate step precedes `decision:scope-settled`.
+
+## Task 19
+- Stricter than the plan: for I12 and I14 "a decision among its ancestors" is a decision directly before the step that
+  is not about the whole incident (`scope-settled`, `identity-plane`, `restore-point`). Otherwise every eradication
+  would pass I12 by being behind `scope-settled`.
+- Added invariants: I18 (R07: containment is one group, with the order identity, network, machines and the notice that
+  the attacker may notice), I19 (R04: every compromised device is contained; unless `active_harm = no`, no capture,
+  hunt or `scope-settled` precedes containment, except behind a contradiction's decision; with `no`, capture precedes
+  isolation), I20 (R12: one step only when small, otherwise every locate step precedes `scope-settled`; the incident
+  lead decides), I21 (a contradiction is listed and decided before any change on what it touches).
+- I01 also holds `after` equal to the edges, waves later than all predecessors and every decision's default "do not
+  proceed"; I02 also holds a step's labels equal to its action's and `done` backed by the record; I09 also refuses a
+  member preceding a member.
+- The linter uses `derive` (implied findings, contradictions) so that a plan cannot leave them out; it imports none of
+  `rules`, `order`, `select`, `graph`.
+- `tests/fixtures/plans/valid.json` was drawn edge by edge by a throwaway script, not by `order.py`.

@@ -1,0 +1,56 @@
+# invented: the three-entity record the hand-written plan beside it is for
+schema = "clear-record/1"
+id = "INC-0003"
+author = "responder-one"
+
+[[device]]
+id = "d1"
+hostname = "WS-0142"
+basis = "asserted"
+by = "responder-one"
+
+[[user]]
+id = "u1"
+name = "m.ortiz"
+basis = "asserted"
+by = "responder-one"
+
+[[persistence]]
+id = "p1"
+kind = "scheduled-task"
+name = "ExampleUpdater"
+on = "d1"
+basis = "asserted"
+by = "responder-one"
+
+[[finding]]
+id = "f1"
+kind = "compromised"
+about = ["d1"]
+standing = "confirmed"
+basis = "asserted"
+by = "responder-one"
+
+[[finding]]
+id = "f2"
+kind = "logged-on"
+about = ["u1", "d1"]
+standing = "confirmed"
+basis = "asserted"
+by = "responder-one"
+
+[[finding]]
+id = "f3"
+kind = "credential-exposed"
+about = ["u1"]
+standing = "confirmed"
+basis = "asserted"
+by = "responder-one"
+
+[[finding]]
+id = "f4"
+kind = "persistence-present"
+about = ["p1", "d1"]
+standing = "probable"
+basis = "asserted"
+by = "responder-one"
