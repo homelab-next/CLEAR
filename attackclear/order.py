@@ -369,17 +369,14 @@ class _Order:
         return [key for key, step in sorted(self.steps.items()) if self.device_of(step) == device and chosen(step)]
 
     def coming_back(self):
-        """(step id, device) of each return or lift on a device that is at least probably compromised."""
-        out = []
-        for key, step in sorted(self.steps.items()):
-            if set(BACK) & set(self.action(step).classes):
-                device = self.device_of(step)
-                if device and any(RANK[f["standing"]] >= RANK["probable"] for f in self.view.compromise(device)):
-                    out.append((key, device))
-        return out
+        """(step id, device) of each return or lift on a device suspected, or more, of being compromised."""
+        return [(key, device) for key, step in sorted(self.steps.items())
+                if set(BACK) & set(self.action(step).classes) and (device := self.device_of(step))
+                and self.view.compromise(device)]
 
     def drop_unverifiable(self):
-        """A compromised device that nothing verifies is not brought back, and what was left out is said."""
+        """A device that nothing verifies, however weakly it is suspected, is not brought back and nothing on it is
+        lifted; what was left out is said."""
         for key, device in self.coming_back():
             if not self.on_device(device, lambda s: "verify" in self.action(s).classes):
                 self.unmet.add(("R15", key, f"no step verifies {self.view.targets[device]}, so nothing brings it "
@@ -390,6 +387,8 @@ class _Order:
         """The edges to each return and lift, and a decision where nothing in the plan cleans the device."""
         found = {}
         for key, device in self.coming_back():
+            if not any(RANK[f["standing"]] >= RANK["probable"] for f in self.view.compromise(device)):
+                continue            # a suspicion: the rules' own order stands
             contains = self.on_device(device, lambda s: "contain" in self.action(s).classes)
             cleaned = self.on_device(device, lambda s: self.action(s).phase == "eradicate")
             checks = self.on_device(device, lambda s: "verify" in self.action(s).classes)

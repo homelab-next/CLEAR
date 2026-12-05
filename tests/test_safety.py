@@ -122,6 +122,14 @@ class NothingComesBackUncleaned(Built):
         self.assertFalse(set(BACK) & set(steps(found)))
         self.assertEqual(sorted(u["step"] for u in found["unmet"]), sorted(BACK))
 
+    def test_a_suspected_device_that_nothing_verifies_does_not_lose_the_whole_plan(self):
+        data = compromised(persistence=[{"id": "p1", "kind": "web-shell", "name": "x", "on": "d1", **BY}])
+        data["finding"] = [finding("f1", "persistence-present", ["p1", "d1"], "suspected")]
+        found = self.of(data)
+        self.assertIn(ISOLATE, steps(found))
+        self.assertFalse(set(BACK) & set(steps(found)))
+        self.assertEqual(sorted(u["step"] for u in found["unmet"]), sorted(BACK))
+
 
 class NothingComesBackUncleanedLint(test_lint.Base):
     def cleared(self):
