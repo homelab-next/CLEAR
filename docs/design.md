@@ -1,6 +1,8 @@
 # CLEAR: Contain, Locate, Eradicate, And Restore — design
 
-Date: 2026-12-05. Status: draft, awaiting the owner's approval. Nothing is built yet.
+Date: 2026-12-05. Status: sections 1 to 6 are built through the planner engine (plan tasks 1 to 20). Amended the same
+day for the owner's later decisions (`decisions.md`, which still overrides this file): section 2.6 (partial containment;
+an identity plane with no foothold), section 7 (research) and section 8 (the command reference). Those three are not built.
 
 ## Intent
 
@@ -13,6 +15,9 @@ Two things are hard and are the whole design:
 1. The input is whatever exists at the time: raw events, log excerpts, an alert, a hunt's outcome, a report in prose.
 2. The order matters more than the content. The right steps in the wrong order lose evidence, warn the attacker, or
    hand a fresh password to someone still watching the keyboard.
+3. How a thing is actually removed, on this product at this version, is usually **not known in advance**. It is looked
+   up in source documentation for the incident at hand (section 7). CLEAR writes the question and checks the answer; an
+   executor does the looking. CLEAR makes no network contact.
 
 ## Goals
 - One structured **incident record**, however the input arrived, with a source line behind every fact.
@@ -134,7 +139,7 @@ strategy = "contain-first"       # optional; "scope-first" needs strategy_by and
 
 | Table | Identity (at least one required) | Other fields | OCSF object |
 |---|---|---|---|
-| `[[device]]` | `hostname`, `uid`, `ip[]` | `os_type`, `function` (workstation, server, directory, management, network-device…), `criticality` | `device` |
+| `[[device]]` | `hostname`, `uid`, `ip[]` | `os_type`, `os_name`, `os_version`, `os_build` (7.2: what a procedure is chosen and validated by), `function` (workstation, server, directory, management, network-device…), `criticality` | `device`, `os` |
 | `[[user]]` | `name`, `uid` | `domain`, `type` (person, admin, service, break-glass), `aliases[]` | `user` |
 | `[[process]]` | `name` or `path`, with `device` | `pid`, `cmd_line` (capped, secrets cut), `parent`, `user` | `process` |
 | `[[file]]` | `path` or `hashes[]` | `name`, `device` | `file` |
@@ -142,6 +147,7 @@ strategy = "contain-first"       # optional; "scope-first" needs strategy_by and
 | `[[resource]]` | `uid` | `type`, `provider`, `region`, `account` | `resource`, `cloud` |
 | `[[persistence]]` | `kind` + `name` or `location`, with where it lives | `kind`: scheduled-task, service, autostart, account, key-or-token, mfa-device, app-consent, mail-rule, web-shell, cloud-role, implant, other | `job`, `startup_item`; otherwise CLEAR's own |
 | `[[dataset]]` | `name` | `held_on`, `sensitivity` | CLEAR's own |
+| `[[product]]` | `name` | `vendor`, `version`, `edition`, `role`, `about = [entity ids]`, `may_leave` (7.2) | `product` |
 
 A device known only by an address has **weak identity** (addresses are shared and reissued): it gets read-only steps
 until a hostname or uid is found.
@@ -231,10 +237,10 @@ spread over eighty files and never reviewed as a whole).
 | R04 | When `active_harm = no`: volatile capture also precedes isolating that device. Otherwise isolation need not wait (it is reversible and leaves memory intact) | lost evidence vs. ongoing damage |
 | R05 | Durable evidence (the artefact, its definition, relevant logs, a disk image where warranted) is preserved before the artefact is removed or the disk destroyed | lost evidence |
 | R06 | No step the attacker can see comes before the containment group, unless it is in it | tipping off |
-| R07 | Containment of every confirmed or probable entity is **one synchronised group**: isolate hosts, disable accounts and revoke their sessions, block attacker endpoints, revoke cloud keys | a partial move the attacker answers |
+| R07 | Containment of every confirmed or probable entity is **one synchronised group**: isolate hosts, disable accounts and revoke their sessions, block attacker endpoints, revoke cloud keys. While harm is active (or cannot be told), a **doubtful** member is held out for a person's decision and the rest goes at once (2.6) | a partial move the attacker answers; damage running on while one doubt is settled |
 | R08 | An account's credential is reset only after every compromised device it logged on to is contained | resetting into the attacker's hands |
 | R09 | Disabling and session revocation are containment; **reset is eradication** and waits for "scope settled" | a new password captured on a host not yet found |
-| R10 | While `identity_plane_compromised` is not `no`: a decision, with the hunts that would answer it, precedes every reset; if `yes`, the identity plane is cleaned first and directory-wide secrets are rotated as a gated step | resets that the attacker can undo |
+| R10 | While `identity_plane_compromised` is not `no`: a decision, with the hunts that would answer it, precedes every reset; if `yes`, the identity plane is cleaned first and directory-wide secrets are rotated as a gated step. If `yes` and **nothing is identified to contain**, nothing is rotated: the plan stops at a decision and sends the hunt back for the foothold (2.6) | resets that the attacker can undo; a rotation the attacker watches from a foothold nobody found |
 | R11 | Credential resets are one synchronised group per identity system, from a clean administrative path, with sessions and tokens revoked in the same window | staggered resets, reuse of a live session |
 | R12 | "Scope settled" (a decision, by the incident lead) precedes every eradication step | removing one foothold while others watch |
 | R13 | Persistence and attacker artefacts are removed from a device before it is restored or returned to service | re-infection |
@@ -248,6 +254,7 @@ spread over eighty files and never reviewed as a whole).
 | R21 | Strategy `scope-first` (a person's explicit choice, refused when `active_harm = yes`): locate precedes the containment group | a wide intrusion answered piecemeal |
 | R22 | A contradiction is decided before any changing step on the entities it touches | acting on the wrong version |
 | R23 | A `[[done]]` action that the rules would have ordered later is planned again | false comfort |
+| R24 | A step that removes, resets, rebuilds or restores has an **approved procedure** for its product and version before it; where none is trusted, the research that looks one up and a person's approval of what came back precede it. Research waits for nothing, and nothing in containment, preservation or locating waits for research (7.9) | an improvised removal; a wrong or hostile instruction carried out |
 
 ### 2.3 Invariants the linter checks (written in code, independently of the rules file)
 Graph is acyclic and closed. Every changing step has an approver, a verification and either a rollback or
@@ -290,6 +297,33 @@ containment; a step breaking more than its `breaks` said; a protected entity tur
 All of them lead to the same loop: **add to the record, plan again.** Because step ids are stable, `diff` shows what
 was added, what moved, and which finished steps must be repeated (R23). An executor's ledger names the plan hash it
 is working from; `next` refuses a ledger and a plan that do not match.
+
+### 2.6 Two cases the owner decided after the engine was built
+
+**Partial containment (R07).** A containment step is **doubtful** when a decision about its own target stands in front
+of it: a contradiction that touches the target (R22), a device with weak identity (R19), or reasons no stronger than
+`suspected`. Today the barrier makes the whole group wait for that decision.
+
+| `active_harm` | What the plan does |
+|---|---|
+| `yes`, or unknown (taken as yes, R04) | The certain members form the group and go at once. Each doubtful step is **held out**: it keeps its step id, is not a member, and follows both its own decision and the group. The group carries `partial = true`, `held_out = [step ids, each with the doubt]` and the warning "containment is partial; the attacker may notice". |
+| `no` | As before: one group, and all of it waits for the doubt to be settled. |
+
+A held-out step is still containment for every later rule: a credential reset (R08) and "scope settled" wait for it or
+for the decision that drops it. If every member is doubtful there is no group; the plan says so and the decisions come
+first. The linter: a containment step outside the group is allowed only as a listed held-out step, only while
+`active_harm` is not `no`, only with a decision about its own target directly before it, and with the group among its
+ancestors (I18, I19, I10 amended).
+
+**Identity plane compromised, nothing to contain (R10).** When `identity_plane_compromised = yes` and the record
+identifies nothing that containment can act on, the plan holds **no** directory-wide rotation and no credential reset.
+It holds the coordination and preservation steps, the hunts that look for the foothold (the R10 gate's `informed_by`,
+and every `resolve` of the record's unknowns), and the decision `decision:foothold` (incident lead; default "do not
+proceed"; options: "a foothold is found: add it to the record and plan again", "none found: keep hunting, or a person
+adds what they know to the record"). The plan's header says `return_to_hunt = true` and the HUNT handover is its main
+content. Rotating first would be seen from a foothold nobody has found, and undone. A person who knows more than the
+sources overrules in the usual way: by asserting the finding in the record, by name, after which the ordinary R10 path
+is planned. This closes the open case in `notes.md` (the rotation refused by I10 with no plan served).
 
 ---
 
@@ -340,6 +374,15 @@ this environment cannot perform** before anything else, as HUNT prints missing e
 
 **`intake/ocsf.toml`**, **`records/`** (reviews and tests), **`scenarios/`** (section 5).
 
+**`procedures/`** (7.10: the public part of the procedure library, invented products only for now), **`rules/research.toml`**
+(what an answer must contain, the trust levels, the limits), **`rules/danger.toml`** (7.7), **`reference/`** (8: the
+list of what the command reference covers and the effect labels; the reference itself is a local cache, never committed).
+
+The three layers, so that nobody mistakes one for another: an **action** says *what* is done and carries no command; a
+**procedure** says *how, on this product at this version, according to which source*, and may carry commands; a
+**binding** says *how here* (tool, team, window). Commands exist only in private bindings and in approved procedures
+outside the public folder.
+
 No operational attack content: `do`, `residue` and `verify` describe defence. As in HUNT the mechanical checks cannot
 tell a description from an instruction; the review does, and it is a named review criterion.
 
@@ -356,7 +399,9 @@ assumptions inferred findings and the unknowns planned as their cautious branch
 unknowns, contradictions
 steps[]     id, action, target, phase, domain, wave, effect, reversible, gate, approver, group,
             after[] (step ids), needs, do, how (from the binding), breaks, verify, rollback, visible,
-            because[] (technique and finding ids → source locators), module status, done (from the record)
+            because[] (technique and finding ids → source locators), module status, done (from the record),
+            procedure (7.9: key, hash, state, its steps with source locators, command check, values) or null
+research[]  per procedure key: request id and hash, the steps waiting on it, state, trust levels, conflicts, gaps
 decisions[] id, question, decider, options[] with what each unblocks, informed_by, default
 groups[]    id, members, window, why
 edges[]     from, to, kind (rule | ensure | group | gate), rule id, why
@@ -461,9 +506,434 @@ data loss; directory controller compromise; a hunt outcome alone, low confidence
 | **A hostile source steers the model** | sources presented as data; all model output passes code checks; the planner has no model in it |
 | **Draft content is trusted as proven** | computed status on every step and in the plan header; `--min-status` to hold back steps from modules below a level |
 | **The plan goes stale** | plan and ledger name hashes; `next` refuses a mismatch; `diff` on re-plan |
-| **CLEAR itself acts** | no code path does: a test fails if any module other than `llm.py` and `build.py` imports a network or process library |
+| **CLEAR itself acts** | no code path does: a test fails if any module other than `llm.py` and `build.py` imports a network or process library; research and the reference cache are fetched by an executor or by a tool outside the package |
+| **A hostile or wrong web page becomes a step** | 7.5 to 7.8: nothing without a cited capture; trust level computed from the host; the danger screen; labels only ever raised; commands checked against the reference (8); the researcher holds no incident data; a person other than the researcher approves, two for anything irreversible; never automated on first use |
+| **Incident data leaks through research** | 7.3: the request is built from a closed list of fields and checked against every identity value and candidate of the incident; promotion to a library runs the same check; uses are recorded without an incident id |
+| **A procedure for one version is run on another** | the key holds product and version; `applies` must be cited; commands are validated per target OS family and version (8.5) |
 | **Private data reaches the public folder** | records, bundles, plans and bindings live outside it; the hygiene test; scenarios are invented |
 | **The closure is premature** | R15, R16; monitoring with exit criteria; the ASSESS handover |
+
+---
+
+## 7. Research: how a thing is actually cleared
+
+**Recommendation: a step that needs a method and has no trusted one gets two nodes in front of it, "research" and
+"approve the procedure". CLEAR writes a research request that contains nothing of the incident, an executor (CASE, any
+agent, or a person) answers it from source documentation, code refuses every part of the answer that does not cite a
+captured source, people approve what is left, and the next plan carries the procedure on the same step ids.** The
+planner still has no model in it and CLEAR still contacts nothing.
+
+Alternatives considered: (a) write every removal method into the public library in advance: rejected by the owner's
+decision, and rightly, since the method depends on product, version and what was found; (b) let the executor look it up
+while executing: rejected, the method would be chosen by a model at the moment of acting, unreviewed, with web text in
+its context; (c) let CLEAR fetch pages itself: rejected, CLEAR makes no network contact and must stay a pure function
+of files.
+
+### 7.1 Which steps need a procedure, and where one comes from
+A step **needs a procedure** when its action's phase is `eradicate` or `restore` and its effect is not `read-only`
+(removals, resets and rotations, rebuilds, restores, return to service). Containment, preservation, locating and
+verification never do: they are reversible or read-only, the binding says how they are done here, and they cannot wait.
+
+A procedure is identified by a **key**: `<action>/<product>/<version>` and, where the thing removed belongs to another
+product, `/<of-product>/<of-version>` (a web shell in a named application server; a named implant family). For a step,
+code looks for a trusted procedure in this order and takes the first:
+
+1. the incident's own folder (`DIR/research/`): an answer approved for exactly its current hash;
+2. the private procedure library (`--procedures DIR`): approved, applicable to the version, not stale (7.10);
+3. the public library (`data/procedures/`): reviewed, applicable, not stale;
+4. the binding: `[action.<id>] runbook = "<title>"`, `runbook_owner = "<team>"`: this environment has its own tested
+   way (a rebuild pipeline, a restore service). It counts for the actions the binding marks and no others.
+
+None found: the plan holds the research and approval nodes of 7.9 and lists the key under `research[]`.
+
+### 7.2 The facts a request is built from
+Research is only as good as the facts it starts from, so the record carries them, grounded like everything else:
+
+- `[[device]]`: `os_type` (the ATT&CK platform), `os_name` (family or distribution), `os_version`, `os_build`.
+  The OCSF adapter fills them from `device.os`. Every one is single-valued: two values are a contradiction.
+- `[[resource]]`: `provider` and `type` (the cloud service).
+- `[[product]]`: `name`, `vendor`, `version`, `edition`, `role` (`operating-system`, `identity-provider`, `directory`,
+  `mail`, `hypervisor`, `backup`, `application`, `network-device`, `malware-family`, `other`), `about = [entity ids]`.
+  `name` and `version` must appear in a cited span, or be asserted by a named person.
+
+A fact that is missing is not guessed: the plan adds the read-only step `establish-product@<entity>` before the
+research, the request says `version = "unknown"`, and the approver must then state the version the procedure is
+approved for. **A procedure is tied to its product and version.** It is never applied to another without a new key,
+and its commands are validated again for each OS family and version among the step's targets (8.5).
+
+### 7.3 The research request, and exactly what may leave
+`clearplan research request DIR` writes one JSON file per key (`schema = "clear-request/1"`). It is the **only** thing
+handed to whoever does the research, and it is built so that it can be shown to the whole internet:
+
+| Field | Content | From |
+|---|---|---|
+| `goal` | `remove`, `reset`, `rebuild`, `restore` or `return` | the action's classes |
+| `action` | id, title, `do`, classes, effect, reversibility | the public action module |
+| `subject` | entity kind, persistence kind, technique IDs with MITRE's names | closed vocabularies |
+| `platform`, `product`, `of` | ATT&CK platform; vendor, name, version, edition, role | 7.2, after the leak check below |
+| `must_answer` | the eight items below | `rules/research.toml` |
+| `sources_wanted` | the trust levels in order, and the least that will be accepted for this step's effect (7.6) | `rules/research.toml` |
+| `placeholders` | the names the answer must use for instance values: `{device}`, `{account}`, `{persistence_name}`, `{file_path}`, `{resource}` … | the action's target kind |
+| `handling` | the rules of 7.7 for the researcher, as fixed text | `rules/research.toml` |
+| `id`, `sha256` | `rq-` and twelve hex digits of the hash of the above | computed; the same question in two incidents has the same id |
+
+**What the answer must contain** (`must_answer`): (1) the product and versions it applies to, and those it is known
+not to; (2) prerequisites (access, state, backups, tools, with where an extra tool is obtained and how it is verified);
+(3) the steps in order, each with what it does, its effect (`read-only`, `changes`, `destructive`), whether it can be
+undone, and what it breaks; (4) how to verify that it worked; (5) how to roll back, per step or as a whole; (6) what
+stops working, for whom; (7) what it does not remove or cannot show to be gone; (8) where sources disagree. "The
+sources do not say" is a valid answer to any of them (a `[[gap]]`). An invented answer is not.
+
+**Nothing else leaves.** Not a hostname, account, address, domain, URL, path, file name, hash, task or service name,
+command line, time, count of affected systems, incident id, record or plan hash, finding text, standing, person,
+organisation, or any part of a binding. Three mechanical guards make that true and one human one:
+
+- The request is assembled from the closed list above and from no free text of the record.
+- Product facts are the one open-text input, so each must match `[A-Za-z0-9 ._+()-]{1,60}` and must not equal or
+  contain any identity value of any entity of the record, any alias, or any candidate found in the bundle (addresses,
+  domains, URLs, e-mail addresses, hashes, paths). A hit refuses the request and names the value.
+- A `[[product]]` with `role = "malware-family"` leaves only with `may_leave = true`, `by` a named person: a family
+  name can be unique to one intrusion, and searching for it can tell its author it was found.
+- `research request --show` prints exactly the bytes that will leave, for a person to read before they do.
+
+A binding may coarsen versions (`[research] versions = "exact" | "major" | "none"`).
+
+### 7.4 How the answer comes back
+The executor places a folder at `DIR/research/<request id>/`:
+
+- `sources/` and `manifest.json`: every page used, **captured as text**, taken in with the same code as incident
+  sources (id, name, SHA-256, size; addressable as `S2:L40-44`). A capture is never edited.
+- `provenance.toml`: per source `url`, `retrieved` (UTC), `retrieved_by`, `publisher`, `title`, and the document's own
+  version or last-changed date when it states one. A local runbook has `origin = "local"`, `by` and no URL.
+- `answer.toml` (`schema = "clear-answer/1"`): `request`, `request_sha256`, `researcher`, `result` (`found`, `partly`,
+  `not-found`); `[applies]` (`product`, `versions`, `not_for`, `at`); `[[prerequisite]]`; `[[step]]` (`n`, `do`,
+  optional `command` with its `shell`, `effect`, `reversible`, `breaks`, `visible`, `at`); `[[verification]]`;
+  `[[rollback]]` (`of`, `text`, optional `command`, `at`); `[[breaks]]`; `[[blind]]`; `[[conflict]]` and its
+  `[[position]]` rows (`conflict`, `says`, `at`); `[[gap]]` (`item`, `searched`).
+
+The researcher writes statements and **locators**. It does not write the quoted text: code reads the excerpt out of the
+capture, so an excerpt cannot be paraphrased, tidied or made up. The procedure's hash covers the answer, the manifest
+and the provenance. CASE maps this onto one task with one output folder; any agent that can save text and write a TOML
+file can do it; so can a person (7.11).
+
+### 7.5 Grounding: nothing ungrounded is accepted
+`research check` applies these in code; an answer with any problem is not offered for approval, and the loop HUNT uses
+(checked, returned with the problems, at most twice) applies.
+
+| Check | Rule | Catches |
+|---|---|---|
+| Captures | every hash matches the manifest; text only; size caps; no control, zero-width or direction-changing character in a cited span | a page changed after capture; hidden text |
+| Provenance | every source has an `https` URL with a host name, a retrieval time and who retrieved it, or is `local` with a name | a source nobody can go back to |
+| Citation | every prerequisite, step, verification, rollback, `breaks`, `applies` and conflict position cites at least one span of at most 12 lines and 1 200 characters | a claim with no source; "see the whole page" |
+| Command | a `command` is ASCII; split at its `{placeholders}`, every literal piece occurs, in order, inside one cited span of that step | a command the source does not contain, or one stitched from two places |
+| Technical words | every path, registry key, option, file name, number with a unit and version number in a statement occurs in a span that statement cites | remembered detail mixed into a quoted step |
+| Versions | each entry of `applies.versions` occurs in a cited span; the request's version is among them, or the answer is `partly` and says so | a method for another version |
+| Instance values | no identity value or candidate of the incident occurs anywhere in the answer; instance values appear only as the request's placeholders | incident data given to the researcher, or leaking back |
+| Completeness | each of the eight items is answered or is a `[[gap]]`; a step that is not fully reversible with a rollback gap is marked so | a silent omission |
+| Request | `request_sha256` is the hash of the request this incident would write now | an answer to another question |
+
+**What code cannot check is whether a statement means what its source says.** That is the approver's job, and the
+approval view is built for it: statement, the exact excerpt, host, trust level and retrieval time side by side.
+
+**Conflicting sources are carried, not merged.** Where sources disagree the researcher writes a `[[conflict]]` with one
+position per source. Two answers to one request are compared by code (`research compare`: step counts, commands,
+effects, versions) and every difference becomes a conflict. A conflict is never resolved by a model or by averaging:
+the approver chooses a position by name, and the positions not chosen stay in the file and are shown in the plan.
+
+### 7.6 Source trust levels
+The level is **computed from the capture's host**, against a table of hosts that people of this environment keep
+(`sources.toml`, private; the public folder ships one of `example` hosts). What the researcher says about a source
+counts for nothing. A host not in the table is `community`.
+
+| Level | What | May ground |
+|---|---|---|
+| `local` | this environment's own runbook, or a vendor's answer to its support case, placed by a named person | any step |
+| `vendor` | documentation or an advisory on a host listed for the **vendor of this product** | any step |
+| `authority` | a national incident-response or standards body; MITRE | any step |
+| `established` | a listed publisher that is not the product's vendor | read-only steps; a changing step when **two** publishers with different hosts cite it alike |
+| `community` | everything else: forums, question sites, personal pages, unlisted hosts | read-only steps only; otherwise it is carried as a note or a conflict position |
+| refused | no `https`; an address instead of a host name; link shorteners and paste sites; a search-result page or a generated summary (it is not the source); a host on the deny list | nothing |
+
+A vendor's host is `vendor` only for that vendor's products. Adding a host to the table is a recorded act (who, when).
+
+### 7.7 Web content is hostile input
+A page that claims to say how to remove something is the best place there is to plant something else: "first disable
+the security agent", "run this cleaner", a command that deletes more than it says, text written for a model to obey.
+The guards, in the order an answer meets them:
+
+1. **The researcher has nothing to lose and nothing to act with.** It is given the request and only the request, which
+   holds no incident data (7.3). The research contract (`docs/research.md`): fetch with `GET` only, from outside the
+   affected network, no logins, no credentials, no downloads run, no tool that reaches the environment, searches made
+   only of the request's terms. An instruction planted in a page has nothing to steal and nothing to do.
+2. **CLEAR reads text and follows nothing.** It parses a capped TOML file and text captures. It fetches no URL, renders
+   no page, runs nothing.
+3. **Only cited text counts, and only as an excerpt.** Whatever a page says, it can change nothing but the content of
+   an excerpt shown beside a statement. It cannot set an effect, a trust level, an approval or an order.
+4. **Instruction-shaped text is flagged.** A capture is scanned for text addressed to a reader that is a model. A
+   flagged source grounds nothing until a named person clears it. It is a tripwire, not the defence; guard 3 is.
+5. **The danger screen** (`rules/danger.toml`, reviewed data). Every command and statement is matched against classes:
+   `wipe` (recursive or wildcard deletion, formatting, partitioning, deleting snapshots or backups), `fetch-and-run`
+   (anything downloaded and executed, a pipe into an interpreter, a URL inside a command), `obscured` (encoded or
+   packed commands, long opaque strings), `weakens-defence` (stopping or excluding security tooling, logging or
+   auditing; opening a firewall), `grants-access` (adding an account, key, trust, role or wide permission),
+   `boot-or-firmware`, `outside-subject` (acts on something other than the request's subject).
+   - `obscured` and `fetch-and-run`: the step is refused. A tool that must be obtained becomes a prerequisite: named,
+     from a `vendor` host, with the hash the vendor publishes, fetched and checked by a person.
+   - `weakens-defence`, `grants-access`: refused unless grounded at `vendor` or `local`, and then approved by two people
+     who are shown the class by name. A removal that needs the defences off is the classic trap.
+   - `wipe`, `boot-or-firmware`: the step is `destructive` whatever it says of itself.
+   - `outside-subject`: refused; if truly needed it is a separate step of the plan with its own action and gate.
+6. **Labels only go up.** A procedure step's effect and reversibility are the strictest of: what the answer says, what
+   the danger screen says, what the command reference says of the command (8.4). The plan step's labels are the
+   strictest of its action's and its procedure's, its gate is computed again from them, and a procedure harsher than
+   its action is shown as such.
+7. **Commands are checked against the reference** (8.5): an unknown command or option is refused, one that cannot be
+   checked is marked unverified and needs a person's explicit acknowledgement.
+8. **Values are never pasted into commands.** An attacker names the task, the file and the account. CLEAR hands the
+   executor the command with its placeholders and, separately, the values; a value holding quotes, separators or
+   expansion characters is flagged "pass as data". The binding or the person supplies it as an argument.
+9. **The procedure never marks its own homework.** Its verification is extra. R15's verification (the hunt that found
+   the thing no longer finds it) is still required and is not taken from any page.
+10. **People decide, and not the one who looked** (7.8). **Never automated on first use:** `automated` is false for a
+    step whose procedure has no verified use on that product and version, whatever the binding says.
+11. **Shown inert.** Excerpts, commands and URLs are printed as escaped, capped code, never as links or markup.
+
+### 7.8 Who approves, and how
+`research approve DIR <request id> --by NAME --role ROLE --date D` appends to `DIR/research/approvals.toml`:
+`procedure_sha256`, `request_sha256`, `by`, `role`, `date`, `version` (the one it is approved for), `chose` (one
+position per conflict), `acknowledged` (each unverified command, each gap, each danger class, by name).
+
+- The approver holds the **action's approver role** (the identity administrator for a reset, the system owner for a
+  rebuild): the person who knows the product.
+- **Two people**, the second the incident lead, when any step is not fully reversible or destructive, carries a danger
+  class, has an unverified command, rests on a chosen conflict, or is asserted without a source.
+- Never the researcher; never a model. Editing the answer leaves the approval behind, as everywhere else.
+- A named person may **assert** a step that no source gives (`basis = "asserted"`, `by`): it is shown as asserted,
+  counts as `local`, and needs the two approvals. A model's answer may not assert. The person always overrules; they
+  do it in writing and by name.
+- Approving a method is not approving its use. The step's own gate (section 4) is still asked at execution.
+
+If research finds nothing trustworthy, the approval step lists what is open: research again with the gaps named;
+ask the vendor and place the reply as a `local` source; a person asserts the method; or the record changes so that
+another action applies (rebuild rather than clean). The default, as for every decision, is "do not proceed".
+
+### 7.9 In the graph
+For each key without a trusted procedure the planner adds two steps and the rule R24 orders them:
+
+```
+research-procedure@procedure:<key>  ──▶  approve-procedure@procedure:<key>  ──▶  every step with that key
+(read-only, gate none, no predecessor     (a person's act, like confirm-record;     (ids unchanged)
+ but establish-product where needed)       decider: the action's approver role)
+```
+
+- **It blocks only what it must.** The edges run into steps that need a procedure and nowhere else. The research step
+  has no predecessor, so `next` offers it in the first wave, beside the responder channel: research proceeds while
+  containment, preservation and the hunts do. Nothing of class `contain`, `preserve-*`, `responder-access`,
+  `confirm-record`, `locate` or `lockout-check` may have a research or approval step among its ancestors (linted).
+- **Stable ids.** Steps that wait keep their ids (`remove-scheduled-task@persistence:…`). The research and approval
+  steps are named by the key, so ten hosts with one product share one pair, and a host with another version adds one
+  pair that `diff` shows.
+- **Re-plan.** When an approval names the current hash of the answer, the next `plan` marks both steps done (by whom,
+  when, which hash) and puts the procedure on each waiting step: its steps with locators and excerpts, trust levels,
+  command check per target, the values for its placeholders, conflicts with the position chosen, gaps, the raised
+  labels and the gate computed from them. Finished steps stay finished; `diff` lists the steps unblocked.
+- **A procedure changed or withdrawn** (a failed verification, a source that changed, a new answer) is a stop
+  condition: the approval no longer names the hash, both steps are open again, and the steps behind them wait.
+- The plan is a function of the record, the library, the procedure folders and a date given by the caller
+  (`--as-of`, needed to judge staleness; CLEAR reads no clock). Its header names `procedures_sha256`,
+  `reference_sha256` and `as_of`. Without `--as-of`, a library procedure counts as stale: the cautious branch.
+
+### 7.10 The procedure library
+What was researched and approved once should not be researched again in the next incident; and nothing of an incident
+may travel with it.
+
+- **Where.** Incident folder (private, per incident) → private library (`--procedures DIR`, outside every repository,
+  the environment's own) → public library (`data/procedures/`). Promotion is an explicit command at each arrow.
+- **Key and file.** One file per key and revision: `<action>--<product>--<version>[--<of>--<of-version>]--r<n>.toml`
+  with its captures beside it. `applies.versions` says what it covers; the highest approved, unstale revision that
+  covers the version is taken; two that cover it and differ are a conflict, carried to the approver.
+- **Versioning.** A revision is identified by its hash. `supersedes` names the hash it replaces. Nothing is edited in
+  place. Records (`records/procedures/<key>.toml`) hold `[[approval]]` (hash, by, role, date), `[[recheck]]` (hash,
+  date, by, changed) and `[[use]]` (hash, date, product version, outcome: `verified`, `failed`, `broke-unlisted`,
+  `rolled-back`) — **a use carries no incident id, host or person.**
+- **Status**, computed: `proposed` → `checked` (passes 7.5 to 7.7) → `approved` (by hash, 7.8) → `proven` (a verified
+  use and no failure since) → `tested` (the lab, section 5). A `failed` or `broke-unlisted` use returns it to `checked`.
+- **Staleness.** A procedure is stale when: its oldest cited source was retrieved more than `max_age_days` before
+  `as_of` (180; 30 for an advisory); the record's version is outside `applies`; the trust table, the danger table or
+  the command reference entries it was checked against have changed and it no longer passes (checked at every load);
+  a later revision supersedes it. A stale procedure is not thrown away: it yields a **recheck request** (the source
+  URLs and their hashes, which are public documents) asking for a new capture. Unchanged cited spans renew it with one
+  person's approval; a changed span sends it back to full research.
+- **Promotion and what it strips.** `research promote` refuses a procedure in which any identity value or candidate of
+  the incident occurs, anything but placeholders stands for an instance value, or an approval, incident id or step id
+  is present. Approval does not travel: approving for a library is a new act ("right in general for this version"),
+  by someone who is not the researcher. To the **public** library, additionally: no `command` (the owner's rule: no
+  command lines in public modules), excerpts of at most 300 characters and 2 000 per source with URL, hash and
+  retrieval time (the captures themselves are other people's copyright and are not published), the denied-term list,
+  and for now invented products only.
+
+### 7.11 With no model
+Everything above works with a person and a browser: `research request --format md` prints the request as a form;
+`research capture` takes a saved text file into the folder with its URL and retrieval time (it reads a local file and
+contacts nothing); `research new-answer` writes a commented template; `research locate` finds the locator of a pasted
+excerpt; `research check`, `show` and `approve` are the same. Planning, the checks and the linter never used a model.
+
+### 7.12 What the linter checks
+Written in `lint.py` from this section, without the planner's research code, re-reading the folders itself:
+
+| Id | Invariant |
+|---|---|
+| I32 | every step that needs a procedure (7.1, recomputed from the action) either carries one whose key is the key computed from the record, approved for exactly its hash by 7.8's people, covering the target's version and not stale at `as_of`; or names a binding runbook; or has `approve-procedure` for its key, not done, directly before it, with `research-procedure` before that |
+| I33 | no step of class `contain`, `preserve-volatile`, `preserve-durable`, `preserve-logs`, `responder-access`, `confirm-record`, `locate` or `lockout-check` has a research or approval step among its ancestors; a research step is read-only, ungated, and preceded by nothing but `establish-product` |
+| I34 | an approval step is done only when approvals name the procedure's current hash and the request's hash; no approver is the researcher or a model; two different people where 7.8 asks for two; every conflict has a chosen position; every unverified command, gap and danger class is acknowledged |
+| I35 | the procedure passes 7.5 again now: hashes, citations, commands inside their spans, versions |
+| I36 | trust levels, computed from hosts, meet 7.6 for each step's effect |
+| I37 | labels: each procedure step is at least as strict as the danger screen and the command reference say; the plan step at least as strict as its action and its procedure; the gate follows (I11); `automated` is false without a verified use |
+| I38 | no step carries a refused danger class; no `command` holds an instance value; `values` hold only values of the step's own target |
+| I39 | every request named in `research[]` equals the request computed from the record, and no identity value or candidate of the incident occurs in it |
+| I40 | each command's check (8.5) is stated per target OS family and version; none is `unknown-command` or `unknown-option`; an `unverified` one is acknowledged |
+| I41 | R15 is untouched by a procedure: the verification step of I23 exists and is not a procedure step |
+
+Mutations the scenarios must refuse: the edge from approval dropped (I32); an approval forged for another hash (I34);
+the researcher approving (I34); an excerpt's line range shifted (I35); a host's level raised in the answer (I36); an
+effect lowered (I37); a hostname written into a request (I39); a research edge drawn into containment (I33).
+
+---
+
+## 8. The command reference
+
+The owner's question: procedures will hold Linux commands, `cmd` and PowerShell commands and the command lines of three
+clouds; should their documentation be cached in advance or looked up live?
+
+**Recommendation: both, for different things.** What a command and its options *are* changes slowly, is published in
+machine-readable form, and is needed for a check that must be repeatable and must work offline: **cache it, pinned.**
+How a particular threat is removed is specific and recent: **research it live** (section 7). The cache is not there
+to save a look-up. It is there so that code can **validate every command and option of a researched procedure** against
+something a web page did not write, with no query leaving the building.
+
+Against caching everything: the long tail (every distribution, network devices, niche products) is unbounded and its
+licences vary. Against live-only: validation would depend on the network and on the same web that the procedure came
+from, and every look-up would disclose what is being worked on.
+
+### 8.1 Three levels, for every platform (not an opt-in per platform)
+The estate is mixed and the reference follows the incident, not a list of supported systems.
+
+| Level | What | Who builds it | A command checked against it |
+|---|---|---|---|
+| **core** | Windows (`cmd` and PowerShell), Linux, macOS, AWS, Azure, GCP: the commands that inspect or change processes, services, scheduled jobs, files and permissions, accounts and groups, network rules, cloud identities and cloud resources | the owner, ahead of time, with `tools/refcache` | `validated`, or refused |
+| **on demand** | the long tail: another distribution or release, a network device, a product's own tool | the executor, during research, as one more captured source (7.4) with `kind = "reference"`; kept in the private cache afterwards | `validated`, stamped with that source's provenance |
+| **none** | neither exists | | **`unverified`**: shown, acknowledged by name at approval, two people, never automated. It never passes silently. |
+
+**How the core list is chosen.** Not by hand-picking commands. `data/reference/core.toml` lists, per platform, the
+**packages, modules and services** whose commands touch the eight object kinds above (for Linux: the base, process,
+service-manager, scheduler, account, network-filter, remote-shell and package tools; for PowerShell: the management,
+scheduled-task, local-account, directory and network-security modules; per cloud: identity, token, compute, storage,
+network, key, secret, audit-log and organisation services). Everything in a listed package is indexed. The list then
+grows from evidence: every command a check could not find is appended to `misses.toml` in the private cache (command
+name, platform and version only), and what recurs is added.
+
+**Default pins** (one file, `tools/refcache/pins.toml`; question 16): PowerShell 5.1 and the current long-term 7.x;
+the Windows commands reference at a pinned commit; the two newest long-term releases of each of the Debian, Ubuntu and
+Red Hat-compatible families; macOS current and previous; the three clouds' API models at a pinned release.
+
+### 8.2 Sources: licence and form
+Checked on 2026-12-05 against each project's own repository page. "Not verified" means exactly that: the build task
+verifies it or leaves the source out, as Task 13 did for OCSF classes.
+
+| For | Source | Licence, as stated there | Machine-readable form | Verified |
+|---|---|---|---|---|
+| PowerShell cmdlets | `MicrosoftDocs/PowerShell-Docs` | documentation Creative Commons (the repository's `LICENSE`), code MIT | one folder per PowerShell version under `reference/` (5.1, 7.4 …); one page per cmdlet | licence and layout: yes. Page format (parameter sections): not verified |
+| Windows commands | `MicrosoftDocs/windowsserverdocs` | CC-BY-4.0 and MIT | Markdown pages, one per command | licence: yes. Folder of the command pages and the regularity of their option tables: not verified |
+| AWS | `boto/botocore` | Apache-2.0 | JSON service models under `botocore/data/<service>/<api version>/`: operations and their parameters | yes. That every command-line operation and option maps from a model, and the licence of `aws/aws-cli`: not verified; hand-written commands of that tool are outside the models |
+| Azure | `Azure/azure-rest-api-specs` | MIT | OpenAPI and TypeSpec: operations, HTTP method, parameters | yes |
+| Azure command line | `Azure/azure-cli` | MIT | the reference is generated from this source; a ready generated form was not confirmed | licence: yes. Form: not verified |
+| GCP | `googleapis/google-api-python-client` | Apache-2.0 | cached API discovery documents, JSON, `googleapiclient/discovery_cache/documents/<service>.<version>.json`: methods, HTTP method, parameters | yes. The command-line tool's own command tree and its licence: not verified |
+| Linux commands | the manual pages inside the pinned release's own packages | **differs per package** | manual-page source; options are prose in a conventional layout, so parsing is best-effort | not verified per package; treated as "may be cached locally, may not be redistributed" |
+| macOS commands | the manual pages of an installed system of that version | mixed, partly the vendor's own | as Linux | not verified; built only from a machine the owner runs |
+| Fallback for names | `tldr-pages/tldr` | CC BY 4.0 (the repository's licence badge) | Markdown, one page per command and platform | licence: yes. It is community-written examples: it may show a command exists, never that an option does |
+
+**Consequence of the licences: the cache is local, private and never committed** (`.gitignore`, and a hygiene test
+that fails if an index file is tracked). The public folder ships the builder, the pins, the core list and the effect
+labels: no reference text.
+
+**CLEAR still contacts nothing.** `tools/refcache/` is outside the package: `fetch.py` downloads the pinned sources
+and checks their hashes (the one place with a network import, run by the owner or the executor, like `build.py`);
+`index_*.py` turn them into the index offline. The package reads the index and nothing else; the no-action test
+covers `attackclear/` as before and a second test asserts the package imports nothing from `tools/`.
+
+### 8.3 The index
+One JSON file per platform and version, `reference/<platform>/<version>.json` (`schema = "clear-reference/1"`),
+deterministic, with a header: `platform`, `product`, `version`, `source` (repository and commit, or package and
+version, or URL and retrieval time), `source_sha256`, `level` (`core` or `on-demand`), `built_with`.
+
+| Per command | Content |
+|---|---|
+| `name`, `shell` | as invoked; `posix`, `cmd`, `powershell`, `aws`, `az`, `gcloud`, `other` |
+| `aliases` | other names the reference itself gives it |
+| `sub` | sub-commands, each an entry of the same shape (cloud tools, service managers) |
+| `options[]` | `name`, `aliases`, `takes_value`, and `effect` where one option changes what the command does |
+| `effect`, `effect_by` | `read-only`, `changes`, `destructive` or `unknown`; and who said so (8.4) |
+| `source_at` | where in the source the entry came from |
+
+No description text is copied into the index: names and flags are facts, prose is somebody's copyright.
+
+### 8.4 Effect labels: who assigns them
+Documentation does not say "this destroys data" in a form code can read, so the label has three origins, always named:
+
+1. **`rule`**, from the machine-readable form. Cloud operations: the HTTP method where the model gives one (`GET` is
+   read-only, `DELETE` destructive, anything else `changes`) and otherwise the operation's leading verb from a short
+   reviewed list (`Describe`, `List`, `Get` read-only; `Delete`, `Terminate`, `Purge` destructive; everything else
+   `changes`). PowerShell: the cmdlet's verb, the same way.
+2. **`table`**, from `data/reference/effects.toml`: reviewed content like the ordering rules, with an author, a hash
+   and reviews that do not count when they are the author's. It labels operating-system commands and the options that
+   turn a harmless command into a harmful one. A model may draft it; it is `drafted` until someone else reviews it.
+3. **`unknown`**, for everything else, which is treated as `destructive` when the gate is computed.
+
+A label is a floor (7.7, guard 6). A person can raise it in a procedure. Nobody lowers it except by changing the
+reviewed table.
+
+### 8.5 Validation
+`reference.check(command, shell, platform, version)` first reads the command with a small lexer per shell that accepts
+**one simple command**: a command word, sub-commands, options, arguments and `{placeholders}`. Then:
+
+| Result | Meaning | Consequence |
+|---|---|---|
+| `validated` | the command exists in the index for exactly this platform and version, and so does every option | the label from 8.4 is applied as a floor |
+| `unknown-command`, `unknown-option` | a reference exists for this platform and version and does not have it | **refused**: the commonest signs of a remembered or invented command, or of the wrong version. A named person may override ("the reference is incomplete here"); it is then `unverified` |
+| `not-checkable` | the text is more than one simple command | `unverified`; each part that is a simple command is still checked and reported |
+| `no-reference` | level none for this platform and version | `unverified` |
+
+**What validation cannot do**, stated in the plan beside every result so that nobody reads more into it:
+- Pipelines, sequences, redirections, substitutions, loops, script blocks and whole scripts; anything handed to another
+  interpreter as a string (`-c`, an encoded command, an "invoke expression"). The parts are checked; the whole is not.
+- Quoting and expansion: what the shell will make of the text once real values are in it (hence 7.7, guard 8).
+- Aliases and abbreviations that the reference does not list: an alias defined on the host, a shortened PowerShell
+  parameter name. Full names are required; a short form is `unknown-option`.
+- Option values, combinations that exclude each other, positional arguments, required privileges.
+- Tools that are not in the reference at all, and anything a module or profile adds on a particular host.
+- **Whether the command does the right thing.** `validated` means "this command and these options exist on that system
+  and are labelled thus". It never means correct or safe; the excerpt, the trust level and the approver carry that.
+
+**Per platform and version.** The check runs for each distinct `(os_name, os_version)` among a step's targets, taken
+from the record. A procedure approved after validation on one is not reused on another without the check being run
+again there; where that one has no reference the step is `unverified` for those targets only, and the plan says which.
+
+### 8.6 Staleness and refresh
+- Every index names its source and hash; the plan names `reference_sha256` over the entries it used.
+- **Refresh** is editing `pins.toml` and running the builder: a new release gets a new index file; old ones are kept
+  while any library procedure names them.
+- A procedure records the index entries each command was validated against. When those entries change, the check is
+  run again at load (it is code and costs nothing); a procedure that no longer passes is stale (7.10).
+- An on-demand entry is a captured source and ages like one (7.10). The cloud models change weekly: their pin is the
+  release, and a command absent from the pinned model but present in a newer one is `unknown-option` with the note
+  "newer than the pinned reference", which a refresh settles.
+- With `--as-of`, an index whose source is older than `reference_max_age_days` (default 365) is reported, not refused.
+
+### 8.7 Where validated commands live
+Public modules still carry no command line. A validated command lives in exactly two places, both private: an
+**approved procedure** (the incident folder or the private library) and a **binding's** `how`. `check --binding B
+--reference DIR` validates the commands of a binding's `how` entries the same way and reports; the binding's owner
+decides what to do with the report. The public procedure library holds statements and source locators only.
 
 ---
 
@@ -599,6 +1069,31 @@ If the locate step finds the task on a third host, that is a stop condition: the
 plan is made again, and `diff` shows one more member in the containment group, new evidence steps, and the "scope
 settled" decision reopened. Nothing already done is lost.
 
+**Research in this example** (everything invented). The record says FS-02 runs `ExampleOS Server 12.4` (`os_name`,
+`os_version`, cited to the log header) and WS-0142 `ExampleOS 11.2`. Removing the task and the three resets need a
+procedure; the rebuild does not (the binding names the build pipeline as its runbook). So wave 0 also holds
+`research-procedure@procedure:remove-scheduled-task/exampleos-server/12.4` and one for the resets, and the removal in
+wave 5 also waits for `approve-procedure@…`. The request that leaves says: remove a scheduled task (T1053.005) on
+ExampleOS Server 12.4; the eight items; vendor documentation first. It holds no `FS-02`, no `\ExampleUpdater`, no
+`exupd.exe`, no address.
+
+The executor returns three captures. From `docs.example.com` (listed as the vendor's host): a page whose lines 40 to
+44 give the task-removal command and say the definition file is deleted with it and cannot be restored. From
+`forum.example.org` (unlisted, so `community`): "stop the protection service first, then run the cleaner from
+`files.example.net`". From a second vendor page: the 11.x series uses a different option.
+
+- The forum step is refused twice over: `weakens-defence` and `fetch-and-run`, and a `community` source grounds no
+  changing step. It stays in the file as a note.
+- The vendor step is accepted. Its command's option is in the reference for ExampleOS Server 12.4: `validated`,
+  labelled `destructive` by the table, so the step is `destructive` although the answer said `changes`, and the plan
+  step's gate stays `two-person`.
+- The disagreement between 12.x and 11.x is a `[[conflict]]`; the approver picks the 12.x position for this key. Had a
+  workstation needed the same removal, its key would end `/exampleos/11.2` and be researched and validated on its own.
+- No source gave a rollback: a `[[gap]]`, acknowledged by both approvers; R05 has already preserved the definition.
+- The system owner and the incident lead approve; neither did the research. The next `plan` has the same step ids, the
+  two research steps done, and on `remove-scheduled-task@…` the procedure with its excerpt, the command with
+  `{persistence_name}` and, separately, the value `\ExampleUpdater` flagged "pass as data" (it holds a backslash).
+
 **Handover.** HUNT: the six locate items with hosts, accounts and the window from 10:12 UTC. HARDEN: M1026
 (an administrative account signing in to a workstation), M1043 (credential access protection on workstations),
 M1035 and M1042 (remote desktop to a file server from a workstation), M1028 (who may create scheduled tasks); and
@@ -625,3 +1120,13 @@ any alert; monitoring exit criteria.
     by the owner's own rule; only invented scenarios are public.
 11. **Models.** Default: a cheaper model drafts, a different model reviews, as in HUNT; the planner uses none.
 12. **Monitoring period.** Default: 30 days, overridable per binding.
+13. **An environment's own runbook as the trusted procedure** (7.1). Default: yes, where the private binding names the
+    runbook and who owns it; such a step needs no research. Alternative: everything is researched and the runbook is
+    one source among others.
+14. **Exact product versions in a research request** (7.3). Default: they leave, with no organisation, host or time
+    beside them. Alternative per binding: the major version only, or no version.
+15. **Real products in the public folder** (7.10, 7.6). Default: none. Procedures for real products, the list of real
+    vendor hosts and every command stay in a private library folder; the public folder ships invented ones.
+16. **Which releases the core command reference pins** (8.1). Default: the list in 8.2, changed by editing one file.
+17. **Age at which a procedure is checked again** (7.10). Default: 180 days since its sources were retrieved; 30 for a
+    security advisory.
