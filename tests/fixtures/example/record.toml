@@ -58,7 +58,7 @@ kind = "executed"
 about = ["pr1", "d1"]
 standing = "probable"
 basis = "cited"
-at = ["S2:R1#/evidences/0/process", "S2:R1#/device/hostname"]
+at = ["S2:R1#/evidences/0/process", "S2:R1#/device/hostname", "S2:R1#/attacks/0/technique/uid"]
 time = "2026-03-03T10:12:44Z"
 technique = "T1059.001"
 
