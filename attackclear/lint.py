@@ -63,16 +63,18 @@ def start_of(text, precision):
     for separator in ("-", "-", "[T ]", ":", ":"):
         shape += rf"(?:{separator}(\d\d)"
     found = re.match(shape + ")?" * 5, text, re.ASCII)
-    if found is None:
+    if found is None or stated not in units:
         return None
-    zone_told = stated in units and re.fullmatch(r"(\.\d+)?Z?", text[found.end():], re.ASCII)
-    count = units.index(stated) + 1 if zone_told else 3
+    zoned = re.fullmatch(r"(\.\d+)?Z", text[found.end():], re.ASCII)
+    count = units.index(stated) + 1
+    if not zoned:       # local time of anywhere: no more than the date is trusted
+        count = min(count, 3)
     if any(found[n] is None for n in range(1, count + 1)):
         return None
     values = [int(found[n]) if n <= count else (1 if n <= 3 else 0) for n in range(1, 7)]
     try:
         when = datetime.datetime(*values, tzinfo=datetime.timezone.utc)
-        if not zone_told:
+        if not zoned:
             when -= datetime.timedelta(days=1)
     except (ValueError, OverflowError):
         return None
@@ -963,11 +965,11 @@ class _Plan:
 
     def bound(self):
         """What every restore point must be earlier than, or None where a person has to choose: no time at all, or
-        one at least probable that cannot be bounded. A coarse time bounds by the start of what it states."""
+        one that cannot be bounded. A suspicion counts: only what is refuted does not. A coarse time bounds by the
+        start of what it states."""
         starts = []
         for finding in self.standing:
-            if finding["id"] in self.implied or "time" not in finding \
-                    or STANDING[finding["standing"]] < STANDING["probable"]:
+            if finding["id"] in self.implied or "time" not in finding:
                 continue
             starts.append(start_of(finding["time"], finding.get("time_precision")))
         return None if not starts or None in starts else min(starts)[1]

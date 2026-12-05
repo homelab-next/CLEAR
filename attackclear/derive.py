@@ -219,17 +219,20 @@ def _earliest_it_can_mean(time, precision):
     if not found:
         return None
     kept = _PRECISIONS.get(precision.strip().lower())
+    found = _PARTS.match(time)
+    if kept is None or not found:
+        return None
     parts = [int(p) for p in found.groups() if p is not None]
-    rest = time[found.end():]
-    # a precision of another kind, or a zone other than Z: only the date is trusted, and the day before it bounds it
-    unknown_zone = kept is None or not re.fullmatch(r"(\.[0-9]+)?Z?", rest)
-    kept = 3 if unknown_zone else kept
+    # no zone told, or another than Z: it may be local time anywhere, so only the date is trusted, and the day before
+    # what it starts bounds it
+    unzoned = not re.fullmatch(r"(\.[0-9]+)?Z", time[found.end():])
+    kept = min(kept, 3) if unzoned else kept
     if len(parts) < kept:
         return None
     year, month, day, hour, minute, second = parts[:kept] + [1, 1, 0, 0, 0][kept - 1:]
     try:
         moment = datetime.datetime(year, month, day, hour, minute, second, tzinfo=datetime.timezone.utc)
-        if unknown_zone:
+        if unzoned:
             moment -= datetime.timedelta(days=1)
     except (ValueError, OverflowError):
         return None
@@ -237,10 +240,11 @@ def _earliest_it_can_mean(time, precision):
 
 
 def earliest(record):
-    """What every compromise known at least probably is no earlier than: the exact time as written, or the start of
-    what a coarser time states. None if there is no time, or one that cannot be bounded (a person then chooses)."""
+    """What every compromise the record tells of, however weakly (not refuted), is no earlier than: the exact time as
+    written, or the start of what a coarser time states. None if there is no time, or one that cannot be bounded (a
+    person then chooses)."""
     times = [_earliest_it_can_mean(f["time"], f.get("time_precision"))
-             for f in record.findings(least="probable") if "time" in f]
+             for f in record.findings(least="suspected") if "time" in f]
     return None if not times or None in times else min(times)[1]
 
 

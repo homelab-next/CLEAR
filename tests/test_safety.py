@@ -365,12 +365,15 @@ class ADecisionIsAboutTheStepsOwnTargetLint(test_lint.Base):
                 edge["kind"] = "group"
         self.i12()
 
-COARSE = (("2026-02", "month", "2026-02-01T00:00:00Z"), ("2026", "year", "2026-01-01T00:00:00Z"),
-          ("2026-02-14", "day", "2026-02-14T00:00:00Z"), ("2026-02-14T09:30:00Z", "day", "2026-02-14T00:00:00Z"),
+# a stated time that names no zone may be local time anywhere: the day before bounds it. A word for the precision that
+# is not one of the units says nothing that can be bounded
+COARSE = (("2026-02", "month", "2026-01-31T00:00:00Z"), ("2026", "year", "2025-12-31T00:00:00Z"),
+          ("2026-02-14", "day", "2026-02-13T00:00:00Z"), ("2026-02-14T09:30:00Z", "day", "2026-02-14T00:00:00Z"),
           ("2026-02-14T09:30Z", "hour", "2026-02-14T09:00:00Z"),
-          ("2026-02-14 09:30", "local time, zone not stated", "2026-02-13T00:00:00Z"),
-          ("09:30", "local time, zone not stated", None), ("in the spring", "month", None),
-          ("2026-02-30", "day", None))
+          ("2026-02-14 09:30", "minute", "2026-02-13T00:00:00Z"),
+          ("2026-02-14T09:30+02:00", "minute", "2026-02-13T00:00:00Z"),
+          ("2026-02-14T09:30Z", "local time, zone not stated", None), ("2026-02-14", "as written", None),
+          ("09:30", "minute", None), ("in the spring", "month", None), ("2026-02-30", "day", None))
 
 
 def earlier(time, precision, standing="probable"):
@@ -385,12 +388,25 @@ class ACoarseTimeStillBounds(unittest.TestCase):
             with self.subTest(time=time, precision=precision):
                 self.assertEqual(derive.earliest(record.Record(earlier(time, precision))), expected)
 
-    def test_a_suspicion_does_not_bound(self):
-        found = derive.earliest(record.Record(earlier("2026-02", "month", "suspected")))
+    def test_an_earlier_time_on_a_suspicion_counts(self):
+        found = derive.earliest(record.Record(earlier("2026-02-14T09:30Z", "minute", "suspected")))
+        self.assertEqual(found, "2026-02-14T09:30:00Z")
+
+    def test_a_refuted_one_does_not(self):
+        found = derive.earliest(record.Record(earlier("2026-02-14T09:30Z", "minute", "refuted")))
         self.assertEqual(found, "2026-03-03T10:00:00Z")
 
 
 class ACoarseTimeStillBoundsLint(test_lint.Base):
+    def test_i26_a_suspected_time_is_not_left_out(self):
+        self.time("f1", "2026-03-03T10:00:00Z")
+        self.time("f2", "2026-02-14T09:30:00Z")
+        next(f for f in self.data["finding"] if f["id"] == "f2")["standing"] = "suspected"
+        self.plan["earliest_compromise"] = "2026-03-03T10:00:00Z"
+        next(s for s in self.plan["steps"] if s["id"] == test_lint.RESTORE)["restore_before"] = "2026-03-03T10:00:00Z"
+        found = self.problems()
+        self.assertTrue([p for p in found if p.startswith("I26 ") and "2026-02-14T09:30:00Z" in p], found)
+
     def test_i26_a_bound_that_leaves_it_out(self):
         for time, precision, expected in COARSE:
             with self.subTest(time=time, precision=precision):

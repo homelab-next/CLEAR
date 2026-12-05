@@ -270,8 +270,10 @@ The case once open here (nothing to contain, and an attacker-visible step refuse
   is planned, and `unmet` says so. This is in the engine, not in the rules file.
 - A decision node has `about` (the targets it is about). Only a decision about a step's own target, drawn by more than a
   group's barrier, answers I12 and I14.
-- A time with a `time_precision` bounds `earliest_compromise` by the start of what it states; with a precision of another
-  kind or an unknown zone, by the day before its date; with no date, the bound is null. With `backups_clean = yes` no
+- A time with a `time_precision` bounds `earliest_compromise` by the start of what it states (changed by the second
+  review: a time whose text does not end in `Z`, date-only ones included, by the day before the date it starts at; a
+  precision that is not one of year to second, `as written` included, or no date, gives a null bound; a suspected
+  finding's time counts, a refuted one's does not). With `backups_clean = yes` no
   restore-point decision is made even when the bound is null: not changed here.
 - R12 "small" also needs `management_plane_compromised = no` and no device of function `directory` or `management`.
 - A compromised directory with `identity_plane_compromised = no` is a contradiction of kind `answer`: the rules take the
