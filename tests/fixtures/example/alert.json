@@ -1,0 +1,14 @@
+{
+ "class_uid": 2004,
+ "activity_id": 1,
+ "time": "2026-03-03T10:12:44Z",
+ "device": {"hostname": "WS-0142", "ip": "192.0.2.42"},
+ "actor": {"user": {"name": "m.ortiz"}},
+ "evidences": [
+  {
+   "process": {"name": "powershell.exe", "parent_process": {"name": "winword.exe"}},
+   "dst_endpoint": {"hostname": "updates.example.net", "ip": "203.0.113.50"}
+  }
+ ],
+ "attacks": [{"technique": {"uid": "T1059.001"}}]
+}
