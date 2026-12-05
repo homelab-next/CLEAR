@@ -6,7 +6,8 @@ import tomllib
 from pathlib import Path
 
 from .model import (ANSWERS, CLASSES, DEVICE_FUNCTIONS, DOMAINS, EFFECTS, ENTITY_KINDS, FINDING_STATES, PERSISTENCE_KINDS,
-                    PHASES, QUESTIONS, REVERSIBLE, ROLES, USER_TYPES, is_external, load_attack, same)
+                    PHASES, PROTECTED_KINDS, QUESTIONS, REVERSIBLE,
+                    ROLES, USER_TYPES, is_external, load_attack, same)
 
 # written text names evidence, never a security product, a SIEM or a vendor's field. Operating-system artefacts and
 # attacker tools are allowed. An entry ending in "." or "_" is a field prefix.
@@ -152,7 +153,6 @@ def record_problems(data, tests=True):
 BINDING_KEYS = ("action", "protected", "defaults")
 BOUND_KEYS = ("how", "approver", "automated", "window")
 PROTECTED_KEYS = ("kind", "name", "why")
-PROTECTED_KINDS = ("user", "device", "resource")
 DEFAULTS_KEYS = ("monitor_days",)
 # a binding is private: "how" may hold commands and product names, so neither is looked for here
 BINDING_CAPS = {"how": 2000, "approver": 100, "window": 200, "name": 200, "why": 600}

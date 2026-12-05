@@ -1,6 +1,8 @@
 """The vocabularies, the errors and the reading of the ATT&CK skeleton. Every check uses these tuples."""
 
+import difflib
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -31,6 +33,8 @@ PERSISTENCE_KINDS = ("scheduled-task", "service", "autostart", "account", "key-o
                      "mail-rule", "web-shell", "cloud-role", "implant", "other")
 DEVICE_FUNCTIONS = ("workstation", "server", "directory", "management", "network-device")
 USER_TYPES = ("person", "admin", "service", "break-glass")
+STRATEGIES = ("contain-first", "scope-first")
+PROTECTED_KINDS = ("user", "device", "resource")
 
 SECTIONS = ("summary", "mitigations", "residue", "uses", "implies", "locate", "harden", "assess", "blind", "sources")
 
@@ -84,6 +88,18 @@ def load_attack(data_dir):
         if not path.name.startswith("_"):
             found[path.stem] = json.loads(path.read_text(encoding="utf-8"))
     return found
+
+
+def nearest_technique(asked, numbers):
+    """The live technique ID most likely meant by another spelling, or None."""
+    guess = asked.strip().upper()[:20]
+    match = re.fullmatch(r"(T\d{4})\.(\d{1,3})", guess)
+    if match:
+        guess = f"{match[1]}.{match[2].zfill(3)}"
+    if guess in numbers:
+        return guess
+    close = difflib.get_close_matches(guess, list(numbers), n=1, cutoff=0.5)
+    return close[0] if close else None
 
 
 def is_external(tactics):

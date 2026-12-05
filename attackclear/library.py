@@ -3,12 +3,11 @@
 import difflib
 import hashlib
 import json
-import re
 from pathlib import Path
 
 from . import checks, status as statuses
 from .model import (Action, ModuleRejected, Response, Technique, UnknownAction, UnknownBinding, UnknownTechnique,
-                    load_attack, same)
+                    load_attack, nearest_technique, same)
 
 DATA = Path(__file__).parent / "data"
 
@@ -43,16 +42,6 @@ class Library:
     def name_of(self, number):
         return self.skeletons.get(number, {}).get("name", "")
 
-    def _nearest(self, asked):
-        guess = asked.strip().upper()
-        match = re.fullmatch(r"(T\d{4})\.(\d{1,3})", guess)
-        if match:
-            guess = f"{match[1]}.{match[2].zfill(3)}"
-        if guess in self.skeletons:
-            return guess
-        close = difflib.get_close_matches(guess, list(self.skeletons), n=1, cutoff=0.5)
-        return close[0] if close else None
-
     def action(self, name):
         if name in self.actions:
             return self.actions[name]
@@ -83,7 +72,7 @@ class Library:
         """The technique of exactly this ID: another spelling is refused, never matched."""
         skeleton = self.skeletons.get(number)
         if skeleton is None:
-            near = self._nearest(number)
+            near = nearest_technique(number, self.skeletons)
             raise UnknownTechnique(f"unknown technique {number!r}" + (f"; nearest valid ID: {near}" if near else ""))
         technique = Technique(**skeleton, library=self, records=self.records(number))
         path = self.data_dir / "responses" / f"{number}.toml"

@@ -1,5 +1,6 @@
 """The design's worked example, as a source bundle. All of it is invented."""
 
+import tomllib
 from pathlib import Path
 
 from attackclear import sources
@@ -17,3 +18,15 @@ def paths():
 def bundle(out):
     sources.intake(paths(), Path(out), KINDS)
     return sources.Bundle(Path(out))
+
+
+# the actions the example's record names as done; no action file is needed to check a record
+ACTIONS = ("isolate-host", "reset-credential")
+
+
+def record():
+    return tomllib.loads((FOLDER / "record.toml").read_text(encoding="utf-8"))
+
+
+def entry(record_, table, eid):
+    return next(row for row in record_[table] if row["id"] == eid)
