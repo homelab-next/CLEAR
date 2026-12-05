@@ -1,0 +1,209 @@
+"""One plan from one record and one library: derive, select, order, label, lint.
+
+The same record and library give the same bytes: there is no model, clock, chance or environment here, and nothing of
+the machine that made the plan is written into it. A plan the linter does not pass is not returned.
+"""
+
+import hashlib
+import json
+
+from . import derive, lint, order, rules, select, status
+from . import record as records
+from .model import PHASES, PlanRejected, same
+
+SCHEMA = "clear-plan/1"
+RANK = {"external": 0, "skeleton": 0, "drafted": 1, "reviewed": 2, "tested": 3}
+MINIMUM = ("drafted", "reviewed", "tested")
+GATE_ORDER = ("none", "approve", "two-person")
+LABELS = ("phase", "domain", "effect", "reversible", "approver", "needs", "do", "breaks", "verify", "rollback",
+          "visible", "visible_how")
+AGAIN = "Add it to the record and plan again."
+# design 2.5, and the owner's reopening of a scope settled in one step (R12)
+STOP = tuple({"when": when, "halts": halts, "then": then} for when, halts, then in (
+    ("A new compromised entity or technique is found.", "Every step not yet started.", AGAIN),
+    ("A hunt result shows spread: another machine, an account or an identity.",
+     "Eradication, and a scope settled in one step is open again.", AGAIN),
+    ("A verification fails.", "Everything that waits for that step.", AGAIN),
+    ("The identity plane, the management plane or the backups are shown to be compromised.",
+     "Resets, restores and every step through the affected plane.", AGAIN),
+    ("The attacker is active after containment.", "Eradication and restore.", AGAIN),
+    ("A step breaks more than it said it would.", "That step and what waits for it.", AGAIN),
+    ("A protected entity turns out to be compromised.", "Every step that depends on it.", AGAIN),
+))
+
+
+def gate(action, target_protected):
+    """Who must say yes before a step, from its labels alone."""
+    if target_protected:
+        return "two-person"
+    if action.effect == "read-only":
+        return "none"
+    return "two-person" if action.effect == "destructive" or action.reversible != "yes" else "approve"
+
+
+def dumps(plan):
+    return json.dumps(plan, sort_keys=True, ensure_ascii=False, indent=1) + "\n"
+
+
+def plan_sha256(plan):
+    body = {key: value for key, value in plan.items() if key != "sha256"}
+    text = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _attack_version(library):
+    path = library.data_dir / "attack" / "_meta.json"
+    return json.loads(path.read_text(encoding="utf-8")).get("attack_version", "") if path.is_file() else ""
+
+
+def _evidence(record, implied, because):
+    """{reason id: the places in the sources that show it}."""
+    findings = {f["id"]: f.get("at", []) for f in record.data.get("finding", [])}
+    findings.update({f["id"]: sorted({at for other in f["from"] for at in findings.get(other, [])}) for f in implied})
+    techniques = {}
+    for row in record.techniques():
+        techniques.setdefault(row["id"], set()).update(row.get("at", []))
+    return {why: sorted(findings[why]) if why in findings else sorted(techniques.get(why, ())) for why in because}
+
+
+def _statuses(library, record, because):
+    """{technique id: the lowest status of its response on the platforms the record names it for}."""
+    found = {}
+    for entry in record.techniques():
+        technique = library.technique(entry["id"])
+        if entry["id"] in because and technique.response is not None:
+            platform = next((p for p in technique.platforms if same(p, entry["platform"])), entry["platform"])
+            value = status.of(technique, platform)
+            if entry["id"] not in found or RANK[value] < RANK[found[entry["id"]]]:
+                found[entry["id"]] = value
+    return found
+
+
+def _hold(ordered, library, record, minimum):
+    """A decision in front of each step that rests on content below the minimum. Returns the ids held."""
+    held = []
+    for step in ordered.steps:
+        if step.done is not None:
+            continue
+        responses = _statuses(library, record, step.because).values()
+        if RANK[status.of_action(library, step.action)] < RANK[minimum] \
+                or (responses and all(RANK[value] < RANK[minimum] for value in responses)):
+            held.append(step.id)
+    for sid in held:
+        node = f"decision:held:{sid}"
+        why = f"It rests on content below the status {minimum}."
+        ordered.graph.add(node)
+        ordered.graph.edge(node, sid, "gate", "min-status", why)
+        ordered.decisions.append({
+            "id": node, "question": f"This step rests on content below the status {minimum}. Run it anyway?",
+            "decider": "incident-lead", "why": why, "rules": [], "default": order.DEFAULT, "informed_by": [],
+            "options": [{"answer": "proceed", "unblocks": [sid]}, {"answer": order.DEFAULT, "unblocks": []}]})
+    order.close_groups(ordered.graph, {g["id"]: g["members"] for g in ordered.groups})
+    if cycle := ordered.graph.cycle():
+        raise ordered.graph.conflict(cycle)
+    ordered.decisions.sort(key=lambda d: d["id"])
+    return set(held)
+
+
+def _step(step, library, record, implied, binding, ordered, waves, held, group_of):
+    action = library.actions[step.action]
+    bound = (binding or {}).get("action", {}).get(step.action)
+    return {
+        "id": step.id, "action": step.action, "target": step.target, "title": action.title,
+        **{name: getattr(action, name) for name in LABELS},
+        "wave": waves[step.id], "gate": gate(action, step.id in ordered.protected), "group": group_of.get(step.id),
+        "after": ordered.graph.before(step.id), "how": dict(bound) if bound else None, "because": step.because,
+        "evidence": _evidence(record, implied, step.because), "standing": step.standing,
+        "status": status.of_action(library, step.action), "responses": _statuses(library, record, step.because),
+        "done": step.done, "held": step.id in held,
+    }
+
+
+def _standing(library, steps):
+    """The weakest status among the modules and rules the plan uses."""
+    used = {("action", s["action"]): s["status"] for s in steps}
+    used.update({("response", number): value for s in steps for number, value in s["responses"].items()})
+    used[("rules", "rules")] = status.of_rules(library)
+    counts = {}
+    for value in used.values():
+        counts[value] = counts.get(value, 0) + 1
+    return {"weakest": min(sorted(counts), key=RANK.get), "counts": counts, "rules": used[("rules", "rules")]}
+
+
+def _assumptions(record, implied, loaded, consulted):
+    out = [{"kind": "inferred", "id": f["id"], "finding": f["kind"], "target": f["target"],
+            "standing": f["standing"], "from": f["from"], "technique": f["technique"]} for f in implied]
+    for question in sorted(consulted):
+        if record.answer(question) == "unknown":
+            assumed = rules.OWNER_CAUTIOUS.get(question) or loaded.questions[question]["cautious"]
+            out.append({"kind": "cautious", "question": question, "assumed": assumed})
+    if record.strategy == "scope-first" and record.answer("active_harm") != "no":
+        out.append({"kind": "strategy", "why": "scope-first is not applied: harm may be active, so containment does "
+                                               "not wait for the hunts."})
+    return out
+
+
+def build(record, library, binding_name=None, confirmed=None, min_status=None):
+    """The plan of a checked record. confirmed: the confirmation of exactly this record, or None.
+
+    Raises PlanConflict for rules that cannot be kept, PlanRejected for a plan the linter refuses, ModuleRejected for
+    content that fails its checks.
+    """
+    if min_status is not None and min_status not in MINIMUM:
+        raise ValueError(f"unknown status {min_status!r}; valid: {', '.join(MINIMUM)}")
+    data = record.data
+    record_sha256 = records.sha256(data)
+    if confirmed is not None and confirmed.get("record_sha256") != record_sha256:
+        raise PlanRejected("the confirmation is of another record")
+    loaded = rules.load(library.data_dir)
+    binding = None if binding_name is None else library.binding(binding_name)
+    implied = derive.implied(record, library)
+    contradictions = derive.contradictions(record)
+    steps, not_planned = select.steps(record, library, loaded, implied)
+    protected = [{"kind": row["kind"], "name": row["name"]}
+                 for row in (*data.get("protected", []), *(binding or {}).get("protected", []))]
+    ordered = order.apply(steps, record, library, loaded, implied, contradictions, protected,
+                          confirmed=None if confirmed is None else {"by": str(confirmed.get("by", ""))})
+    held = set() if min_status is None else _hold(ordered, library, record, min_status)
+
+    waves = ordered.graph.waves()
+    group_of = {member: g["id"] for g in ordered.groups for member in g["members"]}
+    made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of) for s in ordered.steps]
+    made.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
+    gates = {s["id"]: s["gate"] for s in made}
+    groups = [{**g, "wave": waves[f"group:{g['id']}"],
+               "gate": max((gates[m] for m in g["members"]), key=GATE_ORDER.index)} for g in ordered.groups]
+    planned = {s.id for s in ordered.steps}
+    consulted = {*ordered.consulted, *select.consulted(record, library, loaded)}
+
+    found = {
+        "schema": SCHEMA,
+        "record_id": record.id,
+        "record_sha256": record_sha256,
+        "record_confirmed": confirmed is not None,
+        "content_sha256": library.content_hash(),
+        "attack_version": _attack_version(library),
+        "binding": binding_name,
+        "binding_sha256": None if binding_name is None else library.binding_hash(binding_name),
+        "strategy": record.strategy,
+        "min_status": min_status,
+        "standing": _standing(library, made),
+        "assumptions": _assumptions(record, implied, loaded, consulted),
+        "unknowns": derive.unknowns(record, consulted),
+        "contradictions": contradictions,
+        "repeated": ordered.repeated,
+        "unmet": ordered.unmet,
+        "done_unmatched": sorted({key for key, _ in select.done_rows(select.View(record, implied))} - planned),
+        "not_planned": not_planned,
+        "missing_here": [] if binding is None else library.missing(binding, [s["action"] for s in made]),
+        "steps": made,
+        "decisions": [{**d, "wave": waves[d["id"]]} for d in ordered.decisions],
+        "groups": groups,
+        "edges": ordered.graph.edges(),
+        "stop": [dict(entry) for entry in STOP],
+        "handover": {},
+    }
+    found["sha256"] = plan_sha256(found)
+    if problems := lint.problems(found, record, library):
+        raise PlanRejected("\n".join(problems))
+    return found

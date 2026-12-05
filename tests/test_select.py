@@ -106,6 +106,12 @@ class Selecting(Base):
         steps = self.select(lambda d: technique(d, "T1021.001", ["d2"]))
         self.assertNotIn("hunt@technique:T1021.001", steps)
 
+    def test_a_response_with_no_use_on_the_platform_still_says_where_to_look(self):
+        responses = {**planning.RESPONSES, "T1486": planning.response(locate=["T1078"])}
+        steps = self.select(lambda d: technique(d, "T1486", ["d2"]), responses=responses)
+        self.assertIn("hunt@technique:T1078", steps)
+        self.assertEqual([n["why"] for n in self.not_planned], ["no written response for windows"])
+
     def test_a_technique_with_no_response(self):
         steps = self.select(lambda d: technique(d, "T1486", ["d2"]))
         self.assertEqual([(n["technique"], n["why"]) for n in self.not_planned], [("T1486", "no response module")])

@@ -108,6 +108,12 @@ class Valid(Base):
             found = lint.problems(plan, record.Record(self.data), self.library)
             self.assertTrue(found and all(p.startswith("I01 ") for p in found), found)
 
+    def test_labels_of_the_wrong_type_are_a_fault_not_a_crash(self):
+        self.step(REBUILD).update(gate=["approve"], standing={})
+        self.plan["groups"][0]["gate"] = []
+        self.plan["binding"] = ["lab"]
+        self.assertIn("I11", {p.split()[0] for p in self.problems()})
+
     def test_it_is_independent_of_the_engine(self):
         tree = ast.parse((HERE.parent / "attackclear" / "lint.py").read_text(encoding="utf-8"))
         imported = set()
@@ -230,6 +236,13 @@ class OneEach(Base):
         # scope-settled stays before it; it names nothing the step rests on
         self.drop(UNSURE, REMOVE)
         self.assertIn(SCOPE, self.step(REMOVE)["after"])
+        self.refused("I12", REMOVE)
+
+    def test_i12_nor_is_a_hold_for_content_not_yet_reviewed(self):
+        held = f"decision:held:{REMOVE}"
+        self.plan["decisions"].append({**self.decision(UNSURE), "id": held, "wave": 0})
+        self.join(held, REMOVE)
+        self.drop(UNSURE, REMOVE)
         self.refused("I12", REMOVE)
 
     def test_i13_removed_before_it_is_preserved(self):

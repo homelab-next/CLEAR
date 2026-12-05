@@ -293,7 +293,7 @@ class _Plan:
     def protected(self):
         rows = list(self.data.get("protected", []))
         if self.plan.get("binding"):
-            rows += self.library.binding(self.plan["binding"]).get("protected", [])
+            rows += self.library.binding(str(self.plan["binding"])).get("protected", [])
         return {(row["kind"], row["name"].casefold()) for row in rows}
 
     def is_protected(self, eid, protected):
@@ -326,12 +326,12 @@ class _Plan:
                 needed = "two-person"
             else:
                 needed = "approve"
-            if GATE.get(step.get("gate"), -1) < GATE[needed]:
+            if GATE.get(str(step.get("gate")), -1) < GATE[needed]:
                 out.append(f"I11 {sid}: the gate must be at least {needed}")
         for name, group in sorted(self.groups.items()):
-            strictest = max((GATE.get(self.steps[m].get("gate"), 0) for m in group["members"] if m in self.steps),
+            strictest = max((GATE.get(str(self.steps[m].get("gate")), 0) for m in group["members"] if m in self.steps),
                             default=0)
-            if GATE.get(group.get("gate"), -1) < strictest:
+            if GATE.get(str(group.get("gate")), -1) < strictest:
                 out.append(f"I11 the group {name}: its gate is below its members'")
         return out
 
@@ -351,14 +351,15 @@ class _Plan:
 
     def asked(self, sid):
         """Whether a decision about this step, and not only about the incident, stands directly before it."""
-        return any(n in self.decisions and n not in GENERAL for n in self.before[sid])
+        return any(n in self.decisions and n not in GENERAL and not n.startswith("decision:held:")
+                   for n in self.before[sid])
 
     def i12_suspected(self):
         out = []
         for sid in self.changing():
             if self.action(sid).reversible == "yes" or self.asked(sid):
                 continue
-            stated = STANDING.get(self.steps[sid].get("standing"), 0)
+            stated = STANDING.get(str(self.steps[sid].get("standing")), 0)
             if min(stated, self.borne_out(sid)) < STANDING["confirmed"]:
                 out.append(f"I12 {sid} is not fully reversible, rests on less than confirmed, and no decision "
                            f"comes first")

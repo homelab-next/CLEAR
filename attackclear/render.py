@@ -1,0 +1,204 @@
+"""A plan as Markdown for people, and the text shown to whoever approves one step or group.
+
+A plan quotes sources an attacker may have written. Everything that can come from a source is shown as inline code on
+one line, capped, with nothing in it that ends the code or a table cell; the written text of the library is escaped.
+"""
+
+CAP = 200
+COLUMNS = ("step", "target", "effect", "gate", "approver", "after")
+
+
+def _printable(text):
+    text = " ".join(str(text).splitlines())
+    return "".join(c if c.isprintable() else c.encode("unicode_escape").decode("ascii") for c in text)
+
+
+def _cell(text):
+    return text.replace("\\|", "|").replace("|", "\\|").replace("`", "'")
+
+
+def inert(text):
+    """Text that may come from a source: inline code, at most CAP of its characters."""
+    return f"`{_cell(_printable(str(text)[:CAP])) or ' '}`"
+
+
+def plain(text):
+    """Written text of the library or a binding, as one harmless line."""
+    return _cell(_printable(text)).replace("<", "&lt;").replace("[", "\\[")
+
+
+def _listed(values):
+    return ", ".join(inert(v) for v in values) or "none"
+
+
+def _numbers(plan):
+    """The short name of every node, for the "after" column."""
+    found = {s["id"]: f"#{n}" for n, s in enumerate(plan["steps"], 1)}
+    found.update({d["id"]: f"D{n}" for n, d in enumerate(plan["decisions"], 1)})
+    found.update({f"group:{g['id']}": f"group {g['id']}" for g in plan["groups"]})
+    return found
+
+
+def _before(plan):
+    found = {}
+    for edge in plan["edges"]:
+        found.setdefault(edge["to"], set()).add(edge["from"])
+    return found
+
+
+def _header(plan):
+    standing = plan["standing"]
+    counts = ", ".join(f"{n} {name}" for name, n in sorted(standing["counts"].items()))
+    binding = "none" if plan["binding"] is None else f"{plain(plan['binding'])} ({plan['binding_sha256']})"
+    return [
+        f"# Response plan {inert(plan['record_id'])}", "",
+        f"- record: {plan['record_sha256']}",
+        f"- record confirmed by a person: {'yes' if plan['record_confirmed'] else 'NO'}",
+        f"- library content: {plan['content_sha256']}",
+        f"- ATT&CK: {plain(plan['attack_version'])}",
+        f"- binding: {binding}",
+        f"- strategy: {plain(plan['strategy'])}",
+        f"- rests on: {counts}; weakest: {standing['weakest']}; rules: {standing['rules']}",
+        f"- plan: {plan['sha256']}", "",
+        "This is a plan. Nothing has been done by making it.", ""]
+
+
+def _before_you_start(plan):
+    out = ["## Before you start", ""]
+
+    def part(title, lines):
+        if lines:
+            out.extend([f"### {title}", "", *(f"- {line}" for line in lines), ""])
+
+    part("Unknowns", [f"{inert(u['what'])} (matters for {inert(u['matters_for'])})" for u in plan["unknowns"]])
+    part("Contradictions", [f"{inert(c['id'])}: {inert(c['why'])}; about {_listed(c['entities'])}"
+                            for c in plan["contradictions"]])
+    lines = []
+    for a in plan["assumptions"]:
+        if a["kind"] == "inferred":
+            lines.append(f"inferred, {a['standing']}: {a['finding']} of {inert(a['target'])} from {_listed(a['from'])}")
+        elif a["kind"] == "cautious":
+            lines.append(f"{a['question']} is unknown; planned as {a['assumed']}")
+        else:
+            lines.append(plain(a["why"]))
+    part("Assumptions", lines)
+    part("Done already, and to be done again", [inert(s) for s in plan["repeated"]])
+    part("Said to be done, and no step of this plan", [inert(s) for s in plan["done_unmatched"]])
+    part("Not available here", [plain(a) for a in plan["missing_here"]])
+    part("Not planned", [f"{n['technique']}: {inert(n['why'])}; mitigations: "
+                         f"{', '.join(m['id'] for m in n['mitigations']) or 'none'}" for n in plan["not_planned"]])
+    part("What a rule asked for and no step can do",
+         [f"{u['rule']}: {inert(u['why'])} (for {inert(u['step'])})" for u in plan["unmet"]])
+    return out
+
+
+def _waves(plan):
+    names, before = _numbers(plan), _before(plan)
+
+    def row(node, wave, *cells):
+        after = ", ".join(names[n] for n in sorted(before.get(node, ()), key=names.get)) or "-"
+        return wave, "| " + " | ".join([*cells, after]) + " |"
+
+    rows = [row(s["id"], s["wave"], inert(s["id"]), inert(s["target"]), s["effect"], s["gate"], s["approver"])
+            for s in plan["steps"]]
+    rows += [row(d["id"], d["wave"], f"{names[d['id']]} decision {inert(d['id'])}", "-", "-", "decision",
+                 d["decider"]) for d in plan["decisions"]]
+    rows += [row(f"group:{g['id']}", g["wave"], f"approve the group {inert(g['id'])}", "-", "-", g["gate"], "-")
+             for g in plan["groups"]]
+    out = []
+    for wave in sorted({wave for wave, _ in rows}):
+        out += [f"## Wave {wave}", "", "| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS),
+                *(line for found, line in rows if found == wave), ""]
+    return out
+
+
+def _why(plan, node):
+    return sorted({f"{e['rule']}: {plain(e['why'])}" for e in plan["edges"] if e["to"] == node})
+
+
+def _evidence(step):
+    return [f"{inert(why)}" + (f" at {_listed(places)}" if places else " (no source line)")
+            for why, places in sorted(step["evidence"].items())]
+
+
+def _step(plan, step):
+    lines = [f"what: {plain(step['title'])}. {plain(step['do'])}", f"on: {inert(step['target'])}",
+             f"effect: {step['effect']}; reversible: {step['reversible']}; gate: {step['gate']}; "
+             f"approver: {step['approver']}",
+             f"phase: {step['phase']}; wave: {step['wave']}; group: {step['group'] or 'none'}",
+             f"rests on: {step['standing']}; module: {step['status']}",
+             f"evidence: {'; '.join(_evidence(step)) or 'in every plan'}"]
+    lines += [f"needs: {plain(n)}" for n in step["needs"]]
+    how = step["how"]
+    lines.append("how here: not said" if how is None else
+                 f"how here: {inert(how['how'])}; approver here: {inert(how['approver'])}")
+    for name, label in (("breaks", "breaks"), ("verify", "verify"), ("rollback", "roll back"),
+                        ("visible_how", "the attacker sees")):
+        if step[name]:
+            lines.append(f"{label}: {plain(step[name])}")
+    if step["done"]:
+        lines.append("done, as the record says: " +
+                     "; ".join(f"{k} {inert(v)}" for k, v in sorted(step["done"].items())))
+    if step["held"]:
+        lines.append("held until a decision: it rests on content below the status asked for")
+    lines += [f"why now: {why}" for why in _why(plan, step["id"])]
+    return [f"- {line}" for line in lines]
+
+
+def _decision(plan, decision):
+    options = "; ".join(f"{o['answer']} unblocks {_listed(o['unblocks'])}" for o in decision["options"])
+    lines = [f"- question: {plain(decision['question'])}", f"- decider: {decision['decider']}",
+             f"- options: {options}", f"- informed by: {_listed(decision['informed_by'])}",
+             f"- if nobody decides: {decision['default']}", f"- why: {plain(decision['why'])}"]
+    if decision.get("one_step"):
+        lines.append(f"- one step: a small incident. {plain(decision['reopens_on'])}")
+    if decision.get("contradiction"):
+        why = next(c["why"] for c in plan["contradictions"] if c["id"] == decision["contradiction"])
+        lines.append(f"- the contradiction: {inert(why)}")
+    return lines
+
+
+def _fallback(group):
+    fallback = group["if_not_at_once"]
+    return [plain(fallback["warning"]), "",
+            *(f"{n}. {t['tier']}: {_listed(t['steps'])}" for n, t in enumerate(fallback["order"], 1))]
+
+
+def markdown(plan):
+    names = _numbers(plan)
+    out = _header(plan) + _before_you_start(plan) + _waves(plan) + ["## Steps", ""]
+    for step in plan["steps"]:
+        out += [f"### {names[step['id']]} {inert(step['id'])}", "", *_step(plan, step), ""]
+    out += ["## Decisions", ""]
+    for decision in plan["decisions"]:
+        out += [f"### {names[decision['id']]} {inert(decision['id'])}", "", *_decision(plan, decision), ""]
+    out += ["## Groups", ""]
+    for group in plan["groups"]:
+        out += [f"- {inert(group['id'])}: one move in {plain(group['window'])}; gate {group['gate']}; "
+                f"{_listed(group['members'])}"]
+    for group in plan["groups"]:
+        if "if_not_at_once" in group:
+            out += ["", "## Containment that cannot happen at once", "", *_fallback(group)]
+    out += ["", "## Stop conditions", "",
+            *(f"- {plain(s['when'])} Halts: {plain(s['halts'])} {plain(s['then'])}" for s in plan["stop"]), "",
+            "## Handover", ""]
+    out += [f"- {plain(key)}: {inert(value)}" for key, value in sorted(plan["handover"].items())] \
+        or ["Not written yet."]
+    return "\n".join(out) + "\n"
+
+
+def approval(plan, node_id):
+    """What an approver is shown for one step or group. Anything else raises ValueError."""
+    steps = {s["id"]: s for s in plan["steps"]}
+    if node_id in steps:
+        return "\n".join([f"# Approve {inert(node_id)}", "", *_step(plan, steps[node_id])]) + "\n"
+    group = next((g for g in plan["groups"] if f"group:{g['id']}" == node_id), None)
+    if group is None:
+        raise ValueError(f"no step or group {node_id!r} in this plan")
+    out = [f"# Approve the group {inert(group['id'])} as one", "", f"- window: {plain(group['window'])}",
+           f"- gate: {group['gate']}", f"- why: {plain(group['why'])}", ""]
+    if "if_not_at_once" in group:
+        out += ["## If it cannot all be done at once", "", *_fallback(group), ""]
+    for member in group["members"]:
+        out += [f"## {inert(member)}", "", *_step(plan, steps[member]), ""]
+    return "\n".join(out) + "\n"

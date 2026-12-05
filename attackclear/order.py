@@ -33,6 +33,7 @@ class Ordered:
     consulted: list = field(default_factory=list)       # questions looked at
     repeated: list = field(default_factory=list)        # step ids planned again although done
     unmet: list = field(default_factory=list)           # {"rule", "step", "why"}: what no step can do
+    protected: set = field(default_factory=set)         # step ids on a protected entity
 
 
 def small(record, findings, library):
@@ -351,6 +352,12 @@ class _Order:
             out.append(shown)
         return out
 
+    def confirm(self, confirmed):
+        """The record's confirmation is the doing of the step that asks for it."""
+        for step in self.steps.values():
+            if "confirm-record" in self.action(step).classes:
+                step.done = None if confirmed is None else dict(confirmed)
+
     def repeat(self, graph, drawn):
         """Done steps that something not done should have preceded: they are planned again (R23)."""
         before = {}
@@ -395,8 +402,9 @@ def close_groups(graph, groups):
                     graph.edge(first, own, "group", reason["rule"], reason["why"])
 
 
-def apply(steps, record, library, rules, implied, contradictions, protected):
-    """Ordered. The steps handed in are not changed. A circle raises PlanConflict."""
+def apply(steps, record, library, rules, implied, contradictions, protected, confirmed=None):
+    """Ordered. The steps handed in are not changed. A circle raises PlanConflict. confirmed: what is said of the
+    record's confirmation, or None."""
     work = _Order(steps, record, library, rules, implied, contradictions, protected)
     work.add_all()
     graph = Graph()
@@ -412,8 +420,11 @@ def apply(steps, record, library, rules, implied, contradictions, protected):
     close_groups(graph, {name: group["members"] for name, group in groups.items()})
     if cycle := graph.cycle():
         raise graph.conflict(cycle)
+    if confirmed is not None:
+        work.confirm(confirmed)
     repeated = work.repeat(graph, drawn)
     return Ordered(steps=[work.steps[key] for key in sorted(work.steps)], decisions=decisions,
                    groups=work.shown_groups(groups), graph=graph, consulted=sorted(work.consulted),
                    repeated=repeated,
-                   unmet=[{"rule": r, "step": s, "why": w} for r, s, w in sorted(work.unmet)])
+                   unmet=[{"rule": r, "step": s, "why": w} for r, s, w in sorted(work.unmet)],
+                   protected={key for key, step in work.steps.items() if work._is_protected(work.entity(step))})

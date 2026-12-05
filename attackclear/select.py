@@ -143,7 +143,8 @@ def _technique_steps(view, library, entry, out, not_planned):
         return unplanned("no response module")
     platform = entry["platform"].lower()
     if not technique.written_for(platform):
-        return unplanned(f"no written response for {platform}")
+        # nothing to do here, and still where to look: a locate step is never lost with the platform's uses
+        unplanned(f"no written response for {platform}")
 
     observed = entry["standing"] == "observed" or any(f["standing"] == "confirmed" for f in live)
     standing = "probable" if observed else "suspected"

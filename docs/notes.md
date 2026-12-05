@@ -179,3 +179,14 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 - The linter uses `derive` (implied findings, contradictions) so that a plan cannot leave them out; it imports none of
   `rules`, `order`, `select`, `graph`.
 - `tests/fixtures/plans/valid.json` was drawn edge by edge by a throwaway script, not by `order.py`.
+
+## Task 20
+- `order.apply` takes `confirmed` (what is said of the record's confirmation) and `Ordered` gives the step ids on a
+  protected entity. A confirmation of another hash raises `PlanRejected`.
+- A hold for `min_status` (`decision:held:<step>`) does not count as the decision I12 or I14 asks for.
+- The plan also has `record_confirmed`, `min_status`, `repeated`, `unmet`, `done_unmatched`; each step `title`,
+  `evidence` ({reason: locators}), `visible_how`, `status`, `responses`, `held`. `after` names every direct
+  predecessor, steps, decisions and groups alike. `standing` is {"weakest", "counts", "rules"}.
+- Stop conditions are in `plan.py`, not a data file.
+- `locate` and `triage` of a served response are planned even when it has no use for the record's platform. (Found by
+  the spread test: the hunts were lost, and with them what scope must wait for.)
