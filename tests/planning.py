@@ -2,7 +2,9 @@
 
 import json
 
+from attackclear.library import Library
 from attackclear.model import QUESTIONS, ROLES
+from support import make_data
 
 PLATFORMS = '["Windows", "Linux"]'
 
@@ -130,6 +132,10 @@ SELECT = "".join(f'[[always]]\naction = "{a}"\n' for a in ("open-responder-chann
         ("credential-exposed", "user", "disable-account"),
         ("credential-exposed", "user", "revoke-sessions"),
         ("credential-exposed", "user", "reset-credential"),
+        ("persistence-present", "device", "isolate-host"),
+        ("persistence-present", "device", "capture-volatile"),
+        ("persistence-present", "device", "return-to-service"),
+        ("persistence-present", "device", "monitor-entity"),
         ("persistence-present", "persistence:scheduled-task", "preserve-artefact"),
         ("persistence-present", "persistence:scheduled-task", "remove-scheduled-task"),
         ("persistence-present", "persistence:scheduled-task", "verify-absent"),
@@ -141,3 +147,36 @@ QUESTIONS_FILE = "".join(
     f'[question.{q}]\nask = "{q}?"\ncautious = "{"no" if q in ("backups_clean", "responder_channel_trusted") else "yes"}"\n'
     for q in QUESTIONS)
 RULE_FILES = {"order": ORDER, "select": SELECT, "roles": ROLES_FILE, "questions": QUESTIONS_FILE}
+
+
+def response(uses=(), locate=(), implies=(), triage=()):
+    lines = ['author = "writer-model"', 'residue = "What it leaves."', 'blind = "What is not seen."',
+             f"locate = {json.dumps(list(locate))}"]
+    for use in uses:
+        action, target, *when = use
+        lines += ["[[uses]]", f'action = "{action}"', f'target = "{target}"', 'platform = "Windows"',
+                  'why = "It answers this."', 'basis = "writer"', f"when = {json.dumps(when)}"]
+    for finding, about, given in implies:
+        lines += ["[[implies]]", f'finding = "{finding}"', f'about = "{about}"', f'given = "{given}"',
+                  'why = "It was in memory."']
+    for condition, then in triage:
+        lines += ["[[triage]]", f'if = "{condition}"', f'then = "{then}"']
+    return "\n".join(lines) + "\n"
+
+
+RESPONSES = {
+    "T1003.001": response(uses=[("isolate-host", "device", "standing:observed"),
+                                ("rebuild-host", "device", "standing:observed")],
+                          locate=["T1003", "T1021.001"],
+                          implies=[("credential-exposed", "users-logged-on", "standing:observed")]),
+    "T1059.001": response(uses=[("block-endpoint", "endpoint")], locate=["T1021.001"]),
+}
+
+
+def library(tmp, actions=None, responses=None, bindings=None, records=None, **rules):
+    """A data folder with these actions, responses and rule files (RULE_FILES, any replaced by name)."""
+    files = {**RULE_FILES, **rules}
+    return Library(make_data(tmp, actions=ACTIONS if actions is None else actions,
+                             responses=RESPONSES if responses is None else responses,
+                             rules={k: v for k, v in files.items() if v is not None},
+                             bindings=bindings, records=records))

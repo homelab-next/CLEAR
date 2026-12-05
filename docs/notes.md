@@ -129,3 +129,16 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
   `yes` or `no`; an `answer:` condition names `yes` or `no` only, since `unknown` is replaced before it is compared.
 - `one_step_when_small` is the R12 change: on a gate whose decision is `scope-settled` only.
 - `rules.load` refuses a missing file or an `order.toml` with no rule: a plan is never made from a part of them.
+
+## Task 17
+- A technique observed counts as `probable` and one suspected as `suspected` when no finding of it is about the target.
+- A `when` of a use or a default: all must hold. `answer:active_harm=yes` also holds while the answer is unknown (R04);
+  every other `answer:` condition is compared with what the record says.
+- An entity of which every finding is refuted is targeted by no technique.
+- A use targets an entity the technique is on, what it lives on, or what lives on it (endpoints also through
+  `connected`). With `[[triage]]` only the incident-level uses of the parent are taken.
+- `standing:observed` of a default holds for a finding at least `probable`.
+- A needed action that does not exist (`hunt` included) raises `PlanConflict`: a locate step is never dropped.
+- `derive.implied` still raises on a rejected response, so `plan.build` refuses it; `select.steps` alone names it in
+  `not_planned`. Dropping its implications would lose exposed credentials.
+- `derive.out_of_order` stays empty: done actions out of order are `Ordered.repeated` (Task 18).
