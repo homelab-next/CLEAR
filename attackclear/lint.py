@@ -88,6 +88,8 @@ class _Plan:
         for edge in plan["edges"]:
             if edge["from"] in self.before and edge["to"] in self.before:
                 self.before[edge["to"]].add(edge["from"])
+        # the edges that something other than a group's barrier drew
+        self.direct = {(e["from"], e["to"]) for e in plan["edges"] if e.get("kind") != "group"}
         self._ancestors = {}
 
     # --- the graph ---
@@ -373,9 +375,11 @@ class _Plan:
         return max(found)
 
     def asked(self, sid):
-        """Whether a decision about this step, and not only about the incident, stands directly before it."""
+        """Whether a decision about this step's own target, and not only about the incident, stands directly before
+        it. What a group's barrier copied to a step is not about it."""
         return any(n in self.decisions and n not in GENERAL
                    and not n.startswith(("decision:held:", "decision:cleared:"))
+                   and (n, sid) in self.direct and self.steps[sid]["target"] in self.about(n)
                    for n in self.before[sid])
 
     def i12_suspected(self):

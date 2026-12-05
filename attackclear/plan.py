@@ -95,7 +95,7 @@ def _hold(ordered, library, record, minimum):
         ordered.graph.add(node)
         ordered.graph.edge(node, sid, "gate", "min-status", why)
         ordered.decisions.append({
-            "id": node, "question": f"This step rests on content below the status {minimum}. Run it anyway?",
+            "id": node, "about": [sid.partition("@")[2]], "question": f"This step rests on content below the status {minimum}. Run it anyway?",
             "decider": "incident-lead", "why": why, "rules": [], "default": order.DEFAULT, "informed_by": [],
             "options": [{"answer": "proceed", "unblocks": [sid]}, {"answer": order.DEFAULT, "unblocks": []}]})
     order.close_groups(ordered.graph, {g["id"]: g["members"] for g in ordered.groups})

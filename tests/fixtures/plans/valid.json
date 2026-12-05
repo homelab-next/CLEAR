@@ -6,7 +6,7 @@
   {
    "decider": "incident-lead",
    "default": "do not proceed",
-   "id": "decision:scope-settled",
+   "id": "decision:scope-settled", "about": ["device:ws-0142", "persistence:scheduled-task/exampleupdater@ws-0142", "user:m.ortiz"],
    "informed_by": [
     "hunt@technique:T1021.001"
    ],
@@ -35,7 +35,7 @@
   {
    "decider": "incident-lead",
    "default": "do not proceed",
-   "id": "decision:unconfirmed",
+   "id": "decision:unconfirmed", "about": ["persistence:scheduled-task/exampleupdater@ws-0142"],
    "informed_by": [],
    "options": [
     {
@@ -59,7 +59,7 @@
   {
    "decider": "incident-lead",
    "default": "do not proceed",
-   "id": "decision:identity-plane",
+   "id": "decision:identity-plane", "about": ["user:m.ortiz"],
    "informed_by": [
     "hunt@technique:T1021.001"
    ],

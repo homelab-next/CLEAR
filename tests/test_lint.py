@@ -386,6 +386,7 @@ class IdentityPlane(Base):
 
     def rotation(self, verified=True):
         self.answer("identity_plane_compromised", "yes")
+        self.decision(UNSURE)["about"].append("incident")
         self.add(ROTATE, after=[CONFIRM, SCOPE, IDENT, UNSURE, ISO, DIS, REVOKE, PATH, RESETS], standing="suspected",
                  group="resets")
         self.plan["groups"][1]["members"].append(ROTATE)
@@ -557,6 +558,7 @@ class Resets(Base):
         self.entity("user", id="u9", name="adm.kline", **({"domain": domain} if domain else {}))
         name = f"user:{domain}\\adm.kline" if domain else "user:adm.kline"
         other, dead = f"reset-credential@{name}", f"verify-credential-dead@{name}"
+        self.decision(UNSURE)["about"].append(name)
         before = [UNSURE, *(n for n in self.step(f"reset-credential@{first}")["after"] if n != RESETS)]
         self.add(other, after=before, group="other", standing="suspected")
         self.step(other)["wave"] = 30

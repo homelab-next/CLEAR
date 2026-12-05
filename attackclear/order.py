@@ -437,6 +437,7 @@ class _Order:
                 for informant in sorted(decision["informed_by"]):
                     graph.edge(informant, node, "gate", min(decision["rules"]), decision["why"])
             shown = {"id": node, "question": decision["question"], "decider": decision["decider"],
+                     "about": sorted({self.steps[sid].target for sid in decision["unblocks"]}),
                      "why": decision["why"], "rules": sorted(decision["rules"]), "default": DEFAULT,
                      "informed_by": sorted(decision["informed_by"]),
                      "options": [{"answer": "proceed", "unblocks": sorted(decision["unblocks"])},

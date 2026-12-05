@@ -247,6 +247,32 @@ class ActiveHarmNeverEndsWithNothingToDo(Built):
         refused(without(FOOTHOLD))
         refused(without("hunt@"))
 
+class ADecisionIsAboutTheStepsOwnTarget(Built):
+    def test_every_decision_says_what_it_is_about(self):
+        data = compromised(persistence=[{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "d1", **BY}])
+        data["finding"].append(finding("f2", "persistence-present", ["p1", "d1"], "suspected"))
+        found = self.of(data, min_status="reviewed")
+        for decision in found["decisions"]:
+            gated = {steps(found)[e["to"]]["target"] for e in found["edges"]
+                     if e["from"] == decision["id"] and e["kind"] != "group" and e["to"] in steps(found)}
+            self.assertEqual(set(decision.get("about", [])), gated, decision["id"])
+
+
+class ADecisionIsAboutTheStepsOwnTargetLint(test_lint.Base):
+    def i12(self):
+        found = self.problems()
+        self.assertEqual({p.split()[0] for p in found}, {"I12"}, found)
+
+    def test_a_decision_about_another_target_will_not_do(self):
+        self.decision(test_lint.UNSURE)["about"] = [D]
+        self.i12()
+
+    def test_nor_one_that_only_a_groups_barrier_put_there(self):
+        for edge in self.plan["edges"]:
+            if edge["from"] == test_lint.UNSURE and edge["to"] == REMOVE:
+                edge["kind"] = "group"
+        self.i12()
+
 
 if __name__ == "__main__":
     unittest.main()
