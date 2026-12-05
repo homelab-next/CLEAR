@@ -36,7 +36,8 @@ PLANE_PERSISTENCE = ("account", "key-or-token", "mfa-device", "app-consent", "cl
 PRIVILEGED = ("admin", "break-glass")
 # the account of the directory service itself, which a record has no type for
 DIRECTORY_ACCOUNT = re.compile(r"krbtgt(_[0-9]+)?")
-# replication of the directory's secrets, and forged tickets: only whoever is in the directory can have done them
+# replication of the directory's secrets, and forged tickets: only whoever is in the directory can have done them. They
+# are a foothold only where they name something to contain
 PLANE_TECHNIQUES = ("T1003.006", "T1558.001", "T1558.002")
 # the rotation of what the data that left holds: never dropped, it waits for the foothold
 EXPOSED_ROTATION = "rotate-exposed-secrets@incident"
@@ -294,26 +295,50 @@ class _Order:
         names = (n for n in (row.get("name"), *row.get("aliases", [])) if isinstance(n, str))
         return any(DIRECTORY_ACCOUNT.fullmatch(n.casefold().rpartition("\\")[2].partition("@")[0]) for n in names)
 
-    def _plane_technique(self):
-        """Whether directory replication or a forged ticket was observed, or found at least probably."""
+    def _plane_named(self):
+        """The ids named by what only whoever is in the directory can have done (observed, or found at least
+        probably) and by a finding that the directory's own account is taken: where the account that did it, or a
+        directory device, would be."""
+        named = set()
         for entry in self.record.techniques():
             if entry["id"] in PLANE_TECHNIQUES and entry["standing"] == "observed":
                 live, any_finding = derive._of_technique(self.view.recorded, entry)
                 if live or not any_finding:
+                    named.update(entry.get("on", []), *(f["about"] for f in live))
+        for finding in self.view.recorded:
+            if RANK.get(finding["standing"], 0) < RANK["probable"]:
+                continue
+            taken = finding["kind"] in ("compromised", "credential-exposed") and any(
+                self.view.kind(e) == "user" and self._directory_account(self.view.entities[e][1])
+                for e in finding["about"])
+            if taken or finding.get("technique") in PLANE_TECHNIQUES:
+                named.update(finding["about"])
+        return named
+
+    def _contained_on_the_plane(self, named):
+        """Whether one of these names an account, other than the directory's own, or a directory device that a step of
+        the plan contains. Only that is something to contain on the identity plane."""
+        contained = {self.entity(self.steps[key]) for key in self.of_class("contain")}
+        for eid in named:
+            for other in self._with_host(eid):
+                kind, row = self.view.entities[other]
+                if other in contained and ((kind == "user" and not self._directory_account(row))
+                                           or (kind == "device" and row.get("function") == "directory")):
                     return True
-        return any(f.get("technique") in PLANE_TECHNIQUES and RANK[f["standing"]] >= RANK["probable"]
-                   for f in self.view.findings)
+        return False
 
     def plane_foothold_missing(self):
         """design 2.6: the identity plane is answered compromised, and nothing says where the attacker is in it: no
-        compromised directory or management device, no privileged or directory account taken over or its credential
-        exposed, nothing planted that gives a way in, no replication or forged ticket observed."""
-        if self.record.answer("identity_plane_compromised") != "yes" or self._plane_technique():
+        compromised directory or management device, no privileged account taken over or its credential exposed,
+        nothing planted that gives a way in, and no replication, forged ticket or loss of the directory's own account
+        that names an account or a directory device to contain."""
+        if self.record.answer("identity_plane_compromised") != "yes" \
+                or self._contained_on_the_plane(self._plane_named()):
             return False
         for eid, (kind, row) in self.view.entities.items():
             if kind == "device" and row.get("function") in ("directory", "management"):
                 found = self.view.compromise(eid)
-            elif kind == "user" and (row.get("type") in PRIVILEGED or self._directory_account(row)):
+            elif kind == "user" and row.get("type") in PRIVILEGED and not self._directory_account(row):
                 found = [*self.about(eid, "compromised"), *self.about(eid, "credential-exposed")]
             elif kind == "persistence" and row.get("kind") in PLANE_PERSISTENCE \
                     and self.view.kind(self.view.host(eid)) in ("user", "resource"):

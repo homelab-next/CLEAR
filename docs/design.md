@@ -345,15 +345,21 @@ first. The linter: a containment step outside the group is allowed only as a lis
 ancestors (I18, I19, I10 amended).
 
 **Identity plane compromised, no identified foothold on it (R10).** When `identity_plane_compromised = yes` and the
-record identifies no foothold **on the identity plane** (a compromised directory or management device; a privileged,
-break-glass or directory-service account taken over or its credential exposed; something planted that gives a way into
-an identity; directory replication or a forged ticket observed), the plan holds **no** directory-wide rotation and no
+record identifies no foothold **on the identity plane** (a compromised directory or management device; a privileged or
+break-glass account taken over or its credential exposed; something planted that gives a way into an identity), the
+plan holds **no** directory-wide rotation and no
 credential reset (the rotation of secrets held by data that left is kept, behind `decision:foothold`), even if there are machines to contain; containment goes on. It holds the coordination and preservation steps, the
 hunts that look for the foothold (the R10 gate's `informed_by`, and every `resolve` of the record's unknowns), and the
 decision `decision:foothold` (incident lead; default "do not proceed"). The plan's header says `return_to_hunt = true`
 and the HUNT handover is its main content. Rotating first would be seen from a foothold nobody has found, and undone. A
 person who knows more than the sources overrules in the usual way: by asserting the finding in the record, by name,
 after which the ordinary R10 path is planned.
+
+Directory replication, a forged ticket (observed, or found at least probably) and the loss of the directory service's
+own account (`krbtgt`) are **not a foothold by themselves**: they count only where they name something to contain, an
+account other than that one (the replicating account) or a directory device, and the plan holds a containment step on
+it. Nobody disables `krbtgt`, and a technique that names nothing, or only a workstation, says that someone is in the
+directory and not where: with nothing identified to contain, nothing is rotated.
 
 **Nothing to contain while harm may be active.** The same decision and `return_to_hunt = true`, with at least one hunt:
 a plan never ends with nothing to do. A step the attacker can see, with nothing contained before it, waits behind it.

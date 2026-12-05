@@ -354,3 +354,9 @@ harm possibly active and neither containment nor `return_to_hunt`, and no served
 isolation of its device, a reset before an isolation of a device the account logged on to, a decision whose refusal
 releases something, or a return of, or reset beside, an uncontained device without its person's decision. About 45 in
 100 were incomplete, from those gaps: Task 27's content is held to "none incomplete".
+
+## Third review
+- **Narrower foothold (design 2.6):** replication, a forged ticket and the loss of `krbtgt` count only where they name
+  an account other than `krbtgt`, or a directory device, that a containment step of the plan acts on. This replaces
+  what "Foothold, widened" says of T1003.006, T1558.001, T1558.002 and the directory's own account. A record's
+  technique with an empty `on` and no finding is therefore never a foothold.

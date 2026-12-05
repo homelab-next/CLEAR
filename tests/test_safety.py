@@ -597,26 +597,47 @@ def observed(number, standing="observed"):
     return identity(technique=[{"id": number, "standing": standing, "platform": "Windows", **BY}])
 
 
+def named(number, on, standing="observed", directory=False):
+    """A technique only whoever is in the directory can have used, on these entities."""
+    data = identity([device("d2", "DC1", function="directory")] if directory else [])
+    data["technique"] = [{"id": number, "standing": standing, "platform": "Windows", "on": on, **BY}]
+    return data
+
+
+def found_by(number, about):
+    return identity(extra_findings=[finding("f9", "compromised", about, "probable", technique=number)])
+
+
+def krbtgt_and(about, **more):
+    data = exposed_account("krbtgt", "service", **more)
+    data["finding"][-1]["about"] = ["u2", *about]
+    return data
+
+
 # each is, by itself, a way into the identity plane
 FOOTHOLDS = {
     "an exposed administrator": exposed_account("root.kline", "admin"),
     "an exposed break-glass account": exposed_account("glass", "break-glass"),
-    "the directory's own account": exposed_account("krbtgt", "service"),
-    "the directory's own account by an alias": exposed_account("kt", "service", aliases=["EXAMPLE\\krbtgt"]),
     "a compromised management device": identity([device("d2", "MGMT1", function="management")],
                                                 [finding("f9", "compromised", ["d2"], "probable")]),
-    "replication of the directory observed": observed("T1003.006"),
-    "a forged ticket observed": observed("T1558.001"),
-    "a forged service ticket observed": observed("T1558.002"),
-    "a forged ticket found": identity(extra_findings=[finding("f9", "compromised", ["d1"], "probable",
-                                                              technique="T1558.001")]),
+    "replication observed, by an account that is contained": named("T1003.006", ["u1"]),
+    "a forged ticket observed for an account that is contained": named("T1558.001", ["u1"]),
+    "a forged service ticket found, naming the account": found_by("T1558.002", ["u1"]),
+    "the directory's own account exposed with the account that replicated it": krbtgt_and(["u1"]),
 }
 NOT_FOOTHOLDS = {
     "an ordinary service account": exposed_account("backup-svc", "service"),
     "a suspected exposure": identity(extra_findings=[finding("f9", "credential-exposed", ["u2"], "suspected")],
                                      user=[{"id": "u1", "name": "m.ortiz", **BY},
                                            {"id": "u2", "name": "root.kline", "type": "admin", **BY}]),
-    "a suspected technique": observed("T1003.006", "suspected"),
+    "a suspected technique": named("T1003.006", ["u1"], "suspected"),
+    "replication observed, naming nothing": observed("T1003.006"),
+    "a forged ticket observed, naming nothing": observed("T1558.001"),
+    "replication observed on a workstation": named("T1003.006", ["d1"]),
+    "a forged ticket found on a workstation": found_by("T1558.001", ["d1"]),
+    "replication observed on a directory nothing contains": named("T1003.006", ["d2"], directory=True),
+    "the directory's own account exposed, and nothing else": exposed_account("krbtgt", "service"),
+    "the directory's own account as an administrator": exposed_account("krbtgt", "admin"),
 }
 
 
@@ -638,9 +659,7 @@ class WhatIsAFootholdOnTheIdentityPlane(Built):
 
     def test_the_linter_says_the_same_on_its_own(self):
         def missing(data):
-            made = record.Record(data)
-            empty = {"steps": [], "decisions": [], "groups": [], "edges": [], "contradictions": []}
-            return lint._Plan(empty, made, self.library).plane_foothold_missing()
+            return lint._Plan(self.of(data), record.Record(data), self.library).plane_foothold_missing()
 
         for what, data in FOOTHOLDS.items():
             with self.subTest(what):

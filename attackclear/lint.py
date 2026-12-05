@@ -843,25 +843,47 @@ class _Plan:
         return out
 
     def plane_foothold_missing(self):
-        """design 2.6: the identity plane is answered compromised and the record shows no way the attacker is in it."""
-        if self.record.answer("identity_plane_compromised") != "yes":
+        """design 2.6: the identity plane is answered compromised and nothing identifies something on it to contain."""
+        if self.record.answer("identity_plane_compromised") != "yes" or self.named_and_contained():
             return False
         directories = any(self.entities[e][1].get("function") in ("directory", "management")
                           for e in self.compromised_devices())
         accounts = any(self.has_finding(e, "compromised", "probable")
                        or self.has_finding(e, "credential-exposed", "probable")
                        for e, (kind, row) in self.entities.items()
-                       if kind == "user" and (row.get("type") in PRIVILEGED or self.of_the_directory(row)))
+                       if kind == "user" and row.get("type") in PRIVILEGED and not self.of_the_directory(row))
         planted = any(kind == "persistence" and row.get("kind") in PLANE_PERSISTENCE
                       and self.kind(self.host(e)) in ("user", "resource")
                       and any(self.has_finding(e, k, "probable")
                               for k in ("persistence-present", "compromised", "malicious"))
                       for e, (kind, row) in self.entities.items())
-        found = any(f.get("technique") in PLANE_TECHNIQUES and STANDING[f["standing"]] >= STANDING["probable"]
-                    for f in self.standing)
-        seen = any(t["id"] in PLANE_TECHNIQUES and t["standing"] == "observed" and self.not_all_refuted(t)
-                   for t in self.record.techniques())
-        return not (directories or accounts or planted or found or seen)
+        return not (directories or accounts or planted)
+
+    def named_and_contained(self):
+        """Replication, a forged ticket or the loss of the directory's own account counts only where it names an
+        account other than that one, or a directory device, that a step of the plan contains."""
+        names = []
+        for finding in self.data.get("finding", []):
+            if STANDING[finding["standing"]] < STANDING["probable"]:
+                continue
+            own = finding["kind"] in ("compromised", "credential-exposed") and any(
+                self.kind(e) == "user" and self.of_the_directory(self.entities[e][1]) for e in finding["about"])
+            if own or finding.get("technique") in PLANE_TECHNIQUES:
+                names += finding["about"]
+        for technique in self.record.techniques():
+            if technique["id"] in PLANE_TECHNIQUES and technique["standing"] == "observed" \
+                    and self.not_all_refuted(technique):
+                names += technique.get("on", [])
+                names += [e for f in self.linked(technique) if f["standing"] != "refuted" for e in f["about"]]
+        for sid in self.of_class("contain"):
+            eid = self.entity(sid)
+            if eid is None or not any(eid in self.with_host(name) for name in names):
+                continue
+            kind, row = self.entities[eid]
+            if (kind == "user" and not self.of_the_directory(row)) \
+                    or (kind == "device" and row.get("function") == "directory"):
+                return True
+        return False
 
     def of_the_directory(self, row):
         """Whether a name of an account, without its domain, is that of the directory service's own."""
@@ -872,11 +894,15 @@ class _Plan:
                     return True
         return False
 
+    def linked(self, technique):
+        """The recorded findings behind one technique of the record."""
+        on, named = set(technique.get("on", [])), set(technique.get("findings", []))
+        return [f for f in self.data.get("finding", []) if f["id"] in named
+                or (f.get("technique") == technique["id"] and (not on or on & set(f["about"])))]
+
     def not_all_refuted(self, technique):
         """Whether a technique has no finding behind it, or one that still stands."""
-        on, named = set(technique.get("on", [])), set(technique.get("findings", []))
-        linked = [f for f in self.data.get("finding", []) if f["id"] in named
-                  or (f.get("technique") == technique["id"] and (not on or on & set(f["about"])))]
+        linked = self.linked(technique)
         return not linked or any(f["standing"] != "refuted" for f in linked)
 
     def i22_identity_plane(self):
