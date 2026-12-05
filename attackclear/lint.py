@@ -44,6 +44,8 @@ DEFAULT = "do not proceed"
 IDENTITY = "decision:identity-plane"
 # the one step that rotates the secrets of the whole directory
 ROTATION = "rotate-directory-secrets@incident"
+# the second change of the directory account's secret, after the wait: a step of its own
+AGAIN = "rotate-directory-secrets-again@incident"
 EXPOSED_ROTATION = "rotate-exposed-secrets@incident"
 # the actions that are containment by their name, whatever they say of themselves (R09)
 CONTAINMENT_ACTIONS = ("disable-account", "revoke-sessions")
@@ -699,6 +701,8 @@ class _Plan:
         for eid in sorted(self.entities, key=self.record.step_target):
             kind, row = self.entities[eid]
             if kind == "user":
+                if self.directory_kind(row):
+                    continue        # never contained: i18_directory_account
                 kinds = ("compromised", "credential-exposed")
             elif kind == "endpoint":
                 kinds = ("malicious",)
@@ -718,6 +722,55 @@ class _Plan:
             elif kind == "user" and not any("revoke-sessions" in self.action(sid).classes for sid in on_it):
                 out += self.lacking(f"I18 the sessions of {name} are not revoked with the containment", name,
                                     "revokes its sessions with the containment", self.behind_containment(name))
+        return out
+
+    def directory_kind(self, row):
+        """"writable" for the domain's own directory account, "unplaced" for a read-only controller's, an account of
+        that name that cannot be placed or the relative id 502 under another name; None for an ordinary account, a
+        local one of that name included."""
+        before = self.before_krbtgt(row)
+        by_id = re.fullmatch(r"S-1-5-21(-\d+){3}-502", row.get("uid", ""), re.ASCII) is not None
+        if self.of_the_directory(row):
+            return "unplaced" if "_" in row["name"].rpartition("\\")[2] else "writable"
+        if by_id or (before is not None and before != "." and row.get("domain") != "."):
+            return "unplaced"
+        return None
+
+    def directory_accounts(self):
+        """(id, "writable" or "unplaced") of the directory accounts of the record, in the order of their targets."""
+        return [(e, how) for e in sorted(self.entities, key=self.record.step_target)
+                if self.kind(e) == "user" and (how := self.directory_kind(self.entities[e][1]))]
+
+    def taken(self, eid):
+        return self.has_finding(eid, "compromised", "probable") \
+            or self.has_finding(eid, "credential-exposed", "probable")
+
+    def directory_lost(self):
+        """The targets of the domain's own directory accounts that are taken."""
+        return [self.record.step_target(e) for e, how in self.directory_accounts()
+                if how == "writable" and self.taken(e)]
+
+    def i18_directory_account(self):
+        """The directory service's own account cannot be deleted or enabled, and its secret is changed by the rotation
+        of the directory's secrets: no step disables, revokes, resets or checks it as one account. Where it is taken,
+        the rotation is there, unless no foothold is identified (I22); for any other such account nothing is written,
+        and a person decides."""
+        out = []
+        for eid, how in self.directory_accounts():
+            name = self.record.step_target(eid)
+            out += [f"I18 {sid}: a directory's own account is never disabled, revoked or reset by itself"
+                    for sid in sorted(self.steps) if self.entity(sid) == eid and self.action(sid)
+                    and (self.action(sid).effect != "read-only" or "verify" in self.action(sid).classes)]
+            if not self.taken(eid):
+                continue
+            if how == "unplaced":
+                out += self.lacking(f"I18 {name} may be a directory's own account and no step changes its secret",
+                                    name, "changes the secret of this directory service account, for which no "
+                                          "procedure is written", self.behind_containment(name))
+            elif not self.plane_foothold_missing() and not (
+                    ROTATION in self.steps and "credential-reset" in getattr(self.action(ROTATION), "classes", ())):
+                out += self.lacking(f"I18 {name} is the directory's own account and nothing rotates its secret", name,
+                                    "rotates the secrets of the directory", self.behind_containment(name))
         return out
 
     def i19_foothold(self):
@@ -824,11 +877,12 @@ class _Plan:
         return out + self.disputed()
 
     def disputed_directories(self):
-        """The targets of the compromised directory devices, where the identity plane is answered clean."""
+        """The targets of the compromised directory devices and taken directory accounts, where the identity plane is
+        answered clean."""
         if self.record.answer("identity_plane_compromised") != "no":
             return []
         return [self.record.step_target(e) for e in self.compromised_devices()
-                if self.entities[e][1].get("function") == "directory"]
+                if self.entities[e][1].get("function") == "directory"] + self.directory_lost()
 
     def identity_plane(self):
         """The answer, or "unknown" where the record disputes its own "no"."""
@@ -840,7 +894,7 @@ class _Plan:
             nodes = [f"decision:{c['id']}" for c in self.plan["contradictions"]
                      if c["id"].startswith("c:answer:") and target in (c.get("entities") or ())]
             if not nodes:
-                out.append(f"I21 {target} is a compromised directory and the identity plane is said to be clean; "
+                out.append(f"I21 {target} is a taken part of the directory and the identity plane is said to be clean; "
                            f"the plan does not show the contradiction")
                 continue
             touched = set(self.of_class("credential-reset")) | {
@@ -851,8 +905,10 @@ class _Plan:
         return out
 
     def plane_foothold_missing(self):
-        """design 2.6: the identity plane is answered compromised and nothing identifies something on it to contain."""
-        if self.record.answer("identity_plane_compromised") != "yes" or self.named_and_contained():
+        """design 2.6: the identity plane is answered compromised, or the directory's own account is taken, and nothing
+        identifies something on it to contain."""
+        if (self.record.answer("identity_plane_compromised") != "yes" and not self.directory_lost()) \
+                or self.named_and_contained():
             return False
         directories = any(self.entities[e][1].get("function") in ("directory", "management")
                           for e in self.compromised_devices())
@@ -935,6 +991,8 @@ class _Plan:
                    if sid != EXPOSED_ROTATION]
             if FOOTHOLD not in self.decisions:
                 out.append(f"I22 no foothold on the identity plane is identified and there is no {FOOTHOLD}")
+            out += [f"I22 {sid} resets, and no foothold on the identity plane is identified"
+                    for sid in self.of_class("second-reset")]
             reset = {self.steps[sid]["target"] for sid in resets}
             out += [f"I22 {sid} verifies a reset that is not planned, and does not wait for {FOOTHOLD}"
                     for sid in self.of_class("verify") if self.kind(self.entity(sid)) == "user"
@@ -942,9 +1000,10 @@ class _Plan:
             out += [f"I22 {sid} rotates before {node}" for sid in resets if sid == EXPOSED_ROTATION
                     for node in (FOOTHOLD, IDENTITY) if node not in self.above(sid)]
             return out
+        twice = self.twice()
         if answer == "no" or (answer != "yes" and not resets):
-            return []
-        out = [f"I22 {sid} resets before {IDENTITY}" for sid in resets if IDENTITY not in self.above(sid)]
+            return twice
+        out = twice + [f"I22 {sid} resets before {IDENTITY}" for sid in resets if IDENTITY not in self.above(sid)]
         decision = self.decisions.get(IDENTITY)
         if decision is not None:
             before = self.above(IDENTITY)
@@ -966,6 +1025,23 @@ class _Plan:
         for first in cleaning:
             if early := [sid for sid in resets if first not in self.above(sid)]:
                 out.append(f"I22 the identity plane is cleaned first: {first} does not precede {', '.join(early)}")
+        return out
+
+    def twice(self):
+        """The directory account's secret is changed twice: the second change is a step of its own, gated for two,
+        after the first and never in one move with it (the wait between them is long)."""
+        if ROTATION not in self.steps:
+            return [f"I22 {AGAIN} is a second change with no first one"] if AGAIN in self.steps else []
+        again = self.steps.get(AGAIN)
+        if again is None or "second-reset" not in getattr(self.action(AGAIN), "classes", ()):
+            return [f"I22 the directory's secrets are rotated and there is no second change, {AGAIN}"]
+        out = []
+        if ROTATION not in self.above(AGAIN):
+            out.append(f"I22 {AGAIN} does not come after {ROTATION}")
+        if again.get("gate") != "two-person":
+            out.append(f"I22 {AGAIN} must be gated for two people")
+        if any(AGAIN in g["members"] for g in self.groups.values()):
+            out.append(f"I22 {AGAIN} is a step of its own, in no group")
         return out
 
     def of_the_identity_plane(self, sid):

@@ -365,8 +365,11 @@ own account (`krbtgt`) are **not a foothold by themselves**: they count only whe
 account other than that one (the replicating account) or a directory device, and the plan holds a containment step on
 it. That account is told by its own name (`krbtgt` or `krbtgt_<number>`, ASCII letters only; an alias says
 nothing) together with a domain or the relative id 502; `krbtgt@host` and `.\krbtgt` are local accounts and are not it.
-An account whose own name is `krbtgt`, qualified or not, is never counted as something to contain. Nobody disables `krbtgt`, and a technique that names nothing, or only a workstation, says that someone is in the
-directory and not where: with nothing identified to contain, nothing is rotated.
+An account whose own name is `krbtgt`, qualified or not, is never counted as something to contain. Nobody disables `krbtgt`
+(it cannot be enabled or deleted): its secret is changed by the directory-wide rotation, twice, the second a step of its
+own after the maximum ticket lifetime (docs/notes.md); a read-only controller's `krbtgt_<number>` goes to a person. A technique
+that names nothing, or only a workstation, says that someone is in the directory and not where: with nothing
+identified to contain, nothing is rotated.
 
 **Nothing to contain while harm may be active.** The same decision and `return_to_hunt = true`, with at least one hunt:
 a plan never ends with nothing to do. A step the attacker can see, with nothing contained before it, waits behind it.

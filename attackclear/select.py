@@ -220,8 +220,11 @@ def done_rows(view):
 def steps(record, library, rules, implied):
     """(the steps sorted by id, what is not planned)."""
     view, out, not_planned = View(record, implied), _Steps(library), {}
+    # the loss of the directory's own account is the identity plane compromised: what the rules name for that (the
+    # rotation of the directory's secrets) is what answers it, whatever the answer says
+    lost = {"answer:identity_plane_compromised=yes"} if derive.directory_lost(record, implied) else set()
     for entry in rules.always:
-        if all(_condition(c, view, None, False) for c in entry.get("when", [])):
+        if all(c in lost or _condition(c, view, None, False) for c in entry.get("when", [])):
             out.add(entry["action"], "incident", [], "suspected")
     for entry in record.techniques():
         _technique_steps(view, library, entry, out, not_planned)

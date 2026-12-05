@@ -60,6 +60,8 @@ ACTIONS = {
     "return-to-service": _change("Return", "restore", "endpoint", "device", ["return"]),
     "rotate-directory-secrets": _change("Rotate directory secrets", "eradicate", "identity", "incident",
                                         ["credential-reset", SEEN], "no", approver="identity-admin"),
+    "rotate-directory-secrets-again": _change("Change the directory account secret again", "eradicate", "identity",
+                                              "incident", ["second-reset", SEEN], "no", approver="identity-admin"),
     "lift-isolation": _change("Lift isolation", "restore", "endpoint", "device", ["lift"]),
     "verify-credential-dead": action("Verify the credential is dead", "verify", "identity", "user", ["verify"]),
     "verify-clean-host": action("Verify the host is clean", "verify", "endpoint", "device", ["verify"]),
@@ -140,6 +142,7 @@ RULES = [
     before("R35", "verify", "lift", "incident"),
     gate("R36", "notification", "handover", "legal", when=["answer:data_left!=no"],
          informed_by=["establish-data-left"]),
+    before("R38", "credential-reset", "second-reset", "same"),
     before("R37", "preserve-logs", "data-loss", "incident", ensure="preserve-service-logs"),
 ]
 
@@ -154,7 +157,7 @@ SELECT = "".join(f'[[always]]\naction = "{a}"\n' for a in ("open-responder-chann
     f'[[always]]\naction = "{a}"\nwhen = ["answer:data_left=yes"]\n'
     for a in ("rotate-exposed-secrets", "verify-rotation")) + "".join(
     f'[[always]]\naction = "{a}"\nwhen = ["answer:identity_plane_compromised=yes"]\n'
-    for a in ("rotate-directory-secrets", "verify-rotation")) + "".join(
+    for a in ("rotate-directory-secrets", "rotate-directory-secrets-again", "verify-rotation")) + "".join(
     _default(*row) for row in (
         ("compromised", "device", "isolate-host"),
         ("compromised", "device", "capture-volatile"),

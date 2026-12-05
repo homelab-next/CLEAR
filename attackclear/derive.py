@@ -20,6 +20,56 @@ _RANK = {"refuted": 0, "suspected": 1, "probable": 2, "confirmed": 3}
 _ATTRIBUTES = {"device": ("os_type", "function"), "user": ("type",), "resource": ("type",)}
 
 
+# the account of the directory service itself, which a record has no type for: told by its own name (never an alias),
+# in ASCII only, and by a domain or the relative id 502
+_DIRECTORY_NAME = re.compile(r"krbtgt(_[0-9]+)?", re.ASCII | re.IGNORECASE)
+_DIRECTORY_SID = re.compile(r"S-1-5-21(-[0-9]+){3}-502", re.ASCII)
+
+
+def called_krbtgt(row):
+    """Whether an account's own name is krbtgt (or krbtgt_<number>), with or without a domain before it."""
+    name = row.get("name")
+    return isinstance(name, str) and _DIRECTORY_NAME.fullmatch(name.rpartition("\\")[2]) is not None
+
+
+def directorys_own(row):
+    """Whether it is the directory service's own: so called, and of a domain or of relative id 502. A local account
+    (krbtgt@host, .\\krbtgt) is not."""
+    if not called_krbtgt(row):
+        return False
+    before = row["name"].rpartition("\\")[0]
+    domain = before or row.get("domain", "")
+    return before != "." and (domain not in ("", ".") or _DIRECTORY_SID.fullmatch(row.get("uid", "")) is not None)
+
+
+def directory_account(row):
+    """How an account is handled where it may be the directory service's own, which is never disabled, revoked or reset
+    as one account among others (docs/notes.md):
+      "writable"  the domain's own: its secret is changed by the rotation of the directory's secrets
+      "unplaced"  a read-only controller's (krbtgt_<number>), an account of that name that cannot be placed, or the
+                  relative id 502 under another name: nothing here is written for it, a person decides
+      None        an ordinary account, a local one of that name included"""
+    if directorys_own(row):
+        return "unplaced" if "_" in row["name"].rpartition("\\")[2] else "writable"
+    local = "." in (row.get("domain"), str(row.get("name", "")).rpartition("\\")[0])
+    if (called_krbtgt(row) and not local) or _DIRECTORY_SID.fullmatch(row.get("uid", "")):
+        return "unplaced"
+    return None
+
+
+def directory_lost(record, implied=()):
+    """{id of the domain's own directory account: the findings, at least probable, that it is compromised or its
+    secret exposed}."""
+    own = {row["id"] for _, row in record.entities("user") if directory_account(row) == "writable"}
+    found = {}
+    for finding in (*record.findings(least="probable"),
+                    *(f for f in implied if _RANK[f["standing"]] >= _RANK["probable"])):
+        if finding["kind"] in ("compromised", "credential-exposed"):
+            for eid in own & set(finding["about"]):
+                found.setdefault(eid, set()).add(finding["id"])
+    return found
+
+
 def moment_of(text):
     """The time as a comparable value; None for none and for one that does not say its zone."""
     if not isinstance(text, str) or not text.endswith("Z"):
@@ -96,14 +146,14 @@ def _attribute(record, by_id):
 
 
 def disputed_identity(record, implied=()):
-    """{directory device id: the findings that say it is compromised}, where the record also says the identity plane
-    is not. A device is compromised when it, or anything living on it, is at least probably so, whether the record
+    """{directory device or directory account id: the findings that say it is taken}, where the record also says the
+    identity plane is not compromised. A device is compromised when it, or anything living on it, is at least probably so, whether the record
     says it or a technique implies it (implied: from implied())."""
     if record.answer("identity_plane_compromised") != "no":
         return {}
     directories = {eid["id"] for _, eid in record.entities("device") if eid.get("function") == "directory"}
     living = {row["id"]: row.get("device") or row.get("on") or row.get("held_on") for _, row in record.entities()}
-    found = {}
+    found = directory_lost(record, implied)
     for finding in (*record.findings(least="probable"),
                     *(f for f in implied if _RANK[f["standing"]] >= _RANK["probable"])):
         if finding["kind"] in ("compromised", "malicious", "persistence-present", "executed"):
@@ -116,8 +166,10 @@ def disputed_identity(record, implied=()):
 def _disputes(record, implied):
     for device, members in disputed_identity(record, implied).items():
         target = record.step_target(device)
+        what = "the directory's own account and is taken" if record.entity(device)[0] == "user" \
+            else "a directory and is compromised"
         yield {"id": f"c:answer:{target}", "kind": "answer", "between": sorted(members), "entities": [target],
-               "why": f"{target} is a directory and is compromised, yet identity_plane_compromised is answered no"}
+               "why": f"{target} is {what}, yet identity_plane_compromised is answered no"}
 
 
 def contradictions(record, implied=()):

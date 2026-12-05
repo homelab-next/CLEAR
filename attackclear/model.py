@@ -15,7 +15,7 @@ CLASSES = ("coordinate", "confirm-record", "responder-access", "preserve-volatil
            "attacker-visible", "destroys-volatile", "destroys-disk", "locate", "credential-reset", "clean-path",
            "remove", "rebuild", "restore-point", "restore", "return", "lift", "verify", "monitor", "temporary",
            "data-loss", "lockout-check", "handover",
-           "preserve-logs", "revoke-sessions")
+           "preserve-logs", "revoke-sessions", "second-reset")
 ENTITY_KINDS = ("device", "user", "process", "file", "endpoint", "resource", "persistence", "dataset")
 FINDING_STATES = ("compromised", "credential-exposed", "malicious", "persistence-present", "config-changed",
                   "data-accessed", "data-exfiltrated", "data-impacted")

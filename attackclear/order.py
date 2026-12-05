@@ -8,7 +8,6 @@ a rule asks for that cannot exist is returned in `unmet`. Nothing here depends o
 Owner changes (docs/decisions.md): R04 is in rules.holds; R07 is the group's "if_not_at_once"; R12 is small().
 """
 
-import re
 from dataclasses import dataclass, field, replace
 
 from . import derive
@@ -34,10 +33,6 @@ FOOTHOLD_WHY = "What the attacker would see from a foothold nobody has found can
 # what, held by an attacker, is a way into a directory or identity provider
 PLANE_PERSISTENCE = ("account", "key-or-token", "mfa-device", "app-consent", "cloud-role")
 PRIVILEGED = ("admin", "break-glass")
-# the account of the directory service itself, which a record has no type for: told by its own name (never an alias),
-# in ASCII only, and by a domain or the relative id 502
-DIRECTORY_NAME = re.compile(r"krbtgt(_[0-9]+)?", re.ASCII | re.IGNORECASE)
-DIRECTORY_SID = re.compile(r"S-1-5-21(-[0-9]+){3}-502", re.ASCII)
 # replication of the directory's secrets, and forged tickets: only whoever is in the directory can have done them. They
 # are a foothold only where they name something to contain
 PLANE_TECHNIQUES = ("T1003.006", "T1558.001", "T1558.002")
@@ -50,6 +45,8 @@ NO_BOUND_WHY = "With nothing to bound it, only a person can say that a restore p
 KEPT_WHY = "What is destroyed or removed cannot be kept afterwards."
 CHECKED_WHY = "A verification that does not follow an eradication does not verify it."
 NO_FOOTHOLD = "no foothold on the identity plane is identified: nothing is reset until one is"
+NOT_ONE_ACCOUNT = ("a directory service's own account is never disabled, revoked or reset as one account among "
+                   "others")
 # design 2.6
 PARTIAL = "Containment is partial: the attacker may notice."
 HELD_ACCOUNT = (" An account is held while machines are isolated: that is the worst signal to the attacker, who can "
@@ -214,8 +211,24 @@ class _Order:
 
     # --- adding what the rules need ---
 
+    def forbidden(self, action, target):
+        """Whether a step would act on, or check, a directory service's own account by itself."""
+        eid, found = self.view.ids.get(target), self.library.actions[action]
+        return eid is not None and self.view.kind(eid) == "user" \
+            and derive.directory_account(self.view.entities[eid][1]) is not None \
+            and (found.effect != "read-only" or "verify" in found.classes)
+
+    def leave_the_directory_account(self):
+        for key, step in sorted(self.steps.items()):
+            if self.forbidden(step.action, step.target):
+                self.unmet.add(("R10", key, NOT_ONE_ACCOUNT))
+                del self.steps[key]
+
     def _add(self, action, target, because, standing):
         key = f"{action}@{target}"
+        if self.forbidden(action, target):
+            self.unmet.add(("R10", key, NOT_ONE_ACCOUNT))
+            return False
         if key in self.steps:
             return False
         self.steps[key] = Step(key, action, target, sorted(because), standing, self.done.get(key))
@@ -274,6 +287,7 @@ class _Order:
         return found
 
     def add_all(self):
+        self.leave_the_directory_account()
         if self.plane_foothold_missing():
             self._hold_resets()
         self._add_needed()
@@ -294,21 +308,6 @@ class _Order:
 
     # --- the foothold ---
 
-    def _called_krbtgt(self, row):
-        """Whether an account's own name is krbtgt, with or without a domain before it. However it is meant, it is
-        never counted as something to contain."""
-        name = row.get("name")
-        return isinstance(name, str) and DIRECTORY_NAME.fullmatch(name.rpartition("\\")[2]) is not None
-
-    def _directory_account(self, row):
-        """Whether it is the directory service's own: so called, and of a domain or of relative id 502. A local
-        account (krbtgt@host, .\\krbtgt) is not."""
-        if not self._called_krbtgt(row):
-            return False
-        before = row["name"].rpartition("\\")[0]
-        domain = before or row.get("domain", "")
-        return before != "." and (domain not in ("", ".") or DIRECTORY_SID.fullmatch(row.get("uid", "")) is not None)
-
     def _plane_named(self):
         """The ids named by what only whoever is in the directory can have done (observed, or found at least
         probably) and by a finding that the directory's own account is taken: where the account that did it, or a
@@ -323,7 +322,7 @@ class _Order:
             if RANK.get(finding["standing"], 0) < RANK["probable"]:
                 continue
             taken = finding["kind"] in ("compromised", "credential-exposed") and any(
-                self.view.kind(e) == "user" and self._directory_account(self.view.entities[e][1])
+                self.view.kind(e) == "user" and derive.directorys_own(self.view.entities[e][1])
                 for e in finding["about"])
             if taken or finding.get("technique") in PLANE_TECHNIQUES:
                 named.update(finding["about"])
@@ -336,23 +335,25 @@ class _Order:
         for eid in named:
             for other in self._with_host(eid):
                 kind, row = self.view.entities[other]
-                if other in contained and ((kind == "user" and not self._called_krbtgt(row))
+                if other in contained and ((kind == "user" and not derive.called_krbtgt(row))
                                            or (kind == "device" and row.get("function") == "directory")):
                     return True
         return False
 
     def plane_foothold_missing(self):
-        """design 2.6: the identity plane is answered compromised, and nothing says where the attacker is in it: no
+        """design 2.6: the identity plane is answered compromised, or the directory's own account is taken, and nothing
+        says where the attacker is in it: no
         compromised directory or management device, no privileged account taken over or its credential exposed,
         nothing planted that gives a way in, and no replication, forged ticket or loss of the directory's own account
         that names an account or a directory device to contain."""
-        if self.record.answer("identity_plane_compromised") != "yes" \
+        if (self.record.answer("identity_plane_compromised") != "yes"
+                and not derive.directory_lost(self.record, self.implied)) \
                 or self._contained_on_the_plane(self._plane_named()):
             return False
         for eid, (kind, row) in self.view.entities.items():
             if kind == "device" and row.get("function") in ("directory", "management"):
                 found = self.view.compromise(eid)
-            elif kind == "user" and row.get("type") in PRIVILEGED and not self._called_krbtgt(row):
+            elif kind == "user" and row.get("type") in PRIVILEGED and not derive.called_krbtgt(row):
                 found = [*self.about(eid, "compromised"), *self.about(eid, "credential-exposed")]
             elif kind == "persistence" and row.get("kind") in PLANE_PERSISTENCE \
                     and self.view.kind(self.view.host(eid)) in ("user", "resource"):
@@ -369,7 +370,7 @@ class _Order:
         resets, which would then verify nothing. The rotation of what the data that left holds stays, behind the
         foothold decision."""
         resets = [key for key in self.of_class("credential-reset") if key != EXPOSED_ROTATION]
-        for key in resets:
+        for key in (*resets, *self.of_class("second-reset")):
             self.unmet.add(("R10", key, NO_FOOTHOLD))
             del self.steps[key]
         if not any(step.target == "incident" and self.action(step).phase == "eradicate"

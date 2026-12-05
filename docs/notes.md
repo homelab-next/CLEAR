@@ -372,3 +372,25 @@ releases something, or a return of, or reset beside, an uncontained device witho
   domain (the `domain` field or before a backslash) or a SID ending in 502. One-sided on purpose: an account named
   `krbtgt` with neither is not taken to be it (so its exposure draws nothing else in), and is still never counted as
   something to contain or as a privileged account. This replaces "named or aliased, domain ignored".
+
+## The directory service's own account (2026-12-05)
+Sources, read 2026-12-05:
+- https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-default-user-accounts: the KRBTGT
+  account "can't be deleted, and the account name can't be changed" and "can't be enabled in Active Directory".
+- https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-reset-the-krbtgt-password:
+  "You should perform this operation twice. You must wait 10 hours between password resets"; 10 hours is the default
+  maximum ticket lifetime, and where that is configured longer the wait must be greater than it. The procedure is for
+  writable domain controllers, not read-only ones, whose accounts are krbtgt_<number>.
+
+Before this the planner selected, and I18 demanded, disabling and revoking the sessions of an exposed `krbtgt`. Now:
+- No step disables, revokes, resets, re-enables or "verifies dead" such an account, whatever selects it; each is listed
+  in `unmet` (engine: `derive.directory_account`; linter: its own `directory_kind`, I18, a refusal).
+- The domain's own (`krbtgt`, told as in "Which account is the directory's own"), at least probably taken, is the
+  identity plane compromised: what the rules select under `identity_plane_compromised=yes` (the directory-wide
+  rotation and its verification) is selected whatever the answer; with the answer "no" it is a contradiction; and
+  design 2.6 applies: with nothing on the plane to contain, nothing is rotated or reset (`decision:foothold`).
+- The second change is its own action, `rotate-directory-secrets-again` (class `second-reset`, new), after the first,
+  gated for two, in no group (I22). That the wait has passed is the approvers' to see: a plan has no clock.
+- A read-only controller's `krbtgt_<number>`, an account called krbtgt that cannot be placed (no domain, no relative
+  id) and the relative id 502 under another name get nothing: the plan is **incomplete** (I18) and a person decides.
+  A suspicion alone draws neither. `.\krbtgt`, domain "." and `krbtgt@host` are local accounts, handled as any other.

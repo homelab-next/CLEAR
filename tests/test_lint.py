@@ -21,6 +21,7 @@ RESET, REMOVE, REBUILD = f"reset-credential@{U}", f"remove-scheduled-task@{P}", 
 POINT, RESTORE, RETURN = f"choose-restore-point@{D}", f"restore-data@{D}", f"return-to-service@{D}"
 GROUP, SCOPE, UNSURE = "group:containment", "decision:scope-settled", "decision:unconfirmed"
 IDENT = "decision:identity-plane"
+AGAIN = "rotate-directory-secrets-again@incident"
 GONE, DEAD, CLEAN = f"verify-absent@{P}", f"verify-credential-dead@{U}", f"verify-clean-host@{D}"
 ROTATE, ROTATED = "rotate-directory-secrets@incident", "verify-rotation@incident"
 REVOKE, LOGS = f"revoke-sessions@{U}", f"preserve-logs@{D}"
@@ -531,14 +532,22 @@ class IdentityPlane(Base):
             self.join(first, RESETS)
             self.join(first, RESET)
         self.plan["groups"][1]["wave"] = self.step(RESET)["wave"] - 1
+        self.add(AGAIN, after=[ROTATE], standing="suspected")
+        self.join(SCOPE, AGAIN)
+        self.join(CONFIRM, AGAIN)
+        self.join(UNSURE, AGAIN)
+        for first in (DIS, REVOKE, ISO):
+            self.join(first, AGAIN)
         if verified:
-            self.add(ROTATED, after=[ROTATE])
+            self.add(ROTATED, after=[ROTATE, AGAIN])
             self.join(ROTATED, RETURN)
             self.join(ROTATED, LIFT)
         waves = {s["id"]: s["wave"] for s in self.plan["steps"]}
         self.step(ROTATE)["wave"] = waves[RESET]
         if verified:
-            self.step(ROTATED)["wave"] = waves[RESET] + 1
+            self.step(ROTATED)["wave"] = waves[RESET] + 2
+        self.step(AGAIN)["wave"] = waves[RESET] + 1
+        if verified:
             self.step(RETURN)["wave"] = waves[RESET] + 5
             self.step(MONITOR)["wave"] = waves[RESET] + 6
             self.step(LIFT)["wave"] = waves[RESET] + 5
