@@ -1,0 +1,419 @@
+"""The order of the steps: the rules applied to what a record calls for.
+
+First every step a rule needs is added, until nothing more is added; then the edges are drawn, so that an added step is
+held to the same rules as any other. A group is one move: nothing of it starts before all that precedes any member of
+it. A decision is a node before what waits for it. A circle, or a rule that cannot be kept, raises PlanConflict; a step
+a rule asks for that cannot exist is returned in `unmet`. Nothing here depends on the order of the steps or the rules.
+
+Owner changes (docs/decisions.md): R04 is in rules.holds; R07 is the group's "if_not_at_once"; R12 is small().
+"""
+
+from dataclasses import dataclass, field, replace
+
+from . import rules as rule_book
+from .graph import Graph
+from .model import PlanConflict
+from .select import RANK, Step, View, done_rows, strongest
+
+SCOPE = "scope-settled"
+DEFAULT = "do not proceed"
+REOPENS = ("A hunt result showing spread (another machine, an account or an identity) reopens it: add it to the "
+           "record and plan again; scope is then settled only when every locate step is closed.")
+# kinds of persistence that are a way into an identity
+IDENTITY_PERSISTENCE = ("account", "key-or-token", "mfa-device", "app-consent", "mail-rule", "cloud-role")
+SPREAD_TACTICS = ("lateral-movement", "credential-access")
+
+
+@dataclass
+class Ordered:
+    steps: list = field(default_factory=list)          # with those the rules added
+    decisions: list = field(default_factory=list)
+    groups: list = field(default_factory=list)
+    graph: Graph = None                                 # step ids, "decision:<id>", "group:<id>"
+    consulted: list = field(default_factory=list)       # questions looked at
+    repeated: list = field(default_factory=list)        # step ids planned again although done
+    unmet: list = field(default_factory=list)           # {"rule", "step", "why"}: what no step can do
+
+
+def small(record, findings, library):
+    """(whether this is one machine with no sign of spread and no identity involvement, the questions looked at).
+
+    An identity question without an answer is not a "no": the incident is then not known to be small.
+    """
+    consulted = ["identity_plane_compromised", "management_plane_compromised", "privileged_credential_exposed"]
+    entities = record.entities()
+    numbers = {t["id"] for t in record.techniques()} | {f.get("technique") for f in findings}
+    held = (
+        sum(kind == "device" for kind, _ in entities) == 1,
+        not any(kind in ("user", "resource") for kind, _ in entities),
+        not any(kind == "persistence" and row.get("kind") in IDENTITY_PERSISTENCE for kind, row in entities),
+        not any(f["kind"] in ("logged-on", "credential-exposed") for f in findings),
+        not any(set(library.skeletons.get(n, {}).get("tactics", [])) & set(SPREAD_TACTICS) for n in numbers if n),
+        record.answer("identity_plane_compromised") == "no",
+        record.answer("privileged_credential_exposed") == "no",
+        record.answer("management_plane_compromised") != "yes",
+    )
+    return all(held), consulted
+
+
+class _Order:
+    def __init__(self, steps, record, library, rules, implied, contradictions, protected):
+        self.view = View(record, implied)
+        self.record, self.library = record, library
+        self.contradictions = sorted(contradictions, key=lambda c: c["id"])
+        self.protected = {(p["kind"], p["name"].casefold()) for p in protected}
+        self.steps = {s.id: replace(s, because=list(s.because)) for s in steps}
+        self.done = dict(reversed(done_rows(self.view)))
+        self.consulted, self.unmet, self.ensured = set(), set(), set()
+        self.rules = []
+        for rule in sorted(rules.order, key=lambda r: r["id"]):
+            holds, asked = rule_book.holds(rule, record)
+            self.consulted.update(asked)
+            if holds:
+                self.rules.append(rule)
+
+    # --- what a step and a rule's filters say ---
+
+    def action(self, step):
+        return self.library.actions[step.action]
+
+    def entity(self, step):
+        return self.view.ids.get(step.target)
+
+    def about(self, eid, kind):
+        return [f for f in self.view.findings if f["kind"] == kind and eid in f["about"]]
+
+    def _with_host(self, eid):
+        return [e for e in (eid, self.view.host(eid)) if e] if eid else []
+
+    def _is_protected(self, eid):
+        for other in self._with_host(eid):
+            kind, row = self.view.entities[other]
+            names = [row.get("hostname"), row.get("uid"), row.get("name"), *row.get("aliases", []),
+                     *(row.get("ip", []) if kind == "device" else [])]
+            if row.get("domain") and row.get("name"):
+                names.append(f"{row['domain']}\\{row['name']}")
+            if any((kind, n.casefold()) in self.protected for n in names if isinstance(n, str)):
+                return True
+        return False
+
+    def _is_weak(self, eid):
+        return any(self.view.kind(e) == "device" and not self.view.entities[e][1].get("hostname")
+                   and not self.view.entities[e][1].get("uid") for e in self._with_host(eid))
+
+    def _passes(self, name, step):
+        eid, action = self.entity(step), self.action(step)
+        if name == "protected":
+            return self._is_protected(eid)
+        if name == "weak-identity":
+            return self._is_weak(eid)
+        if name == "unconfirmed":
+            return RANK[step.standing] < RANK["confirmed"]
+        if name == "irreversible":
+            return action.reversible != "yes" or action.effect == "destructive"
+        if name == "changing":
+            return action.effect != "read-only"
+        if name == "contradicted":
+            return any(step.target in c["entities"] for c in self.contradictions)
+        if name == "eradication":
+            return action.phase == "eradicate"
+        return eid is not None and bool(self.about(eid, name))
+
+    def then_steps(self, rule):
+        filters = [w[len("then:"):] for w in rule.get("where", []) if w.startswith("then:")]
+        return [step for _, step in sorted(self.steps.items())
+                if (rule["then"] == "any" or rule["then"] in self.action(step).classes)
+                and all(self._passes(name, step) for name in filters)]
+
+    def _first_findings(self, rule):
+        return [w[len("first:"):] for w in rule.get("where", []) if w.startswith("first:")]
+
+    def _first_passes(self, rule, target):
+        eid = self.view.ids.get(target)
+        return all(eid is not None and self.about(eid, kind) for kind in self._first_findings(rule))
+
+    # --- before ---
+
+    def related(self, rule, step):
+        """The targets a first step may be on, sorted. None: any target (the relation is the incident)."""
+        relate = rule["relate"]
+        if relate == "incident":
+            return None
+        if relate == "same":
+            return [step.target]
+        eid = self.entity(step)
+        if eid is None:
+            return []
+        found = {e for f in self.about(eid, relate) for e in f["about"]}
+        if relate == "on":
+            found |= {self.view.host(eid)} | {e for e in self.view.entities if self.view.host(e) == eid}
+        return sorted(self.view.targets[e] for e in found - {eid, None})
+
+    def firsts(self, rule, step, targets):
+        return [other for _, other in sorted(self.steps.items())
+                if other.id != step.id and rule["first"] in self.action(other).classes
+                and (targets is None or other.target in targets) and self._first_passes(rule, other.target)]
+
+    def before_pairs(self, rule):
+        for step in self.then_steps(rule):
+            # what is itself of the first class is not made to wait for others of it
+            if rule["first"] not in self.action(step).classes:
+                yield step, self.related(rule, step)
+
+    # --- adding what the rules need ---
+
+    def _add(self, action, target, because, standing):
+        key = f"{action}@{target}"
+        if key in self.steps:
+            return False
+        self.steps[key] = Step(key, action, target, sorted(because), standing, self.done.get(key))
+        return True
+
+    def _fits(self, action, target):
+        eid = self.view.ids.get(target)
+        kind = self.view.kind(eid) if eid is not None else target.partition(":")[0]
+        return kind == self.library.actions[action].target
+
+    def _needed(self, rule, name):
+        if name not in self.library.actions:
+            raise PlanConflict(f"rule {rule['id']} needs the action {name}, which is not available")
+
+    def _ensure(self, rule):
+        name, added = rule["ensure"], False
+        for step, targets in self.before_pairs(rule):
+            if targets is None:
+                missing = [] if self.firsts(rule, step, None) else ["incident"]
+            else:
+                missing = [t for t in targets if self._first_passes(rule, t) and not self.firsts(rule, step, [t])]
+            for target in missing:
+                self._needed(rule, name)
+                if not self._fits(name, target):
+                    self.unmet.add((rule["id"], step.id, f"{name} does not apply to {target}"))
+                    continue
+                eid = self.view.ids.get(target)
+                behind = [f for kind in self._first_findings(rule) for f in self.about(eid, kind)] if eid else []
+                if self._add(name, target, {*step.because, *(f["id"] for f in behind)},
+                             strongest([f["standing"] for f in behind], step.standing)):
+                    self.ensured.add(f"{name}@{target}")
+                    added = True
+        return added
+
+    def informants(self, rule, gated):
+        """(action, target) of each step that informs a gate's decision; what can be no step is noted as unmet."""
+        found = []
+        for name in sorted(rule.get("informed_by", [])):
+            if name[:1] == "T" and name[1:5].isdigit():
+                self._needed(rule, "hunt")
+                found.append(("hunt", f"technique:{name}"))
+                continue
+            self._needed(rule, name)
+            if self.library.actions[name].target == "incident":
+                found.append((name, "incident"))
+                continue
+            if "then:contradicted" in rule.get("where", []):
+                wanted = {t for c in self.contradictions if any(s.target in c["entities"] for s in gated)
+                          for t in c["entities"]}
+            else:
+                wanted = {s.target for s in gated}
+            targets = sorted(t for t in wanted if self._fits(name, t))
+            if not targets:
+                self.unmet.add((rule["id"], gated[0].id, f"{name} applies to nothing that this decision is about"))
+            found += [(name, target) for target in targets]
+        return found
+
+    def add_all(self):
+        added = True
+        while added:
+            added = False
+            for rule in self.rules:
+                if rule["kind"] == "before" and rule.get("ensure"):
+                    added |= self._ensure(rule)
+                elif rule["kind"] == "gate" and (gated := self.then_steps(rule)):
+                    for name, target in self.informants(rule, gated):
+                        added |= self._add(name, target, [], "suspected")
+
+    # --- the graph ---
+
+    def groups(self, graph):
+        groups, member_of = {}, {}
+        for rule in (r for r in self.rules if r["kind"] == "together"):
+            members = [s.id for s in self.then_steps(rule)]
+            if not members:
+                continue
+            name = rule["group"]
+            group = groups.setdefault(name, {"members": set(), "window": rule["window"], "why": rule["why"],
+                                             "rule": rule["id"]})
+            if "fallback" in rule:
+                group["fallback"] = (rule["fallback"], rule["warning"])
+            for member in members:
+                if member_of.setdefault(member, name) != name:
+                    raise PlanConflict(f"{member} is in two groups, {member_of[member]} and {name} "
+                                       f"(rule {rule['id']})")
+            group["members"].update(members)
+        for name, group in sorted(groups.items()):
+            graph.add(f"group:{name}")
+            for member in sorted(group["members"]):
+                graph.edge(f"group:{name}", member, "group", group["rule"], group["why"])
+        return groups, member_of
+
+    def before_edges(self, graph, member_of):
+        for rule in (r for r in self.rules if r["kind"] == "before"):
+            for step, targets in self.before_pairs(rule):
+                for first in self.firsts(rule, step, targets):
+                    group = member_of.get(step.id)
+                    if group is not None and member_of.get(first.id) == group:
+                        raise PlanConflict(f"rule {rule['id']} orders {first.id} before {step.id}, which are one "
+                                           f"move in the group {group}")
+                    kind = "ensure" if first.id in self.ensured else "rule"
+                    graph.edge(first.id, step.id, kind, rule["id"], rule["why"])
+
+    def _places(self, rule, gated, informants):
+        """(decision node, contradiction or None, the steps behind it, what informs it) for one gate."""
+        if "then:contradicted" not in rule.get("where", []):
+            yield f"decision:{rule['first']}", None, gated, [f"{a}@{t}" for a, t in informants]
+            return
+        for contradiction in self.contradictions:
+            entities = contradiction["entities"]
+            steps = [s for s in gated if s.target in entities]
+            if steps:
+                yield (f"decision:{contradiction['id']}", contradiction, steps,
+                       [f"{a}@{t}" for a, t in informants if a == "hunt" or t in (*entities, "incident")])
+
+    def decisions(self, graph):
+        found = {}
+        for rule in (r for r in self.rules if r["kind"] == "gate"):
+            gated = self.then_steps(rule)
+            if not gated:
+                continue
+            for node, contradiction, steps, informed in self._places(rule, gated, self.informants(rule, gated)):
+                question = rule["question"] if contradiction is None else \
+                    f"The record contradicts itself. {rule['question']}"
+                decision = found.setdefault(node, {
+                    "question": question, "decider": rule["decider"], "why": rule["why"], "rules": set(),
+                    "unblocks": set(), "informed_by": set(), "one_step": [], "contradiction": contradiction})
+                decision["rules"].add(rule["id"])
+                decision["unblocks"].update(s.id for s in steps)
+                decision["informed_by"].update(informed)
+                decision["one_step"].append(rule.get("one_step_when_small", False))
+                graph.add(node)
+                for step in steps:
+                    graph.edge(node, step.id, "gate", rule["id"], rule["why"])
+
+        out = []
+        for node, decision in sorted(found.items()):
+            scope, one_step = node == f"decision:{SCOPE}", False
+            if scope:
+                is_small, asked = small(self.record, self.view.findings, self.library)
+                self.consulted.update(asked)
+                one_step = is_small and all(decision["one_step"])
+                if not one_step:
+                    # scope is settled when every locate step is closed
+                    decision["informed_by"].update(key for key, step in self.steps.items()
+                                                   if "locate" in self.action(step).classes)
+            if not one_step:
+                for informant in sorted(decision["informed_by"]):
+                    graph.edge(informant, node, "gate", min(decision["rules"]), decision["why"])
+            shown = {"id": node, "question": decision["question"], "decider": decision["decider"],
+                     "why": decision["why"], "rules": sorted(decision["rules"]), "default": DEFAULT,
+                     "informed_by": sorted(decision["informed_by"]),
+                     "options": [{"answer": "proceed", "unblocks": sorted(decision["unblocks"])},
+                                 {"answer": DEFAULT, "unblocks": []}]}
+            if scope:
+                shown["one_step"] = one_step
+                if one_step:
+                    shown["reopens_on"] = REOPENS
+            if decision["contradiction"]:
+                shown["contradiction"] = decision["contradiction"]["id"]
+            out.append(shown)
+        return out
+
+    def tier(self, step):
+        """Where a containment step comes when containment cannot all happen at once (R07)."""
+        eid = self.entity(step)
+        kind = self.view.kind(eid) if eid is not None else None
+        domain = self.action(step).domain
+        if domain == "identity" or kind == "user":
+            return "identity"
+        if domain == "network" or kind == "endpoint":
+            return "network"
+        return "machines"
+
+    def shown_groups(self, groups):
+        out = []
+        for name, group in sorted(groups.items()):
+            shown = {"id": name, "members": sorted(group["members"]), "window": group["window"], "why": group["why"],
+                     "rule": group["rule"]}
+            if "fallback" in group:
+                order, warning = group["fallback"]
+                shown["if_not_at_once"] = {"warning": warning, "order": [
+                    {"tier": tier, "steps": [m for m in shown["members"] if self.tier(self.steps[m]) == tier]}
+                    for tier in order]}
+            out.append(shown)
+        return out
+
+    def repeat(self, graph, drawn):
+        """Done steps that something not done should have preceded: they are planned again (R23)."""
+        before = {}
+        for first, then in drawn:
+            before.setdefault(then, set()).add(first)
+        repeated = []
+        for node in graph.order():
+            step = self.steps.get(node)
+            if step is None or step.done is None:
+                continue
+            if any(other not in self.steps or self.steps[other].done is None for other in before.get(node, ())):
+                step.done = None
+                repeated.append(node)
+        return sorted(repeated)
+
+
+def close_groups(graph, groups):
+    """Make every group one move: what precedes any member precedes all of them and the group's approval, and what
+    follows any member follows all of them. groups: {name: the member ids}. A circle this makes is left for the caller
+    to find."""
+    count = None
+    while count != len(edges := graph.edges()):
+        count = len(edges)
+        for name, members in sorted(groups.items()):
+            members, own = sorted(members), f"group:{name}"
+            followers = {}
+            for member in members:
+                for other in graph.after(member):
+                    followers.setdefault(other, member)
+            for other, source in sorted(followers.items()):
+                if other in members or other == own:
+                    continue
+                reasons = [e for e in edges if e["from"] == source and e["to"] == other]
+                for member in members:
+                    if other not in graph.after(member):
+                        for reason in reasons:
+                            graph.edge(member, other, "group", reason["rule"], reason["why"])
+            graph.barrier(members)
+            for first in graph.before(members[0]):
+                if first != own and first not in members and own not in graph.after(first):
+                    reason = next(e for e in graph.edges() if e["from"] == first and e["to"] == members[0])
+                    graph.edge(first, own, "group", reason["rule"], reason["why"])
+
+
+def apply(steps, record, library, rules, implied, contradictions, protected):
+    """Ordered. The steps handed in are not changed. A circle raises PlanConflict."""
+    work = _Order(steps, record, library, rules, implied, contradictions, protected)
+    work.add_all()
+    graph = Graph()
+    for key in sorted(work.steps):
+        graph.add(key)
+    groups, member_of = work.groups(graph)
+    work.before_edges(graph, member_of)
+    decisions = work.decisions(graph)
+    # the edges the rules themselves drew, before a group made them everyone's
+    drawn = {(e["from"], e["to"]) for e in graph.edges() if not e["from"].startswith("group:")}
+    if cycle := graph.cycle():
+        raise graph.conflict(cycle)
+    close_groups(graph, {name: group["members"] for name, group in groups.items()})
+    if cycle := graph.cycle():
+        raise graph.conflict(cycle)
+    repeated = work.repeat(graph, drawn)
+    return Ordered(steps=[work.steps[key] for key in sorted(work.steps)], decisions=decisions,
+                   groups=work.shown_groups(groups), graph=graph, consulted=sorted(work.consulted),
+                   repeated=repeated,
+                   unmet=[{"rule": r, "step": s, "why": w} for r, s, w in sorted(work.unmet)])

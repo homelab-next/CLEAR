@@ -142,3 +142,24 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 - `derive.implied` still raises on a rejected response, so `plan.build` refuses it; `select.steps` alone names it in
   `not_planned`. Dropping its implications would lose exposed credentials.
 - `derive.out_of_order` stays empty: done actions out of order are `Ordered.repeated` (Task 18).
+
+## Task 18
+- Every `ensure` and `informed_by` step is added first, until nothing more is; edges come after, so an added step is held
+  to the same rules.
+- A `before` rule does not make a step that is itself of the `first` class wait for others of it (containment is not
+  "attacker-visible after containment"). A rule ordering two members of one group raises `PlanConflict`, as does a step
+  in two groups.
+- `ensure` on a finding relation adds one step on each related entity that passes the `first:` filters and has none. A
+  step that cannot exist (a memory capture of an account) is returned in `unmet`, never silently left out.
+- A group also gets the edges to its approval node from whatever precedes its members: approval comes after, for example,
+  the record's confirmation.
+- What lives on a protected or weakly identified entity counts as that entity for `then:protected` and
+  `then:weak-identity`.
+- R23: a done step is repeated when a step or decision a rule put directly before it is not done. A decision is never
+  done; what a group's barrier added is not counted.
+- R07 tiers, by the action: `identity` if its domain is identity or its target an account; `network` if its domain is
+  network or its target an endpoint; else `machines`. A cloud key revocation must be written with domain `identity`.
+- R12, "small": exactly one device; no account or resource entity; no identity kind of persistence; no `logged-on` or
+  `credential-exposed` finding; no technique of lateral movement or credential access; `identity_plane_compromised` and
+  `privileged_credential_exposed` answered `no` (unknown is not `no`); `management_plane_compromised` not `yes`.
+  Otherwise every locate step precedes `decision:scope-settled`.
