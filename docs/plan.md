@@ -860,6 +860,12 @@ with a runbook.
   the plan is incomplete, I13). Test a task on a resource and on a user.
 - [ ] A fuzz of at least 4 000 random records against the shipped rules: no plan refused and none incomplete, and no record with
   `active_harm` not `no` gets a plan with neither containment nor `return_to_hunt`.
+- [ ] Shipped rules and actions produce no INCOMPLETE plan across a seeded random-record test and every scenario,
+  except the deliberate cases. Each deliberate case is named in the test and in `notes.md`: the record that shows it,
+  what its plan says is lacking, and why no shipped action may do it. The test asserts exactly that list, so a new gap
+  and a case that stopped being incomplete both fail. None is known when this is written (with invented content that
+  has every action, random records gave no incomplete plan), so the list starts empty. Later scenarios are held to the
+  same.
 - [ ] The every-kind record plans with research pairs and lints clean; the same
   record with `identity_plane_compromised = yes` and its compromised entities removed plans to `decision:foothold`.
 
