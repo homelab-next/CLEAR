@@ -302,6 +302,16 @@ class ActiveHarmNeverEndsWithNothingToDo(Built):
         found = self.of(incident(unknown=[{"what": "How?", "matters_for": "active_harm", "resolve": ["T1021.001"]}]))
         self.assertEqual([s for s in steps(found) if s.startswith("hunt@")], ["hunt@technique:T1021.001"])
 
+    def test_a_hunt_for_the_recorded_technique_does_not_stand_in_for_the_search(self):
+        # looking elsewhere for what was seen is not looking for the foothold
+        found = self.of(incident(technique=[{"id": "T1486", "standing": "observed", "platform": "Windows", **BY}]))
+        self.assertLessEqual(FALLBACK | {"hunt@technique:T1486"}, ancestors(found, FOOTHOLD))
+
+    def test_nor_does_a_response_that_names_only_what_the_record_has_seen(self):
+        seen = [{"id": n, "standing": "observed", "platform": "Windows", **BY} for n in ("T1059.001", "T1021.001")]
+        found = self.of(incident(technique=seen))
+        self.assertLessEqual(FALLBACK, ancestors(found, FOOTHOLD))
+
     def test_with_harm_known_not_active_and_nothing_to_hold_there_is_no_stop(self):
         found = self.of(nothing_to_contain(active_harm="no"))
         self.assertIs(found["return_to_hunt"], False)

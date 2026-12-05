@@ -492,3 +492,6 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   not destructive, and never for the engine's own dispute about the identity plane. So two uids for one hostname isolate
   at once. A model can still write a `[[contradiction]]` naming every finding about a host, and so hold its isolation for
   a person; the plan lists contradictions first. I18 and I21 compute "bears" on their own, from the step's reasons.
+- Every `[[technique]]` not wholly refuted is hunted (`hunt@technique:<its id>`), observed or not, written for or not,
+  and no `locate` entry is skipped because the record holds it. Such a hunt for what was seen does not suppress the
+  fixed list of hunts that look for a foothold when the record leads to none.

@@ -79,6 +79,30 @@ class Phished(Base):
         self.assertLessEqual({"I04", "I05", "I06", "I07", "I09", "I10", "I11", "I13"},
                              {m["expect"] for m in mutations})
 
+    def test_what_was_observed_is_hunted_before_scope_is_settled(self):
+        found = self.built()
+        scope = next(d for d in found["decisions"] if d["id"] == "decision:scope-settled")
+        for number in ("T1021.001", "T1053.005", "T1003.001", "T1059.001"):
+            self.assertIn(f"hunt@technique:{number}", scope["informed_by"])
+
+    def test_a_small_incident_still_settles_scope_in_one_step_and_holds_the_hunt(self):
+        given = {"basis": "asserted", "by": "a"}
+        data = {"schema": "clear-record/1", "id": "INC-0009", "author": "a",
+                "device": [{"id": "d1", "hostname": "WS-0142", **given}],
+                "persistence": [{"id": "p1", "kind": "scheduled-task", "name": "thing", "on": "d1", **given}],
+                "finding": [{"id": "f1", "kind": "persistence-present", "about": ["p1", "d1"], "standing": "confirmed",
+                             **given}],
+                "technique": [{"id": "T1053.005", "standing": "observed", "platform": "Windows", "on": ["p1", "d1"],
+                               **given}],
+                "answers": {k: v for q in ("identity_plane_compromised", "privileged_credential_exposed",
+                                           "management_plane_compromised") for k, v in ((q, "no"), (f"{q}_by", "a"))}}
+        self.assertEqual(record.problems(data, self.library.skeletons, self.library.actions), [])
+        found = self.built(data)
+        scope = next(d for d in found["decisions"] if d["id"] == "decision:scope-settled")
+        self.assertTrue(scope["one_step"])
+        self.assertIn("hunt@technique:T1053.005", [s["id"] for s in found["steps"]])
+        self.assertEqual(lint.problems(found, record.Record(data), self.library), [])
+
     def test_with_no_active_harm_containment_is_one_group_of_all_of_it(self):
         data = self.data()
         data["answers"].update(active_harm="no", active_harm_by="responder-one")

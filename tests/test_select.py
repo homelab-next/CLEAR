@@ -11,7 +11,7 @@ TASK = r"persistence:scheduled-task/\exampleupdater@fs-02"
 EXPECTED = sorted([
     "open-responder-channel@incident", "test-responder-access@incident", "hand-over@incident",
     "lift-isolation@device:ws-0142", "lift-isolation@device:fs-02",
-    "hunt@technique:T1003", "hunt@technique:T1021.001",
+    "hunt@technique:T1003", "hunt@technique:T1021.001", "hunt@technique:T1003.001", "hunt@technique:T1059.001",
     "isolate-host@device:ws-0142", "rebuild-host@device:ws-0142", "capture-volatile@device:ws-0142",
     "verify-clean-host@device:ws-0142", "verify-credential-dead@user:m.ortiz", "verify-credential-dead@user:adm.kline",
     "return-to-service@device:ws-0142", "monitor-entity@device:ws-0142",
@@ -104,9 +104,20 @@ class Selecting(Base):
         self.assertIn("check-network@device:ws-0142", steps)
         self.assertNotIn("image-disk@device:ws-0142", steps)
 
-    def test_no_hunt_for_what_is_observed(self):
+    def test_what_is_observed_is_hunted_elsewhere(self):
+        # found here is not looked for everywhere: what a response says to locate, and the technique itself
         steps = self.select(lambda d: technique(d, "T1021.001", ["d2"]))
-        self.assertNotIn("hunt@technique:T1021.001", steps)
+        self.assertIn("hunt@technique:T1021.001", steps)
+        for number in ("T1003.001", "T1059.001"):
+            self.assertIn(number, steps[f"hunt@technique:{number}"].because)
+
+    def test_a_technique_with_no_response_is_hunted_all_the_same(self):
+        steps = self.select(lambda d: technique(d, "T1486", ["d2"]))
+        self.assertEqual(steps["hunt@technique:T1486"].because, ["T1486"])
+
+    def test_a_technique_of_which_everything_is_refuted_is_not_hunted(self):
+        steps = self.select(lambda d: refute(d, "f2"))
+        self.assertNotIn("hunt@technique:T1003.001", steps)
 
     def test_a_response_with_no_use_on_the_platform_still_says_where_to_look(self):
         responses = {**planning.RESPONSES, "T1486": planning.response(locate=["T1078"])}

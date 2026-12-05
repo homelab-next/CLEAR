@@ -143,6 +143,10 @@ def _technique_steps(view, library, entry, out, not_planned):
     live, any_finding = derive._of_technique(view.recorded, entry)
     if any_finding and not live:
         return                  # everything that showed it is refuted
+    observed = entry["standing"] == "observed" or any(f["standing"] == "confirmed" for f in live)
+    standing = "probable" if observed else "suspected"
+    # found here is not looked for everywhere: the technique itself is hunted, whatever is written for it
+    out.add("hunt", f"technique:{technique.id}", [technique.id], standing)
     if technique.rejected:
         return unplanned(f"response rejected: {'; '.join(technique.rejected[:3])[:300]}")
     response = technique.response
@@ -155,8 +159,6 @@ def _technique_steps(view, library, entry, out, not_planned):
         # nothing to do here, and still where to look: a locate step is never lost with the platform's uses
         unplanned(f"no written response for {platform}")
 
-    observed = entry["standing"] == "observed" or any(f["standing"] == "confirmed" for f in live)
-    standing = "probable" if observed else "suspected"
     scope = {e for e in [*entry.get("on", []), *(e for f in live for e in f["about"])] if e not in view.cleared}
     for use in technique.uses_for(platform):
         if response.triage and use["target"] != "incident":
@@ -169,10 +171,8 @@ def _technique_steps(view, library, entry, out, not_planned):
             out.add(use["action"], "incident" if incident else view.targets[eid],
                     [technique.id, *(f["id"] for f in behind)],
                     strongest([standing, *(f["standing"] for f in behind)]))
-    held = {t["id"] for t in view.record.techniques() if t["standing"] == "observed"}
     for number in response.locate:
-        if number not in held:
-            out.add("hunt", f"technique:{number}", [technique.id], standing)
+        out.add("hunt", f"technique:{number}", [technique.id], standing)
     if response.triage:
         if "decide-sub-technique" in library.actions:
             out.add("decide-sub-technique", "incident", [technique.id], standing)

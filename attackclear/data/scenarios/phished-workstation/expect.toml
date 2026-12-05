@@ -11,6 +11,7 @@ include = [
     "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02",
     "hunt@technique:T1003.006", "hunt@technique:T1558.001", "hunt@technique:T1041",
     "establish-data-left@incident",
+    "hunt@technique:T1021.001", "hunt@technique:T1053.005", "hunt@technique:T1003.001", "hunt@technique:T1059.001",
 ]
 exclude = ["rebuild-host@device:fs-02", "rotate-directory-secrets@incident"]
 before = [

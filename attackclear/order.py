@@ -449,7 +449,11 @@ class _Order:
         """The hunts that look for the foothold: those the record's unknowns name, and if the record leads to none at
         all, a fixed list."""
         numbers = {n for row in self.record.data.get("unknown", []) for n in row.get("resolve", [])}
-        if not numbers and not self.hunts():
+        # looking elsewhere for a technique the record already holds is not looking for the foothold
+        seen = {t["id"] for t in self.record.techniques() if t["standing"] == "observed"}
+        looking = [key for key in self.hunts() if (number := self.steps[key].target.removeprefix("technique:"))
+                   not in seen and self.steps[key].because != [number]]
+        if not numbers and not looking:
             numbers = {n for n in FALLBACK_HUNTS if n in self.library.skeletons}
         if self.plane_foothold_missing():
             # the hunts that would have informed the decision before a reset
