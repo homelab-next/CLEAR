@@ -153,6 +153,36 @@ class _Order:
         on_it = any(self.view.targets[e] in contradiction["entities"] for e in self._with_host(self.entity(step)))
         return "credential-reset" in classes or (on_it and "contain" not in classes)
 
+    def bears(self, contradiction, step):
+        """Whether settling the contradiction one way would take the step away: the step rests on findings, and each of
+        them is a member of the contradiction or is implied only from members. A disputed entity is not a finding the
+        step rests on."""
+        members = set(contradiction["between"]) & {f["id"] for f in self.view.recorded}
+        findings = {f["id"]: f for f in self.view.findings}
+        reasons = [findings[why] for why in step.because if why in findings]
+        return bool(reasons) and all(f["id"] in members or (f["basis"] == "inferred" and set(f["from"]) <= members)
+                                     for f in reasons)
+
+    def goes_at_once(self, contradiction, step):
+        """Whether a containment step does not wait for this contradiction's decision: harm may be active, so what is
+        certain goes at once; the step can be wholly undone; and the contradiction does not bear on it."""
+        action = self.action(step)
+        if contradiction["kind"] == "answer" or action.reversible != "yes" or action.effect == "destructive" \
+                or self.bears(contradiction, step):
+            return False
+        for rule in self.rules:
+            if rule["kind"] == "together" and "partial_when" in rule and "then:contradicted" in rule["doubtful"] \
+                    and rule["then"] in action.classes:
+                holds, asked = rule_book.holds({**rule, "when": rule["partial_when"]}, self.record, self.implied)
+                self.consulted.update(asked)
+                if holds:
+                    return True
+        return False
+
+    def waits_for(self, contradiction, step):
+        """Whether the contradiction's decision stands before the step (R22)."""
+        return self.touches(contradiction, step) and not self.goes_at_once(contradiction, step)
+
     def destroys(self, step, targets):
         """Whether a step rebuilds or destroys what one of these targets lives on."""
         eid = self.entity(step)
@@ -172,7 +202,7 @@ class _Order:
         if name == "changing":
             return action.effect != "read-only"
         if name == "contradicted":
-            return any(self.touches(c, step) for c in self.contradictions)
+            return any(self.waits_for(c, step) for c in self.contradictions)
         if name == "eradication":
             return action.phase == "eradicate"
         return eid is not None and bool(self.about(eid, name))
@@ -285,7 +315,7 @@ class _Order:
                 found.append((name, "incident"))
                 continue
             if "then:contradicted" in rule.get("where", []):
-                wanted = {t for c in self.contradictions if any(self.touches(c, s) for s in gated)
+                wanted = {t for c in self.contradictions if any(self.waits_for(c, s) for s in gated)
                           for t in c["entities"]}
             else:
                 wanted = {s.target for s in gated}
@@ -653,7 +683,7 @@ class _Order:
             return
         for contradiction in self.contradictions:
             entities = contradiction["entities"]
-            steps = [s for s in gated if self.touches(contradiction, s)]
+            steps = [s for s in gated if self.waits_for(contradiction, s)]
             if steps:
                 yield (f"decision:{contradiction['id']}", contradiction, steps,
                        [f"{a}@{t}" for a, t in informants if a == "hunt" or t in (*entities, "incident")])

@@ -255,7 +255,7 @@ spread over eighty files and never reviewed as a whole).
 | R19 | A device with weak identity gets read-only steps until identified | isolating the wrong machine |
 | R20 | While `data_left` is not `no`: preserve the transfer evidence, establish what left, and put the notification decision to the named role before handover; secrets inside that data are rotated | unmanaged data loss |
 | R21 | Strategy `scope-first` (a person's explicit choice, refused when `active_harm = yes`): locate precedes the containment group | a wide intrusion answered piecemeal |
-| R22 | A contradiction is decided before any changing step on the entities it touches | acting on the wrong version |
+| R22 | A contradiction is decided before any changing step on the entities it touches (but see 2.6: containment it does not bear on goes at once while harm may be active) | acting on the wrong version |
 | R23 | A `[[done]]` action that the rules would have ordered later is planned again | false comfort |
 | R24 | A step that removes, resets, rebuilds or restores has an **approved procedure** for its product and version before it; where none is trusted, the research that looks one up and a person's approval of what came back precede it. Research waits for nothing, and nothing in containment, preservation or locating waits for research (7.9) | an improvised removal; a wrong or hostile instruction carried out |
 
@@ -333,7 +333,10 @@ is working from; `next` refuses a ledger and a plan that do not match.
 
 **Partial containment (R07).** A containment step is **doubtful** when a decision about its own target stands in front
 of it and the doubt is about which thing the target is (a device with weak identity, R19), a contradiction listed in the
-plan that touches the target (R22), or the step not being wholly reversible (R18). A merely suspected device is **not**
+plan that **bears** on the step (R22), or the step not being wholly reversible (R18). A contradiction bears on a step only
+if settling it one way would take the step away: every finding among the step's reasons is a member of the contradiction
+or is implied only from members. A disputed entity alone makes nothing doubtful. While harm may be active, a wholly
+reversible containment step that no contradiction bears on does not wait for the contradiction's decision. A merely suspected device is **not**
 doubtful: it is isolated. Content below `--min-status` and a protected target are not doubts about the target either:
 the `min-status` decision of a member, and the lock-out check of a protected one, precede the whole group like any other
 predecessor, so nothing is held out for them. A held-out step keeps its own such decision and check.

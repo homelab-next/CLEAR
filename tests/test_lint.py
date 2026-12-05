@@ -388,7 +388,8 @@ class PartialContainment(Base):
 
     def held(self):
         """The isolation held out for a contradiction about its device; the rest of the plan as it was."""
-        self.data["contradiction"] = [{"between": ["d1"], "why": "Two accounts of it.", "by": "a"}]
+        # f1 is all the isolation rests on: settled one way, the step would not be there
+        self.data["contradiction"] = [{"between": ["f1"], "why": "Two accounts of it.", "by": "a"}]
         made = record.Record(self.data)
         (found,) = derive.contradictions(made)
         self.node = f"decision:{found['id']}"
@@ -463,6 +464,41 @@ class PartialContainment(Base):
         del self.data["contradiction"]
         self.plan["record_sha256"], self.plan["contradictions"] = "", []
         self.lines("I18", "no doubt")
+
+    def test_a_step_with_a_reason_nothing_disputes_is_not_held_out(self):
+        self.held()
+        self.finding("f9", "compromised", ["d1"])
+        self.step(ISO)["because"] = ["f1", "f9"]
+        self.plan["record_sha256"] = ""
+        self.lines("I18", "no doubt")
+
+    def contradicted(self, between):
+        """A contradiction decided before every change on the device but its isolation, which stays in the group."""
+        self.data["contradiction"] = [{"between": [between], "why": "Two accounts of it.", "by": "a"}]
+        (found,) = derive.contradictions(record.Record(self.data))
+        node = f"decision:{found['id']}"
+        self.plan["contradictions"] = [found]
+        self.plan["decisions"].append({"id": node, "decider": "incident-lead", "default": "do not proceed",
+                                       "about": [D], "wave": 0, "options": [], "informed_by": []})
+        for step in self.plan["steps"]:
+            if step["target"] == D and step["effect"] != "read-only" and step["id"] != ISO:
+                self.join(node, step["id"])
+        self.waves()
+        refused = sorted(s["id"] for s in self.plan["steps"] if node in self._behind(s["id"]))
+        self.decision(node)["options"] = [{"answer": "do not proceed", "unblocks": [], "blocks": refused}]
+        self.plan["record_sha256"] = ""
+
+    def test_containment_the_contradiction_does_not_bear_on_goes_at_once(self):
+        self.contradicted("d1")
+        self.assertEqual(self.problems(), [])
+
+    def test_but_not_where_it_bears_on_it_or_harm_is_known_not_active(self):
+        self.contradicted("f1")
+        self.lines("I21", ISO)
+        self.setUp()
+        self.contradicted("d1")
+        self.answer("active_harm", "no")
+        self.lines("I21", ISO)
 
     def test_no_decision_about_it_directly_before(self):
         self.held()

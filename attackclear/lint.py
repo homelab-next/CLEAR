@@ -651,9 +651,24 @@ class _Plan:
         action, step = self.action(sid), self.steps[sid]
         weak = any(self.kind(e) == "device" and not self.entities[e][1].get("hostname")
                    and not self.entities[e][1].get("uid") for e in self.with_host(self.entity(sid)))
-        contradicted = any(c["kind"] != "answer" and step["target"] in c["entities"]
+        contradicted = any(c["kind"] != "answer" and step["target"] in c["entities"] and self.rests_only_on(sid, c)
                            for c in derive.contradictions(self.record, list(self.implied.values())))
         return weak or contradicted or action.reversible != "yes" or action.effect == "destructive"
+
+    def rests_only_on(self, sid, found):
+        """Whether a contradiction bears on a step: of the step's reasons that are findings there is at least one, and
+        each is disputed there or implied from nothing but what is disputed there."""
+        disputed = set(found["between"]) & {f["id"] for f in self.data.get("finding", [])}
+        reasons = [why for why in self.steps[sid]["because"] if why in self.findings]
+        return bool(reasons) and all(
+            why in disputed or (why in self.implied and set(self.implied[why]["from"]) <= disputed) for why in reasons)
+
+    def at_once(self, sid, found):
+        """Whether a containment step may go before the contradiction on its target is decided (design 2.6): harm not
+        known to be off, a step that can be wholly undone, and a contradiction that does not bear on it."""
+        action = self.action(sid)
+        return action is not None and "contain" in action.classes and self.record.answer("active_harm") != "no" \
+            and action.reversible == "yes" and action.effect != "destructive" and not self.rests_only_on(sid, found)
 
     def partial(self, holder, group, members, held, contain):
         """design 2.6: what is held out, and what then waits for it."""
@@ -873,7 +888,7 @@ class _Plan:
             node = f"decision:{found['id']}"
             if late := [sid for sid in self.changing() if node not in self.above(sid)
                         and (self.steps[sid]["target"] in found["entities"]
-                             or self.loses(sid, found["entities"]))]:
+                             or self.loses(sid, found["entities"])) and not self.at_once(sid, found)]:
                 out.append(f"I21 changed before {node} is decided: {', '.join(late)}")
         return out + self.disputed()
 

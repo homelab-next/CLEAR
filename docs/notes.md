@@ -486,3 +486,9 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   way back); the questions `attacker_active`, `regulated_data_involved`, `responder_channel_trusted` (nothing read
   them; a record naming one is now refused). A `[[default]]` takes a list of findings, and `persistence` with no kind
   for what does not remove; the selection is the same, in 43 rows.
+- **Containment is doubtful only where a contradiction bears on it** (design 2.6, the owner's approval of the review).
+  This narrows two things that held before. R22 and I21 no longer ask a decision before a containment step that the
+  contradiction does not bear on, only while `active_harm` is not `no`, only for a step that is wholly reversible and
+  not destructive, and never for the engine's own dispute about the identity plane. So two uids for one hostname isolate
+  at once. A model can still write a `[[contradiction]]` naming every finding about a host, and so hold its isolation for
+  a person; the plan lists contradictions first. I18 and I21 compute "bears" on their own, from the step's reasons.
