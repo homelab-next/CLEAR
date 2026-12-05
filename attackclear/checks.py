@@ -5,7 +5,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from .model import (ANSWERS, CLASSES, DEVICE_FUNCTIONS, DOMAINS, EFFECTS, ENTITY_KINDS, FINDING_STATES, PERSISTENCE_KINDS,
+from .model import (ANSWERS, CLASSES, DEVICE_FUNCTIONS, DOMAINS, EFFECTS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS,
                     PHASES, PROTECTED_KINDS, QUESTIONS, REVERSIBLE,
                     ROLES, USER_TYPES, is_external, load_attack, same)
 
@@ -188,6 +188,31 @@ def binding_problems(data, actions):
     days = defaults.get("monitor_days")
     if days is not None and (type(days) is not int or days < 1):
         out.append("defaults monitor_days must be a whole number of days, at least 1")
+    return out
+
+
+INTAKE_KEYS = ("uid", "activity", "finding", "about", "standing")
+OCSF_VERSION = "1.10.0"
+INTAKE_ABOUT = ("user", "host", "device", "process", "dst_endpoint", "job", "file")
+# code never concludes more than probable
+INTAKE_STANDINGS = ("suspected", "probable")
+
+
+def intake_problems(data):
+    """What is wrong with data/intake/ocsf.toml."""
+    out = []
+    _unknown(data, ("version", "class"), "", out)
+    if data.get("version") != OCSF_VERSION:
+        out.append(f"version must be {OCSF_VERSION}")
+    for where, row in _rows(data, "class", INTAKE_KEYS, out):
+        for key in ("uid", "activity"):
+            if (key == "uid" or key in row) and type(row.get(key)) is not int:
+                out.append(f"{where} {key} must be a whole number")
+        _one_of(row, "finding", (*FINDING_STATES, *FINDING_RELATIONS), out, f"{where} finding")
+        _one_of(row, "standing", INTAKE_STANDINGS, out, f"{where} standing")
+        about = _strings_list(row, "about", out, f"{where} about")
+        if not about or any(a not in INTAKE_ABOUT for a in about):
+            out.append(f"{where} about must name some of: {', '.join(INTAKE_ABOUT)}")
     return out
 
 
@@ -446,5 +471,6 @@ def check(data_dir):
         *_record_files(data_dir, skeletons),
         # the format of the rules is checked once there is one; they must read and name no product
         *_folder(data_dir, "rules", None, "not a TOML file", lambda _, data: _denied(data)),
+        *_folder(data_dir, "intake", ("ocsf",), "not the intake table", lambda _, data: intake_problems(data)),
         *_folder(data_dir, "bindings", None, "not a TOML file", lambda _, data: binding_problems(data, actions)),
     ]

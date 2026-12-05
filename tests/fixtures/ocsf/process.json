@@ -1,0 +1,9 @@
+{"class_uid": 1007, "activity_id": 1, "time": "2026-03-03T10:20:00Z",
+ "device": {"hostname": "WS-0142", "os": {"type_id": 100, "name": "invented"}},
+ "actor": {"user": {"name": "m.ortiz"}, "process": {"name": "winword.exe", "pid": 100}},
+ "process": {"name": "powershell.exe", "pid": 4242, "path": "C:\\Windows\\System32\\powershell.exe",
+             "cmd_line": "powershell.exe -Command Get-Date password=hunter2hunter2",
+             "parent_process": {"name": "winword.exe"},
+             "file": {"path": "C:\\Windows\\System32\\powershell.exe",
+                      "hashes": [{"algorithm_id": 3, "value": "abababababababababababababababababababababababababababababababab"}]}},
+ "attacks": [{"technique": {"uid": "T1059"}, "sub_technique": {"uid": "T1059.001"}}]}

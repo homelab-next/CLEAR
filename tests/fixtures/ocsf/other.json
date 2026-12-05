@@ -1,0 +1,2 @@
+{"class_uid": 6003, "activity_id": 1, "device": {"hostname": "WS-0200"}, "actor": {"user": {"uid": "S-1-5-21-9"}},
+ "attacks": [{"technique": {"uid": "t1059.001"}}]}

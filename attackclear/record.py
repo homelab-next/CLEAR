@@ -380,8 +380,6 @@ def problems(data, skeletons, actions):
 
     for where, row in rows["contradiction"]:
         _need(row, ("between", "why"), where, out)
-        if len(set(row.get("between", ()))) == 1:
-            out.append(f"{where}: between names at least two")
         _references(row, "between", everything, where, out, found)
         _locators(row, where, out)
 

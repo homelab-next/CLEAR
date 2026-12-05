@@ -1,0 +1,8 @@
+[
+ {"class_uid": 4001, "activity_id": 1, "time": "2026-03-03T10:30:00Z", "device": {"hostname": "WS-0142", "ip": "192.0.2.42"},
+  "dst_endpoint": {"hostname": "updates.example.net", "ip": "203.0.113.50", "port": 443}},
+ {"class_uid": 1006, "activity_id": 1, "time": "later on", "device": {"hostname": "ws-0142", "ip": "192.0.2.43"},
+  "job": {"name": "\\ExampleUpdater", "file": {"path": "C:\\Windows\\Tasks\\ExampleUpdater"}}},
+ {"class_uid": 1001, "activity_id": 1, "device": {"hostname": "FS-02"},
+  "file": {"path": "C:\\ProgramData\\exupd\\exupd.exe", "name": "exupd.exe"}, "resources": [{"uid": "share-9", "type": "share"}]}
+]
