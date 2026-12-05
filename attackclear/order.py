@@ -64,7 +64,8 @@ def small(record, findings, library):
         not any(set(library.skeletons.get(n, {}).get("tactics", [])) & set(SPREAD_TACTICS) for n in numbers if n),
         record.answer("identity_plane_compromised") == "no",
         record.answer("privileged_credential_exposed") == "no",
-        record.answer("management_plane_compromised") != "yes",
+        record.answer("management_plane_compromised") == "no",
+        not any(row.get("function") in ("directory", "management") for kind, row in entities if kind == "device"),
     )
     return all(held), consulted
 
@@ -116,6 +117,15 @@ class _Order:
         return any(self.view.kind(e) == "device" and not self.view.entities[e][1].get("hostname")
                    and not self.view.entities[e][1].get("uid") for e in self._with_host(eid))
 
+    def touches(self, contradiction, step):
+        """Whether a contradiction stands in the way of a step. A disputed "the identity plane is clean" stands in the
+        way of every reset, and of changing the directory itself, but not of cutting it off."""
+        if contradiction["kind"] != "answer":
+            return step.target in contradiction["entities"]
+        classes, device = self.action(step).classes, self.device_of(step)
+        on_it = device is not None and self.view.targets[device] in contradiction["entities"]
+        return "credential-reset" in classes or (on_it and "contain" not in classes)
+
     def _passes(self, name, step):
         eid, action = self.entity(step), self.action(step)
         if name == "protected":
@@ -129,7 +139,7 @@ class _Order:
         if name == "changing":
             return action.effect != "read-only"
         if name == "contradicted":
-            return any(step.target in c["entities"] for c in self.contradictions)
+            return any(self.touches(c, step) for c in self.contradictions)
         if name == "eradication":
             return action.phase == "eradicate"
         return eid is not None and bool(self.about(eid, name))
@@ -226,7 +236,7 @@ class _Order:
                 found.append((name, "incident"))
                 continue
             if "then:contradicted" in rule.get("where", []):
-                wanted = {t for c in self.contradictions if any(s.target in c["entities"] for s in gated)
+                wanted = {t for c in self.contradictions if any(self.touches(c, s) for s in gated)
                           for t in c["entities"]}
             else:
                 wanted = {s.target for s in gated}
@@ -397,7 +407,7 @@ class _Order:
             return
         for contradiction in self.contradictions:
             entities = contradiction["entities"]
-            steps = [s for s in gated if s.target in entities]
+            steps = [s for s in gated if self.touches(contradiction, s)]
             if steps:
                 yield (f"decision:{contradiction['id']}", contradiction, steps,
                        [f"{a}@{t}" for a, t in informants if a == "hunt" or t in (*entities, "incident")])

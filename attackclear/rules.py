@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import checks
+from . import checks, derive
 from .model import QUESTIONS, ModuleRejected, PlanConflict
 
 _ANSWER = re.compile(r"answer:([a-z_]+)(=|!=)(yes|no)")
@@ -63,6 +63,9 @@ def holds(rule, record):
             question, operator, wanted = match.groups()
             consulted.add(question)
             answer = record.answer(question)
+            # a "no" the record itself disputes is not known
+            if question == "identity_plane_compromised" and derive.disputed_identity(record):
+                answer = "unknown"
             if answer == "unknown":
                 answer = OWNER_CAUTIOUS.get(question) or rule.get("cautious", {}).get(question)
                 if answer not in ("yes", "no"):

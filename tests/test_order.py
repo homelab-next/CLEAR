@@ -268,7 +268,8 @@ class SmallIncident(Base):
 
     RULES = [gate("R12", "scope-settled", "any", where=["then:eradication"], one_step_when_small=True,
                   informed_by=["T1003"])]
-    ASKED = {"identity_plane_compromised": "no", "privileged_credential_exposed": "no"}
+    ASKED = {"identity_plane_compromised": "no", "privileged_credential_exposed": "no",
+             "management_plane_compromised": "no"}
 
     def small_record(self, **answers):
         data = {"schema": "clear-record/1", "id": "INC-0002", "author": "a",

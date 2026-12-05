@@ -780,6 +780,7 @@ class SmallIncident(Base):
         self.data["finding"] = [f for f in self.data["finding"] if f["id"] in ("f1", "f4")]
         self.answer("identity_plane_compromised", "no")
         self.answer("privileged_credential_exposed", "no")
+        self.answer("management_plane_compromised", "no")
         self.plan["decisions"] = [d for d in self.plan["decisions"] if d["id"] != IDENT]
         self.plan["edges"] = [e for e in self.plan["edges"] if IDENT not in (e["from"], e["to"])]
         self.plan["edges"] = [e for e in self.plan["edges"] if RESETS not in (e["from"], e["to"])]

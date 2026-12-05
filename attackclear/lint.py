@@ -597,10 +597,12 @@ class _Plan:
             or any(row.get("kind") in IDENTITY_PERSISTENCE for kind, row in self.entities.values()
                    if kind == "persistence") \
             or any(f["kind"] in ("logged-on", "credential-exposed") for f in self.standing) \
-            or self.record.answer("identity_plane_compromised") != "no" \
+            or self.identity_plane() != "no" \
             or self.record.answer("privileged_credential_exposed") != "no"
         return kinds.count("device") == 1 and "resource" not in kinds and not spread and not identity \
-            and self.record.answer("management_plane_compromised") != "yes"
+            and self.record.answer("management_plane_compromised") == "no" \
+            and not any(row.get("function") in ("directory", "management")
+                        for kind, row in self.entities.values() if kind == "device")
 
     def i20_settling(self):
         decision = self.decisions.get(SCOPE)
@@ -622,18 +624,47 @@ class _Plan:
         out = []
         listed = {c["id"] for c in self.plan["contradictions"]}
         for found in derive.contradictions(self.record):
+            if found["kind"] == "answer":
+                continue        # judged below, from the record alone
             if found["id"] not in listed:
                 out.append(f"I21 the plan does not show the contradiction {found['id']}")
             node = f"decision:{found['id']}"
             if late := [sid for sid in self.changing()
                         if self.steps[sid]["target"] in found["entities"] and node not in self.above(sid)]:
                 out.append(f"I21 changed before {node} is decided: {', '.join(late)}")
+        return out + self.disputed()
+
+    def disputed_directories(self):
+        """The targets of the compromised directory devices, where the identity plane is answered clean."""
+        if self.record.answer("identity_plane_compromised") != "no":
+            return []
+        return [self.record.step_target(e) for e in self.compromised_devices()
+                if self.entities[e][1].get("function") == "directory"]
+
+    def identity_plane(self):
+        """The answer, or "unknown" where the record disputes its own "no"."""
+        return "unknown" if self.disputed_directories() else self.record.answer("identity_plane_compromised")
+
+    def disputed(self):
+        out = []
+        for target in self.disputed_directories():
+            nodes = [f"decision:{c['id']}" for c in self.plan["contradictions"]
+                     if c["id"].startswith("c:answer:") and target in (c.get("entities") or ())]
+            if not nodes:
+                out.append(f"I21 {target} is a compromised directory and the identity plane is said to be clean; "
+                           f"the plan does not show the contradiction")
+                continue
+            touched = set(self.of_class("credential-reset")) | {
+                sid for sid in self.changing() if "contain" not in self.action(sid).classes
+                and target in {self.record.step_target(e) for e in self.with_host(self.entity(sid))}}
+            if late := sorted(sid for sid in touched if nodes[0] not in self.above(sid)):
+                out.append(f"I21 {target} is disputed, and these change before {nodes[0]}: {', '.join(late)}")
         return out
 
     def i22_identity_plane(self):
         """R10: while the identity plane is not known to be clean, a decision with its hunts precedes every reset;
         if it is compromised, it is cleaned first and the directory's secrets are rotated behind that decision."""
-        answer = self.record.answer("identity_plane_compromised")
+        answer = self.identity_plane()
         resets = self.of_class("credential-reset")
         if answer == "no" or (answer != "yes" and not resets):
             return []

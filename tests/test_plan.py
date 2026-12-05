@@ -310,7 +310,8 @@ class SmallIncident(Base):
             "technique": [{"id": "T1059.001", "standing": "observed", "platform": "Windows", "on": ["d1"],
                            "basis": "asserted", "by": "a"}],
             "answers": {"identity_plane_compromised": "no", "identity_plane_compromised_by": "a",
-                        "privileged_credential_exposed": "no", "privileged_credential_exposed_by": "a"}})
+                        "privileged_credential_exposed": "no", "privileged_credential_exposed_by": "a",
+                        "management_plane_compromised": "no", "management_plane_compromised_by": "a"}})
 
     def spread(self, data):
         self.small(data)

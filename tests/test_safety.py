@@ -316,6 +316,80 @@ class ACoarseTimeStillBoundsLint(test_lint.Base):
                 next(s for s in self.plan["steps"] if s["id"] == test_lint.RESTORE)["restore_before"] = expected
                 self.assertEqual([p for p in self.problems() if p.startswith("I26 ")], [])
 
+DISPUTE = f"decision:c:answer:{WS}"
+
+
+def one_machine(function=None, **given):
+    said = {"identity_plane_compromised": "no", "privileged_credential_exposed": "no",
+            "management_plane_compromised": "no", "active_harm": "yes", **given}
+    return incident(device=[device("d1", "WS1", **({"function": function} if function else {}))],
+                    persistence=[{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "d1", **BY}],
+                    finding=[finding("f1", "compromised", ["d1"]), finding("f2", "persistence-present", ["p1", "d1"])],
+                    answers=answers(**{k: v for k, v in said.items() if v is not None}))
+
+
+def directory(**more):
+    data = one_machine("directory", **more)
+    data["user"] = [{"id": "u1", "name": "m.ortiz", **BY}]
+    data["finding"] += [finding("f3", "logged-on", ["u1", "d1"]), finding("f4", "credential-exposed", ["u1"])]
+    return data
+
+
+class WhatIsNeverSmall(Built):
+    def one_step(self, data):
+        return next(d for d in self.of(data)["decisions"] if d["id"] == "decision:scope-settled")["one_step"]
+
+    def test_one_machine_with_everything_answered_is_small(self):
+        self.assertTrue(self.one_step(one_machine()))
+
+    def test_a_directory_or_management_device_is_not(self):
+        for function in ("directory", "management"):
+            data = one_machine(function)
+            data["finding"] = [finding("f2", "persistence-present", ["p1", "d1"], "suspected")]
+            self.assertFalse(self.one_step(data), function)
+
+    def test_nor_is_it_with_the_management_plane_unknown(self):
+        self.assertFalse(self.one_step(one_machine(management_plane_compromised=None)))
+
+    def test_a_compromised_directory_with_the_identity_plane_said_clean_is_a_contradiction(self):
+        found = self.of(directory())
+        self.assertEqual([c["id"] for c in found["contradictions"]], [DISPUTE.removeprefix("decision:")])
+        reset = "reset-credential@user:m.ortiz"
+        self.assertLessEqual({DISPUTE, "decision:identity-plane"}, ancestors(found, reset))
+        self.assertIn(DISPUTE, ancestors(found, f"remove-scheduled-task@{TASK}"))
+        # whether to cut the machine off is not what is in doubt
+        self.assertNotIn(DISPUTE, ancestors(found, ISOLATE))
+
+    def test_no_contradiction_without_the_answer_no(self):
+        self.assertEqual(self.of(directory(identity_plane_compromised=None))["contradictions"], [])
+
+
+class WhatIsNeverSmallLint(test_lint.Base):
+    def directory(self):
+        self.data["device"][0]["function"] = "directory"
+        self.answer("identity_plane_compromised", "no")
+
+    def test_i20_a_directory_or_management_device(self):
+        for function in ("directory", "management"):
+            self.setUp()
+            self.data["user"], self.data["finding"] = [], [f for f in self.data["finding"] if f["id"] in ("f1", "f4")]
+            self.data["device"][0]["function"] = function
+            self.assertFalse(lint._Plan(self.plan, record.Record(self.data), self.library).small())
+
+    def test_i20_the_management_plane_unknown(self):
+        self.data["user"], self.data["finding"] = [], [f for f in self.data["finding"] if f["id"] in ("f1", "f4")]
+        self.answer("identity_plane_compromised", "no")
+        self.answer("privileged_credential_exposed", "no")
+        made = lambda: lint._Plan(self.plan, record.Record(self.data), self.library)
+        self.assertFalse(made().small())
+        self.answer("management_plane_compromised", "no")
+        self.assertTrue(made().small())
+
+    def test_i21_the_dispute_is_listed_and_decided_first(self):
+        self.directory()
+        found = self.problems()
+        self.assertTrue([p for p in found if p.startswith("I21 ") and D in p], found)
+
 
 if __name__ == "__main__":
     unittest.main()
