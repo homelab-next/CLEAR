@@ -1,2 +1,5 @@
 CLEAR: Contain, Locate, Eradicate, And Restore
 Licensed under the Apache License, Version 2.0
+
+This project uses MITRE ATT&CK (Enterprise 20.1). The copyright statement MITRE requires, and the file's source and
+hash, are recorded in attackclear/data/attack/_meta.json.
