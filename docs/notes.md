@@ -75,9 +75,15 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 ## Task 11
 - The design's `logged-on` finding for adm.kline on WS-0142 cites `S1:L4`, which says "that laptop": it cannot pass the
   citation rule the plan states, so the fixture cites `S1:L1` too. The rule was not loosened.
-- `grounding.problems(record, bundle, model_author=True)`: strict by default. The design's example record passes only
-  as a person's (two findings name a technique no line spells). The command line treats the author as a person unless
-  `--model-author` names it.
+- **Which rules a record is held to** (`grounding.strict`): the rules for a model (strict grounding and
+  `model_authored_problems`) unless (a) `confirmations.toml` confirms exactly this record's hash, or (b)
+  `--person-authored` declares it for that run and the record has no `proposed_by`. `author` never counts.
+  `--model-author NAME`, when NAME is the author or in `proposed_by`, keeps the model rules even over a confirmation.
+  `proposed_by` is a new top-level key: whatever takes a model's answer into a record (Task 34) must set it. It is a
+  marker in the file, so someone editing the file can remove it; the strict default does not depend on it.
+- The design's example record passes only as a person's (two findings name a technique no line spells).
+- A value does not ground as a part of a longer value of its kind (host, domain, address, URL, path, account, uid).
+  `DOMAIN\name` still grounds the name and the domain.
 - `model_authored_problems(record, bundle=None)`: without the bundle every confirmed finding is reported. It also
   reports `by`, `inferred`, `ends` and `scope-first`.
 - Grounded beyond identity: `user.domain`, `process.parent` and `cmd_line` (piecewise around `[cut]`), `file.name`,
@@ -109,4 +115,4 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 - `record new [DIR]`: prints the template, or writes `DIR/record.toml`.
 - Everything printed from a record or a source has control characters escaped.
 - `intake` warns, and goes on, when `--out` is inside a repository.
-- `record confirm` also refuses `--by` equal to `--model-author`, whoever wrote the record.
+- `record confirm` also refuses `--by` equal to `--model-author` or to a name in `proposed_by`.

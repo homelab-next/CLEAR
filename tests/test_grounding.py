@@ -20,15 +20,15 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.data = example.record()
 
-    def problems(self, model_author=False):
-        """The example is a person's record unless a test says a model wrote it."""
-        return grounding.problems(self.data, self.bundle, model_author)
+    def problems(self, person_authored=True):
+        """The example is declared a person's record unless a test says otherwise."""
+        return grounding.problems(self.data, self.bundle, person_authored)
 
     def row(self, table, eid):
         return example.entry(self.data, table, eid)
 
-    def one(self, *texts, model_author=False):
-        found = self.problems(model_author)
+    def one(self, *texts):
+        found = self.problems()
         self.assertEqual(len(found), 1, found)
         for text in texts:
             self.assertIn(text, found[0])
@@ -126,13 +126,13 @@ class Invented(Base):
 
     def test_asserted_entries_are_skipped_and_counted(self):
         self.entity("device", hostname="DC-01", basis="asserted", by="responder-one")
-        self.assertEqual(self.problems(model_author=False), [])
+        self.assertEqual(self.problems(), [])
         self.assertEqual(grounding.asserted(self.data), 1)
 
 
 class Techniques(Base):
-    def about(self, number, model_author=True):
-        return [p for p in self.problems(model_author) if number in p]
+    def about(self, number, person_authored=False):
+        return [p for p in self.problems(person_authored) if number in p]
 
     def test_an_id_in_the_span(self):
         self.data["technique"].append({"id": "T1059", "standing": "observed", "platform": "Windows",
@@ -145,22 +145,110 @@ class Techniques(Base):
     def test_a_model_may_not_mark_observed_what_no_source_names(self):
         self.data["technique"].append({"id": "T1486", "standing": "observed", "platform": "Windows", "at": ["S3:L1"]})
         self.assertEqual(len(self.about("T1486")), 1)
-        self.assertEqual(self.about("T1486", model_author=False), [])
+        self.assertEqual(self.about("T1486", person_authored=True), [])
         self.data["technique"][-1]["standing"] = "suspected"
         self.assertEqual(self.about("T1486"), [])
         # not from an event of the schema: the ID or nothing, whoever wrote it
         self.data["technique"][-1].update(standing="observed", at=["S2:R1#/device"])
-        self.assertEqual(len(self.about("T1486", model_author=False)), 1)
+        self.assertEqual(len(self.about("T1486", person_authored=True)), 1)
 
     def test_the_same_for_a_finding_and_for_an_entry_with_no_source(self):
         self.assertEqual(len(self.about("T1053.005")), 1)
-        self.assertEqual(self.about("T1053.005", model_author=False), [])
+        self.assertEqual(self.about("T1053.005", person_authored=True), [])
         # the hunt outcome carries its own ID
         self.data["finding"][1]["at"] = ["S4:L8"]
         self.assertEqual(self.about("T1003.001:"), [])
         self.data["technique"].append({"id": "T1486", "standing": "observed", "platform": "Windows",
                                        "basis": "inferred", "from": ["f1"]})
-        self.assertEqual(len(self.about("T1486")), 1)
+        # both for the ID no source names, and for a model inferring at all
+        self.assertEqual(len(self.about("T1486")), 2)
+        self.assertEqual(len(self.about("no source names it")), 1)
+
+
+class Strictness(Base):
+    """A model's rules hold unless a person declares the record theirs or has confirmed it."""
+
+    def asserted(self):
+        self.entity("device", hostname="DC-01", basis="asserted", by="responder-one")
+
+    def test_strict_with_nothing_said_whatever_the_author_field_says(self):
+        self.asserted()
+        found = grounding.problems(self.data, self.bundle)
+        self.assertTrue(any("asserted" in p for p in found), found)
+        self.assertTrue(any("T1053.005" in p for p in found), found)
+
+    def test_a_persons_declaration_or_confirmation(self):
+        self.asserted()
+        self.assertEqual(grounding.problems(self.data, self.bundle, person_authored=True), [])
+        self.assertEqual(grounding.problems(self.data, self.bundle, confirmed=True), [])
+
+    def test_a_model_proposal_cannot_be_declared_a_persons(self):
+        self.asserted()
+        self.data["proposed_by"] = ["some-model"]
+        found = grounding.problems(self.data, self.bundle, person_authored=True)
+        self.assertTrue(any("asserted" in p for p in found), found)
+        self.assertEqual(grounding.problems(self.data, self.bundle, confirmed=True), [])
+        self.assertEqual(record.problems(self.data, SKELETONS, example.ACTIONS), [])
+
+
+class Longer(Base):
+    """A value is not shown by a longer value of its kind that holds it."""
+
+    def check(self, table, key, value, text, ok):
+        folder = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        (folder / "a.txt").write_text(text + "\n", encoding="utf-8")
+        sources.intake([folder / "a.txt"], folder / "b")
+        row = {"id": "e", key: [value] if key in ("ip", "aliases") and table != "endpoint" else value,
+               "at": ["S1:L1"]}
+        found = grounding.problems({table: [row]}, sources.Bundle(folder / "b"), person_authored=True)
+        self.assertEqual(found == [], ok, (table, key, value, text, found))
+
+    def cases(self, table, key, value, inside=(), shown=()):
+        for text, ok in [*((t, False) for t in inside), *((t, True) for t in shown)]:
+            with self.subTest(value=value, text=text):
+                self.check(table, key, value, text, ok)
+
+    def test_domains(self):
+        self.cases("endpoint", "domain", "example.net",
+                   ["updates.example.net", "my-example.net", "x_example.net", "example.net.evil.test",
+                    "example.net-2", "mail bob@example.net"],
+                   ['"example.net"', "(example.net)", "[example.net]", "host=example.net", "saw example.net.",
+                    "example.net:443", "https://example.net/a", "domain: example.net, then"])
+
+    def test_hosts(self):
+        self.cases("device", "hostname", "host1", ["host10", "host1.example.com", "old-host1", "host1_b"],
+                   ["on host1.", "Computer=host1 x", "'host1'", "host1:3389"])
+
+    def test_addresses(self):
+        self.cases("device", "ip", "192.0.2.1",
+                   ["192.0.2.10", "net 192.0.2.1/24", "::ffff:192.0.2.1"],
+                   ["IpAddress=192.0.2.1", "from 192.0.2.1.", "192.0.2.1:443", "ip:192.0.2.1", 'list ["192.0.2.1"]',
+                    "http://192.0.2.1/x"])
+        self.cases("endpoint", "ip", "2001:db8::1", ["2001:db8::10", "2001:db8::1:2", "fe80:2001:db8::1"],
+                   ["[2001:db8::1]:443", "ip=2001:db8::1", "addr:2001:db8::1 ", "at 2001:db8::1."])
+
+    def test_urls(self):
+        self.cases("endpoint", "url", "https://example.com/a",
+                   ["https://example.com/ab", "https://example.com/a/b", "https://example.com/a?x=1",
+                    "https://example.com/a.php"],
+                   ["url=https://example.com/a", '"https://example.com/a"', "see https://example.com/a.",
+                    "<https://example.com/a>"])
+
+    def test_account_names_and_an_emails_domain(self):
+        self.cases("user", "name", "admin",
+                   ["admin-svc", "svc.admin", "admin@example.com", "admin_2", "/home/admin", "admin\\bob"],
+                   ["user=admin", "'admin'", "(admin)", "by admin.", "LAB\\admin", "user:admin"])
+        self.cases("user", "name", "bob@example.com", ["jim.bob@example.com", "bob@example.com.evil.test"],
+                   ["<bob@example.com>", "to=bob@example.com."])
+        self.cases("endpoint", "domain", "example.com", ["bob@example.com"], ["bob@host.test via example.com"])
+
+    def test_paths(self):
+        self.cases("file", "path", "C:\\Temp\\a",
+                   ["C:\\Temp\\a.exe", "C:\\Temp\\a\\b.dll", "C:\\Temp\\ab"],
+                   ["Command=C:\\Temp\\a", '"C:/Temp/a"', "ran C:\\Temp\\a.", "C:\\Temp\\a /s",
+                    "C:\\Temp\\a D:\\x"])
+        self.cases("file", "path", "C:\\Program", ["C:\\Program Files\\x.exe"], [])
+        self.cases("file", "path", "/bin/a", ["/usr/bin/a", "/bin/a.sh", "/bin/a/b"], ["exe=/bin/a", "(/bin/a)"])
 
 
 class Coverage(Base):

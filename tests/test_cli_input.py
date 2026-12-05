@@ -45,8 +45,14 @@ class Base(unittest.TestCase):
         text = (example.FOLDER / "record.toml").read_text()
         (self.folder / "record.toml").write_text(change(text) if change else text)
 
-    def confirm(self, code=0, by="a-person", *more):
-        return self.expect(code, "record", "confirm", self.folder, "--by", by, "--date", "2026-03-04", *more)
+    def confirm(self, code=0, by="a-person", *more, person=True):
+        """The example is a person's record, and is declared one unless a test says not."""
+        declared = ["--person-authored"] if person else []
+        return self.expect(code, "record", "confirm", self.folder, "--by", by, "--date", "2026-03-04", *declared, *more)
+
+    def check(self, code=0, *more, person=True):
+        declared = ["--person-authored"] if person else []
+        return self.expect(code, "record", "check", self.folder, *declared, *more)
 
 
 class Path_(Base):
@@ -56,18 +62,18 @@ class Path_(Base):
         self.assertIn("updates.example.net", self.expect(0, "candidates", self.folder))
         out = self.expect(0, "record", "draft", self.folder, "--id", "INC-0001", "--author", "responder-one")
         self.assertTrue((self.folder / "record.toml").is_file(), out)
-        out = self.expect(0, "record", "check", self.folder)
+        out = self.check(person=False)
         # the log is not an event source, so its path is not in the draft: a note, not a failure
         self.assertIn(r"note: not accounted for: windows-path C:\ProgramData\exupd\exupd.exe", out)
         self.assertIn("clean", out)
         self.assertIsNone(record.confirmed(self.folder))
-        self.confirm()
+        self.confirm(person=False)
         found = record.confirmed(self.folder)
         self.assertEqual((found["by"], found["date"]), ("a-person", "2026-03-04"))
 
     def test_an_edit_leaves_the_confirmation_behind(self):
         self.written()
-        out = self.expect(0, "record", "check", self.folder)
+        out = self.check()
         self.assertIn("note: contradiction c:listed:d1+f5", out)
         self.confirm()
         self.confirm(by="another-person")
@@ -82,7 +88,7 @@ class Path_(Base):
 class Refusals(Base):
     def test_an_invented_host_fails_the_check_and_the_confirmation(self):
         self.written(lambda t: t + '\n[[device]]\nid = "d9"\nhostname = "DC-01"\nat = ["S1:L4"]\n')
-        out = self.expect(1, "record", "check", self.folder)
+        out = self.check(1)
         self.assertIn("DC-01", out)
         self.assertNotIn("clean", out)
         self.confirm(1)
@@ -101,13 +107,36 @@ class Refusals(Base):
         self.expect(1, "record", "check", self.folder)
         self.expect(1, "record", "show", self.folder)
 
+    def test_the_models_rules_unless_a_person_says_or_has_confirmed(self):
+        self.written()
+        # its author field names a person, and that buys nothing
+        out = self.check(1, person=False)
+        self.assertIn("T1053.005", out)
+        self.assertIn("held to the rules for a model", out)
+        self.confirm(1, person=False)
+        self.assertIn("declared a person's", self.check())
+        self.confirm()
+        self.assertIn("confirmed by a person", self.check(person=False))
+        # one byte later the confirmation is of another record
+        path = self.folder / "record.toml"
+        path.write_text(path.read_text().replace('function = "server"', 'function = "directory"'))
+        self.check(1, person=False)
+
+    def test_a_models_proposal_is_not_declared_away(self):
+        self.written(lambda t: t.replace('author = "responder-one"',
+                                         'author = "responder-one"\nproposed_by = ["some-model"]'))
+        self.assertIn("T1053.005", self.check(1))
+        self.confirm(1)
+        self.confirm(1, "some-model")
+
     def test_a_model_does_not_confirm_itself(self):
         self.written()
-        # held to a model's rule, the record's technique names without an ID are refused
-        self.assertIn("T1053.005", self.expect(1, "record", "check", self.folder, "--model-author", "responder-one"))
-        self.confirm(1, "responder-one", "--model-author", "responder-one")
+        self.assertIn("T1053.005", self.check(1, "--model-author", "responder-one", person=False))
+        self.confirm(1, "responder-one", "--model-author", "responder-one", person=False)
         self.confirm(1, "some-model", "--model-author", "some-model")
+        self.expect(2, "record", "check", self.folder, "--person-authored", "--model-author", "responder-one")
         self.confirm(0, "responder-one")
+        self.check(1, "--model-author", "responder-one", person=False)
 
     def test_draft_does_not_overwrite_and_intake_does_not_reuse(self):
         self.written()
@@ -157,7 +186,7 @@ class Show(Base):
     def test_nothing_from_a_source_reaches_the_terminal_raw(self):
         self.written(lambda t: t.replace('function = "server"', 'function = "server"\nnote = "x"')
                      .replace('why = "The note has', 'why = "\\u001b[31m The note has'))
-        self.assertNotIn("\x1b", self.expect(0, "record", "check", self.folder))
+        self.assertNotIn("\x1b", self.check())
         (self.tmp / "evil.txt").write_text("http://example.com/\x1b]0;x\x07 \x1b[2J\n")
         self.expect(0, "intake", self.tmp / "evil.txt", "--out", self.tmp / "evil")
         self.assertNotIn("\x1b", self.expect(0, "candidates", self.tmp / "evil"))

@@ -76,7 +76,8 @@ VOCABULARIES = {("device", "function"): DEVICE_FUNCTIONS, ("user", "type"): USER
                 ("persistence", "kind"): PERSISTENCE_KINDS, ("finding", "kind"): FINDING_KINDS,
                 ("finding", "standing"): STANDINGS, ("technique", "standing"): TECHNIQUE_STANDINGS,
                 ("protected", "kind"): PROTECTED_KINDS}
-TOP = ("schema", "id", "author", "strategy", "strategy_by", "strategy_why", "answers", *TABLES)
+# proposed_by: the models whose proposals the record holds; whatever took a model's answer into it names the model
+TOP = ("schema", "id", "author", "proposed_by", "strategy", "strategy_by", "strategy_why", "answers", *TABLES)
 ANSWER_KEYS = tuple(k for q in QUESTIONS for k in (q, f"{q}_at", f"{q}_by"))
 
 
@@ -250,6 +251,8 @@ def _top(data, out):
                 out.append(f"missing {name}")
         elif not isinstance(value, str) or not value or len(value) > TEXT_CAP or not _encodable(value):
             out.append(f"{name} must be text of at most {TEXT_CAP} characters")
+    if "proposed_by" in data:
+        _typed({"proposed_by": data["proposed_by"]}, {"proposed_by": "list"}, "the record", out)
     if isinstance(data.get("schema"), str) and data["schema"] != SCHEMA:
         out.append(f"schema must be {SCHEMA}")
     if data.get("strategy", "contain-first") not in STRATEGIES:
@@ -421,6 +424,7 @@ def template():
 schema = "{SCHEMA}"
 id = "INC-0000"
 author = "your name"
+# proposed_by = ["a model"]       # the models whose proposals are in it; it is then held to their rules
 # strategy = "contain-first"      # "scope-first" needs strategy_by and strategy_why
 
 # [[device]]                      # hostname, uid or ip

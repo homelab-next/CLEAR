@@ -25,8 +25,36 @@ _VALUES = {"device": ("hostname", "uid", "ip"), "user": ("name", "uid", "domain"
            "process": ("name", "path", "parent", "cmd_line"), "file": ("path", "name", "hashes"),
            "endpoint": ("ip", "domain", "url"), "resource": ("uid", "account"), "persistence": ("name", "location"),
            "dataset": ("name",)}
+
+# what kind of value each key holds: it decides what would make an occurrence a part of a longer value
+_KIND = {("device", "ip"): "address", ("endpoint", "ip"): "address", ("endpoint", "url"): "url",
+         ("user", "name"): "account", ("user", "aliases"): "account", ("user", "uid"): "account",
+         ("user", "domain"): "account-domain", ("process", "path"): "path", ("file", "path"): "path",
+         ("persistence", "location"): "path", ("device", "uid"): "uid", ("resource", "uid"): "uid"}
+# every other key is a "name": a host, a domain, a file, process or task name, a hash
 # compared with both slash directions equal
-_PATHS = ("path", "location", "name", "parent", "cmd_line")
+_SLASHES = ("path", "name")
+
+_A = r"[^\W_]"              # a letter or a digit
+# kind: (what before an occurrence, what after it, shows the value goes on). Quotes, brackets, spaces, "=", a final
+# full stop and, where it cannot continue the value, ":" or a slash are none of these.
+_CONTINUES = {kind: (re.compile(rf"(?:{before})\Z"), re.compile(rf"(?:{after})")) for kind, (before, after) in {
+    # not a label of a longer name, and not the domain or the local part of an e-mail address
+    "name": (rf"{_A}|{_A}[.\-_]+|@", rf"{_A}|[.\-_]+{_A}|@{_A}"),
+    # "DOMAIN\name" names the account; a folder of a path does not
+    "account": (rf"{_A}|{_A}[.\-_]+|@|{_A}/", rf"{_A}|[.\-_]+{_A}|@{_A}|\\+{_A}|/{_A}"),
+    "account-domain": (rf"{_A}|{_A}[.\-_]+|@|{_A}/", rf"{_A}|[.\-_]+{_A}|@{_A}|/{_A}"),
+    "uid": (rf"{_A}|{_A}[.\-_/\\:]+|@", rf"{_A}|[.\-_/\\:]+{_A}|@{_A}"),
+    # a space goes on with a path when the next word runs into a slash ("Program Files\...")
+    "path": (rf"{_A}|{_A}[.\-_]+|{_A}/|(?<!{_A})[a-z]:",
+             rf"{_A}|[.\-_~$]+{_A}|/+[^/\s\"']| [^\s/=:\"']+/"),
+    "url": (rf"{_A}", rf"{_A}|[.\-_~%+,;:@!$*]+{_A}|[/?#&=]+[^\s\"'<>)\]}}]"),
+    # IPv4: not inside a longer number or an IPv6 address, and not the network of a prefix
+    "ipv4": (rf"{_A}|{_A}[.\-_]+|::[0-9a-f:]*:|(?:[0-9a-f]{{1,4}}:){{2,}}",
+             rf"{_A}|[.\-_]+{_A}|/[0-9]{{1,2}}(?![./]|{_A})"),
+    "ipv6": (rf"{_A}|{_A}[.\-_]+|::|(?<!{_A})[0-9a-f]{{1,4}}:",
+             rf"{_A}|:[0-9a-f:]|\.[0-9]|%|/[0-9]{{1,3}}(?![./]|{_A})"),
+}.items()}
 
 
 def cut_secrets(text):
@@ -49,9 +77,18 @@ def _fold(text, path=False):
     return re.sub(r"[\\/]+", "/", text) if path else text
 
 
-def _mentions(span, value):
-    """Whether the folded value is in the folded span as a whole token."""
-    return bool(re.search(rf"(?<![^\W_]){re.escape(value)}(?![^\W_])", span))
+def _mentions(span, value, kind):
+    """Whether the folded value is somewhere in the folded span as itself, not as a part of a longer one."""
+    if kind == "address":
+        kind = "ipv6" if ":" in value else "ipv4"
+    before, after = _CONTINUES[kind]
+    start = span.find(value)
+    while start >= 0:
+        end = start + len(value)
+        if not before.search(span[max(0, start - 60):start]) and not after.match(span, end):
+            return True
+        start = span.find(value, start + 1)
+    return False
 
 
 def _values(row, names):
@@ -79,13 +116,13 @@ class _Spans:
             out.append(self.found[(locator, path)])
         return out
 
-    def hold(self, locators, name, value):
-        path = name in _PATHS
-        spans = self(locators, path)
+    def hold(self, locators, table, name, value):
         if name == "cmd_line":
             pieces = [" ".join(p.split()) for p in _fold(value, True).split(CUT)]
-            return all(any(p in " ".join(s.split()) for s in spans) for p in pieces if p)
-        return any(_mentions(span, _fold(value, path)) for span in spans)
+            return all(any(p in " ".join(s.split()) for s in self(locators, True)) for p in pieces if p)
+        kind = _KIND.get((table, name), "name")
+        path = kind in _SLASHES
+        return any(_mentions(span, _fold(value, path), kind) for span in self(locators, path))
 
 
 def _rows(record):
@@ -141,9 +178,17 @@ def _technique_problem(number, row, spans, bundle, model_author):
     return f"the ID is in no cited span ({', '.join(locators)[:200]})"
 
 
-def problems(record, bundle, model_author=True):
-    """What the record says that its cited places do not show. model_author=False: a person wrote it, who may name a
-    technique that a log or a report only describes."""
+def strict(record, person_authored=False, confirmed=False):
+    """Whether the record is held to a model's rules. It is, unless a person has confirmed exactly this record, or
+    someone declares for this run that a person wrote it and the record names no model's proposal. The record's own
+    author field is never a reason."""
+    return not (confirmed or (person_authored and not record.get("proposed_by")))
+
+
+def problems(record, bundle, person_authored=False, confirmed=False):
+    """What the record says that its cited places do not show and, unless strict() says otherwise, what in it only a
+    person may say. confirmed: the caller found a person's confirmation of this record's hash."""
+    model_author = strict(record, person_authored, confirmed)
     out = _locator_problems(record, bundle)
     spans = _Spans(bundle)
     entities = {row["id"]: (kind, row) for kind in ENTITY_KINDS for row in record.get(kind, [])}
@@ -153,7 +198,7 @@ def problems(record, bundle, model_author=True):
                 continue
             at = row.get("at", [])
             for name, value in _values(row, _VALUES[kind]):
-                if not spans.hold(at, name, value):
+                if not spans.hold(at, kind, name, value):
                     out.append(f"{kind} {row['id']}: {name} {_shown(value)} is in no cited span "
                                f"({', '.join(at)[:200] or 'none cited'})")
 
@@ -164,7 +209,7 @@ def problems(record, bundle, model_author=True):
             at = finding.get("at", [])
             for other in finding.get("about", []):
                 kind, row = entities[other]
-                if not any(spans.hold(at, name, value) for name, value in _values(row, (*IDENTITY[kind], "aliases"))):
+                if not any(spans.hold(at, kind, name, value) for name, value in _values(row, (*IDENTITY[kind], "aliases"))):
                     out.append(f"finding {eid}: {other} is mentioned in no cited span ({', '.join(at)[:200]})")
         elif basis == "inferred":
             behind = set(finding.get("from", []))
@@ -178,8 +223,10 @@ def problems(record, bundle, model_author=True):
             why = _technique_problem(number, row, spans, bundle, model_author)
             if why:
                 out.append(f"{where.split()[0]} {where.split()[1]}: technique {number}: {why}")
-        if table == "protected" and row.get("at") and not spans.hold(row["at"], "name", row["name"]):
+        if table == "protected" and row.get("at") and not spans.hold(row["at"], row["kind"], "name", row["name"]):
             out.append(f"{where}: name {_shown(row['name'])} is in no cited span ({', '.join(row['at'])[:200]})")
+    if model_author:
+        out += model_authored_problems(record, bundle)
     return out
 
 

@@ -205,28 +205,43 @@ def draft(args):
     return 1 if found else 0
 
 
-def _check(library, folder, model_author):
-    """(data, problems, notes) of the folder's record."""
+def _proposers(data):
+    value = data.get("proposed_by")
+    return [m for m in value if isinstance(m, str)] if isinstance(value, list) else []
+
+
+def _check(library, folder, model_author, person_authored):
+    """(data, problems, notes) of the folder's record. It is held to a model's rules unless a person has confirmed
+    exactly this record or --person-authored declares it, for this run, a person's (grounding.strict)."""
     _, data = _record(folder)
     bundle = _bundle(folder)
     found = _formed(library, data)
     if found:
         return data, found, []
-    model = model_author is not None and data["author"] == model_author
-    found = grounding.problems(data, bundle, model_author=model) + grounding.secrets(data)
-    if model:
-        found += grounding.model_authored_problems(data, bundle)
+    # a model named on the command line as this record's: no confirmation and no declaration lifts the rules
+    named = model_author is not None and model_author in (data["author"], *_proposers(data))
+    if named and person_authored:
+        raise ValueError("--person-authored contradicts --model-author: the record is that model's")
+    confirmed = not named and record.confirmed(folder) is not None
+    person = person_authored and not named
+    found = grounding.problems(data, bundle, person, confirmed) + grounding.secrets(data)
+    if not grounding.strict(data, person, confirmed):
+        held = "confirmed by a person as it is" if confirmed else "declared a person's for this run"
+    elif _proposers(data):
+        held = f"held to the rules for a model: it holds proposals of {', '.join(_proposers(data))}"
+    else:
+        held = "held to the rules for a model (--person-authored if a person wrote it)"
     notes = [f"not accounted for: {c['kind']} {grounding.cut_secrets(c['value'])} ({c['at']})"
              for c in grounding.unaccounted(data, bundle)]
     notes += [f"contradiction {c['id']}: {c['why']}" for c in derive.contradictions(record.Record(data))]
     skipped = grounding.asserted(data)
     if skipped:
         notes.append(f"{skipped} asserted entries are a person's word; no source was checked for them")
-    return data, found, notes
+    return data, found, [held, *notes]
 
 
 def check_record(args):
-    _, found, notes = _check(Library(args.data), args.folder, args.model_author)
+    _, found, notes = _check(Library(args.data), args.folder, args.model_author, args.person_authored)
     for problem in found:
         _say(problem)
     _notes(notes)
@@ -285,10 +300,13 @@ def confirm(args):
         raise ValueError("--date is a real calendar date, YYYY-MM-DD")
     if args.model_author is not None and name == args.model_author:
         raise RecordRejected("a model does not confirm a record: a person does")
-    data, found, notes = _check(Library(args.data), args.folder, args.model_author)
+    data, found, notes = _check(Library(args.data), args.folder, args.model_author, args.person_authored)
+    if name in _proposers(data):
+        raise RecordRejected("a model does not confirm a record: a person does")
     if found:
         for problem in found:
             _say(problem)
+        _notes(notes[:1])
         raise RecordRejected("the record fails its check, so it is not confirmed")
     try:
         rows = record.confirmations(args.folder)
@@ -361,7 +379,9 @@ def parser():
     confirmed.add_argument("--by", required=True)
     confirmed.add_argument("--date", required=True, help="YYYY-MM-DD")
     for one_ in (checked, confirmed):
-        one_.add_argument("--model-author", help="if the record's author is this, it is held to a model's rules")
+        one_.add_argument("--person-authored", action="store_true",
+                          help="a person wrote it: lifts the rules for a model, for this run")
+        one_.add_argument("--model-author", help="a model's name: if the record is its, nothing lifts its rules")
     return top
 
 
