@@ -370,7 +370,8 @@ class _Plan:
 
     def asked(self, sid):
         """Whether a decision about this step, and not only about the incident, stands directly before it."""
-        return any(n in self.decisions and n not in GENERAL and not n.startswith("decision:held:")
+        return any(n in self.decisions and n not in GENERAL
+                   and not n.startswith(("decision:held:", "decision:cleared:"))
                    for n in self.before[sid])
 
     def i12_suspected(self):
@@ -625,7 +626,37 @@ class _Plan:
                      or self.lives_on(first, place) for v in found}
             if late := sorted(waits - self.above(sid) - {sid}):
                 out.append(f"I23 {sid} comes back before these have verified: {', '.join(late)}")
+        return out + self.uncleaned()
+
+    def uncleaned(self):
+        """A compromised device comes back, or a measure on it is lifted, only after it is contained, something has
+        cleaned it (or a person has decided about it), and a verification of it has followed both."""
+        out, compromised = [], set(self.compromised_devices())
+        for sid in self.of_class("return", "lift"):
+            device = next((e for e in self.with_host(self.entity(sid)) if self.kind(e) == "device"), None)
+            if device not in compromised:
+                continue
+            name, before = self.record.step_target(device), self.above(sid)
+            contains = {c for c in self.of_class("contain") if self.entity(c) == device} & before
+            cleaned = {e for e in before if e in self.steps and self.action(e) and self.action(e).phase == "eradicate"
+                       and self.lives_on(e, device)}
+            named = f"decision:cleared:{name}"
+            if named in before and name in self.about(named):
+                cleaned.add(named)
+            if not contains:
+                out.append(f"I23 {sid}: {name} is compromised and is not contained first")
+            if not cleaned:
+                out.append(f"I23 {sid}: nothing removes anything from {name} or rebuilds it, and no decision about "
+                           f"that comes first")
+            elif contains and not any(self.lives_on(v, device) and contains & self.above(v) and cleaned & self.above(v)
+                                      for v in self.of_class("verify") if v in before):
+                out.append(f"I23 {sid}: no verification of {name} follows both its containment and its cleaning")
         return out
+
+    def about(self, node):
+        """The targets a decision says it is about."""
+        about = self.decisions.get(node, {}).get("about")
+        return set(about) if _texts(about) else set()
 
     def i24_containment_or_eradication(self):
         """R09: disabling and revoking are containment; a reset is eradication, and so waits for scope (I07)."""

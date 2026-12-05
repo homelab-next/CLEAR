@@ -285,7 +285,7 @@ class IdentityAndVerification(Base):
     def test_rules_that_do_not_verify_are_not_served(self):
         found = planning.toml_rules([r for r in planning.RULES if r["id"] != "R28"])
         with self.assertRaisesRegex(PlanRejected, "I23"):
-            self.build(library=self.other_library(order=found))
+            self.build(answered(data_left="yes"), library=self.other_library(order=found))
 
     def test_rules_without_the_identity_decision_are_not_served(self):
         found = planning.toml_rules([r for r in planning.RULES if r["id"] != "R10"])

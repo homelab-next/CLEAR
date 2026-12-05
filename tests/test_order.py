@@ -72,7 +72,8 @@ class Before(Base):
     def test_on_by_finding_and_by_where_the_entity_lives(self):
         # no "on" finding in the example: the persistence says it is on fs-02
         self.apply([before("R13", "remove", "return", "on")],
-                   [f"remove-scheduled-task@{TASK}", f"return-to-service@{FS}", f"return-to-service@{WS}"])
+                   [f"remove-scheduled-task@{TASK}", f"return-to-service@{FS}", f"return-to-service@{WS}"],
+                   data=self.not_fs())
         self.assertEqual(self.pairs(), {(f"remove-scheduled-task@{TASK}", f"return-to-service@{FS}")})
 
     def test_connected_and_executed(self):

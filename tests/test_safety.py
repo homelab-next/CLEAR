@@ -3,6 +3,7 @@ on its own, refuses."""
 
 import unittest
 
+import planning
 import test_lint
 import test_plan
 from attackclear import derive, lint, plan, record
@@ -82,6 +83,80 @@ class ALivingThingCompromisesItsDeviceLint(test_lint.Base):
         self.cut(ISO)
         found = self.problems()
         self.assertTrue([p for p in found if p.startswith("I05 ") and D in p], found)
+
+TASK = "persistence:scheduled-task/x@ws1"
+CLEARED = f"decision:cleared:{WS}"
+BACK = (f"return-to-service@{WS}", f"lift-isolation@{WS}")
+
+
+def compromised(**more):
+    return incident(device=[device("d1", "WS1")], finding=[finding("f1", "compromised", ["d1"])],
+                    answers=answers(active_harm="yes"), **more)
+
+
+class NothingComesBackUncleaned(Built):
+    def test_with_nothing_that_cleans_it_a_person_decides_and_it_is_verified(self):
+        found = self.of(compromised())
+        check = f"verify-clean-host@{WS}"
+        for sid in BACK:
+            self.assertLessEqual({ISOLATE, CLEARED, check}, ancestors(found, sid), sid)
+        self.assertLessEqual({ISOLATE, CLEARED}, ancestors(found, check))
+        decision = next(d for d in found["decisions"] if d["id"] == CLEARED)
+        self.assertEqual((decision["about"], decision["default"]), ([WS], "do not proceed"))
+
+    def test_with_an_eradication_the_verification_follows_it_and_the_containment(self):
+        data = compromised(persistence=[{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "d1", **BY}])
+        data["finding"].append(finding("f2", "persistence-present", ["p1", "d1"]))
+        found = self.of(data)
+        self.assertNotIn(CLEARED, [d["id"] for d in found["decisions"]])
+        remove = f"remove-scheduled-task@{TASK}"
+        self.assertLessEqual({ISOLATE, remove}, ancestors(found, f"verify-clean-host@{WS}"))
+        for sid in BACK:
+            self.assertIn(f"verify-clean-host@{WS}", ancestors(found, sid))
+
+    def test_with_nothing_that_verifies_it_it_is_not_brought_back_and_the_plan_says_so(self):
+        select = planning.SELECT.replace(planning._default("compromised", "device", "verify-clean-host"), "")
+        found = self.of(compromised(), library=self.other_library(select=select))
+        self.assertIn(ISOLATE, steps(found))
+        self.assertFalse(set(BACK) & set(steps(found)))
+        self.assertEqual(sorted(u["step"] for u in found["unmet"]), sorted(BACK))
+
+
+class NothingComesBackUncleanedLint(test_lint.Base):
+    def cleared(self):
+        self.take_out(REMOVE, REBUILD)
+
+    def decide(self, *then):
+        node = f"decision:cleared:{D}"
+        self.plan["decisions"].append({"id": node, "decider": "incident-lead", "default": "do not proceed",
+                                       "about": [D], "wave": 20, "options": [], "informed_by": []})
+        self.join(ISO, node)
+        for other in then:
+            self.join(node, other)
+        waves = {**{s["id"]: s for s in self.plan["steps"]}, **{d["id"]: d for d in self.plan["decisions"]},
+                 **{f"group:{g['id']}": g for g in self.plan["groups"]}}
+        for _ in waves:
+            for edge in self.plan["edges"]:
+                if waves[edge["to"]]["wave"] <= waves[edge["from"]]["wave"]:
+                    waves[edge["to"]]["wave"] = waves[edge["from"]]["wave"] + 1
+
+    def i23(self, word):
+        found = self.problems()
+        self.assertTrue([p for p in found if p.startswith("I23 ") and word in p], found)
+
+    def test_i23_a_return_with_nothing_that_cleans_it(self):
+        self.cleared()
+        self.i23("removes anything")
+
+    def test_i23_the_verification_follows_both(self):
+        self.cleared()
+        self.decide(RETURN, LIFT)
+        self.i23("no verification")
+
+    def test_a_decision_and_a_verification_after_it_will_do(self):
+        self.cleared()
+        self.decide(RETURN, LIFT, CLEAN)
+        self.assertEqual([p for p in self.problems() if p.startswith(("I01", "I23"))], [])
 
 
 if __name__ == "__main__":

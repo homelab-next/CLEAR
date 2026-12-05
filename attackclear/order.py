@@ -17,6 +17,10 @@ from .select import RANK, Step, View, done_rows, strongest
 
 SCOPE = "scope-settled"
 DEFAULT = "do not proceed"
+# a device brought back (R13, R15): its containment, its cleaning, a verification of both, then the way back
+BACK = ("return", "lift")
+CLEARED = ("Nothing in this plan removes anything from this device or rebuilds it. Has a person cleared it?")
+CLEARED_WHY = "A compromised device comes back only once something has cleaned it and that has been verified."
 REOPENS = ("A hunt result showing spread (another machine, an account or an identity) reopens it: add it to the "
            "record and plan again; scope is then settled only when every locate step is closed.")
 # kinds of persistence that are a way into an identity
@@ -235,6 +239,60 @@ class _Order:
                     for name, target in self.informants(rule, gated):
                         added |= self._add(name, target, [], "suspected")
 
+    # --- what comes back ---
+
+    def device_of(self, step):
+        return next((e for e in self._with_host(self.entity(step)) if self.view.kind(e) == "device"), None)
+
+    def on_device(self, device, chosen):
+        """The ids of the chosen steps on a device or on anything living on it."""
+        return [key for key, step in sorted(self.steps.items()) if self.device_of(step) == device and chosen(step)]
+
+    def coming_back(self):
+        """(step id, device) of each return or lift on a device that is at least probably compromised."""
+        out = []
+        for key, step in sorted(self.steps.items()):
+            if set(BACK) & set(self.action(step).classes):
+                device = self.device_of(step)
+                if device and any(RANK[f["standing"]] >= RANK["probable"] for f in self.view.compromise(device)):
+                    out.append((key, device))
+        return out
+
+    def drop_unverifiable(self):
+        """A compromised device that nothing verifies is not brought back, and what was left out is said."""
+        for key, device in self.coming_back():
+            if not self.on_device(device, lambda s: "verify" in self.action(s).classes):
+                self.unmet.add(("R15", key, f"no step verifies {self.view.targets[device]}, so nothing brings it "
+                                            f"back or lifts a measure on it"))
+                del self.steps[key]
+
+    def come_back(self, graph):
+        """The edges to each return and lift, and a decision where nothing in the plan cleans the device."""
+        found = {}
+        for key, device in self.coming_back():
+            contains = self.on_device(device, lambda s: "contain" in self.action(s).classes)
+            cleaned = self.on_device(device, lambda s: self.action(s).phase == "eradicate")
+            checks = self.on_device(device, lambda s: "verify" in self.action(s).classes)
+            if not cleaned:
+                node = f"decision:cleared:{self.view.targets[device]}"
+                cleaned = [node]
+                graph.add(node)
+                decision = found.setdefault(node, {
+                    "id": node, "question": CLEARED, "decider": "incident-lead", "why": CLEARED_WHY,
+                    "rules": ["R13"], "default": DEFAULT, "informed_by": [], "about": [self.view.targets[device]],
+                    "options": [{"answer": "proceed", "unblocks": []}, {"answer": DEFAULT, "unblocks": []}]})
+                decision["options"][0]["unblocks"] = sorted({*decision["options"][0]["unblocks"], key, *checks})
+                for first in contains:
+                    graph.edge(first, node, "rule", "R13", CLEARED_WHY)
+                graph.edge(node, key, "gate", "R13", CLEARED_WHY)
+            for check in checks:
+                for first in (*contains, *cleaned):
+                    graph.edge(first, check, "gate" if first in found else "rule", "R15", CLEARED_WHY)
+                graph.edge(check, key, "rule", "R15", CLEARED_WHY)
+            for first in contains:
+                graph.edge(first, key, "rule", "R16", CLEARED_WHY)
+        return list(found.values())
+
     # --- the graph ---
 
     def groups(self, graph):
@@ -409,12 +467,13 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
     record's confirmation, or None."""
     work = _Order(steps, record, library, rules, implied, contradictions, protected)
     work.add_all()
+    work.drop_unverifiable()
     graph = Graph()
     for key in sorted(work.steps):
         graph.add(key)
     groups, member_of = work.groups(graph)
     work.before_edges(graph, member_of)
-    decisions = work.decisions(graph)
+    decisions = sorted([*work.decisions(graph), *work.come_back(graph)], key=lambda d: d["id"])
     # the edges the rules themselves drew, before a group made them everyone's
     drawn = {(e["from"], e["to"]) for e in graph.edges() if not e["from"].startswith("group:")}
     if cycle := graph.cycle():
