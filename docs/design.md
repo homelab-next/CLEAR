@@ -174,6 +174,9 @@ planned again).
 `active_harm` (damage or data loss in progress), `attacker_active`, `identity_plane_compromised` (directory or
 identity provider), `privileged_credential_exposed`, `management_plane_compromised` (logging, deployment, hypervisor,
 security tooling), `data_left`, `regulated_data_involved`, `backups_clean`, `responder_channel_trusted`.
+In a model's record an answer is `unknown` or the cautious one (`yes`; `no` for `backups_clean` and
+`responder_channel_trusted`), and a `[[done]]` row is a person's to assert; a cited `[[done]]` names its target in what
+it cites. A person who confirms a record vouches for what is asserted `by` exactly their name.
 
 **Unknowns.** `[[unknown]]`: `what`, `matters_for` (an answer or an entity), `resolve = [technique IDs to hunt]`.
 Code adds one for every unanswered question the plan's rules consulted.
@@ -1073,7 +1076,7 @@ action = "reset-credential"
 target = "u1"
 time = "10:20"
 time_precision = "local time, zone not stated"
-at = ["S1:L2"]
+at = ["S1:L1", "S1:L2"]
 
 [answers]
 active_harm = "unknown"

@@ -118,6 +118,38 @@ class Hunts(Base):
         self.assertNotIn("looks like", self.intake())
 
 
+class WhatOnlyAPersonSays(Base):
+    """A model's proposal, and what a person adds to it and vouches for by confirming."""
+
+    def proposed(self, name):
+        def change(text):
+            text = text.replace('author = "responder-one"', 'author = "responder-one"\nproposed_by = ["some-model"]')
+            # the two findings whose technique no line spells are the person's word
+            for line in ('technique = "T1021.001"', 'technique = "T1053.005"'):
+                self.assertIn(line, text)
+                text = text.replace(line, f'{line}\nby = "{name}"')
+            done = 'time_precision = "local time, zone not stated"'
+            return text.replace(done, f'{done}\nby = "{name}"')
+
+        self.written(change)
+
+    def test_the_confirmer_vouches_for_what_is_asserted_by_their_name(self):
+        self.proposed("A Person")
+        self.check(1, person=False)
+        self.confirm(0, "A Person", person=False)
+        self.assertIn("confirmed by a person", self.check(person=False))
+
+    def test_not_for_what_another_name_asserts(self):
+        self.proposed("another")
+        self.assertIn("asserts", self.confirm(1, "A Person", person=False))
+        self.assertFalse((self.folder / "confirmations.toml").exists())
+
+    def test_a_named_model_stays_refused_until_its_confirmer_asserted_it(self):
+        self.proposed("A Person")
+        self.confirm(0, "A Person", person=False)
+        self.check(0, "--model-author", "some-model", person=False)
+
+
 class Refusals(Base):
     def test_an_invented_host_fails_the_check_and_the_confirmation(self):
         self.written(lambda t: t + '\n[[device]]\nid = "d9"\nhostname = "DC-01"\nat = ["S1:L4"]\n')

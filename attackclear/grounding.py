@@ -9,7 +9,7 @@ import re
 import tomllib
 
 from . import candidates
-from .model import ENTITY_KINDS, BadLocator
+from .model import CAUTIOUS, ENTITY_KINDS, QUESTIONS, BadLocator
 from .record import IDENTITY, TABLES
 
 CUT = "[cut]"
@@ -155,11 +155,16 @@ def _locator_problems(record, bundle):
     return out
 
 
-def _technique_problem(number, row, spans, bundle, model_author):
+def _mine(vouched, by):
+    """Whether this is what the person who vouches for the record asserts: by is exactly their name."""
+    return vouched is not None and by == vouched
+
+
+def _technique_problem(number, row, spans, bundle, model_author, vouched=None):
     """Why a technique ID on a finding or a [[technique]] is not carried by its sources; None when it is."""
     if _is_asserted(row):
         return None
-    allowed = not model_author or row.get("standing") == "suspected"
+    allowed = not model_author or row.get("standing") == "suspected" or _mine(vouched, row.get("by"))
     locators = row.get("at", [])
     if not locators:
         return None if allowed else "no source names it, and a model may only suspect it"
@@ -185,7 +190,7 @@ def strict(record, person_authored=False, confirmed=False):
     return not (confirmed or (person_authored and not record.get("proposed_by")))
 
 
-def problems(record, bundle, person_authored=False, confirmed=False):
+def problems(record, bundle, person_authored=False, confirmed=False, vouched=None):
     """What the record says that its cited places do not show and, unless strict() says otherwise, what in it only a
     person may say. confirmed: the caller found a person's confirmation of this record's hash."""
     model_author = strict(record, person_authored, confirmed)
@@ -202,14 +207,22 @@ def problems(record, bundle, person_authored=False, confirmed=False):
                     out.append(f"{kind} {row['id']}: {name} {_shown(value)} is in no cited span "
                                f"({', '.join(at)[:200] or 'none cited'})")
 
+    def mentioned(eid, at):
+        kind, row = entities[eid]
+        return any(spans.hold(at, kind, name, value) for name, value in _values(row, (*IDENTITY[kind], "aliases")))
+
+    for position, row in enumerate(record.get("done", []), 1):
+        at, target = row.get("at"), row.get("target")
+        if at and target in entities and not mentioned(target, at):
+            out.append(f"done {position}: {target} is mentioned in no cited span ({', '.join(at)[:200]})")
+
     findings = {f["id"]: f for f in record.get("finding", [])}
     for eid, finding in findings.items():
         basis = finding.get("basis")
         if basis == "cited":
             at = finding.get("at", [])
             for other in finding.get("about", []):
-                kind, row = entities[other]
-                if not any(spans.hold(at, kind, name, value) for name, value in _values(row, (*IDENTITY[kind], "aliases"))):
+                if not mentioned(other, at):
                     out.append(f"finding {eid}: {other} is mentioned in no cited span ({', '.join(at)[:200]})")
         elif basis == "inferred":
             behind = set(finding.get("from", []))
@@ -220,13 +233,13 @@ def problems(record, bundle, person_authored=False, confirmed=False):
     for where, table, row in _rows(record):
         number = row.get("technique") if table == "finding" else row.get("id") if table == "technique" else None
         if number:
-            why = _technique_problem(number, row, spans, bundle, model_author)
+            why = _technique_problem(number, row, spans, bundle, model_author, vouched)
             if why:
                 out.append(f"{where.split()[0]} {where.split()[1]}: technique {number}: {why}")
         if table == "protected" and row.get("at") and not spans.hold(row["at"], row["kind"], "name", row["name"]):
             out.append(f"{where}: name {_shown(row['name'])} is in no cited span ({', '.join(row['at'])[:200]})")
     if model_author:
-        out += model_authored_problems(record, bundle)
+        out += model_authored_problems(record, bundle, vouched)
     return out
 
 
@@ -295,19 +308,33 @@ def _carried(record, bundle, finding):
     return False
 
 
-def model_authored_problems(record, bundle=None):
+def model_authored_problems(record, bundle=None, vouched=None):
     """What only a person or a hunt may say, found in a model's record. Without the bundle no hunt outcome can be read,
-    so every confirmed finding is reported."""
+    so every confirmed finding is reported. vouched: the confirming person's name; what is asserted by exactly that name
+    passes, save what only code may write."""
     out = []
-    if record.get("strategy") == "scope-first" or record.get("strategy_by"):
+    if (record.get("strategy") == "scope-first" or record.get("strategy_by")) \
+            and not _mine(vouched, record.get("strategy_by")):
         out.append("strategy: only a person chooses scope-first")
-    out += [f"answers {key}: a model asserts nothing; cite the place" for key in sorted(record.get("answers", {}))
-            if key.endswith("_by")]
+    answers = record.get("answers", {})
+    for question in sorted(QUESTIONS):
+        value, by = answers.get(question), answers.get(f"{question}_by")
+        if _mine(vouched, by):
+            continue
+        if by is not None:
+            out.append(f"answers {question}_by: a model asserts nothing; cite the place")
+        elif value not in (None, "unknown", CAUTIOUS[question]):
+            out.append(f"answers {question}: a model says only unknown or {CAUTIOUS[question]}; "
+                       f"{value} is for a person to say")
     for where, table, row in _rows(record):
-        if row.get("basis") == "asserted" or row.get("by"):
-            out.append(f"{where}: asserted: a model asserts nothing; cite the place")
-        elif row.get("basis") == "inferred":
+        if row.get("basis") == "inferred":
             out.append(f"{where}: inferred: only code infers")
+        elif _mine(vouched, row.get("by")):
+            continue
+        elif row.get("basis") == "asserted" or row.get("by"):
+            out.append(f"{where}: asserted: a model asserts nothing; cite the place")
+        elif table == "done":
+            out.append(f"{where}: done: only a person says that a step was done")
         elif row.get("ends"):
             out.append(f"{where}: ends: only a person says that something ended")
         elif table == "finding" and row.get("standing") == "confirmed" and not _carried(record, bundle, row):

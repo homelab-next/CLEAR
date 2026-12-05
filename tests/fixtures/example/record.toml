@@ -130,7 +130,7 @@ action = "reset-credential"
 target = "u1"
 time = "10:20"
 time_precision = "local time, zone not stated"
-at = ["S1:L2"]
+at = ["S1:L1", "S1:L2"]
 
 [[contradiction]]
 between = ["d1", "f5"]

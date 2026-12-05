@@ -26,6 +26,9 @@ ANSWERS = ("yes", "no", "unknown")
 QUESTIONS = ("active_harm", "attacker_active", "identity_plane_compromised", "privileged_credential_exposed",
              "management_plane_compromised", "data_left", "regulated_data_involved", "backups_clean",
              "responder_channel_trusted")
+# the answer that costs least to believe wrongly: the only one besides "unknown" that a model's record may give. Here and
+# not only in the rules file, so that no rules file widens what a model may say.
+CAUTIOUS = {q: "no" if q in ("backups_clean", "responder_channel_trusted") else "yes" for q in QUESTIONS}
 ROLES = ("incident-lead", "system-owner", "identity-admin", "network-admin", "cloud-admin", "forensics", "legal",
          "executive")
 SOURCE_KINDS = ("ocsf", "json", "hunt-outcome", "log", "report")

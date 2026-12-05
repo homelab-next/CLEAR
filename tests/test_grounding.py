@@ -1,10 +1,11 @@
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
 import example
-from attackclear import grounding, record, sources
-from attackclear.model import load_attack
+from attackclear import grounding, model, record, sources
+from attackclear.model import QUESTIONS, load_attack
 from support import DATA
 
 SKELETONS = load_attack(DATA)
@@ -43,8 +44,10 @@ class Invented(Base):
         self.assertEqual(self.problems(), [])
         # held to a model's rule unless told otherwise: its two findings with a technique no line names
         strict = grounding.problems(self.data, self.bundle)
-        self.assertEqual(len(strict), 2, strict)
-        self.assertEqual(grounding.model_authored_problems(self.data, self.bundle), [])
+        self.assertEqual(len(strict), 3, strict)
+        # and what it says is done is for a person to say
+        said = grounding.model_authored_problems(self.data, self.bundle)
+        self.assertEqual([p.split(":")[0] for p in said], ["done 1"])
         self.assertEqual(grounding.secrets(self.data), [])
         self.assertEqual(grounding.unaccounted(self.data, self.bundle), [])
 
@@ -301,7 +304,71 @@ class Secrets(Base):
         self.assertNotIn("abcdef", found[0])
 
 
+class OnlyAPerson(Base):
+    """The questions that shape the plan, and what is said to be done: a model cannot say them by citing any line."""
+
+    def refused(self, vouched=None):
+        return grounding.model_authored_problems(self.data, self.bundle, vouched)
+
+    def setUp(self):
+        super().setUp()
+        self.data["done"] = []
+
+    def test_an_answer_is_unknown_or_cautious(self):
+        cautious = {q: "yes" for q in QUESTIONS}
+        cautious.update(backups_clean="no", responder_channel_trusted="no")
+        self.assertEqual(model.CAUTIOUS, {q: cautious[q] for q in QUESTIONS})
+        for question, value in cautious.items():
+            other = "no" if value == "yes" else "yes"
+            for given in (value, "unknown"):
+                with self.subTest(question=question, given=given):
+                    self.data["answers"] = {question: given, f"{question}_at": ["S1:L1"]}
+                    self.assertEqual(self.refused(), [])
+            with self.subTest(question=question, given=other):
+                self.data["answers"] = {question: other, f"{question}_at": ["S1:L1"]}
+                found = self.refused()
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(question, found[0])
+
+    def test_the_rules_file_agrees_on_what_is_cautious(self):
+        written = tomllib.loads((DATA / "rules" / "questions.toml").read_text())["question"]
+        self.assertEqual({q: row["cautious"] for q, row in written.items()}, model.CAUTIOUS)
+
+    def test_a_model_says_nothing_is_done(self):
+        self.data["done"] = [{"action": "reset-credential", "target": "u1", "at": ["S1:L1", "S1:L2"]}]
+        found = self.refused()
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("done", found[0])
+        self.assertEqual(self.problems(), [])
+
+    def test_what_is_done_is_cited_where_its_target_is_named(self):
+        self.data["done"] = [{"action": "reset-credential", "target": "u1", "at": ["S1:L2"]}]
+        self.one("done 1", "u1", "S1:L2")
+        self.data["done"][0]["target"] = "incident"
+        self.assertEqual(self.problems(), [])
+
+    def test_what_the_confirmer_asserts_and_nobody_else(self):
+        for name, ok in (("A Person", True), ("another", False)):
+            with self.subTest(name=name):
+                self.data = example.record()
+                self.data["done"] = [{"action": "reset-credential", "target": "u1", "by": name}]
+                self.data["answers"] = {"active_harm": "no", "active_harm_by": name,
+                                        "backups_clean": "yes", "backups_clean_by": name}
+                self.entity("device", hostname="DC-01", basis="asserted", by=name)
+                self.data["finding"][0].update(standing="confirmed", by=name)
+                self.assertEqual(self.refused("A Person") == [], ok, self.refused("A Person"))
+                self.assertTrue(self.refused())
+                self.assertEqual(grounding.problems(self.data, self.bundle, vouched="A Person") == [], False)
+
+
 class ModelAuthored(Base):
+    def setUp(self):
+        super().setUp()
+        self.data["done"] = []
+
+    def record(self):
+        return {**example.record(), "done": []}
+
     def found(self, bundle=True):
         return grounding.model_authored_problems(self.data, self.bundle if bundle else None)
 
@@ -310,13 +377,13 @@ class ModelAuthored(Base):
         self.assertTrue(any("asserted" in p for p in self.found()))
 
     def test_nothing_else_only_a_person_may_say(self):
-        for change in (lambda d: d["answers"].update(data_left="no", data_left_by="x"),
-                       lambda d: d["done"][0].update(by="x"),
+        for change in (lambda d: d["answers"].update(data_left="yes", data_left_by="x"),
+                       lambda d: d["done"].append({"action": "reset-credential", "target": "u1", "by": "x"}),
                        lambda d: d.update(strategy="scope-first", strategy_by="x", strategy_why="y"),
                        lambda d: d["finding"][0].update(ends=True),
                        lambda d: d["finding"][0].update(basis="inferred", **{"from": ["f2"]}),
                        lambda d: d["finding"][0].update(standing="confirmed")):
-            self.data = example.record()
+            self.data = self.record()
             change(self.data)
             self.assertEqual(len(self.found()), 1, self.found())
 
@@ -326,7 +393,7 @@ class ModelAuthored(Base):
         for change in ({"technique": "T1486"}, {"about": ["d2"]}, {"kind": "credential-exposed"},
                        {"at": ["S3:L1"]}):
             with self.subTest(change=change):
-                self.data = example.record()
+                self.data = self.record()
                 self.row("finding", "f2").update(change)
                 self.assertEqual(len(self.found()), 1)
 

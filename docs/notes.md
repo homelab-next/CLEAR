@@ -477,3 +477,7 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   one is a `report` and `intake` says so. HUNT is to be asked for a named hunter in `hunt-outcome/1`.
 - `plan` runs the check of `record check` (form, grounding, secrets) and takes `--person-authored` and
   `--model-author`; it needs the incident folder's sources.
+- Only a person says: a non-cautious answer (`model.CAUTIOUS`, held in code so no rules file widens it), a done step,
+  and what was already a person's. `record confirm --by NAME` allows entries asserted by exactly NAME (never by a
+  proposer or the named model); `plan` and `record check` read the same name from the confirmation of that hash. A cited
+  done row must name its target, so the example's now cites line 1 too.

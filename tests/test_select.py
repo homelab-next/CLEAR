@@ -75,7 +75,7 @@ class Selecting(Base):
     def test_done_marks_its_step(self):
         steps = self.select()
         self.assertEqual(steps["reset-credential@user:m.ortiz"].done,
-                         {"time": "10:20", "time_precision": "local time, zone not stated", "at": ["S1:L2"]})
+                         {"time": "10:20", "time_precision": "local time, zone not stated", "at": ["S1:L1", "S1:L2"]})
         self.assertIsNone(steps["reset-credential@user:adm.kline"].done)
 
     def test_a_refuted_finding_selects_nothing(self):

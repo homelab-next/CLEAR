@@ -217,9 +217,11 @@ def _proposers(data):
     return [m for m in value if isinstance(m, str)] if isinstance(value, list) else []
 
 
-def _check(library, folder, model_author, person_authored):
+def _check(library, folder, model_author, person_authored, confirming=None):
     """(data, problems, notes) of the folder's record. It is held to a model's rules unless a person has confirmed
-    exactly this record or --person-authored declares it, for this run, a person's (grounding.strict)."""
+    exactly this record or --person-authored declares it, for this run, a person's (grounding.strict). confirming: the
+    name of the person confirming it now; they, or whoever confirmed it as it is, vouch for what is asserted by their
+    name."""
     _, data = _record(folder)
     bundle = _bundle(folder)
     found = _formed(library, data)
@@ -229,9 +231,13 @@ def _check(library, folder, model_author, person_authored):
     named = model_author is not None and model_author in (data["author"], *_proposers(data))
     if named and person_authored:
         raise ValueError("--person-authored contradicts --model-author: the record is that model's")
-    confirmed = not named and record.confirmed(folder) is not None
+    confirmation = record.confirmed(folder)
+    confirmed = not named and confirmation is not None
     person = person_authored and not named
-    found = grounding.problems(data, bundle, person, confirmed) + grounding.secrets(data)
+    vouched = confirming or (confirmation["by"] if confirmation else None)
+    if vouched in (model_author, *_proposers(data)):
+        vouched = None
+    found = grounding.problems(data, bundle, person, confirmed, vouched) + grounding.secrets(data)
     if not grounding.strict(data, person, confirmed):
         held = "confirmed by a person as it is" if confirmed else "declared a person's for this run"
     elif _proposers(data):
@@ -327,7 +333,7 @@ def confirm(args):
         raise ValueError("--date is a real calendar date, YYYY-MM-DD")
     if args.model_author is not None and name == args.model_author:
         raise RecordRejected("a model does not confirm a record: a person does")
-    data, found, notes = _check(Library(args.data), args.folder, args.model_author, args.person_authored)
+    data, found, notes = _check(Library(args.data), args.folder, args.model_author, args.person_authored, name)
     if name in _proposers(data):
         raise RecordRejected("a model does not confirm a record: a person does")
     if found:
