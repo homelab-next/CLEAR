@@ -116,3 +116,16 @@ Where the plan was silent, wrong or ambiguous, the reading taken. `decisions.md`
 - Everything printed from a record or a source has control characters escaped.
 - `intake` warns, and goes on, when `--out` is inside a repository.
 - `record confirm` also refuses `--by` equal to `--model-author` or to a name in `proposed_by`.
+
+## Task 15
+- `then` also takes `"any"` (`before` and `gate`): R01, R18, R19 and R22 are about every changing step, whatever its
+  class. `where` also takes `then:eradication` (the action's phase is `eradicate`), for R12. The design's rules could
+  not be said without them.
+- Containment is one group: a `together` rule has `then = "contain"` exactly when its group is `containment`, and that
+  group needs `fallback = ["identity", "network", "machines"]` and a `warning` holding "attacker may notice" (R07).
+- A rule that would make containment (or all that is visible) wait for a capture or a hunt needs
+  `answer:active_harm=no` in `when` (R04); a contradiction gate (`then:contradicted`) is the one exception.
+- `active_harm` must have `cautious = "yes"`, and `holds` says yes for it whatever the file says. A cautious value is
+  `yes` or `no`; an `answer:` condition names `yes` or `no` only, since `unknown` is replaced before it is compared.
+- `one_step_when_small` is the R12 change: on a gate whose decision is `scope-settled` only.
+- `rules.load` refuses a missing file or an `order.toml` with no rule: a plan is never made from a part of them.

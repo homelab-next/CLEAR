@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .model import (ANSWERS, CLASSES, DEVICE_FUNCTIONS, DOMAINS, EFFECTS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS,
                     PHASES, PROTECTED_KINDS, QUESTIONS, REVERSIBLE,
-                    ROLES, USER_TYPES, is_external, load_attack, same)
+                    ROLES, STRATEGIES, USER_TYPES, is_external, load_attack, same)
 
 # written text names evidence, never a security product, a SIEM or a vendor's field. Operating-system artefacts and
 # attacker tools are allowed. An entry ending in "." or "_" is a field prefix.
@@ -469,8 +469,230 @@ def check(data_dir):
         *_folder(data_dir, "responses", skeletons, "not a live technique ID",
                  lambda number, data: response_problems(number, data, skeletons, actions)),
         *_record_files(data_dir, skeletons),
-        # the format of the rules is checked once there is one; they must read and name no product
-        *_folder(data_dir, "rules", None, "not a TOML file", lambda _, data: _denied(data)),
+        *rules_problems(data_dir, actions),
         *_folder(data_dir, "intake", ("ocsf",), "not the intake table", lambda _, data: intake_problems(data)),
         *_folder(data_dir, "bindings", None, "not a TOML file", lambda _, data: binding_problems(data, actions)),
     ]
+
+
+RULE_FILES = ("order", "select", "roles", "questions")
+RULE_KINDS = ("before", "together", "gate")
+RELATE = ("same", "incident", *FINDING_RELATIONS)
+# (required, optional) keys of a rule of each kind, besides the ones every rule has
+_RULE_SHARED = ("id", "kind", "why", "risk"), ("where", "when")
+_RULE_KEYS = {"before": (("first", "then", "relate"), ("ensure",)),
+              "together": (("then", "group", "window"), ("fallback", "warning")),
+              "gate": (("first", "then", "decider", "question"), ("informed_by", "one_step_when_small"))}
+_RULE_ID = re.compile(r"R\d{2}")
+_NAME = re.compile(r"[a-z][a-z0-9-]{1,39}")
+_WHEN = re.compile(r"answer:([a-z_]+)(=|!=)(yes|no)")
+_TECHNIQUE = re.compile(r"T\d{4}(\.\d{3})?")
+# then: filters; "eradication" is every action of the eradicate phase
+WHERE = (*(f"then:{f}" for f in (*FINDING_STATES, "protected", "weak-identity", "unconfirmed", "irreversible",
+                                 "changing", "contradicted", "eradication")),)
+FIRST_WHERE = tuple(f"first:{f}" for f in FINDING_STATES)
+# docs/decisions.md, R07: the order when containment cannot all happen at once, and what is said about it
+TIERS = ["identity", "network", "machines"]
+NOTICE = "attacker may notice"
+CAUTIOUS = ("yes", "no")
+SELECT_KEYS = ("author", "default", "always")
+DEFAULT_KEYS = ("finding", "target", "action", "when")
+ROLE_KEYS = ("title", "decides")
+QUESTION_KEYS = ("ask", "cautious")
+
+
+def _when_problems(row, where, out):
+    for condition in _strings_list(row, "when", out, f"{where} when"):
+        match = _WHEN.fullmatch(condition)
+        name = condition.partition(":")[2]
+        if not (match and match[1] in QUESTIONS) and not (condition.startswith("strategy:") and name in STRATEGIES):
+            out.append(f"{where} when: {condition!r} is not answer:<question>=yes|no, !=, or strategy:<name>")
+
+
+def _waits_on_evidence(row, actions):
+    """Whether a rule would make containment, or all that the attacker sees, wait for a capture or a hunt."""
+    reaches = row.get("then") in ("contain", "attacker-visible") or (
+        row.get("then") == "any" and "then:eradication" not in row.get("where", []))
+    if not reaches:
+        return False
+    if row.get("kind") == "before":
+        return row.get("first") in ("preserve-volatile", "locate")
+    if row.get("kind") != "gate" or "then:contradicted" in row.get("where", []):
+        return False
+    return any(_TECHNIQUE.fullmatch(name)
+               or {"locate", "preserve-volatile"} & set(actions.get(name, {}).get("classes", []))
+               for name in row.get("informed_by", []) if isinstance(name, str))
+
+
+def _rule_problems(where, row, actions, skeletons, out):
+    kind = row.get("kind")
+    if kind not in RULE_KINDS:
+        out.append(f"{where}: missing kind" if kind is None
+                   else f"{where} kind must be one of: {', '.join(RULE_KINDS)}")
+    required, optional = _RULE_KEYS.get(kind if isinstance(kind, str) else None, ((), ()))
+    required = (*_RULE_SHARED[0], *required)
+    allowed = (*required, *_RULE_SHARED[1], *optional)
+    if kind in RULE_KINDS:
+        _unknown(row, allowed, f" in {where}", out)
+    out += [f"{where}: missing {key}" for key in required if key != "kind" and row.get(key) in (None, "")]
+    for key in ("why", "risk", "question", "window", "warning"):
+        _text(row, key, out, f"{where} {key}", RESPONSE_CAP, required=False)
+    rid = row.get("id")
+    if rid is not None and (not isinstance(rid, str) or not _RULE_ID.fullmatch(rid)):
+        out.append(f"{where} id must be R and two digits")
+
+    for key in ("first", "then"):
+        if kind not in RULE_KINDS or key not in row or (kind == "gate" and key == "first"):
+            continue
+        values = CLASSES if key == "first" or kind == "together" else (*CLASSES, "any")
+        _one_of(row, key, values, out, f"{where} {key}")
+    if "relate" in row:
+        _one_of(row, "relate", RELATE, out, f"{where} relate")
+    allowed_where = (*WHERE, *FIRST_WHERE) if kind == "before" else WHERE
+    out += [f"{where} where: {v!r} is not a filter" for v in _strings_list(row, "where", out, f"{where} where")
+            if v not in allowed_where]
+    _when_problems(row, where, out)
+
+    ensure = row.get("ensure")
+    if kind == "before" and ensure is not None:
+        if not isinstance(ensure, str) or ensure not in actions:
+            out.append(f"{where} ensure: unknown action {ensure!r}")
+        elif row.get("first") not in actions[ensure]["classes"]:
+            out.append(f"{where} ensure: {ensure} is not of class {row.get('first')}")
+
+    if kind == "together":
+        group = _text(row, "group", out, f"{where} group", 40, required=False)
+        if group and not _NAME.fullmatch(group):
+            out.append(f"{where} group must be a name of a-z, 0-9 and -")
+        if (row.get("then") == "contain") != (group == "containment"):
+            out.append(f"{where}: containment is one group: the group must be 'containment' exactly when then is contain")
+        if group == "containment":
+            out += [f"{where}: missing {key}" for key in ("fallback", "warning") if key not in row]
+            if "fallback" in row and row["fallback"] != TIERS:
+                out.append(f"{where} fallback must be, in this order: {', '.join(TIERS)}")
+            if "warning" in row and NOTICE not in str(row["warning"]):
+                out.append(f"{where} warning must say that the {NOTICE}")
+        else:
+            out += [f"{where}: {key} is for the containment group" for key in ("fallback", "warning") if key in row]
+
+    if kind == "gate":
+        first = row.get("first")
+        if first is not None and (not isinstance(first, str) or not _NAME.fullmatch(first)):
+            out.append(f"{where} first must name the decision: a-z, 0-9 and -")
+        if "decider" in row:
+            _one_of(row, "decider", ROLES, out, f"{where} decider")
+        if first == "scope-settled":
+            if row.get("decider") != "incident-lead":
+                out.append(f"{where}: scope-settled is decided by the incident-lead")
+            if row.get("then") in ("contain", "attacker-visible"):
+                out.append(f"{where}: scope is never settled before containment")
+        if "one_step_when_small" in row:
+            if not isinstance(row["one_step_when_small"], bool):
+                out.append(f"{where} one_step_when_small must be true or false")
+            if first != "scope-settled":
+                out.append(f"{where}: one_step_when_small is for scope-settled only")
+        for name in _strings_list(row, "informed_by", out, f"{where} informed_by"):
+            if _TECHNIQUE.fullmatch(name):
+                if name not in skeletons:
+                    out.append(f"{where} informed_by: {name!r} is not a live technique ID")
+                if "hunt" not in actions:
+                    out.append(f"{where} informed_by: unknown action 'hunt'")
+            elif name not in actions:
+                out.append(f"{where} informed_by: unknown action {name!r}")
+            elif actions[name]["effect"] != "read-only":
+                out.append(f"{where} informed_by: {name} must be read-only")
+
+    if not any(p.startswith(where) for p in out) and _waits_on_evidence(row, actions) \
+            and "answer:active_harm=no" not in row.get("when", []):
+        out.append(f"{where}: containment waits for a capture or a hunt only when answer:active_harm=no")
+
+
+def _order_problems(data, actions, skeletons):
+    out = []
+    _unknown(data, ("author", "rule"), "", out)
+    seen = set()
+    for position, row in enumerate(_tables(data, "rule", out), 1):
+        rid = row.get("id")
+        where = f"rule {rid if isinstance(rid, str) else position}"
+        if isinstance(rid, str) and rid in seen:
+            out.append(f"{where}: the id {rid} is used twice")
+        seen.add(str(rid))
+        _rule_problems(where, row, actions, skeletons, out)
+    return out
+
+
+def _select_problems(data, actions):
+    out = []
+    _unknown(data, SELECT_KEYS, "", out)
+    targets = tuple(t for t in USE_TARGETS if t != "incident")
+    for where, row in _rows(data, "default", DEFAULT_KEYS, out):
+        _one_of(row, "finding", (*FINDING_STATES, *FINDING_RELATIONS), out, f"{where} finding")
+        _one_of(row, "target", targets, out, f"{where} target")
+        name = _text(row, "action", out, f"{where} action")
+        if name and name not in actions:
+            out.append(f"{where}: unknown action {name!r}")
+        elif name and row.get("target") in targets and row["target"].partition(":")[0] != actions[name]["target"]:
+            out.append(f"{where}: {name} applies to {actions[name]['target']}, not {row['target']}")
+        out += [f"{where} when: {c!r} is not a condition"
+                for c in _strings_list(row, "when", out, f"{where} when") if c not in CONDITIONS]
+    for where, row in _rows(data, "always", ("action",), out):
+        name = _text(row, "action", out, f"{where} action")
+        if name and name not in actions:
+            out.append(f"{where}: unknown action {name!r}")
+        elif name and actions[name]["target"] != "incident":
+            out.append(f"{where}: {name}: its target must be incident")
+    return out
+
+
+def _tables_by_name(data, key, keys, out):
+    """(name, table) of [<key>.<name>] tables."""
+    _unknown(data, ("author", key), "", out)
+    value = data.get(key, {})
+    if not isinstance(value, dict) or not all(isinstance(v, dict) for v in value.values()):
+        out.append(f"{key} must hold tables")
+        return
+    for name, table in sorted(value.items()):
+        _unknown(table, keys, f" in {key} {name}", out)
+        yield name, table
+
+
+def _role_problems(data):
+    out = []
+    for name, table in _tables_by_name(data, "role", ROLE_KEYS, out):
+        if name not in ROLES:
+            out.append(f"{name!r} is not a role")
+        for key in ROLE_KEYS:
+            _text(table, key, out, f"role {name} {key}", RESPONSE_CAP)
+    return out
+
+
+def _question_problems(data):
+    out = []
+    for name, table in _tables_by_name(data, "question", QUESTION_KEYS, out):
+        if name not in QUESTIONS:
+            out.append(f"{name!r} is not a question")
+        _text(table, "ask", out, f"question {name} ask", RESPONSE_CAP)
+        _one_of(table, "cautious", CAUTIOUS, out, f"question {name} cautious")
+        if name == "active_harm" and table.get("cautious") == "no":
+            out.append("question active_harm must be cautious 'yes': unsure whether harm is active means it is")
+    return out
+
+
+def rules_problems(data_dir, actions):
+    """"rules/<file>: <problem>" for the rules folder. actions: the sound action files, by id."""
+    data_dir = Path(data_dir)
+    skeletons = load_attack(data_dir)
+    problems_of = {"order": lambda d: _order_problems(d, actions, skeletons),
+                   "select": lambda d: _select_problems(d, actions), "roles": _role_problems,
+                   "questions": _question_problems}
+    out = _folder(data_dir, "rules", RULE_FILES, "not a rules file",
+                  lambda name, data: problems_of[name](data) + _denied(data))
+    order, _ = load(data_dir / "rules" / "order.toml") if (data_dir / "rules" / "order.toml").is_file() else ({}, None)
+    path = data_dir / "rules" / "questions.toml"
+    # once there are rules, every question needs its cautious answer
+    if path.is_file() or (order or {}).get("rule"):
+        data, _ = load(path) if path.is_file() else ({}, None)
+        listed = (data or {}).get("question", {})
+        out += [f"rules/questions.toml: no entry for {q}" for q in QUESTIONS
+                if not isinstance(listed, dict) or q not in listed]
+    return out

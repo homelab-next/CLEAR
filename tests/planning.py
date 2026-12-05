@@ -1,0 +1,143 @@
+"""Invented actions and rules for the planner's tests. Not the shipped content: that is written later."""
+
+import json
+
+from attackclear.model import QUESTIONS, ROLES
+
+PLATFORMS = '["Windows", "Linux"]'
+
+
+def action(title, phase, domain, target, classes, effect="read-only", reversible="yes", approver="incident-lead",
+           visible=False):
+    lines = [f'author = "writer-model"', f"title = {json.dumps(title)}", f'phase = "{phase}"', f'domain = "{domain}"',
+             f'target = "{target}"', f"classes = {json.dumps(classes)}", f'effect = "{effect}"',
+             f'reversible = "{reversible}"', f'approver = "{approver}"', f"do = {json.dumps(title + '.')}",
+             f"visible = {'true' if visible else 'false'}", f"platforms = {PLATFORMS}"]
+    if reversible != "no":
+        lines.append('rollback = "Undo it, or nothing to undo."')
+    if effect != "read-only":
+        lines += ['breaks = "Whoever depends on it."', 'verify = "It is seen to hold."']
+    if "attacker-visible" in classes:
+        lines.append('visible_how = "The attacker loses it."')
+    return "\n".join(lines) + "\n"
+
+
+def _change(title, phase, domain, target, classes, reversible="yes", effect="changes", approver="system-owner"):
+    return action(title, phase, domain, target, classes, effect, reversible, approver, "attacker-visible" in classes)
+
+
+SEEN = "attacker-visible"
+ACTIONS = {
+    "open-responder-channel": action("Open the channel", "coordinate", "coordination", "incident",
+                                     ["coordinate", "responder-access"]),
+    "test-responder-access": action("Test access", "coordinate", "coordination", "incident", ["responder-access"]),
+    "confirm-record": action("Confirm the record", "coordinate", "coordination", "incident", ["confirm-record"]),
+    "lockout-check": action("Check for lock-out", "coordinate", "coordination", "incident", ["lockout-check"]),
+    "decide-sub-technique": action("Decide the sub-technique", "coordinate", "coordination", "incident",
+                                   ["coordinate"]),
+    "hunt": action("Hunt", "locate", "coordination", "technique", ["locate"]),
+    "check-network": action("Check the network", "locate", "network", "device", ["locate"]),
+    "capture-volatile": action("Capture memory", "preserve", "endpoint", "device", ["preserve-volatile"]),
+    "image-disk": action("Image the disk", "preserve", "endpoint", "device", ["preserve-durable"]),
+    "preserve-artefact": action("Keep the artefact", "preserve", "endpoint", "persistence", ["preserve-durable"]),
+    "isolate-host": _change("Isolate", "contain", "endpoint", "device", ["contain", SEEN, "temporary"]),
+    "disable-account": _change("Disable", "contain", "identity", "user", ["contain", SEEN, "temporary"],
+                               approver="identity-admin"),
+    "revoke-sessions": _change("Revoke sessions", "contain", "identity", "user", ["contain", SEEN],
+                               approver="identity-admin"),
+    "block-endpoint": _change("Block", "contain", "network", "endpoint", ["contain", SEEN, "temporary"],
+                              approver="network-admin"),
+    "reset-credential": _change("Reset", "eradicate", "identity", "user", ["credential-reset", SEEN], "no",
+                                approver="identity-admin"),
+    "remove-scheduled-task": _change("Remove task", "eradicate", "endpoint", "persistence", ["remove", SEEN],
+                                     "partly"),
+    "rebuild-host": _change("Rebuild", "eradicate", "endpoint", "device",
+                            ["rebuild", "destroys-volatile", "destroys-disk", SEEN], "no", "destructive"),
+    "choose-restore-point": action("Choose a restore point", "restore", "data", "device", ["restore-point"]),
+    "restore-data": _change("Restore", "restore", "data", "device", ["restore"], "partly"),
+    "return-to-service": _change("Return", "restore", "endpoint", "device", ["return"]),
+    "verify-absent": action("Verify absent", "verify", "endpoint", "persistence", ["verify"]),
+    "monitor-entity": action("Monitor", "monitor", "endpoint", "device", ["monitor"]),
+}
+
+_FIELDS = ("id", "kind", "first", "then", "relate", "where", "when", "ensure", "group", "window", "fallback",
+           "warning", "decider", "question", "informed_by", "one_step_when_small", "why", "risk")
+
+
+def rule(**fields):
+    return {"why": "Because.", "risk": "Harm.", **fields}
+
+
+def toml_rules(rows):
+    out = []
+    for row in rows:
+        out.append("[[rule]]")
+        out += [f"{key} = {json.dumps(row[key])}" for key in sorted(row, key=_FIELDS.index)]
+        out.append("")
+    return "\n".join(out)
+
+
+def before(rid, first, then, relate, **more):
+    return rule(id=rid, kind="before", first=first, then=then, relate=relate, **more)
+
+
+def gate(rid, first, then, decider="incident-lead", **more):
+    return rule(id=rid, kind="gate", first=first, then=then, decider=decider, question=f"{first}?", **more)
+
+
+RULES = [
+    before("R01", "confirm-record", "any", "incident", where=["then:changing"], ensure="confirm-record"),
+    before("R02", "responder-access", "contain", "incident", ensure="test-responder-access"),
+    before("R03", "preserve-volatile", "destroys-volatile", "same", ensure="capture-volatile"),
+    before("R04", "preserve-volatile", "contain", "same", when=["answer:active_harm=no"], ensure="capture-volatile"),
+    before("R05", "preserve-durable", "remove", "same", ensure="preserve-artefact"),
+    before("R06", "contain", "attacker-visible", "incident"),
+    rule(id="R07", kind="together", then="contain", group="containment", window="one change window",
+         fallback=["identity", "network", "machines"],
+         warning="If this is not done at once the attacker may notice."),
+    before("R08", "contain", "credential-reset", "logged-on", where=["first:compromised"], ensure="isolate-host"),
+    gate("R10", "identity-plane", "credential-reset", when=["answer:identity_plane_compromised!=no"],
+         informed_by=["T1003"]),
+    rule(id="R11", kind="together", then="credential-reset", group="resets", window="one window"),
+    gate("R12", "scope-settled", "any", where=["then:eradication"], one_step_when_small=True),
+    before("R13", "remove", "return", "on"),
+    gate("R14", "restore-point", "restore", "system-owner", when=["answer:backups_clean!=yes"]),
+    before("R15", "remove", "verify", "same"),
+    before("R16", "return", "monitor", "same"),
+    before("R17", "lockout-check", "any", "incident", where=["then:protected"], ensure="lockout-check"),
+    gate("R18", "unconfirmed", "any", where=["then:unconfirmed", "then:irreversible"]),
+    gate("R19", "identify", "any", where=["then:weak-identity", "then:changing"]),
+    before("R20", "preserve-durable", "destroys-disk", "same", ensure="image-disk"),
+    before("R21", "locate", "contain", "incident", when=["strategy:scope-first", "answer:active_harm=no"]),
+    gate("R22", "contradiction", "any", where=["then:contradicted", "then:changing"], informed_by=["check-network"]),
+    before("R23", "rebuild", "return", "same"),
+]
+
+ORDER = toml_rules(RULES)
+
+
+def _default(finding, target, act):
+    return f'[[default]]\nfinding = "{finding}"\ntarget = "{target}"\naction = "{act}"\n'
+
+
+SELECT = "".join(f'[[always]]\naction = "{a}"\n' for a in ("open-responder-channel", "test-responder-access")) + "".join(
+    _default(*row) for row in (
+        ("compromised", "device", "isolate-host"),
+        ("compromised", "device", "capture-volatile"),
+        ("compromised", "device", "return-to-service"),
+        ("compromised", "device", "monitor-entity"),
+        ("compromised", "user", "disable-account"),
+        ("credential-exposed", "user", "disable-account"),
+        ("credential-exposed", "user", "revoke-sessions"),
+        ("credential-exposed", "user", "reset-credential"),
+        ("persistence-present", "persistence:scheduled-task", "preserve-artefact"),
+        ("persistence-present", "persistence:scheduled-task", "remove-scheduled-task"),
+        ("persistence-present", "persistence:scheduled-task", "verify-absent"),
+        ("malicious", "endpoint", "block-endpoint"),
+    ))
+
+ROLES_FILE = "".join(f'[role.{r}]\ntitle = "{r}"\ndecides = "What falls to the {r}."\n' for r in ROLES)
+QUESTIONS_FILE = "".join(
+    f'[question.{q}]\nask = "{q}?"\ncautious = "{"no" if q in ("backups_clean", "responder_channel_trusted") else "yes"}"\n'
+    for q in QUESTIONS)
+RULE_FILES = {"order": ORDER, "select": SELECT, "roles": ROLES_FILE, "questions": QUESTIONS_FILE}
