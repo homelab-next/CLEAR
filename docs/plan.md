@@ -826,13 +826,39 @@ monitor-entity, establish-data-left, decide-notification, rotate-exposed-secrets
   and asserts no `PlanConflict` and a lint-clean plan.
 - [ ] The author key is the worker's model name; these files are `drafted` until the owner or a second model reviews.
 **Added by the revision:** everything `notes.md` lists under "Required of Task 21" and "Further required of Task 21";
-the containment rule's `partial_when` and `doubtful` (Task 21); the rotation and the standalone `foothold` gate of
-Task 22, its `informed_by` being the hunts for directory credential theft and forged tickets that R10's gate names;
-R24's two rules; `rules/research.toml` and the three actions `research-procedure` (phase `locate`, class `research`,
+the containment rule's `partial_when = ["answer:active_harm=yes"]` and `doubtful = ["then:contradicted",
+"then:weak-identity", "then:irreversible"]` (Task 21); `informed_by` on R10's `identity-plane` gate naming the hunts for
+directory credential theft and forged tickets (the stop of Task 22 is in the engine and uses them: no `foothold` gate is
+written, and `plan:has=` does not exist); R24's two rules; `rules/research.toml` and the three actions `research-procedure` (phase `locate`, class `research`,
 target `procedure`, read-only), `approve-procedure` (phase `coordinate`, class `procedure-approval`, target
 `procedure`, read-only, approver `incident-lead`), `establish-product` (phase `locate`, class `establish`, target `device`), `establish-product-of-account` (target
 `user`) and `establish-product-of-resource` (target `resource`), all read-only. `synthetic-stack` binds every action and marks `rebuild-host`
 with a runbook.
+**Traps found by review: each is a requirement with its own test** (write the test first and see it fail):
+- [ ] A select `when` is literal: `unknown` is never `yes`, except for `active_harm`. So no shipped selection may rest on
+  `answer:<question>=yes` to be cautious. `questions.toml` sets `cautious = "yes"` for `identity_plane_compromised`,
+  `data_left` and `privileged_credential_exposed`, and `"no"` for `backups_clean`. Test: with each answer absent, the
+  rules' gates apply as for the cautious value, and nothing a person must have for that case is missing from the plan.
+- [ ] The host of a `malicious` or `executed` process, a `malicious` file or a `persistence-present` finding is
+  contained by default (the engine gives it the `compromised`/`device` defaults, so those defaults must hold
+  `isolate-host`). Test: one record for each, active harm, `isolate-host` on the host.
+- [ ] No `return-to-service`, `lift-isolation` or verification is selected for something no eradication is selected for
+  (a `compromised`/`device` default selects no way back that stands alone). Test: a record with one compromised device
+  and no technique; every verify step in its plan follows an eradication or `decision:cleared:`.
+- [ ] The R19 (`then:weak-identity`) and R22 (`then:contradicted`) gates are required: without either, a test record is
+  refused (I14, I21), and partial containment has no decision to hold a step behind.
+- [ ] R08 covers suspected devices: the account that logged on to a `suspected` compromised device is reset only after
+  its isolation. Test it.
+- [ ] `revoke-cloud-key` has `domain = "identity"`.
+- [ ] A contradiction about a process or a file also gates rebuilding its host. **Reproduce it first**: today the
+  contradiction's `entities` name the process or file only, so `rebuild-host` on the device is not gated. Fix it in the
+  engine and, written separately, in the linter (I21).
+- [ ] A `compromised` or `credential-exposed` resource, and a stolen `key-or-token`, each get a containment step
+  (without one, the whole plan is refused by I18). Test each.
+- [ ] A removal of something that lives on an account or a resource waits for a log step that reaches it (without one,
+  the whole plan is refused by I13). Test a task on a resource and on a user.
+- [ ] A fuzz of at least 4 000 random records against the shipped rules: no plan refused, and no record with
+  `active_harm` not `no` gets a plan with neither containment nor `return_to_hunt`.
 - [ ] The every-kind record plans with research pairs and lints clean; the same
   record with `identity_plane_compromised = yes` and its compromised entities removed plans to `decision:foothold`.
 

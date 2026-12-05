@@ -292,3 +292,16 @@ The case once open here (nothing to contain, and an attacker-visible step refuse
   and incident-wide verifications with nothing to verify are left out.
 - The decision waits for every technique hunt: those selected, those the record's unknowns name, if neither gives any
   then T1003, T1078, T1098, T1556, T1484 and T1558, and for the identity case what the `identity-plane` gate names.
+
+## The linter after the review
+I05 and I19 take the wider "compromised device"; I10 allows a visible step with nothing contained only behind
+`decision:foothold`, and with every containment step held out only after all of them; I12 and I14 need a decision about
+the step's own target that is not a barrier's copy; I18 judges what is held out (it recomputes the doubt); I19 also
+requires the stop when harm may be active and nothing is contained; I20, I21 and I22 treat a directory as above; I22
+forbids any reset with no foothold on the identity plane (I29 then asks no rotation of exposed secrets); I23 also holds
+what comes back to containment, cleaning and verification; I26 computes the bound itself.
+
+## Random records (2026-12-05)
+With the test rules, the only refusals left were content the test rules lack (containment of a resource or a key, a log
+step for what lives on a resource or account); with those added, none of 8 000 was refused, and none with harm possibly
+active had neither containment nor `return_to_hunt`. They are requirements of Task 27.
