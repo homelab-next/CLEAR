@@ -7,6 +7,7 @@ import json
 import unittest
 
 from attackclear import lint, record
+from attackclear.model import PlanRejected
 from test_plan import ancestors, steps
 from test_safety import BY, SID_502, Built, answers, device, finding, identity
 
@@ -60,6 +61,18 @@ class TheWritableControllersAccount(Planned):
                 self.assertEqual(found["incomplete"], [])
                 self.assertIn("disable-account@" + record.Record(data).step_target("u2"),
                               {u["step"] for u in found["unmet"]})
+
+    def test_what_lives_on_the_disputed_account_changes_only_after_the_decision(self):
+        data = account(plane="no", kind="compromised")
+        data["persistence"] = [{"id": "p9", "kind": "scheduled-task", "name": "thing", "on": "u2", **BY}]
+        data["finding"].append(finding("f7", "persistence-present", ["p9"]))
+        try:
+            found = self.of(data)
+        except PlanRejected as refused:
+            self.fail(f"no plan: {refused}")
+        removal = next(s for s in steps(found) if s.startswith("remove-scheduled-task@"))
+        self.assertIn(f"decision:c:answer:{OWN}", ancestors(found, removal))
+        self.assertEqual(self.lines(data, found), [])
 
     def test_the_second_change_is_its_own_gated_step_after_the_first(self):
         found = self.of(account())

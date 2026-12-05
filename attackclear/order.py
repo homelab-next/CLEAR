@@ -145,11 +145,12 @@ class _Order:
 
     def touches(self, contradiction, step):
         """Whether a contradiction stands in the way of a step. A disputed "the identity plane is clean" stands in the
-        way of every reset, and of changing the directory itself, but not of cutting it off."""
+        way of every reset, and of changing the directory (device or account) or what lives on it, but not of cutting
+        it off."""
         if contradiction["kind"] != "answer":
             return step.target in contradiction["entities"] or self.destroys(step, contradiction["entities"])
-        classes, device = self.action(step).classes, self.device_of(step)
-        on_it = device is not None and self.view.targets[device] in contradiction["entities"]
+        classes = self.action(step).classes
+        on_it = any(self.view.targets[e] in contradiction["entities"] for e in self._with_host(self.entity(step)))
         return "credential-reset" in classes or (on_it and "contain" not in classes)
 
     def destroys(self, step, targets):
