@@ -7,6 +7,7 @@ marked inferred with what it came from.
 import datetime
 import hashlib
 import itertools
+import re
 
 from .model import ENTITY_KINDS
 
@@ -181,11 +182,43 @@ def implied(record, library):
     return [found[key] for key in sorted(found)]
 
 
+# how many of year, month, day, hour, minute, second a stated precision vouches for
+_PRECISIONS = {"year": 1, "month": 2, "day": 3, "hour": 4, "minute": 5, "second": 6}
+_PARTS = re.compile(r"([0-9]{4})(?:-([0-9]{2})(?:-([0-9]{2})(?:[T ]([0-9]{2})(?::([0-9]{2})(?::([0-9]{2}))?)?)?)?)?")
+
+
+def _earliest_it_can_mean(time, precision):
+    """(moment, text) of the earliest a time can mean, or None where that cannot be told."""
+    if precision is None:
+        moment = moment_of(time)
+        return None if moment is None else (moment, time)
+    found = _PARTS.match(time)
+    if not found:
+        return None
+    kept = _PRECISIONS.get(precision.strip().lower())
+    parts = [int(p) for p in found.groups() if p is not None]
+    rest = time[found.end():]
+    # a precision of another kind, or a zone other than Z: only the date is trusted, and the day before it bounds it
+    unknown_zone = kept is None or not re.fullmatch(r"(\.[0-9]+)?Z?", rest)
+    kept = 3 if unknown_zone else kept
+    if len(parts) < kept:
+        return None
+    year, month, day, hour, minute, second = parts[:kept] + [1, 1, 0, 0, 0][kept - 1:]
+    try:
+        moment = datetime.datetime(year, month, day, hour, minute, second, tzinfo=datetime.timezone.utc)
+        if unknown_zone:
+            moment -= datetime.timedelta(days=1)
+    except (ValueError, OverflowError):
+        return None
+    return moment, moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def earliest(record):
-    """The earliest time of a finding at least probable, as written; None if no such finding has a comparable time."""
-    times = [(moment, f["time"]) for f in record.findings(least="probable")
-             if (moment := moment_of(f.get("time"))) is not None]
-    return min(times)[1] if times else None
+    """What every compromise known at least probably is no earlier than: the exact time as written, or the start of
+    what a coarser time states. None if there is no time, or one that cannot be bounded (a person then chooses)."""
+    times = [_earliest_it_can_mean(f["time"], f.get("time_precision"))
+             for f in record.findings(least="probable") if "time" in f]
+    return None if not times or None in times else min(times)[1]
 
 
 def unknowns(record, consulted):

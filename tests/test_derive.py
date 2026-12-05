@@ -140,7 +140,8 @@ class Rest(unittest.TestCase):
             finding(d, "f8", kind="compromised", about=["d1"], standing="suspected", time="2026-01-01T00:00:00Z")
             finding(d, "f9", kind="compromised", about=["d2"], time="09:00", time_precision="local")
             finding(d, "f10", kind="malicious", about=["e1"], time="2026-03-03T10:12:43.5Z")
-        self.assertEqual(derive.earliest(made(earlier)), "2026-03-03T10:12:43.5Z")
+        # one with no date could be earlier than all of them: nothing is then known to be a bound
+        self.assertIsNone(derive.earliest(made(earlier)))
 
     def test_unknowns(self):
         def answered(d):

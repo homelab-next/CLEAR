@@ -273,6 +273,49 @@ class ADecisionIsAboutTheStepsOwnTargetLint(test_lint.Base):
                 edge["kind"] = "group"
         self.i12()
 
+COARSE = (("2026-02", "month", "2026-02-01T00:00:00Z"), ("2026", "year", "2026-01-01T00:00:00Z"),
+          ("2026-02-14", "day", "2026-02-14T00:00:00Z"), ("2026-02-14T09:30:00Z", "day", "2026-02-14T00:00:00Z"),
+          ("2026-02-14T09:30Z", "hour", "2026-02-14T09:00:00Z"),
+          ("2026-02-14 09:30", "local time, zone not stated", "2026-02-13T00:00:00Z"),
+          ("09:30", "local time, zone not stated", None), ("in the spring", "month", None),
+          ("2026-02-30", "day", None))
+
+
+def earlier(time, precision, standing="probable"):
+    return incident(device=[device("d1", "WS1")], answers=answers(active_harm="yes"), finding=[
+        finding("f1", "compromised", ["d1"], time="2026-03-03T10:00:00Z"),
+        finding("f2", "compromised", ["d1"], standing, time=time, time_precision=precision)])
+
+
+class ACoarseTimeStillBounds(unittest.TestCase):
+    def test_by_the_start_of_what_it_states_or_not_at_all(self):
+        for time, precision, expected in COARSE:
+            with self.subTest(time=time, precision=precision):
+                self.assertEqual(derive.earliest(record.Record(earlier(time, precision))), expected)
+
+    def test_a_suspicion_does_not_bound(self):
+        found = derive.earliest(record.Record(earlier("2026-02", "month", "suspected")))
+        self.assertEqual(found, "2026-03-03T10:00:00Z")
+
+
+class ACoarseTimeStillBoundsLint(test_lint.Base):
+    def test_i26_a_bound_that_leaves_it_out(self):
+        for time, precision, expected in COARSE:
+            with self.subTest(time=time, precision=precision):
+                self.setUp()
+                self.time("f1", "2026-03-03T10:00:00Z")
+                self.time("f2", time)
+                next(f for f in self.data["finding"] if f["id"] == "f2")["time_precision"] = precision
+                self.plan["earliest_compromise"] = "2026-03-03T10:00:00Z"
+                for step in self.plan["steps"]:
+                    if "restore_before" in step and step["id"] == test_lint.RESTORE:
+                        step["restore_before"] = "2026-03-03T10:00:00Z"
+                found = self.problems()
+                self.assertTrue([p for p in found if p.startswith("I26 ") and str(expected) in p], found)
+                self.plan["earliest_compromise"] = expected
+                next(s for s in self.plan["steps"] if s["id"] == test_lint.RESTORE)["restore_before"] = expected
+                self.assertEqual([p for p in self.problems() if p.startswith("I26 ")], [])
+
 
 if __name__ == "__main__":
     unittest.main()
