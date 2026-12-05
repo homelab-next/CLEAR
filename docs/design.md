@@ -438,8 +438,9 @@ not_planned techniques without a response module; actions the binding lacks
 **The executor contract** (CASE or any other): execute only what `next` returns; obtain the gate's approval from a
 person, showing CLEAR's text for the step (what, on what, effect, breaks, rollback, why now, on what evidence); record
 each step in a ledger (`clear-ledger/1`, JSON lines: step, state `approved | running | done | verified | failed |
-skipped | rolled-back`, who, when, evidence); treat a failed verification or any stop condition as a halt and
-re-plan. `next` is a pure function of plan and ledger. In CASE this maps one-to-one onto its approval gates: a step
+skipped | rolled-back`, who, when, evidence); treat a refused, skipped or failed step as never having happened, so
+that nothing that waits for it starts (`next` never returns it); treat a failed verification or any stop condition as a
+halt and re-plan. `next` is a pure function of plan and ledger. In CASE this maps one-to-one onto its approval gates: a step
 with a gate is an approval request; a decision is a question to the person; a group is one request covering several
 actions. For other frameworks the plan is an ordinary dependency graph (nodes with `after`), which task runners,
 agent graphs and SOAR playbooks all take; `get`, `plan`, `lint` and `next` are four read-only tools.
