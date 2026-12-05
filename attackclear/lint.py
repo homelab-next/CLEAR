@@ -6,7 +6,7 @@ module or a plan changed afterwards cannot be served. A plan with any line retur
 
 I18, I19 and I20 are the owner's changes of R07, R04 and R12 (docs/decisions.md); I21 is that a contradiction is
 decided before anything is changed on what it touches; I22 is R10, I23 is R15, I24 R09, I25 R11, I26 R14, I27 R16,
-I28 R17, I29 R20, I30 R21 and I31 R23. docs/notes.md has the table of rules and invariants, and what is only partly
+I28 R17, I29 R20, I30 R21 and I31 R23; I40 is that a plan with something missing says so and waits for a person. docs/notes.md has the table of rules and invariants, and what is only partly
 restated.
 """
 
@@ -16,6 +16,24 @@ import re
 from . import derive
 from . import record as records
 from .model import GATES, ROLES, ModuleRejected
+
+# The invariants of which one fault can be that something is missing: the plan holds no step at all, of the very thing it
+# is about, that does what is asked. Such a plan can still be served, INCOMPLETE, with a person in front of all that the step would have preceded
+# (I40). Where the step is there and does not come first the order is wrong, and where any other invariant objects the
+# plan is not what it should be: both are refused, always.
+REDUCIBLE = ("I04", "I05", "I13", "I17", "I18", "I19", "I23", "I25", "I27", "I28")
+UNHANDLED = "decision:unhandled:"
+
+
+class Missing(str):
+    """An objection that something is missing: target, what it concerns; lacks, what no step does ("no step ..."); waits,
+    the steps that must then wait for a person."""
+
+    def __new__(cls, line, target, lacks, waits):
+        found = super().__new__(cls, line)
+        found.target, found.lacks, found.waits = target, lacks, tuple(waits)
+        return found
+
 
 STANDING = {"refuted": 0, "suspected": 1, "probable": 2, "confirmed": 3}
 GATE = {name: rank for rank, name in enumerate(GATES)}
@@ -214,6 +232,40 @@ class _Plan:
                     found.update(e for e in self.with_host(eid) if self.kind(e) == "device")
         return sorted(found, key=self.record.step_target)
 
+    # --- what is missing ---
+
+    def incomplete(self):
+        """The rows by which the plan says it is incomplete; those that are not well formed are left out."""
+        rows = self.plan.get("incomplete")
+        return [r for r in rows if isinstance(r, dict) and isinstance(r.get("target"), str)
+                and isinstance(r.get("decision"), str) and _texts(r.get("lacks"))] if isinstance(rows, list) else []
+
+    def lacking(self, line, target, lacks, waits):
+        """The objection that something is missing; none where the plan says so itself and a person's decision about it
+        stands before all of what waits and before the hand-over."""
+        assert line[:3] in REDUCIBLE
+        node = UNHANDLED + target
+        waits = sorted({*waits, *self.of_class("handover")})
+        said = any(r["decision"] == node and lacks in r["lacks"] for r in self.incomplete())
+        if said and node in self.decisions and all(node in self.above(sid) for sid in waits):
+            return []
+        return [Missing(line, target, lacks, waits)]
+
+    def behind_containment(self, target):
+        """The steps that what is not contained would have come before: whatever resets, rebuilds or is seen by the
+        attacker, eradication and after, and the verifications of the thing itself."""
+        contain = set(self.of_class("contain"))
+        out = []
+        for sid, step in sorted(self.steps.items()):
+            action = self.action(sid)
+            if action is None or sid in contain:
+                continue
+            if set(action.classes) & {"credential-reset", "rebuild", "attacker-visible"} \
+                    or action.phase in ("eradicate", "restore", "monitor") \
+                    or (action.phase == "verify" and step["target"] == target):
+                out.append(sid)
+        return out
+
     # --- the invariants ---
 
     def i01_graph(self):
@@ -284,9 +336,11 @@ class _Plan:
         for sid in self.of_class("destroys-volatile"):
             eid = self.entity(sid)
             device = next((e for e in self.with_host(eid) if self.kind(e) == "device"), None)
-            if not any(self.entity(other) == device and other in self.above(sid)
-                       for other in self.of_class("preserve-volatile")):
-                out.append(f"I04 {sid} destroys volatile state and no capture of it comes first")
+            captures = [c for c in self.of_class("preserve-volatile") if self.entity(c) == device]
+            if not set(captures) & self.above(sid):
+                line = f"I04 {sid} destroys volatile state and no capture of it comes first"
+                where = self.steps[sid]["target"] if device is None else self.record.step_target(device)
+                out += [line] if captures else self.lacking(line, where, "captures its volatile state", [sid])
         return out
 
     def refusal(self, node):
@@ -319,9 +373,11 @@ class _Plan:
             if self.kind(user) != "user":
                 devices = compromised
             for device in sorted(devices & compromised, key=self.record.step_target):
-                if not any(self.entity(other) == device and (other in self.above(sid) or self.done(other))
-                           for other in self.of_class("contain")):
-                    out.append(f"I05 {sid} resets before {self.record.step_target(device)} is contained")
+                containing = [c for c in self.of_class("contain") if self.entity(c) == device]
+                if not any(other in self.above(sid) or self.done(other) for other in containing):
+                    name = self.record.step_target(device)
+                    line = f"I05 {sid} resets before {name} is contained"
+                    out += [line] if containing else self.lacking(line, name, "contains it", [sid])
                 asked = {n for c in isolations.get(device, ()) for n in self.above(c) if n in self.decisions}
                 out += [f"I05 {sid}: refusing {node} leaves {self.record.step_target(device)} connected, and the "
                         f"reset is not listed as blocked" for node in sorted(asked) if sid not in self.refusal(node)]
@@ -445,7 +501,7 @@ class _Plan:
         """Whether a decision about this step's own target, and not only about the incident, stands directly before
         it. What a group's barrier copied to a step is not about it."""
         return any(n in self.decisions and n not in GENERAL
-                   and not n.startswith(("decision:held:", "decision:cleared:"))
+                   and not n.startswith(("decision:held:", "decision:cleared:", UNHANDLED))
                    and (n, sid) in self.direct and self.steps[sid]["target"] in self.about(n)
                    for n in self.before[sid])
 
@@ -469,12 +525,20 @@ class _Plan:
         for sid in self.of_class("destroys-disk", "remove"):
             eid = self.entity(sid)
             places = self.with_host(eid)
-            if not any(self.entity(other) in places and other in self.above(sid) for other in kept):
-                out.append(f"I13 {sid} destroys or removes before anything durable is preserved")
+            durable = [other for other in kept if self.entity(other) in places]
+            if not set(durable) & self.above(sid):
+                line = f"I13 {sid} destroys or removes before anything durable is preserved"
+                target = self.steps[sid]["target"]
+                out += [line] if any(self.steps[o]["target"] == target for o in durable) else \
+                    self.lacking(line, target, "preserves anything durable of it", [sid])
             place = self.host(eid) or eid
-            if not any((self.entity(other) == place or self.steps[other]["target"] == "incident")
-                       and other in self.above(sid) for other in logs):
-                out.append(f"I13 {sid} destroys or removes before the logs of where it is are preserved")
+            reaching = [other for other in logs
+                        if self.entity(other) == place or self.steps[other]["target"] == "incident"]
+            if not set(reaching) & self.above(sid):
+                line = f"I13 {sid} destroys or removes before the logs of where it is are preserved"
+                where = self.steps[sid]["target"] if place is None else self.record.step_target(place)
+                own = place is not None and any(self.entity(o) == place for o in reaching)
+                out += [line] if own else self.lacking(line, where, "preserves the logs of it", [sid])
         return out
 
     def i14_weak(self):
@@ -509,7 +573,8 @@ class _Plan:
             return []
         access = self.of_class("responder-access")
         if not access:
-            return ["I17 containment without any step that sees to the responders' access"]
+            return self.lacking("I17 containment without any step that sees to the responders' access", "incident",
+                                "sees to the responders' access", contain)
         out = []
         for first in access:
             if late := [sid for sid in contain if first not in self.above(sid)]:
@@ -640,9 +705,11 @@ class _Plan:
             on_it = [sid for sid in contain if self.entity(sid) == eid]
             name = self.record.step_target(eid)
             if not on_it:
-                out.append(f"I18 {name} is not in the containment")
+                out += self.lacking(f"I18 {name} is not in the containment", name, "contains it",
+                                    self.behind_containment(name))
             elif kind == "user" and not any("revoke-sessions" in self.action(sid).classes for sid in on_it):
-                out.append(f"I18 the sessions of {name} are not revoked with the containment")
+                out += self.lacking(f"I18 the sessions of {name} are not revoked with the containment", name,
+                                    "revokes its sessions with the containment", self.behind_containment(name))
         return out
 
     def i19_foothold(self):
@@ -675,8 +742,10 @@ class _Plan:
         out = []
         contain = self.of_class("contain")
         devices = self.compromised_devices()
-        out += [f"I19 {self.record.step_target(e)} is compromised and no step contains it" for e in devices
-                if not any(self.entity(sid) == e for sid in contain)]
+        for name in (self.record.step_target(e) for e in devices
+                     if not any(self.entity(sid) == e for sid in contain)):
+            out += self.lacking(f"I19 {name} is compromised and no step contains it", name, "contains it",
+                                self.behind_containment(name))
         if self.record.answer("active_harm") != "no":
             slow = set(self.of_class("preserve-volatile", "locate")) | {SCOPE}
             waited = {}
@@ -865,6 +934,19 @@ class _Plan:
         places = {self.record.step_target(e) for e in self.with_host(eid)} | {target}
         return [v for v in self.of_class("verify") if self.steps[v]["target"] in places and sid in self.above(v)]
 
+    def waiting_on(self, first):
+        """What would wait for the verification of an eradication."""
+        eid, found = self.entity(first), []
+        for sid in sorted(self.steps):
+            action = self.action(sid)
+            if action is None or not (set(action.classes) & {"return", "lift"} or action.phase == "monitor"):
+                continue
+            place = self.host(self.entity(sid)) or self.entity(sid)
+            if self.steps[first]["target"] == "incident" or (eid is not None and (
+                    eid == self.entity(sid) or self.lives_on(first, place))):
+                found.append(sid)
+        return found
+
     def i23_verified(self):
         """R15: every eradication is followed by a verification, and return to service (or lifting a measure) waits
         for it."""
@@ -873,7 +955,11 @@ class _Plan:
             if self.action(sid) and self.action(sid).phase == "eradicate":
                 verified[sid] = self.verifications(sid)
                 if not verified[sid]:
-                    out.append(f"I23 {sid} is followed by no verification")
+                    line = f"I23 {sid} is followed by no verification"
+                    target = self.steps[sid]["target"]
+                    own = any(self.steps[v]["target"] == target for v in self.of_class("verify"))
+                    out += [line] if own else self.lacking(
+                        line, target, "verifies what was removed from it", self.waiting_on(sid))
         for sid in self.of_class("return", "lift"):
             eid = self.entity(sid)
             place = self.host(eid) or eid
@@ -904,7 +990,8 @@ class _Plan:
             if named in before and name in self.about(named):
                 cleaned.add(named)
             if not contains:
-                out.append(f"I23 {sid}: {name} is compromised or isolated and is not contained first")
+                line = f"I23 {sid}: {name} is compromised or isolated and is not contained first"
+                out += [line] if device in isolations else self.lacking(line, name, "contains it", [sid])
             if not cleaned:
                 out.append(f"I23 {sid}: nothing removes anything from {name} or rebuilds it, and no decision about "
                            f"that comes first")
@@ -949,12 +1036,16 @@ class _Plan:
             if sid not in group_of:
                 out.append(f"I25 {sid} is reset outside a group of resets")
             if not clean & self.above(sid):
-                out.append(f"I25 {sid}: no clean administrative path is checked first")
+                line = f"I25 {sid}: no clean administrative path is checked first"
+                out += [line] if clean else self.lacking(line, "incident", "checks a clean administrative path", [sid])
             eid = self.entity(sid)
             if self.kind(eid) == "user" and "revoke-sessions" not in self.action(sid).classes and not any(
                     self.entity(other) == eid and group_of.get(other) == group_of.get(sid, "")
                     for other in self.of_class("revoke-sessions")):
-                out.append(f"I25 {sid}: the sessions and tokens are not revoked in the same window")
+                line = f"I25 {sid}: the sessions and tokens are not revoked in the same window"
+                revoked = any(self.entity(other) == eid for other in self.of_class("revoke-sessions"))
+                out += [line] if revoked else self.lacking(
+                    line, self.steps[sid]["target"], "revokes its sessions and tokens", [sid])
         for name in sorted(set(group_of.get(sid) for sid in resets) - {None}):
             if other := sorted(set(self.groups[name]["members"]) - allowed):
                 out.append(f"I25 the group {name} mixes resets with {', '.join(other)}")
@@ -1004,8 +1095,10 @@ class _Plan:
         verifications = set(self.of_class("verify"))
         for sid in lifts:
             target = self.steps[sid]["target"]
-            if not any(self.steps[m]["target"] == target and (m in self.above(sid) or self.done(m)) for m in measures):
-                out.append(f"I27 {sid} lifts no measure that comes before it")
+            own = [m for m in measures if self.steps[m]["target"] == target]
+            if not any(m in self.above(sid) or self.done(m) for m in own):
+                line = f"I27 {sid} lifts no measure that comes before it"
+                out += [line] if own else self.lacking(line, target, "puts in place the measure to be lifted", [sid])
             if not verifications & self.above(sid):
                 out.append(f"I27 {sid} lifts before any verification")
         lifted = {self.steps[sid]["target"] for sid in lifts}
@@ -1021,9 +1114,13 @@ class _Plan:
         except (ValueError, LookupError):
             return []       # I11 says so
         checks = set(self.of_class("lockout-check"))
-        return [f"I28 {sid} changes a protected entity with no lock-out check first" for sid in self.changing()
-                if sid not in checks and self.is_protected(self.entity(sid), protected)
-                and not checks & self.above(sid)]
+        out = []
+        for sid in self.changing():
+            if sid not in checks and self.is_protected(self.entity(sid), protected) and not checks & self.above(sid):
+                line = f"I28 {sid} changes a protected entity with no lock-out check first"
+                out += [line] if checks else self.lacking(
+                    line, self.steps[sid]["target"], "checks that responders are not locked out", [sid])
+        return out
 
     def i29_data_left(self):
         """R20: while data may have left: keep the evidence of it, establish what left, decide on telling before
@@ -1071,6 +1168,23 @@ class _Plan:
         for first in self.of_class("locate"):
             if early := [sid for sid in contain if first not in self.above(sid)]:
                 out.append(f"I30 scope-first, yet {first} does not precede: {', '.join(early)}")
+        return out
+
+    def i40_incomplete(self):
+        """A plan with something missing says so: one row for each decision about it, each such decision the
+        incident-lead's, and its refusal blocks all that waits for it."""
+        rows = self.plan.get("incomplete", [])
+        said = sorted(r["decision"] for r in self.incomplete())
+        found = sorted(node for node in self.decisions if node.startswith(UNHANDLED))
+        out = []
+        if not isinstance(rows, list) or len(rows) != len(said) or said != found \
+                or any(r["decision"] != UNHANDLED + r["target"] for r in self.incomplete()):
+            out.append("I40 what the plan lists as incomplete is not what its decisions say is missing")
+        for node in found:
+            if self.decisions[node]["decider"] != "incident-lead":
+                out.append(f"I40 {node} is for the incident-lead")
+            if missing := sorted({sid for sid in self.steps if node in self.above(sid)} - self.refusal(node)):
+                out.append(f"I40 refusing {node} must list what it blocks; not listed: {', '.join(missing)}")
         return out
 
     def said_done(self):

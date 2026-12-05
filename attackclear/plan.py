@@ -2,6 +2,10 @@
 
 The same record and library give the same bytes: there is no model, clock, chance or environment here, and nothing of
 the machine that made the plan is written into it. A plan the linter does not pass is not returned.
+
+Where all the linter objects to is that something is missing (lint.Missing), the plan is not thrown away: each place
+gets a decision for a person in front of all that the missing step would have preceded, the plan is marked incomplete
+and goes through the linter once more. Nothing is taken out and no edge is dropped, so this only adds waiting.
 """
 
 import hashlib
@@ -18,6 +22,8 @@ GATE_ORDER = ("none", "approve", "two-person")
 LABELS = ("phase", "domain", "effect", "reversible", "approver", "needs", "do", "breaks", "verify", "rollback",
           "visible", "visible_how")
 AGAIN = "Add it to the record and plan again."
+UNHANDLED_ASK = ("The plan holds no step for what is missing here. Has a person done it by other means, or decided to go "
+                 "on without it?")
 # design 2.5, and the owner's reopening of a scope settled in one step (R12)
 STOP = tuple({"when": when, "halts": halts, "then": then} for when, halts, then in (
     ("A new compromised entity or technique is found.", "Every step not yet started.", AGAIN),
@@ -117,6 +123,39 @@ def _blocks(ordered):
                 option["blocks"] = sorted(ordered.graph.descendants(decision["id"]) & nodes)
 
 
+def _leave_to_a_person(ordered, missing):
+    """For each place where something is missing, one decision before everything that would have come after it. Returns
+    the plan's "incomplete" rows. Edges are only added; what was done behind such a decision is to be done again."""
+    places = {}
+    for line in missing:
+        places.setdefault(line.target, []).append(line)
+    rows = []
+    for target, lines in sorted(places.items()):
+        node = f"{lint.UNHANDLED}{target}"
+        lacks = sorted({line.lacks for line in lines})
+        why = f"No step of the plan {'; no step of the plan '.join(lacks)}."
+        waits = sorted({sid for line in lines for sid in line.waits})
+        ordered.graph.add(node)
+        for line in sorted(lines):
+            for sid in line.waits:
+                ordered.graph.edge(node, sid, "gate", line[:3], why)
+        ordered.decisions.append({
+            "id": node, "about": [target], "question": UNHANDLED_ASK, "decider": "incident-lead", "why": why,
+            "rules": [], "default": order.DEFAULT, "informed_by": [],
+            "options": [{"answer": "proceed", "unblocks": waits}, {"answer": order.DEFAULT, "unblocks": []}]})
+        rows.append({"target": target, "decision": node, "lacks": lacks})
+    order.close_groups(ordered.graph, {g["id"]: g["members"] for g in ordered.groups})
+    if cycle := ordered.graph.cycle():
+        raise ordered.graph.conflict(cycle)
+    ordered.decisions.sort(key=lambda d: d["id"])
+    behind = {sid for row in rows for sid in ordered.graph.descendants(row["decision"])}
+    for step in ordered.steps:
+        if step.id in behind and step.done is not None:
+            step.done = None
+            ordered.repeated = sorted({*ordered.repeated, step.id})
+    return rows
+
+
 def _step(step, library, record, implied, binding, ordered, waves, held, group_of):
     action = library.actions[step.action]
     bound = (binding or {}).get("action", {}).get(step.action)
@@ -179,50 +218,59 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
     ordered = order.apply(steps, record, library, loaded, implied, contradictions, protected,
                           confirmed=None if confirmed is None else {"by": str(confirmed.get("by", ""))})
     held = set() if min_status is None else _hold(ordered, library, record, min_status)
-    _blocks(ordered)
 
-    waves = ordered.graph.waves()
-    group_of = {member: g["id"] for g in ordered.groups for member in g["members"]}
-    made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of) for s in ordered.steps]
-    made.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
-    gates = {s["id"]: s["gate"] for s in made}
-    groups = [{**g, "wave": waves[f"group:{g['id']}"],
-               "gate": max((gates[m] for m in g["members"]), key=GATE_ORDER.index)} for g in ordered.groups]
-    planned = {s.id for s in ordered.steps}
-    consulted = {*ordered.consulted, *select.consulted(record, library, loaded)}
+    def assemble(incomplete):
+        _blocks(ordered)
+        waves = ordered.graph.waves()
+        group_of = {member: g["id"] for g in ordered.groups for member in g["members"]}
+        made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of) for s in ordered.steps]
+        made.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
+        gates = {s["id"]: s["gate"] for s in made}
+        groups = [{**g, "wave": waves[f"group:{g['id']}"],
+                   "gate": max((gates[m] for m in g["members"]), key=GATE_ORDER.index)} for g in ordered.groups]
+        planned = {s.id for s in ordered.steps}
+        consulted = {*ordered.consulted, *select.consulted(record, library, loaded)}
 
-    found = {
-        "schema": SCHEMA,
-        "record_id": record.id,
-        "record_sha256": record_sha256,
-        "record_confirmed": confirmed is not None,
-        "content_sha256": library.content_hash(),
-        "attack_version": _attack_version(library),
-        "binding": binding_name,
-        "binding_sha256": None if binding_name is None else library.binding_hash(binding_name),
-        "strategy": record.strategy,
-        "earliest_compromise": derive.earliest(record),
-        "min_status": min_status,
-        "standing": _standing(library, made),
-        # the hunt has to find what to act on: the plan stops at decision:foothold
-        "return_to_hunt": any(d["id"] == order.FOOTHOLD for d in ordered.decisions),
-        "assumptions": _assumptions(record, implied, loaded, consulted),
-        "unknowns": derive.unknowns(record, consulted),
-        "contradictions": contradictions,
-        "repeated": ordered.repeated,
-        "unmet": ordered.unmet,
-        "done_unmatched": sorted({key for key, _ in select.done_rows(select.View(record, implied))} - planned),
-        "not_planned": not_planned,
-        "missing_here": [] if binding is None else library.missing(binding, [s["action"] for s in made]),
-        "steps": made,
-        "decisions": [{**d, "wave": waves[d["id"]]} for d in ordered.decisions],
-        "groups": groups,
-        "no_group": ordered.no_group,
-        "edges": ordered.graph.edges(),
-        "stop": [dict(entry) for entry in STOP],
-        "handover": {},
-    }
-    found["sha256"] = plan_sha256(found)
-    if problems := lint.problems(found, record, library):
+        found = {
+            "schema": SCHEMA,
+            "incomplete": incomplete,
+            "record_id": record.id,
+            "record_sha256": record_sha256,
+            "record_confirmed": confirmed is not None,
+            "content_sha256": library.content_hash(),
+            "attack_version": _attack_version(library),
+            "binding": binding_name,
+            "binding_sha256": None if binding_name is None else library.binding_hash(binding_name),
+            "strategy": record.strategy,
+            "earliest_compromise": derive.earliest(record),
+            "min_status": min_status,
+            "standing": _standing(library, made),
+            # the hunt has to find what to act on: the plan stops at decision:foothold
+            "return_to_hunt": any(d["id"] == order.FOOTHOLD for d in ordered.decisions),
+            "assumptions": _assumptions(record, implied, loaded, consulted),
+            "unknowns": derive.unknowns(record, consulted),
+            "contradictions": contradictions,
+            "repeated": ordered.repeated,
+            "unmet": ordered.unmet,
+            "done_unmatched": sorted({key for key, _ in select.done_rows(select.View(record, implied))} - planned),
+            "not_planned": not_planned,
+            "missing_here": [] if binding is None else library.missing(binding, [s["action"] for s in made]),
+            "steps": made,
+            "decisions": [{**d, "wave": waves[d["id"]]} for d in ordered.decisions],
+            "groups": groups,
+            "no_group": ordered.no_group,
+            "edges": ordered.graph.edges(),
+            "stop": [dict(entry) for entry in STOP],
+            "handover": {},
+        }
+        found["sha256"] = plan_sha256(found)
+        return found
+
+    found = assemble([])
+    problems = lint.problems(found, record, library)
+    if problems and all(isinstance(line, lint.Missing) for line in problems):
+        found = assemble(_leave_to_a_person(ordered, problems))
+        problems = lint.problems(found, record, library)
+    if problems:
         raise PlanRejected("\n".join(problems))
     return found

@@ -330,3 +330,27 @@ active had neither containment nor `return_to_hunt`. They are requirements of Ta
 - **Verification with nothing to verify:** with no foothold, a verification of an account whose reset is not planned
   is behind `decision:foothold` (kept rather than dropped: it may be the only verification of something removed from
   that account) (I22).
+
+## Missing or in the wrong order (design 2.3)
+- "Missing" is judged per thing: no step **of the step's own target** (durable evidence, verification), **of the place**
+  (logs) or **of the entity** (containment, capture, sessions); for the incident-wide ones (access, clean path, lock-out
+  check) none at all. An incident-wide log step, or a disk image or host verification, that no rule places before the
+  step does not make it "wrong order": otherwise the commonest gaps would refuse the whole plan again. It still
+  satisfies the invariant where it does come first.
+- I22 (no directory rotation), I29, I07, I12, I14, I16, I20, I21 and I26 stay refusals although something may be absent:
+  they are faults of the rules file, not of one thing in the record.
+- I40, not I32: design 7.12 already gives I32 to I39 to research.
+- The linter says what waits (`lint.Missing.waits`), the planner only adds those edges, and the linter judges the result
+  by the same sets: a set that is too small there is not caught by the second pass. Its tests name the members.
+- Nothing is ever removed to make a plan fit: waiting was always enough.
+- Exit code 3. `clearplan plan` was added now, without `--out` (Task 31).
+- Wrong or too narrow before this: "Required of Task 21" says a missing verify, log or containment action refuses the
+  plan; it now makes it incomplete.
+
+## Random records after the second review (2026-12-05)
+With the test rules plus two restore orderings the test content lacks (remove, rebuild before restore), and gaps in the
+selection on purpose: 10 000 valid random records and then 9 000 with an independent check, none refused, none with
+harm possibly active and neither containment nor `return_to_hunt`, and no served plan with a return or lift before an
+isolation of its device, a reset before an isolation of a device the account logged on to, a decision whose refusal
+releases something, or a return of, or reset beside, an uncontained device without its person's decision. About 45 in
+100 were incomplete, from those gaps: Task 27's content is held to "none incomplete".

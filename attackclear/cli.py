@@ -4,17 +4,19 @@ Content: get a technique's response or one section of it, show an action, list t
 print the hashes for a record. Input: take sources into an incident folder, list their candidates, draft, check, show
 and confirm the incident record. It reads and writes files; it never acts.
 
-Exit 0, or 1 for a failed check or a rejected file or record, or 2 for input it does not know.
+Exit 0, or 1 for a failed check or a rejected file, record or plan, or 2 for input it does not know, or 3 for a plan
+that is served and is incomplete.
 """
 
 import argparse
 import sys
 from pathlib import Path
 
-from . import adapters, candidates, checks, derive, grounding, record, sources, status, tomlout
+from . import adapters, candidates, checks, derive, grounding, record, render, sources, status, tomlout
+from . import plan as planner
 from .library import DATA, Library
-from .model import (QUESTIONS, SECTIONS, SOURCE_KINDS, STATUSES, ModuleRejected, RecordRejected, UnknownAction,
-                    UnknownBinding, UnknownPlatform, UnknownSection, UnknownTechnique)
+from .model import (QUESTIONS, SECTIONS, SOURCE_KINDS, STATUSES, ModuleRejected, PlanConflict, PlanRejected,
+                    RecordRejected, UnknownAction, UnknownBinding, UnknownPlatform, UnknownSection, UnknownTechnique)
 
 # the sections of a whole response, in order; MITRE's mitigations are shown only when asked for
 WHOLE = ("residue", "uses", "implies", "locate", "harden", "assess", "blind", "sources")
@@ -294,6 +296,23 @@ def show(args):
     return 0
 
 
+# a plan that is served with something missing: neither whole nor refused
+INCOMPLETE = 3
+
+
+def planned(args):
+    library = Library(args.data)
+    _, data = _record(args.folder)
+    found = _formed(library, data)
+    if found:
+        for problem in found:
+            _say(problem)
+        return 1
+    made = planner.build(record.Record(data), library, args.binding, record.confirmed(args.folder), args.min_status)
+    print(planner.dumps(made) if args.format == "json" else render.markdown(made), end="")
+    return INCOMPLETE if made["incomplete"] else 0
+
+
 def confirm(args):
     name = args.by.strip()
     if not name or len(name) > 100 or not name.isprintable():
@@ -360,6 +379,11 @@ def parser():
     taken.add_argument("--kind", action="append", metavar="NAME=KIND", help=", ".join(SOURCE_KINDS))
     found = command("candidates", help="what in the sources looks like an entity or a technique")
     found.add_argument("folder")
+    of_plan = command("plan", help="the plan of an incident folder's record; exit 3 if it is incomplete")
+    of_plan.add_argument("folder")
+    of_plan.add_argument("--binding", help="an environment")
+    of_plan.add_argument("--format", choices=("md", "json"), default="md")
+    of_plan.add_argument("--min-status", help="hold steps resting on content below this status")
     of_record = command("record", help="the incident record")
     steps = of_record.add_subparsers(dest="step", required=True)
 
@@ -398,14 +422,17 @@ def main(argv=None):
             return intake(args)
         if args.command == "candidates":
             return listed_candidates(args)
+        if args.command == "plan":
+            return planned(args)
         if args.command == "record":
             return {"new": new_record, "draft": draft, "check": check_record, "show": show,
                     "confirm": confirm}[args.step](args)
         run = {"get": get, "action": action, "list": listing, "hash": hashes}[args.command]
         return run(Library(args.data), args)
     # a rejected file or record is a ValueError too, so these are caught first
-    except (ModuleRejected, RecordRejected) as error:
-        print(f"clearplan: {_safe(error)}", file=sys.stderr)
+    except (ModuleRejected, RecordRejected, PlanRejected, PlanConflict) as error:
+        for line in str(error).splitlines():
+            print(f"clearplan: {_safe(line)}", file=sys.stderr)
         return 1
     except (UnknownTechnique, UnknownAction, UnknownSection, UnknownPlatform, UnknownBinding, ValueError, OSError) as error:
         print(f"clearplan: {_safe(error)}", file=sys.stderr)

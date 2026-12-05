@@ -50,7 +50,8 @@ says which, and "copied" means byte-for-byte except the package name.
   did not make; report leftovers you find.
 - Do not create a repository, commit or push unless the owner's stage decision says so. Do not read private folders;
   everything needed is in HUNT and in these two files.
-- Exit codes of the command: 0; 1 for a failed check, a rejected file, record or plan; 2 for input it does not know.
+- Exit codes of the command: 0; 1 for a failed check, a rejected file, record or plan; 2 for input it does not know;
+  3 for a plan that is served and is incomplete (design 2.3).
 
 ## Review focus (every reviewer, every task)
 1. **Wrong order must fail.** Any change to `order.py`, `lint.py` or `rules/order.toml` is reviewed against the
@@ -854,10 +855,10 @@ with a runbook.
   contradiction's `entities` name the process or file only, so `rebuild-host` on the device is not gated. Fix it in the
   engine and, written separately, in the linter (I21).
 - [ ] A `compromised` or `credential-exposed` resource, and a stolen `key-or-token`, each get a containment step
-  (without one, the whole plan is refused by I18). Test each.
+  (without one, the plan is incomplete, I18). Test each.
 - [ ] A removal of something that lives on an account or a resource waits for a log step that reaches it (without one,
-  the whole plan is refused by I13). Test a task on a resource and on a user.
-- [ ] A fuzz of at least 4 000 random records against the shipped rules: no plan refused, and no record with
+  the plan is incomplete, I13). Test a task on a resource and on a user.
+- [ ] A fuzz of at least 4 000 random records against the shipped rules: no plan refused and none incomplete, and no record with
   `active_harm` not `no` gets a plan with neither containment nor `return_to_hunt`.
 - [ ] The every-kind record plans with research pairs and lints clean; the same
   record with `identity_plane_compromised = yes` and its compromised entities removed plans to `decision:foothold`.
@@ -949,6 +950,8 @@ approval step whose procedure hash changed.
 `next PLAN --ledger FILE`; `diff OLD NEW`; `approval PLAN NODE`; `handover PLAN --to hunt|harden|assess`;
 `scenarios` (runs every shipped scenario, prints `clean` or the problems).
 - [ ] Tests: each command on the example; exit codes; `plan` never writes anywhere but `--out`.
+**Built already (second review):** `plan DIR [--binding B] [--format md|json] [--min-status S]`, to stdout, exit 3 for
+an incomplete plan.
 **Added by the revision:** `plan DIR [--procedures DIR] [--as-of YYYY-MM-DD] [--reference DIR]` and
 `research request DIR [--key K] [--out DIR] [--format json|md] [--show]` (default: writes
 `DIR/research/requests/<id>.json`; `--show` prints the exact bytes and writes nothing; exit 1 with the leak problems).

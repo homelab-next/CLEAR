@@ -46,12 +46,23 @@ def _before(plan):
     return found
 
 
+def _incomplete(plan):
+    """What a reader must see before anything else of a plan that has something missing."""
+    rows = plan.get("incomplete")
+    if not rows:
+        return []
+    return ["**INCOMPLETE PLAN: something it needs is missing. A person decides; until then what waits for it stays "
+            "blocked.**", "",
+            *(f"- {inert(r['target'])}: no step of the plan {'; nor '.join(plain(v) for v in r['lacks'])} "
+              f"(see {inert(r['decision'])})" for r in rows), ""]
+
+
 def _header(plan):
     standing = plan["standing"]
     counts = ", ".join(f"{n} {name}" for name, n in sorted(standing["counts"].items()))
     binding = "none" if plan["binding"] is None else f"{plain(plan['binding'])} ({plan['binding_sha256']})"
     return [
-        f"# Response plan {inert(plan['record_id'])}", "",
+        f"# Response plan {inert(plan['record_id'])}", "", *_incomplete(plan),
         f"- record: {plan['record_sha256']}",
         f"- record confirmed by a person: {'yes' if plan['record_confirmed'] else 'NO'}",
         f"- library content: {plan['content_sha256']}",
@@ -208,11 +219,13 @@ def approval(plan, node_id):
     """What an approver is shown for one step or group. Anything else raises ValueError."""
     steps = {s["id"]: s for s in plan["steps"]}
     if node_id in steps:
-        return "\n".join([f"# Approve {inert(node_id)}", "", *_step(plan, steps[node_id])]) + "\n"
+        return "\n".join([*_incomplete(plan), f"# Approve {inert(node_id)}", "",
+                          *_step(plan, steps[node_id])]) + "\n"
     group = next((g for g in plan["groups"] if f"group:{g['id']}" == node_id), None)
     if group is None:
         raise ValueError(f"no step or group {node_id!r} in this plan")
-    out = [f"# Approve the group {inert(group['id'])} as one", "", f"- window: {plain(group['window'])}",
+    out = [*_incomplete(plan), f"# Approve the group {inert(group['id'])} as one", "",
+           f"- window: {plain(group['window'])}",
            f"- gate: {group['gate']}", f"- why: {plain(group['why'])}", ""]
     if group.get("held_out"):
         out += [plain(group["warning"]), "",

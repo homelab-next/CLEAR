@@ -269,6 +269,23 @@ The plan names the hash of the record it was made from.
 Two implementations of the same safety properties, one driven by data and one written out, is deliberate: a wrong
 rule or a wrong module cannot produce a served plan that breaks an invariant.
 
+**Missing, or in the wrong order.** A lint failure does not always mean the plan is wrong; sometimes the content has
+no step for one thing (a resource no action contains, a removal no log step reaches). Throwing the whole plan away would
+leave the responder with nothing, so the two are told apart.
+
+| | Invariants | What happens |
+|---|---|---|
+| **Missing**: the plan holds no step of the thing itself that does what is asked | I04 (no capture of the device), I05, I19, I23 (a device nothing contains), I13 (no durable step on the target, or no log step on the place), I17 (no access step), I18 (an entity nothing contains; sessions no containment step revokes), I23 (no verification step on the target of an eradication, where none after it looks at what it lives on either), I25 (no check of the administrative path; no step revoking that account's sessions), I27 (a lift where no step puts the measure in place), I28 (no lock-out check) | `decision:unhandled:<target>`, the incident-lead's, default "do not proceed", before everything the step would have preceded and before the hand-over; the plan is **incomplete** |
+| **Wrong order**: such a step is there and does not come first; and every objection of every other invariant | all others, and the above where the step exists | the plan is refused |
+
+Containment that is missing is waited for by every reset, rebuild, eradication, step the attacker can see, restore,
+return, lift and monitoring step, and by the verifications of the thing. One refusal line that is not "missing" refuses
+the whole plan. Only waiting is added: no step is taken out and no edge dropped; what the record said was done behind
+such a decision is planned again. The reduced plan goes through the same linter once more, and if anything is left it is
+refused. The linter itself requires the list in `incomplete[]` (target, decision, what is lacking), the decision, that
+all of what waits is behind it and that its refusal blocks it (I40). Every rendering and approval text begins with the
+list, and the command exits 3.
+
 ### 2.4 Domains
 The same rules cover every domain because actions carry classes, not because domains are special-cased:
 
@@ -409,6 +426,7 @@ tell a description from an instruction; the review does, and it is a named revie
 **The plan** is JSON (`schema = "clear-plan/1"`), with a Markdown rendering of the same content for people.
 
 ```
+incomplete[] what is missing (2.3): target, decision, what no step does; empty for a whole plan
 header      record id and hash, library content hash, ATT&CK version, binding and its hash, strategy
 standing    the weakest status among the modules and rules used ("rests on 3 drafted modules")
 assumptions inferred findings and the unknowns planned as their cautious branch
