@@ -251,7 +251,7 @@ spread over eighty files and never reviewed as a whole).
 | R13 | Persistence and attacker artefacts are removed from a device before it is restored or returned to service | re-infection |
 | R14 | Unless `backups_clean = yes`, and always where no time bounds the compromise (none stated, one that cannot be bounded, or a standing compromise-type finding with no time): a person chooses a restore point earlier than the earliest known compromise before any restore | restoring the intruder |
 | R15 | Every eradication is followed by a verification, and return to service waits for it | assumed success |
-| R16 | Return to service precedes the monitoring period; temporary containment measures are lifted only after verification, each by its own step | forgotten blocks, early closure |
+| R16 | Return to service precedes the monitoring period; temporary containment measures are lifted only after verification, each by its own step; what is compromised, however weakly, is released or returned only after scope is settled, the identity plane is decided (unless said clean) and the accounts used on it are verified (rows R77 to R80, invariant I45) | forgotten blocks, early closure |
 | R17 | A step on a protected entity gets a lock-out check and a second approver | locking out responders |
 | R18 | A step that is not fully reversible and rests on findings below `confirmed` waits behind a decision naming them | destroying on a suspicion |
 | R19 | A device with weak identity gets read-only steps until identified | isolating the wrong machine |

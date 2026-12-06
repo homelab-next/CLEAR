@@ -59,6 +59,12 @@ class TheScenario(Base):
         self.assertEqual(self.steps[restore]["gate"], "two-person")
         self.assertIsNone(self.steps[restore]["procedure"])
 
+    def test_the_backup_server_is_released_and_returned_after_scope_the_identity_plane_and_the_account_reset(self):
+        for step in ("lift-isolation@device:bk-03", "return-to-service@device:bk-03"):
+            for before in ("decision:scope-settled", "decision:identity-plane", "reset-credential@user:adm.vega",
+                           "verify-credential-dead@user:adm.vega"):
+                self.assertTrue(scenarios.reaches(self.made, before, step), (before, step))
+
     def test_the_responder_is_told_in_the_plan(self):
         text = render.markdown(self.made)
         self.assertIn("Containment is partial: the attacker may notice.", text)

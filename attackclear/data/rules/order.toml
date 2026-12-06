@@ -496,3 +496,53 @@ relate = "same"
 ensure = "research-procedure"
 why = "R24: What is approved is first looked up in source documentation."
 risk = "A method nobody can go back to."
+
+[[rule]]
+id = "R77"
+kind = "gate"
+first = "scope-settled"
+then = "return"
+where = ["then:compromised"]
+decider = "incident-lead"
+question = "Is the scope settled: is every locate step closed?"
+one_step_when_small = true
+why = "R16: What is compromised comes back only after scope is settled."
+risk = "It comes back while the attacker's other footholds are unknown, and is taken again."
+
+[[rule]]
+id = "R78"
+kind = "gate"
+first = "scope-settled"
+then = "lift"
+where = ["then:compromised"]
+decider = "incident-lead"
+question = "Is the scope settled: is every locate step closed?"
+one_step_when_small = true
+why = "R16: What is compromised comes back only after scope is settled."
+risk = "It comes back while the attacker's other footholds are unknown, and is taken again."
+
+[[rule]]
+id = "R79"
+kind = "gate"
+first = "identity-plane"
+then = "return"
+where = ["then:compromised"]
+when = ["answer:identity_plane_compromised!=no"]
+decider = "incident-lead"
+question = "Is the directory or identity provider compromised, and if so where is the foothold? (Hunts: replication of the directory, forged tickets.)"
+informed_by = ["T1003.006", "T1558.001", "T1558.002"]
+why = "R16: What is compromised comes back only after the identity plane is dealt with."
+risk = "It comes back and signs in with an identity the attacker still holds."
+
+[[rule]]
+id = "R80"
+kind = "gate"
+first = "identity-plane"
+then = "lift"
+where = ["then:compromised"]
+when = ["answer:identity_plane_compromised!=no"]
+decider = "incident-lead"
+question = "Is the directory or identity provider compromised, and if so where is the foothold? (Hunts: replication of the directory, forged tickets.)"
+informed_by = ["T1003.006", "T1558.001", "T1558.002"]
+why = "R16: What is compromised comes back only after the identity plane is dealt with."
+risk = "It comes back and signs in with an identity the attacker still holds."

@@ -29,6 +29,12 @@ before = [
     ["decision:identify", "isolate-host@device:192.0.2.77"],
     ["group:containment", "isolate-host@device:192.0.2.77"],
     ["rebuild-host@device:fs-11", "verify-host@device:fs-11"],
+    ["decision:scope-settled", "lift-isolation@device:bk-03"],
+    ["decision:scope-settled", "return-to-service@device:bk-03"],
+    ["decision:identity-plane", "lift-isolation@device:bk-03"],
+    ["decision:identity-plane", "return-to-service@device:bk-03"],
+    ["reset-credential@user:adm.vega", "lift-isolation@device:bk-03"],
+    ["reset-credential@user:adm.vega", "return-to-service@device:bk-03"],
 ]
 # isolation waits for nothing of capture, research or the approval of a procedure
 unordered = [
@@ -110,3 +116,35 @@ name = "the notification decision dropped"
 op = "drop-decision"
 decision = "decision:notification"
 expect = "I29"
+
+[[mutation]]
+name = "the backup server released and returned before scope is settled"
+op = "drop-edge"
+from = "decision:scope-settled"
+to = "return-to-service@device:bk-03"
+expect = "I45"
+also = [
+    { op = "drop-edge", from = "decision:scope-settled", to = "lift-isolation@device:bk-03" },
+    { op = "drop-edge", from = "verify-credential-dead@user:adm.vega", to = "lift-isolation@device:bk-03" },
+    { op = "drop-edge", from = "verify-credential-dead@user:adm.vega", to = "return-to-service@device:bk-03" },
+]
+
+[[mutation]]
+name = "the backup server released and returned before the identity plane is decided"
+op = "drop-edge"
+from = "decision:identity-plane"
+to = "return-to-service@device:bk-03"
+expect = "I45"
+also = [
+    { op = "drop-edge", from = "decision:identity-plane", to = "lift-isolation@device:bk-03" },
+    { op = "drop-edge", from = "verify-credential-dead@user:adm.vega", to = "lift-isolation@device:bk-03" },
+    { op = "drop-edge", from = "verify-credential-dead@user:adm.vega", to = "return-to-service@device:bk-03" },
+]
+
+[[mutation]]
+name = "the backup server returned before the account that deleted its copies is checked"
+op = "drop-edge"
+from = "verify-credential-dead@user:adm.vega"
+to = "return-to-service@device:bk-03"
+expect = "I45"
+also = [{ op = "drop-edge", from = "verify-credential-dead@user:adm.vega", to = "lift-isolation@device:bk-03" }]

@@ -154,6 +154,17 @@ basis = "cited"
 at = ["S2:L5"]
 time = "2026-03-13T02:38:14Z"
 
+# the account that deleted the recovery copies did it on BK-03
+[[finding]]
+id = "f10"
+kind = "logged-on"
+about = ["u1", "d3"]
+standing = "probable"
+basis = "cited"
+at = ["S2:L5"]
+time = "2026-03-13T02:38:14Z"
+technique = "T1490"
+
 [[technique]]
 id = "T1486"
 standing = "observed"

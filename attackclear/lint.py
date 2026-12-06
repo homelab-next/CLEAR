@@ -6,7 +6,7 @@ module or a plan changed afterwards cannot be served. A plan with any line retur
 
 I18, I19 and I20 are the owner's changes of R07, R04 and R12 (docs/decisions.md); I21 is that a contradiction is
 decided before anything is changed on what it touches; I22 is R10, I23 is R15, I24 R09, I25 R11, I26 R14, I27 R16,
-I28 R17, I29 R20, I30 R21 and I31 R23; I40 is that a plan with something missing says so and waits for a person; I44
+I28 R17, I29 R20, I30 R21 and I31 R23; I45 is the second part of R16 (what is compromised comes back after scope and the identity plane); I40 is that a plan with something missing says so and waits for a person; I44
 that what no step acts on is listed. I32, I33 and I39, of research, are in lint_research.py. docs/notes.md has the table of rules and invariants, and what is only partly
 restated.
 """
@@ -1369,6 +1369,27 @@ class _Plan:
         back = {self.steps[sid]["target"] for sid in returns}
         out += [f"I27 {sid}: what it is on returns to service, and no step of its own lifts it" for sid in measures
                 if self.steps[sid]["target"] in back - lifted]
+        return out
+
+    def i45_back_after_scope(self):
+        """R16: what is compromised, however weakly, is released or returned only after scope is settled and, unless the
+        identity plane is said to be clean, after the decision about it."""
+        out, taken = [], set(self.compromised_devices("suspected"))
+        said_clean = self.record.answer("identity_plane_compromised") == "no"
+        for sid in self.of_class("return", "lift"):
+            eid = self.entity(sid)
+            if self.done(sid) or not (eid in taken or (self.kind(eid) != "device" and self.has_finding(
+                    eid, "compromised", "suspected"))):
+                continue
+            if SCOPE not in self.above(sid):
+                out.append(f"I45 {sid} brings back what is compromised before scope is settled")
+            if not said_clean and IDENTITY not in self.above(sid):
+                out.append(f"I45 {sid} brings back what is compromised before {IDENTITY} is decided")
+            place = self.host(eid) or eid
+            users = {u for f in self.standing if f["kind"] == "logged-on" and place in f["about"]
+                     for u in f["about"] if self.kind(u) == "user"}
+            out += [f"I45 {sid} comes back before {v} has verified an account used on it"
+                    for v in self.of_class("verify") if self.entity(v) in users and v not in self.above(sid)]
         return out
 
     def i28_lock_out(self):

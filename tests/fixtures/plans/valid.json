@@ -537,6 +537,48 @@
    "rule": "R24",
    "to": "restore-data@device:ws-0142",
    "why": "Because."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R78",
+   "to": "lift-isolation@device:ws-0142",
+   "why": "What is compromised comes back only after scope is settled, the identity plane is dealt with and the accounts used on it are verified."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R80",
+   "to": "lift-isolation@device:ws-0142",
+   "why": "What is compromised comes back only after scope is settled, the identity plane is dealt with and the accounts used on it are verified."
+  },
+  {
+   "from": "verify-credential-dead@user:m.ortiz",
+   "kind": "rule",
+   "rule": "R75",
+   "to": "lift-isolation@device:ws-0142",
+   "why": "What is compromised comes back only after scope is settled, the identity plane is dealt with and the accounts used on it are verified."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "gate",
+   "rule": "R77",
+   "to": "return-to-service@device:ws-0142",
+   "why": "What is compromised comes back only after scope is settled, the identity plane is dealt with and the accounts used on it are verified."
+  },
+  {
+   "from": "decision:identity-plane",
+   "kind": "gate",
+   "rule": "R79",
+   "to": "return-to-service@device:ws-0142",
+   "why": "What is compromised comes back only after scope is settled, the identity plane is dealt with and the accounts used on it are verified."
+  },
+  {
+   "from": "verify-credential-dead@user:m.ortiz",
+   "kind": "rule",
+   "rule": "R73",
+   "to": "return-to-service@device:ws-0142",
+   "why": "What is compromised comes back only after scope is settled, the identity plane is dealt with and the accounts used on it are verified."
   }
  ],
  "groups": [
@@ -1452,9 +1494,12 @@
    "action_effect": "changes",
    "after": [
     "confirm-record@incident",
+    "decision:identity-plane",
+    "decision:scope-settled",
     "group:containment:done",
     "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
-    "verify-clean-host@device:ws-0142"
+    "verify-clean-host@device:ws-0142",
+    "verify-credential-dead@user:m.ortiz"
    ],
    "approver": "system-owner",
    "because": [
@@ -1478,18 +1523,21 @@
    "target": "device:ws-0142",
    "verify": "It is seen to hold.",
    "visible": false,
-   "wave": 6
+   "wave": 8
   },
   {
    "action": "return-to-service",
    "action_effect": "changes",
    "after": [
     "confirm-record@incident",
+    "decision:identity-plane",
+    "decision:scope-settled",
     "rebuild-host@device:ws-0142",
     "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
     "restore-data@device:ws-0142",
     "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
-    "verify-clean-host@device:ws-0142"
+    "verify-clean-host@device:ws-0142",
+    "verify-credential-dead@user:m.ortiz"
    ],
    "approver": "system-owner",
    "because": [
@@ -1513,7 +1561,7 @@
    "target": "device:ws-0142",
    "verify": "It is seen to hold.",
    "visible": false,
-   "wave": 6
+   "wave": 8
   },
   {
    "action": "monitor-entity",
@@ -1543,7 +1591,7 @@
    "target": "device:ws-0142",
    "verify": "",
    "visible": false,
-   "wave": 7
+   "wave": 9
   },
   {
    "action": "verify-credential-dead",

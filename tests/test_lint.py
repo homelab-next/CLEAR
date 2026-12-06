@@ -715,7 +715,23 @@ class Verified(Base):
     def test_a_reset_nothing_verifies(self):
         self.plan["steps"] = [s for s in self.plan["steps"] if s["id"] != DEAD]
         self.plan["edges"] = [e for e in self.plan["edges"] if DEAD not in (e["from"], e["to"])]
+        for step in self.plan["steps"]:
+            step["after"] = [a for a in step["after"] if a != DEAD]
         self.refused("I23", RESET)
+
+    def test_what_is_compromised_is_not_returned_before_the_account_used_on_it_is_verified(self):
+        for step in (RETURN, LIFT):
+            self.drop(DEAD, step)
+        found = self.problems()
+        self.assertEqual({p.split()[0] for p in found}, {"I45"}, found)
+        self.assertTrue(all(DEAD in p for p in found), found)
+
+    def test_what_is_compromised_is_not_returned_before_the_identity_plane_is_decided(self):
+        for step in (RETURN, LIFT):
+            for first in (IDENT, DEAD):
+                self.drop(first, step)
+        found = self.problems()
+        self.assertTrue([p for p in found if p.startswith("I45") and IDENT in p], found)
 
     def test_returned_before_the_verification(self):
         self.drop(CLEAN, RETURN)
@@ -1102,7 +1118,8 @@ class SmallIncident(Base):
 
     def test_an_unanswered_identity_question_is_not_small(self):
         del self.data["answers"]["identity_plane_compromised"], self.data["answers"]["identity_plane_compromised_by"]
-        self.assertEqual({p.split()[0] for p in self.problems()}, {"I20"})
+        # nor is an unanswered one allowed to come back without the identity plane decided (I45)
+        self.assertEqual({p.split()[0] for p in self.problems()}, {"I20", "I45"})
 
 
 if __name__ == "__main__":
