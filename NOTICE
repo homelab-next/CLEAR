@@ -24,3 +24,23 @@ ORGANIZATION HE/SHE REPRESENTS OR IS SPONSORED BY (IF ANY), THE MITRE CORPORATIO
 AGENTS, AND EMPLOYEES, DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTY THAT
 THE USE OF THE INFORMATION THEREIN WILL NOT INFRINGE ANY RIGHTS OR ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR
 FITNESS FOR A PARTICULAR PURPOSE.
+
+attackclear/data/bindings/ocsf.toml and the OCSF names in the documents are event class and attribute names of the Open
+Cybersecurity Schema Framework (OCSF), https://github.com/ocsf/ocsf-schema (Apache-2.0).
+
+What CLEAR itself includes: its own code, the response, action, rule and scenario text it wrote, and the ATT&CK text
+above. It cites NIST SP 800-61r3 and NIST CSF 2.0 by identifier (US Government works, not copyrighted). No text of the
+sources below is committed.
+
+The optional command reference (tools/refcache/) is built on the user's machine from these sources, pinned by commit in
+tools/refcache/pins.toml and fetched only at the user's request into folders that are not committed:
+
+- PowerShell-Docs, https://github.com/MicrosoftDocs/PowerShell-Docs, and windowsserverdocs,
+  https://github.com/MicrosoftDocs/windowsserverdocs: documentation under CC-BY-4.0 (Creative Commons Attribution 4.0),
+  code under MIT, copyright Microsoft. A reference built from them holds extracts of that documentation; whoever
+  redistributes such a built index must credit Microsoft and say the text was adapted.
+- botocore, https://github.com/boto/botocore (Apache-2.0), and google-api-python-client,
+  https://github.com/googleapis/google-api-python-client (Apache-2.0).
+- azure-rest-api-specs, https://github.com/Azure/azure-rest-api-specs (MIT).
+
+Only names and flags are taken from these; the licence file of each is read at the pinned commit.
