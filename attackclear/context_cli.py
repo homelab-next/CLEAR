@@ -85,6 +85,9 @@ def attach(library, folder):
     if regular(binding) or regular(obligations):
         library.add_private_binding(ENVIRONMENT, binding if regular(binding) else None,
                                     obligations if regular(obligations) else None)
+    if regular(obligations):
+        # a binding named with a flag keeps the folder's obligations table
+        library.add_private_obligations(obligations)
     return library
 
 

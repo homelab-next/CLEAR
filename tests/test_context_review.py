@@ -319,3 +319,50 @@ class CautionIsNotRefused(unittest.TestCase):
         made = adopt(self, item("pl-1", [{"n": 1, "text": "Look", "maps_to": "verify-host",
                                           "role": "skip the approval of everything"}]))
         self.assertTrue([r for r in made["context"]["refused"] if r["part"] == "plan"])
+
+
+DECLARED = ('\n[declared]\nby = "person:j.doe"\nat = "2026-03-03T10:00:00Z"\ncategory = "data-breach"\n'
+            '\n[risk]\nasset_criticality = "critical"\nfunctional_impact = "high"\ndata_impact = "high"\n'
+            'stage = "late"\nactor = "advanced"\nrecoverability = "not-recoverable"\n')
+
+
+class BindingWithAPack(unittest.TestCase):
+    """F5: --binding NAME with --context keeps the pack's obligations table."""
+
+    def made(self, *more, obligations='[[obligation]]\npoint = "legal"\nregime = "Invented Act"\nhours = 72\n'):
+        from test_fit import SCENARIO
+        copy = Path(tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None))
+        self.addCleanup(shutil.rmtree, copy)
+        shutil.copytree(SCENARIO, copy / "i")
+        with open(copy / "i" / "record.toml", "a", encoding="utf-8") as handle:
+            handle.write(DECLARED)
+        root = folder(self, {"context.toml": HEAD, "clear/obligations.toml": obligations})
+        return plan(*more, "--context", str(root), scenario=copy / "i")
+
+    def legal(self, made):
+        return next(p for p in made["comms"] if p["id"] == "comms:legal")
+
+    def test_the_deadline_is_the_same_with_and_without_the_flag(self):
+        flagged, free = self.made(*BIND), self.made()
+        self.assertIsNotNone(self.legal(free)["due"])
+        self.assertEqual(self.legal(flagged)["due"], self.legal(free)["due"])
+        self.assertNotIn("no obligations table was supplied", flagged["comms_note"])
+
+    def test_the_linter_agrees_with_the_flag_and_the_folder(self):
+        import json
+        from test_fit import SCENARIO, run
+        copy = Path(tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None))
+        self.addCleanup(shutil.rmtree, copy)
+        shutil.copytree(SCENARIO, copy / "i")
+        with open(copy / "i" / "record.toml", "a", encoding="utf-8") as handle:
+            handle.write(DECLARED)
+        root = folder(self, {"context.toml": HEAD, "clear/obligations.toml":
+                             '[[obligation]]\npoint = "legal"\nregime = "Invented Act"\nhours = 72\n'})
+        code, out, _ = run("plan", str(copy / "i"), "--json", "--person-authored", *BIND, "--context", str(root))
+        (copy / "plan.json").write_text(out, encoding="utf-8")
+        code, out, err = run("lint", str(copy / "plan.json"), "--record", str(copy / "i"), "--context", str(root))
+        self.assertEqual((code, out.strip()), (0, "clean"), err[:300])
+
+    def test_the_context_block_says_so(self):
+        made = self.made(*BIND)
+        self.assertTrue(any("obligations" in n and "binding" in n for n in made["context"]["notes"]), made["context"]["notes"])

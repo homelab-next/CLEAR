@@ -467,13 +467,16 @@ def _planned(args, requests=None, parts=None):
                             models=_models(args), reference=_reference(args))
     plain = planner.build(made, library, args.binding, record.confirmed(args.folder),
                           getattr(args, "min_status", None), store=store, bundle=bundle, requests=requests)
+    said = [f"--binding {args.binding} is the binding used, and clear/obligations.toml of the folder is added to its "
+            "obligations"] if library.obligations_added(args.binding) else []
     return plain if family is None else _fitted(plain, family, library, made, bundle, store,
-                                                getattr(args, "adopt", None) == "plan")
+                                                getattr(args, "adopt", None) == "plan", said)
 
 
-def _fitted(plain, family, library, made, bundle, store, adopt=False):
+def _fitted(plain, family, library, made, bundle, store, adopt=False, said=()):
     """The plan laid over with the pack of the private folder. A fitted plan the linter refuses is not returned."""
     pack = context_cli.load_pack(family, context_cli.vocab_of(library))
+    pack.notes += said
     fitted = fit.apply(plain, pack, library, adopt=adopt)
     where = {"incident": store.incident, "sources": store.sources, "models": store.models,
              "reference": store.reference, "effects": store.effects, "library": store.library}

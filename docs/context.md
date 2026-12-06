@@ -41,7 +41,7 @@ CLEAR's own `clear/`:
 | File | Stands for | When the flag is given |
 |---|---|---|
 | `clear/binding.toml` | `--binding NAME`: how each action is done here (a plan calls it `environment`) | the flag wins |
-| `clear/obligations.toml` | `[[obligation]]` rows, added to the environment binding's own | read with the binding |
+| `clear/obligations.toml` | `[[obligation]]` rows, added to the binding's own | kept: with the flag, they are added to the named binding's rows (the flag wins per key, the table is not dropped), and the plan's `context.notes` says so |
 | `clear/procedures/` | `--procedures DIR`: the environment's library of approved procedures | the flag wins |
 | `clear/sources.toml` | `--sources FILE`: a private table of trusted hosts | the flag, or `CLEAR_SOURCES` of the MCP server, wins |
 | `clear/context.toml` | CLEAR's own items, in the schema of the pack (its preferred tools, for one) | read after the shared top |

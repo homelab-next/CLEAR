@@ -33,6 +33,7 @@ class Library:
         self._ruleset = None
         # the environment file of a private folder: name -> (binding.toml, obligations.toml), either may be None
         self._private = {}
+        self._obligations = None
         for path in sorted(self.data_dir.glob("actions/*.toml")):
             data, broken = checks.load(path)
             problems = [broken] if broken else checks.action_problems(path.stem, data, set(self.platforms))
@@ -104,6 +105,15 @@ class Library:
         obligations table, added to the binding's own. A binding of the data folder with the name keeps it."""
         self._private[name] = (None if binding is None else Path(binding), None if obligations is None else Path(obligations))
 
+    def add_private_obligations(self, path):
+        """The obligations table of a private folder, added to the rows of any binding that is named with a flag: a flag
+        names the binding, and the folder's own table is kept."""
+        self._obligations = Path(path)
+
+    def obligations_added(self, name):
+        """Whether a private folder's obligations table is added to the binding of this name."""
+        return name is not None and self._obligations is not None and self._private_binding(name) is None
+
     def _private_binding(self, name):
         if name in self._private and name not in {p.stem for p in self.data_dir.glob("bindings/*.toml")}:
             return self._private[name]
@@ -117,14 +127,16 @@ class Library:
         problems = [broken] if broken else checks.binding_problems(data, self._raw_actions)
         if problems:
             raise ModuleRejected(f"the binding {name} is rejected, run clearplan check: {'; '.join(problems[:3])}")
+        if self._obligations is not None:
+            data = self._environment(name, None, self._obligations, data)
         return data
 
     def missing(self, binding, action_names):
         """The actions the binding does not say how to do, sorted."""
         return sorted(set(action_names) - set(binding.get("action", {})))
 
-    def _environment(self, name, binding, obligations):
-        data, rows = {}, []
+    def _environment(self, name, binding, obligations, base=None):
+        data, rows = dict(base or {}), []
         for path, key in ((binding, None), (obligations, "obligation")):
             if path is None:
                 continue
@@ -144,6 +156,9 @@ class Library:
     def binding_hash(self, name):
         if (held := self._private_binding(name)) is not None:
             return _json_sha256({path.name: file_sha256(path) for path in held if path is not None})
+        if self._obligations is not None:
+            return _json_sha256({"binding": file_sha256(self._binding_path(name)),
+                                 self._obligations.name: file_sha256(self._obligations)})
         return file_sha256(self._binding_path(name))
 
     def _hash_of(self, paths):
