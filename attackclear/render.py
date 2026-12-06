@@ -257,9 +257,14 @@ def _procedure(taken):
     return out
 
 
-def procedure(plan, research, key, checked):
+WITHHELD = "shown to a person by the command line only"
+
+
+def procedure(plan, research, key, checked, to_a_person=True):
     """The approver's view of one answer: statement, excerpt, host, level, retrieval time, danger and command check
-    side by side. research: the folder as read (answer.Research); checked: approval.checks_of."""
+    side by side. research: the folder as read (answer.Research); checked: approval.checks_of. to_a_person: where
+    False (a model's client) the hash to approve by and the list of what each approver acknowledges are not given:
+    they are all that `research approve` needs, and a person is shown them by the command line."""
     waiting = next((r["steps"] for r in plan.get("research", []) if r["key"] == key), [])
     found = research.answer
 
@@ -280,7 +285,8 @@ def procedure(plan, research, key, checked):
         return out
 
     out = [f"# Procedure for {ident(key)}", "",
-           f"- procedure_sha256: {checked.get('procedure_sha256') or 'none'}",
+           f"- procedure_sha256: {checked.get('procedure_sha256') or 'none'}" if to_a_person
+           else f"- procedure_sha256: {WITHHELD}",
            f"- request_sha256: {checked['request_sha256']}",
            f"- steps that wait for it: {_listed(waiting)}",
            f"- researcher: {inert(found.get('researcher', 'not said'))}; result: {inert(found.get('result', ''))}",
@@ -337,6 +343,8 @@ def procedure(plan, research, key, checked):
     out += [f"- gap {inert(g.get('item'))}: {inert(g.get('searched'))}" for g in found.get("gap", [])
             if isinstance(g, dict)] or ["- none"]
     out += ["", "## Each approver acknowledges", ""]
+    if not to_a_person:
+        return "\n".join([*out, f"- the list is {WITHHELD}"]) + "\n"
     out += [f"- {inert(item)}" for item in sorted({
         *(f"unverified:{n}" for n in checked["unverified"]), *(f"gap:{g}" for g in checked["gaps"]),
         *checked["danger"], *(f"local:{s}" for s in checked["local"]),

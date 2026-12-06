@@ -27,7 +27,7 @@ library of the family follows (contract number 1).
 - A plan step says `action_effect` beside `effect`; `effect` is kept in `clear-plan/1` and leaves at `clear-plan/2`.
 - `python3 -m attackclear.mcp [--data DIR]`: a read-only MCP server (stdio) with `clear_describe`, `clear_find`,
   `clear_get`, `clear_lint`, `clear_list`, `clear_next`, `clear_plan`, `clear_approval` (what an approver is shown),
-  `clear_research_request` (the requests; nothing is written) and `clear_research_show`. Each result has the text, which starts with
+  `clear_research_request` (the requests; nothing is written) and `clear_research_show` (the approver's view without the hash to approve by or the list to acknowledge: `research show` on the command line gives a person both). Each result has the text, which starts with
   the status, and `structuredContent`, the same answer `--json` prints. No tool confirms, approves or answers: who a
   person is comes from the host as a principal (`person:NAME`, `persona:NAME`; `model:NAME` confirms and approves
   nothing). The incident folder, the executor's ledger, the table of trusted hosts and the declaration that a person wrote

@@ -390,7 +390,7 @@ class Tools:
         if not judged:
             raise ToolError("no folder of that request holds an answer in the incident folder served", code="bad-input")
         _, _, research, checked, _ = judged[0]
-        shown = render.procedure(found[0], research, key, checked)
+        shown = render.procedure(found[0], research, key, checked, to_a_person=False)
         head = "status: none (an approver's view says nothing of how far content is trusted)"
         return f"{head}\n{shown}", contract.answer("research_show", {"id": rid, "key": key,
                                                                    "text": clean(shown, TEXT_CAP)}, private=True)

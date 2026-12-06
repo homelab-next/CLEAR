@@ -267,7 +267,7 @@ class OfResearch(unittest.TestCase):
         # the fixture's answer for the removal of the example's planted task, invented
         sys.path.insert(0, str(REPO / "tests"))
         import researching
-        from attackclear import procedure, record, plan
+        from attackclear import answer, procedure, record, plan
         from attackclear.library import Library
         folder = self.folder.parent / "research-incident"
         shutil.copytree(self.folder, folder)
@@ -287,8 +287,22 @@ class OfResearch(unittest.TestCase):
         self.assertTrue(found["structuredContent"]["ok"], found["structuredContent"])
         shown = found["structuredContent"]["data"]
         self.assertEqual(shown["id"], request_["id"])
-        self.assertIn("procedure_sha256", shown["text"])
+        # a model's client is not given what `research approve` needs: the hash and the list to acknowledge
+        self.assertNotRegex(shown["text"], r"[0-9a-f]{64}.*\n.*request_sha256|procedure_sha256: [0-9a-f]{64}")
+        self.assertIn("procedure_sha256: shown to a person by the command line only", shown["text"])
+        self.assertIn("## Each approver acknowledges", shown["text"])
+        self.assertIn("the list is shown to a person by the command line only", shown["text"])
+        self.assertNotIn("unverified:", shown["text"])
+        self.assertNotIn("gap:", shown["text"])
         self.assertNotIn(str(folder), json.dumps(found))
+        # the command line, to a person, still gives both
+        from attackclear import approval as approving
+        from attackclear import render as rendering
+        research = answer.Research(folder / "research" / request_["id"])
+        person = rendering.procedure(made, research, "remove-scheduled-task/exampleos-server/12.4",
+                                     approving.checks_of(research, request_, Library(), None, None))
+        self.assertRegex(person, r"procedure_sha256: [0-9a-f]{64}")
+        self.assertIn("unverified:", person)
         after = {p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
         self.assertEqual(after, before)
 
