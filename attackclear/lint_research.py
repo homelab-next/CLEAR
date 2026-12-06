@@ -246,8 +246,7 @@ def i39(made, needing, bundle):
 
 # --- what a plan says is approved ---
 
-def _name(text):
-    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", str(text)).casefold())
+_name = approval.person
 
 
 def _holds_all(made, sid, key):

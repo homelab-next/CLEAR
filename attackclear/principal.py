@@ -12,10 +12,25 @@ import unicodedata
 KINDS = ("person", "model", "persona")
 
 
+# letters of other scripts that look like a letter of ours: one person's name is one name, however it is spelled
+CONFUSABLE = str.maketrans({
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d",
+    "ɡ": "g", "һ": "h", "к": "k", "м": "m", "н": "h", "т": "t", "в": "b", "ο": "o", "α": "a", "ν": "v", "ι": "i",
+    "ρ": "p", "τ": "t", "κ": "k", "χ": "x", "υ": "u", "ε": "e", "ℓ": "l"})
+_PREFIX = re.compile(r"[A-Za-z][A-Za-z0-9 _-]{0,24}")
+
+
 def parse(text):
-    """(the kind, the name): the kind is None for a name written bare."""
-    kind, colon, name = str(text).strip().partition(":")
-    return (kind, name.strip()) if colon and kind in KINDS else (None, str(text).strip())
+    """(the kind, the name): the kind is None for a name written bare, "invalid" for a prefix that is no kind. The kind
+    is read whatever its case or spacing (Model:x, model :x)."""
+    text = str(text).strip()
+    kind, colon, name = text.partition(":")
+    folded = unicodedata.normalize("NFKC", kind).strip().casefold()
+    if colon and folded in KINDS:
+        return folded, name.strip()
+    if colon and _PREFIX.fullmatch(unicodedata.normalize("NFKC", kind).strip()):
+        return "invalid", name.strip()
+    return None, text
 
 
 def name_of(text):
@@ -29,12 +44,23 @@ def kind_of(text):
 def sound(text):
     """Whether this is a name, in the sense of 'a person's name': printable, not empty, not long."""
     name = name_of(text)
-    return bool(name) and len(str(text).strip()) <= 100 and str(text).strip().isprintable()
+    return bool(name) and kind_of(text) != "invalid" and len(str(text).strip()) <= 100 \
+        and str(text).strip().isprintable()
+
+
+def identity(text):
+    """One name for one person, whatever the spelling: the kind taken off, NFKC, look-alike letters of other scripts
+    read as ours, case and punctuation gone. The planner, the linter and the approvals all use this and nothing else."""
+    folded = unicodedata.normalize("NFKC", name_of(text)).translate(CONFUSABLE)
+    return re.sub(r"[\W_]+", "", folded.casefold())
+
+
+def mixed_script(text):
+    """Whether the letters of a name come from more than one script: a way to write one name that is not ours."""
+    scripts = {unicodedata.name(c, "?").split()[0] for c in name_of(text) if c.isalpha()}
+    return len(scripts) > 1
 
 
 def same(one, other):
     """Whether two principals name one person, however each is written: letters and digits, whatever the case."""
-    def norm(text):
-        return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", name_of(text)).casefold())
-
-    return bool(norm(one)) and norm(one) == norm(other)
+    return bool(identity(one)) and identity(one) == identity(other)

@@ -27,7 +27,7 @@ _COMMANDS = ("step", "verification", "rollback")
 def person(name):
     """A name as one person's, however it is written: letters and digits, whatever the case. Of a principal
     (person:NAME), the name."""
-    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", principal.name_of(name)).casefold())
+    return principal.identity(name)
 
 
 def overrides(research, asked, models=()):
@@ -40,7 +40,7 @@ def overrides(research, asked, models=()):
     digest = answer.sha256(research)
     names = {person(research.answer.get("researcher", "")), *(person(m) for m in models)}
     return {label for row in rows if row["procedure_sha256"] == digest and row["request_sha256"] == asked["sha256"]
-            and person(row["by"]) and person(row["by"]) not in names and principal.kind_of(row["by"]) != "model"
+            and person(row["by"]) and person(row["by"]) not in names and principal.kind_of(row["by"]) in (None, "person")
             for label in row["overridden"]}
 
 
@@ -195,8 +195,15 @@ def _row_problems(research, row, action, checked, models):
                    *(person(p.get("by", "")) for p in research.provenance.values() if p.get("origin") == "local")}
     if person(name) in researchers:
         out.append(f"{name[:100]} did the research, and whoever looked does not approve")
-    if principal.kind_of(name) == "model":
+    kind = principal.kind_of(name)
+    if kind == "model":
         out.append(f"{name[:100]} is a model: a model approves nothing")
+    if kind == "persona":
+        out.append(f"{name[:100]} is a simulated seat: a simulated seat approves nothing outside an exercise")
+    if kind == "invalid":
+        out.append(f"{name[:100]} is not a name: a prefix before a colon is person, model or persona")
+    if principal.mixed_script(name):
+        out.append(f"{name[:100]} mixes letters of more than one script, which is how one name is written two ways")
     if person(name) in {person(m) for m in models}:
         out.append(f"{name[:100]} is a model's name: a model approves nothing")
     if row["role"] not in ROLES or row["role"] not in (action.approver, LEAD):

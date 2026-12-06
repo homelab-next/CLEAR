@@ -455,11 +455,13 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
 
     found = assemble([])
     problems = lint.problems(found, record, library, bundle=bundle, where=where)
-    if problems and store.incident is not None and all(RESEARCHED.match(line) for line in problems):
+    if problems and store.incident is not None and any(RESEARCHED.match(line) for line in problems):
+        # (what else the linter says of a plan that carried the procedure goes with it: it is that plan's)
         # the folder is not what the linter finds it to be: nothing of it is believed, and what waits for research goes
         # on waiting. A plan is never refused for what research says: containment does not wait for it.
         return build(record, library, binding_name, confirmed, min_status,
-                     procedure.Store(binding=binding, as_of=store.as_of, set_aside=problems), bundle, requests)
+                     procedure.Store(binding=binding, as_of=store.as_of, set_aside=sorted(problems, key=lambda line: not RESEARCHED.match(line))), bundle,
+                     requests)
     if problems and all(isinstance(line, lint.Missing) for line in problems):
         found = assemble(_leave_to_a_person(ordered, problems, library, confirmed))
         problems = lint.problems(found, record, library, bundle=bundle, where=where)

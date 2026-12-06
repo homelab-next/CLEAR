@@ -87,3 +87,11 @@ than clean). The default, as everywhere, is "do not proceed".
 ## With no model
 Everything above works with a person and a browser. `research request --format md` prints the request as a form;
 planning, the checks and the linter never used a model.
+
+## Who approves is the host's to bind
+
+`--by` is free text at the bare command line, so an asserter there can be anyone who types the name. A host that
+embeds CLEAR must bind `--by` to an authenticated principal (`person:NAME`). CLEAR reads one name one way everywhere
+(the planner, the linter and the approvals use `principal.identity`): the kind is taken off in any case or spacing,
+NFKC, look-alike letters of other scripts read as ours, case and punctuation gone. A name that mixes scripts, a prefix
+that is no kind, `model:` and `persona:` (a simulated seat) all approve nothing.

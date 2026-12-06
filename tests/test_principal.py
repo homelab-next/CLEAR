@@ -24,7 +24,7 @@ class Parsing(unittest.TestCase):
 
     def test_a_bare_name_is_a_kind_not_stated_and_is_left_as_written(self):
         self.assertEqual(principal.parse("a.rivera"), (None, "a.rivera"))
-        self.assertEqual(principal.parse("robot:x"), (None, "robot:x"))      # not a kind of ours
+        self.assertEqual(principal.parse("robot:x"), ("invalid", "x"))      # not a kind of ours: no name
 
     def test_the_name_is_one_person_s_whatever_the_kind_is_written(self):
         self.assertEqual(principal.same("person:J Doe", "j.doe"), True)
