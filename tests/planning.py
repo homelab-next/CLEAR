@@ -224,7 +224,8 @@ def research(plan, made, library):
             action = library.actions[name]
             plan["steps"].append({
                 "id": f"{name}@procedure:{key}", "action": name, "target": f"procedure:{key}", "wave": wave,
-                "phase": action.phase, "domain": action.domain, "effect": action.effect,
+                "phase": action.phase, "domain": action.domain,
+                "effect": action.effect, "action_effect": action.effect,
                 "reversible": action.reversible, "visible": action.visible, "approver": action.approver,
                 "gate": "none", "group": None, "after": [], "needs": [], "do": action.do, "how": None, "breaks": "",
                 "verify": "", "rollback": action.rollback, "done": None, "restore_before": None,

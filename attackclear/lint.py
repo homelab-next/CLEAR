@@ -339,6 +339,8 @@ class _Plan:
                 out.append(f"I02 {sid}: marked done, and the record does not say it was")
             out += [f"I02 {sid}: {label} is not what the action {name} says" for label in LABELS
                     if step.get(label) != getattr(action, label)]
+            if step.get("action_effect") != step.get("effect"):
+                out.append(f"I02 {sid}: action_effect is not the effect")
         return out
 
     def i03_labels(self):

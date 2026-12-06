@@ -13,7 +13,7 @@ import hashlib
 import json
 import re
 
-from . import derive, handover, lint, order, procedure, request, rules, select, status
+from . import __version__, derive, handover, lint, order, procedure, request, rules, select, status
 from . import record as records
 from .model import PHASES, PlanRejected, same
 
@@ -306,6 +306,8 @@ def _step(step, library, record, implied, binding, ordered, waves, held, group_o
     return {
         "id": step.id, "action": step.action, "target": step.target, "title": action.title,
         **{name: getattr(action, name) for name in LABELS},
+        # the shared name of effect (the library contract, D8); effect itself leaves at clear-plan/2
+        "action_effect": action.effect,
         "approver": library.actions[_answers_for(step, library)].approver,
         # how it is done, where something is trusted to say: the binding's own runbook, or an approved procedure
         "procedure": {"runbook": store.runbook(step.action)}
@@ -407,6 +409,8 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
 
         found = {
             "schema": SCHEMA,
+            "library": "clear",
+            "version": __version__,
             "incomplete": incomplete,
             "record_id": record.id,
             "record_sha256": record_sha256,

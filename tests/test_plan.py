@@ -110,6 +110,19 @@ class Building(Base):
         self.assertEqual(step["status"], "drafted")
         self.assertEqual(step["evidence"]["f2"], ["S4:L2", "S4:L8"])
 
+    def test_the_contract_s_keys(self):
+        from attackclear import __version__
+        found = self.build()
+        self.assertEqual((found["library"], found["version"]), ("clear", __version__))
+        self.assertEqual(plan.plan_sha256(found), found["sha256"])
+
+    def test_action_effect_is_the_effect_of_each_step(self):
+        found = self.build()
+        for step in found["steps"]:
+            self.assertIn(step["action_effect"], ("read-only", "changes", "destructive"))
+            self.assertEqual(step["action_effect"], step["effect"], step["id"])
+        self.assertEqual({s["action_effect"] for s in found["steps"]} - {"read-only"} != set(), True)
+
     def test_confirmed_or_not(self):
         found = self.build()
         confirm = "confirm-record@incident"

@@ -658,6 +658,7 @@
  "steps": [
   {
    "action": "capture-volatile",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [
@@ -685,6 +686,7 @@
   },
   {
    "action": "check-clean-admin-path",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [],
@@ -710,6 +712,7 @@
   },
   {
    "action": "choose-restore-point",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [
@@ -737,6 +740,7 @@
   },
   {
    "action": "confirm-record",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [],
@@ -762,6 +766,7 @@
   },
   {
    "action": "hunt",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [],
@@ -787,6 +792,7 @@
   },
   {
    "action": "image-disk",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [
@@ -814,6 +820,7 @@
   },
   {
    "action": "open-responder-channel",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [],
@@ -839,6 +846,7 @@
   },
   {
    "action": "preserve-artefact",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [
@@ -866,6 +874,7 @@
   },
   {
    "action": "preserve-logs",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [
@@ -893,6 +902,7 @@
   },
   {
    "action": "research-procedure",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [
@@ -920,6 +930,7 @@
   },
   {
    "action": "research-procedure",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [
@@ -947,6 +958,7 @@
   },
   {
    "action": "research-procedure",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [
@@ -974,6 +986,7 @@
   },
   {
    "action": "research-procedure",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [
@@ -1001,6 +1014,7 @@
   },
   {
    "action": "test-responder-access",
+   "action_effect": "read-only",
    "after": [],
    "approver": "incident-lead",
    "because": [],
@@ -1026,6 +1040,7 @@
   },
   {
    "action": "approve-procedure",
+   "action_effect": "read-only",
    "after": [
     "research-procedure@procedure:rebuild-host/unknown/unknown"
    ],
@@ -1055,6 +1070,7 @@
   },
   {
    "action": "approve-procedure",
+   "action_effect": "read-only",
    "after": [
     "research-procedure@procedure:remove-scheduled-task/unknown/unknown"
    ],
@@ -1084,6 +1100,7 @@
   },
   {
    "action": "approve-procedure",
+   "action_effect": "read-only",
    "after": [
     "research-procedure@procedure:reset-credential/unknown/unknown"
    ],
@@ -1113,6 +1130,7 @@
   },
   {
    "action": "approve-procedure",
+   "action_effect": "read-only",
    "after": [
     "research-procedure@procedure:restore-data/unknown/unknown"
    ],
@@ -1142,6 +1160,7 @@
   },
   {
    "action": "disable-account",
+   "action_effect": "changes",
    "after": [
     "group:containment"
    ],
@@ -1171,6 +1190,7 @@
   },
   {
    "action": "isolate-host",
+   "action_effect": "changes",
    "after": [
     "group:containment"
    ],
@@ -1200,6 +1220,7 @@
   },
   {
    "action": "revoke-sessions",
+   "action_effect": "changes",
    "after": [
     "group:containment"
    ],
@@ -1229,6 +1250,7 @@
   },
   {
    "action": "rebuild-host",
+   "action_effect": "destructive",
    "after": [
     "approve-procedure@procedure:rebuild-host/unknown/unknown",
     "capture-volatile@device:ws-0142",
@@ -1265,6 +1287,7 @@
   },
   {
    "action": "remove-scheduled-task",
+   "action_effect": "changes",
    "after": [
     "approve-procedure@procedure:remove-scheduled-task/unknown/unknown",
     "confirm-record@incident",
@@ -1300,6 +1323,7 @@
   },
   {
    "action": "reset-credential",
+   "action_effect": "changes",
    "after": [
     "decision:identity-plane",
     "decision:scope-settled",
@@ -1331,6 +1355,7 @@
   },
   {
    "action": "restore-data",
+   "action_effect": "changes",
    "after": [
     "approve-procedure@procedure:restore-data/unknown/unknown",
     "choose-restore-point@device:ws-0142",
@@ -1364,6 +1389,7 @@
   },
   {
    "action": "verify-absent",
+   "action_effect": "read-only",
    "after": [
     "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142"
    ],
@@ -1393,6 +1419,7 @@
   },
   {
    "action": "verify-clean-host",
+   "action_effect": "read-only",
    "after": [
     "rebuild-host@device:ws-0142"
    ],
@@ -1422,6 +1449,7 @@
   },
   {
    "action": "lift-isolation",
+   "action_effect": "changes",
    "after": [
     "confirm-record@incident",
     "group:containment:done",
@@ -1454,6 +1482,7 @@
   },
   {
    "action": "return-to-service",
+   "action_effect": "changes",
    "after": [
     "confirm-record@incident",
     "rebuild-host@device:ws-0142",
@@ -1488,6 +1517,7 @@
   },
   {
    "action": "monitor-entity",
+   "action_effect": "read-only",
    "after": [
     "return-to-service@device:ws-0142"
    ],
@@ -1517,6 +1547,7 @@
   },
   {
    "action": "verify-credential-dead",
+   "action_effect": "read-only",
    "after": [
     "group:resets:done"
    ],

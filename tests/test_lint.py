@@ -122,7 +122,8 @@ class Base(unittest.TestCase):
             "approve" if action.effect == "changes" and action.reversible == "yes" else "two-person"
         self.plan["steps"].append({
             "id": sid, "action": name, "target": target, "phase": action.phase, "domain": action.domain, "wave": 9,
-            "effect": action.effect, "reversible": action.reversible, "gate": gate, "approver": action.approver,
+            "effect": action.effect,
+            "action_effect": action.effect, "reversible": action.reversible, "gate": gate, "approver": action.approver,
             "group": None, "after": [], "needs": [], "do": action.do, "how": None, "breaks": action.breaks,
             "verify": action.verify, "rollback": action.rollback, "visible": action.visible,
             "because": list(because), "standing": "confirmed", "done": None, **fields})
@@ -218,8 +219,16 @@ class OneEach(Base):
         self.refused("I02", "done")
 
     def test_i02_labels_that_are_not_the_actions(self):
-        self.step(REBUILD)["effect"] = "read-only"
+        self.step(REBUILD)["effect"] = self.step(REBUILD)["action_effect"] = "read-only"
         self.refused("I02", "effect")
+
+    def test_i02_action_effect_is_the_effect(self):
+        self.step(REBUILD)["action_effect"] = "read-only"
+        self.refused("I02", "action_effect", REBUILD)
+
+    def test_i02_a_step_with_no_action_effect_is_refused(self):
+        del self.step(ISO)["action_effect"]
+        self.refused("I02", "action_effect", ISO)
 
     def test_i03_no_approver(self):
         self.step(ISO)["approver"] = ""
