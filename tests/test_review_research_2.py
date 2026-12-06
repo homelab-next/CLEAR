@@ -221,5 +221,29 @@ class RedirectsAreRefused(unittest.TestCase):
         self.assertEqual(self.level("https://docs.example.com/exampleos-server/tasks?page=2"), "vendor")
 
 
+class OneRowPredicate(planned.Base):
+    """N7 (R16): a third row that the planner rejects is not counted by the linter either."""
+
+    def test_an_invalid_third_row_changes_nothing_and_is_named(self):
+        self.put()
+        self.both()
+        path = self.incident / "research" / "approvals.toml"
+        text = path.read_text()
+        first = text.split("\n\n")[0]
+        path.write_text(text + "\n" + first.replace('by = "j.doe"', 'by = "x.third"').replace(
+            'date = "2026-03-05"', 'date = "2026-02-30"') + "\n")
+        found = self.build()
+        self.assertEqual(self.entry(found)["state"], "approved", self.entry(found).get("why"))
+        self.assertEqual(self.lint(found), [])
+        step = planned.by_id(found)[planned.REMOVE]
+        self.assertEqual(step["procedure"]["approved"]["by"], ["a.chief", "j.doe"])
+
+    def test_a_folder_set_aside_says_why_in_the_research_entry(self):
+        store = planned.procedure.Store(set_aside=["I34 k: no approvals of exactly this answer by the people it needs"])
+        judged = store.judge("k", None, None, None, None, None, [])
+        self.assertEqual(judged["state"], "needed")
+        self.assertIn("I34 k: no approvals", judged["why"][0])
+
+
 if __name__ == "__main__":
     unittest.main()

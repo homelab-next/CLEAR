@@ -324,7 +324,9 @@ def _approved_by(made, research, rows, action, checked, models):
             and _name(row["by"]) not in never and row["role"] in (action.approver, "incident-lead")
             and row["version"] in checked["versions"] and said <= set(row["acknowledged"])
             and set(checked["flagged"]) <= set(row["cleared"])
-            and all(f"{c}={p}" in row["chose"] for c, p in followed.items())]
+            and all(f"{c}={p}" in row["chose"] for c, p in followed.items())
+            # the one predicate of the planner: a row that it rejects approves nothing here either
+            and not approval._row_problems(research, row, action, checked, (*models, *made.data.get("proposed_by", [])))]
     # the same rule as the planner's (approval.counted): a step a person asserts is that person's own act, in a row of
     # their own, and that person is neither of the two who approve the action
     two = bool(commands or found.get("gap") or checked["danger"] or checked["local"] or asserted or followed) \

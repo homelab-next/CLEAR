@@ -455,7 +455,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
         # the folder is not what the linter finds it to be: nothing of it is believed, and what waits for research goes
         # on waiting. A plan is never refused for what research says: containment does not wait for it.
         return build(record, library, binding_name, confirmed, min_status,
-                     procedure.Store(binding=binding, as_of=store.as_of), bundle, requests)
+                     procedure.Store(binding=binding, as_of=store.as_of, set_aside=problems), bundle, requests)
     if problems and all(isinstance(line, lint.Missing) for line in problems):
         found = assemble(_leave_to_a_person(ordered, problems, library, confirmed))
         problems = lint.problems(found, record, library, bundle=bundle, where=where)

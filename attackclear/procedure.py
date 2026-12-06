@@ -228,8 +228,10 @@ class Store:
     libraries come later). A folder that is broken or hostile makes its procedure "refused" and nothing else: it never
     stops a plan, since containment does not wait for research."""
 
-    def __init__(self, incident=None, library=None, public=None, binding=None, as_of=None, sources=None, models=()):
-        self.incident, self.library, self.public = incident, library, public
+    def __init__(self, incident=None, library=None, public=None, binding=None, as_of=None, sources=None, models=(),
+                 set_aside=()):
+        # set_aside: what the linter found of the folder, when it was not believed
+        self.incident, self.library, self.public, self.set_aside = incident, library, public, list(set_aside)
         self.binding, self.as_of = binding or {}, as_of
         self.sources, self.models = sources, tuple(models)
         self._judged, self._read = {}, set()
@@ -260,6 +262,8 @@ class Store:
         out = {"state": "needed", "why": [], "procedure": None, "floors": []}
         self._judged[key] = out
         if self.incident is None or asked is None:
+            out["why"] = [f"the folder was set aside, as the linter finds it: {line[:240]}"
+                          for line in self.set_aside[:3]]
             return out
         root = Path(self.incident, "research")
         folder = root / asked["id"]

@@ -384,7 +384,8 @@ class WhoPlacedALocalSourceDoesNotApprove(unittest.TestCase):
                                          provenance={"S1": {"id": "S1", "origin": "local", "by": "j.doe"}})
         action = types.SimpleNamespace(approver="system-owner", effect="changes", reversible="yes")
         checked = {"versions": ["3.1"], "request_sha256": "r", "danger": [], "local": ["S1"], "opened": [],
-                   "foreign": [], "flagged": [], "floors": {}, "classes": {}, "levels": {"S1": "local"}}
+                   "foreign": [], "flagged": [], "floors": {}, "classes": {}, "levels": {"S1": "local"},
+                   "asserted": {}, "asserted_items": [], "unverified": [], "gaps": [], "conflicts": {}}
 
         def row(by, role="system-owner"):
             return {"procedure_sha256": lint_research.answer.sha256(research), "request_sha256": "r",
