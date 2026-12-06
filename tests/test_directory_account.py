@@ -93,11 +93,14 @@ class TheWritableControllersAccount(Planned):
         self.assertIn(node, {d["id"] for d in found["decisions"]})
         self.assertIn(node, ancestors(found, ROTATE))
 
-    def test_its_loss_alone_rotates_nothing(self):
+    def test_its_loss_alone_holds_the_rotations_behind_the_foothold_decision(self):
         for plane in ("yes", None, "no"):
             with self.subTest(plane):
                 found = self.of(account(plane=plane, admin=False))
-                self.assertFalse({ROTATE, AGAIN} & set(steps(found)))
+                # a forged ticket stays valid until the secrets are rotated twice: the rotations are planned, held
+                for held in (ROTATE, AGAIN):
+                    self.assertIn(held, steps(found))
+                    self.assertIn(FOOTHOLD, ancestors(found, held))
                 self.assertIn(FOOTHOLD, {d["id"] for d in found["decisions"]})
                 self.assertIs(found["return_to_hunt"], True)
 
@@ -178,12 +181,15 @@ class TheLinterOnItsOwn(Planned):
         lines = self.lines(data, found)
         self.assertTrue([p for p in lines if p.startswith("I18 ") and BRANCH in p], lines)
 
-    def test_a_rotation_with_no_foothold_is_still_refused(self):
+    def test_a_rotation_not_held_behind_the_foothold_decision_is_refused(self):
         data = account(plane=None, admin=False)
         good = self.of(data)
         for sid in (ROTATE, AGAIN):
             with self.subTest(sid):
-                lines = self.lines(data, self.added(good, *sid.split("@")))
+                found = json.loads(json.dumps(good))
+                found["edges"] = [e for e in found["edges"] if not (e["from"] == FOOTHOLD and e["to"] in (
+                    ROTATE, AGAIN, "group:resets"))]
+                lines = self.lines(data, found)
                 self.assertTrue([p for p in lines if p.startswith("I22 ") and sid in p], lines)
 
 

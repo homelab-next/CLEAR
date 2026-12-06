@@ -22,7 +22,6 @@ import json
 import re
 import tomllib
 import unicodedata
-import urllib.parse
 from pathlib import Path
 
 from . import answer, approval, request, sources, tomlout, trust
@@ -524,11 +523,19 @@ def _prefixes(forbidden):
     return found
 
 
+def _unquote(text):
+    """A text with each %XX (two hex digits) read as the byte it stands for, once; what is not valid UTF-8 is left."""
+    def byte_run(found):
+        data = bytes(int(h, 16) for h in re.findall(r"%([0-9a-fA-F]{2})", found.group(0)))
+        return data.decode("utf-8", "replace")
+    return re.sub(r"(?:%[0-9a-fA-F]{2})+", byte_run, text)
+
+
 def _hits(text, index):
     """The values of the incident that a text holds, written apart or together, never as part of a longer word. A text
     is read as it is and again with its percent-encoding decoded once and its full-width forms made plain."""
     out = set()
-    plain = unicodedata.normalize("NFKC", urllib.parse.unquote(str(text)))
+    plain = unicodedata.normalize("NFKC", _unquote(str(text)))
     for said in {str(text), plain}:
         tokens = request._words(said)
         for start in range(len(tokens)):
