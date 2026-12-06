@@ -317,3 +317,39 @@ class Protocol(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OfTheDeclaration(unittest.TestCase):
+    """F5: only an exact explicit true lifts the model rules; any other value is strict, and an unknown one stops."""
+
+    def test_each_value(self):
+        from attackclear import mcp
+        for value in ("1", "true", "TRUE", "Yes", "yes"):
+            self.assertIs(mcp.person_authored(value), True, value)
+        for value in (None, "", "0", "false", "False", "no", "NO"):
+            self.assertIs(mcp.person_authored(value), False, value)
+        for value in ("2", "on", " 1", "1 ", "y", "tru", "nope", "-1"):
+            with self.assertRaises(ValueError, msg=value):
+                mcp.person_authored(value)
+
+    def test_an_unknown_value_stops_the_server(self):
+        base = {k: v for k, v in os.environ.items() if not k.startswith("CLEAR_")}
+        for value in ("maybe", "on"):
+            done = subprocess.run([sys.executable, "-B", "-m", "attackclear.mcp"], input=b"", capture_output=True,
+                                  cwd=REPO, timeout=60, env={**base, "PYTHONPATH": str(REPO),
+                                                             "CLEAR_PERSON_AUTHORED": value})
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("CLEAR_PERSON_AUTHORED", done.stderr.decode())
+            self.assertEqual(done.stdout, b"")
+
+    def test_a_false_value_is_the_strict_server(self):
+        folder = Path(tempfile.mkdtemp(prefix="mcp-decl-"))
+        self.addCleanup(shutil.rmtree, folder)
+        shutil.copytree(INCIDENT, folder / "i")
+        env = {"CLEAR_INCIDENT": str(folder / "i")}
+        lifted = one("clear_plan", {"limit": 1}, env={**env, "CLEAR_PERSON_AUTHORED": "1"})["structuredContent"]
+        for value in ("0", "false", "no", ""):
+            strict = one("clear_plan", {"limit": 1}, env={**env, "CLEAR_PERSON_AUTHORED": value})["structuredContent"]
+            same_as_unset = one("clear_plan", {"limit": 1}, env=env)["structuredContent"]
+            self.assertEqual(strict, same_as_unset, value)
+        self.assertIsNotNone(lifted)

@@ -649,10 +649,29 @@ def serve(server, source, sink):
             sink.flush()
 
 
+def person_authored(value):
+    """What CLEAR_PERSON_AUTHORED declares: true only for 1, true or yes, in any case. Unset, empty, 0, false and no are
+    false, and any other value is an error rather than a guess, because true lifts the rules that hold for a model."""
+    if value is None:
+        return False
+    said = value.casefold()
+    if said in ("1", "true", "yes"):
+        return True
+    if said in ("", "0", "false", "no"):
+        return False
+    raise ValueError("CLEAR_PERSON_AUTHORED is 1, true or yes to declare that a person wrote the record, and unset, "
+                     "empty, 0, false or no otherwise")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="clear-mcp", description="The response plans as an MCP server over stdio.")
     parser.add_argument("--data", help="a data folder other than the package's")
     args = parser.parse_args(argv)
+    try:
+        declared = person_authored(os.environ.get("CLEAR_PERSON_AUTHORED"))
+    except ValueError as error:
+        print(f"clear-mcp: {error}", file=sys.stderr)
+        return 2
     # the protocol keeps the real stdout; anything else that is printed goes to stderr
     sys.stdout.flush()
     sink = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
@@ -660,7 +679,7 @@ def main(argv=None):
     sys.stdout = sys.stderr
     env = {name: os.environ.get(name) or None for name in ("CLEAR_INCIDENT", "CLEAR_LEDGER", "CLEAR_SOURCES")}
     tools = Tools(args.data or DATA, env["CLEAR_INCIDENT"], env["CLEAR_LEDGER"], env["CLEAR_SOURCES"],
-                  bool(os.environ.get("CLEAR_PERSON_AUTHORED")), args.data is not None)
+                  declared, args.data is not None)
     log(f"serving {len(tools.library.skeletons)} techniques and {len(tools.library.actions)} actions, read-only")
     try:
         serve(Server(tools), sys.stdin.buffer, sink)

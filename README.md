@@ -32,7 +32,8 @@ library of the family follows (contract number 1).
   person is comes from the host as a principal (`person:NAME`, `persona:NAME`; `model:NAME` confirms and approves
   nothing). The incident folder, the executor's ledger, the table of trusted hosts and the declaration that a person wrote
   the record come from `CLEAR_INCIDENT`, `CLEAR_LEDGER`, `CLEAR_SOURCES` and `CLEAR_PERSON_AUTHORED` in the
-  environment of whoever starts the server, never from a tool's argument.
+  environment of whoever starts the server, never from a tool's argument. `CLEAR_PERSON_AUTHORED` declares anything only
+  as `1`, `true` or `yes`; unset, empty, `0`, `false` and `no` are not a declaration, and any other value stops the server.
 - `tests/test_contract.py` holds CLEAR to the contract and `tests/contract_shapes.json` to its own past: a key that
   goes away or changes type fails until the schema's number goes up.
 
