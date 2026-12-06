@@ -405,6 +405,48 @@ def _revision(where, digest):
     return None
 
 
+def _failed_use(where, key, rev, digest):
+    """Why this revision is not to be carried because of what was recorded of its use, or None: its own last use failed
+    (or broke something unlisted) with no verified use after it, or a higher revision of the family failed in use and
+    nobody approved this one again afterwards."""
+    root = where.get("library")
+    folder = Path(root, "procedures")
+
+    def rows_of(other_key, table):
+        path = Path(root, "records", "procedures", f"{other_key.replace('/', '-')}.toml")
+        try:
+            found = tomllib.loads(sources.read_regular(path, 400_000).decode("utf-8")).get(table, [])
+        except (ValueError, OSError, tomllib.TOMLDecodeError):
+            return []
+        return [r for r in found if isinstance(r, dict)]
+
+    def failed_days(other_key, other_digest):
+        return [r.get("date", "") for r in rows_of(other_key, "use")
+                if r.get("sha256") == other_digest and r.get("outcome") in ("failed", "broke-unlisted")]
+
+    uses = [r.get("outcome") for r in rows_of(key, "use") if r.get("sha256") == digest]
+    bad = max((i for i, o in enumerate(uses) if o in ("failed", "broke-unlisted")), default=-1)
+    if bad > max((i for i, o in enumerate(uses) if o == "verified"), default=-1):
+        return "its last recorded use failed"
+    parts = key.split("/")
+    own = [r.get("date", "") for r in rows_of(key, "approval") if r.get("procedure_sha256") == digest]
+    for file in sorted(folder.glob("*.toml"))[:200]:
+        try:
+            data = tomllib.loads(sources.read_regular(file, 400_000).decode("utf-8"))
+            other_key, other_rev = data.pop("key", None), data.pop("rev", None)
+            other = other_key.split("/")
+            if not isinstance(other_rev, int) or other_rev <= rev or data.get("schema") != answer.SCHEMA \
+                    or [other[0], other[1:2], other[3:4]] != [parts[0], parts[1:2], parts[3:4]]:
+                continue
+            data.pop("supersedes", None)
+            days = failed_days(other_key, answer.sha256(answer.Research(file.with_suffix(""), answer=data)))
+        except (ValueError, OSError, LookupError, TypeError, AttributeError, tomllib.TOMLDecodeError):
+            continue
+        if days and not any(day > max(days) for day in own):
+            return f"a higher revision (r{other_rev}) failed in use, and nobody approved this one again"
+    return None
+
+
 def _renewed(directory, name, digest):
     """The latest day a re-reading of the sources found nothing changed, from the records file, or None."""
     path = Path(directory, name)
@@ -606,6 +648,9 @@ def _prepare(made, bundle, where):
             checked = approval.checks_of(research, asked_for, made.library, None, None, table, models,
                                          reference=where.get("reference"), effects=where.get("effects"))
             checked["record_id"] = "library"
+            if why := _failed_use(where, rkey, rev, made.steps[sids[0]]["procedure"].get("sha256")):
+                out.append(f"I34 {key}: {why}, so the library does not offer it")
+                continue
             root_rows = lambda: approval.read(directory, recfile, also=("recheck", "use", "test"))
         else:
             root = Path(where["incident"], "research")

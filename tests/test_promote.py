@@ -181,7 +181,8 @@ class Records(Base):
 
     def test_a_use_row_has_exactly_four_keys(self):
         entry = self.approved()
-        top = proclib.used(self.lib, KEY, self.library, "verified", "2026-03-10", "12.5")
+        top = proclib.used(self.lib, KEY, self.library, "verified", "2026-03-10", "12.5",
+                           sha256=entry.sha256)
         self.assertEqual(top.sha256, entry.sha256)
         rows = proclib.records(self.lib, KEY)["use"]
         self.assertEqual([set(r) for r in rows], [{"sha256", "date", "version", "outcome"}])
@@ -189,12 +190,12 @@ class Records(Base):
         self.assertNotIn("INC", text)
 
     def test_a_use_needs_an_approved_procedure_for_that_version(self):
-        self.promote()
+        entry = self.promote()
         with self.assertRaises(Exception):
-            proclib.used(self.lib, KEY, self.library, "verified", "2026-03-10", "12.4")
+            proclib.used(self.lib, KEY, self.library, "verified", "2026-03-10", "12.4", sha256=entry.sha256)
         self.approved_second = None
         with self.assertRaises(Exception):
-            proclib.used(self.lib, KEY, self.library, "worked", "2026-03-10", "12.4")
+            proclib.used(self.lib, KEY, self.library, "worked", "2026-03-10", "12.4", sha256=entry.sha256)
 
     def test_the_recheck_request_holds_urls_hashes_and_the_key(self):
         entry = self.approved()
@@ -273,8 +274,9 @@ class CommandLine(Base):
             code, out, err = self.run_(*argv)
             self.assertEqual(code, 0, err + out)
         self.assertIn("now approved", out)
-        code, out, _ = self.run_("research", "used", str(self.lib), KEY, "--outcome", "verified", "--date",
-                                 "2026-03-10", "--version", "12.4", "--as-of", "2026-04-01")
+        code, out, _ = self.run_("research", "used", str(self.lib), KEY, "--sha256", entry.sha256,
+                                 "--outcome", "verified", "--date", "2026-03-10", "--version", "12.4",
+                                 "--as-of", "2026-04-01")
         self.assertEqual(code, 0)
         code, out, _ = self.run_("research", "library", str(self.lib), KEY, "--as-of", "2026-04-01")
         self.assertIn("proven", out)

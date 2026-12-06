@@ -284,6 +284,20 @@ def _earned(entry, rows):
     return "proven"
 
 
+def _set_aside(entry, candidates):
+    """Whether a higher revision of the family failed in use (or broke something unlisted) after this one was last
+    approved: a failure of a revision stops every lower one from being offered until a person approves it again."""
+    own = [r["date"] for r in records(entry.root, entry.key)["approval"] if r.get("procedure_sha256") == entry.sha256]
+    for other, _ in candidates:
+        if other.rev <= entry.rev or other.problems or other.public:
+            continue
+        failed = [u["date"] for u in records(other.root, other.key)["use"] if u["sha256"] == other.sha256
+                  and u["outcome"] in ("failed", "broke-unlisted")]
+        if failed and not any(day > max(failed) for day in own):
+            return True
+    return False
+
+
 def covers(found, applies):
     """Why a procedure does not cover what a step's facts say; None where it does. The version of the product the
     answer applies to, listed or in a listed range and not in `not_for`."""
@@ -324,6 +338,7 @@ def best(key, roots, library, as_of, found=(), models=(), table=None, reference=
     if not candidates:
         return None, None, notes
     live = [(e, j) for e, j in candidates if j["state"] in ("approved", "proven", "tested")]
+    live = [(e, j) for e, j in live if not _set_aside(e, candidates)]
     if live:
         top = max(e.rev for e, _ in live)
         same = [(e, j) for e, j in live if e.rev == top]
@@ -646,22 +661,24 @@ def renew(root, entry, folder, by, date):
     return changed
 
 
-def used(root, key, library, outcome, date, version):
+def used(root, key, library, outcome, date, version, *, sha256):
     """Record that the procedure for a version of a key was used: a row of exactly four keys, with no incident, host or
-    person in it. Of the revisions of the key's family that are approved on that date for that version, the highest."""
+    person in it. It is recorded against the revision whose hash is given (the one the plan carried), which must be of
+    the key's family and cover the version; a newer revision is never charged with another's use."""
     from . import checks
     if outcome not in OUTCOMES:
         raise ProcedureRejected(f"the outcome is one of {', '.join(OUTCOMES)}")
     if checks.as_date(date) is None:
         raise ProcedureRejected("the date is a real calendar date, YYYY-MM-DD")
-    found = [e for e in entries(root, key) if not e.public and not e.problems
-             and version_in(version, e.research.answer["applies"].get("versions", []))
-             and not version_in(version, e.research.answer["applies"].get("not_for", []))]
-    rows = {e.key: records(root, e.key) for e in found}
-    judged = {e.sha256: judge(e, rows[e.key], library, date) for e in found}
-    good = [e for e in found if judged[e.sha256]["state"] != "stale" and (judged[e.sha256]["got"] or {}).get("approved")]
-    if not good:
-        raise ProcedureRejected(f"no approved procedure of {key} covers version {version[:40]}")
-    top = max(good, key=lambda e: e.rev)
+    found = [e for e in entries(root, key) if not e.public and not e.problems and e.sha256 == sha256]
+    if not found:
+        raise ProcedureRejected(f"no revision of {key} has the hash {str(sha256)[:64]}: the plan says the hash it carried")
+    top = found[0]
+    applies = top.research.answer["applies"]
+    if not version_in(version, applies.get("versions", [])) or version_in(version, applies.get("not_for", [])):
+        raise ProcedureRejected(f"{top.name} does not cover version {version[:40]}")
+    judged = judge(top, records(root, top.key), library, date)
+    if judged["state"] == "stale" or not (judged["got"] or {}).get("approved"):
+        raise ProcedureRejected(f"{top.name} is not approved on {date}, so no use of it is recorded")
     append(root, top.key, "use", {"sha256": top.sha256, "date": date, "version": version, "outcome": outcome})
     return top

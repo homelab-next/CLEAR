@@ -789,7 +789,8 @@ def research_renew(args):
 
 def research_used(args):
     library = Library(args.data)
-    top = proclib.used(Path(args.libdir), args.key, library, args.outcome, args.date, args.version)
+    top = proclib.used(Path(args.libdir), args.key, library, args.outcome, args.date, args.version,
+                        sha256=args.sha256)
     _say(f"recorded: {top.name} {args.outcome} on {args.date} for version {args.version}")
     return 0
 
@@ -1288,6 +1289,7 @@ def parser(kind=argparse.ArgumentParser):
             one_.add_argument("--by", required=True)
             one_.add_argument("--date", required=True, help="YYYY-MM-DD")
         if name == "used":
+            one_.add_argument("--sha256", required=True, help="the hash of the revision the plan carried and was used")
             one_.add_argument("--outcome", required=True, choices=proclib.OUTCOMES)
             one_.add_argument("--date", required=True, help="YYYY-MM-DD")
             one_.add_argument("--version", required=True)

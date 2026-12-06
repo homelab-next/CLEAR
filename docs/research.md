@@ -117,6 +117,8 @@ An approved answer can be kept for the next incident, and nothing of the inciden
   `research renew LIBDIR KEY FOLDER --by NAME --date D` compares new captures of the same addresses with the cited spans:
   all unchanged renews it (one person, who did neither the research nor the new captures); one changed span is reported and
   the procedure stays stale and goes back to full research.
-- `research used LIBDIR KEY --outcome verified|failed|broke-unlisted|rolled-back --date D --version V` appends a row of
-  exactly those four keys and the hash. It carries no incident, host or person. A `failed` or `broke-unlisted` use returns
-  the procedure to `checked`; a verified use makes it `proven` (`docs/testing.md`).
+- `research used LIBDIR KEY --sha256 H --outcome verified|failed|broke-unlisted|rolled-back --date D --version V` appends a row of
+  exactly those four keys and the hash. H is the hash the plan carried: the use is recorded against that revision and
+  no other, and a hash that is not of the key's family or does not cover the version is refused. It carries no incident,
+  host or person. A `failed` or `broke-unlisted` use returns the procedure to `checked`, and every lower revision of the
+  family is not offered until a person approves it again; a verified use makes it `proven` (`docs/testing.md`).
