@@ -140,7 +140,8 @@ class Extracting(Base):
         data["finding"][0]["standing"] = "confirmed"
         data["answers"] = {"active_harm": "no", "active_harm_by": "someone"}
         data["strategy"] = "scope-first"
-        self.run_extract(self.serve(toml(data)))
+        # the finding that is dropped leaves its technique unaccounted, so the answer is asked again
+        self.run_extract(self.serve(toml(data), toml(good())))
         found = self.written()
         self.assertNotIn("confirmed", [f["standing"] for f in found["finding"] if f["id"] == data["finding"][0]["id"]])
         for key in ("answers", "strategy", "declared"):
@@ -166,6 +167,71 @@ class Extracting(Base):
         self.assertEqual(server.requests, [])
         with self.assertRaisesRegex(ValueError, "data folder"):
             extract.check_out(extract.DATA / "records" / "x.toml")
+
+
+class OnlyAdding(Base):
+    def test_a_model_never_refutes_a_finding(self):
+        data = good()
+        data["finding"].append({"id": "f9", "kind": "compromised", "about": ["d2"], "standing": "refuted",
+                                "basis": "cited", "at": ["S3:L1"]})
+        side = self.run_extract(self.serve(toml(data)))
+        self.assertTrue(side["ok"])
+        self.assertNotIn("refuted", self.out.read_text(encoding="utf-8"))
+        self.assertIn(("finding", "f9"), {(d["table"], d["item"]) for d in side["dropped"]})
+
+    def test_an_omitted_address_is_asked_again_even_when_an_item_is_invented(self):
+        data = good()
+        data["endpoint"] = []
+        data["finding"] = [f for f in data["finding"] if "e1" not in f["about"]]
+        data["device"].append({"id": "d9", "hostname": "DC-01", "at": ["S1:L1"]})
+        server = self.serve(toml(data), toml(good()))
+        side = self.run_extract(server)
+        self.assertEqual(side["retries"], 1)
+        self.assertIn("203.0.113.50", server.requests[1][1]["messages"][-1]["content"])
+        self.assertIn("203.0.113.50", self.out.read_text(encoding="utf-8"))
+
+    def test_an_omitted_address_that_is_never_given_writes_nothing(self):
+        data = good()
+        data["endpoint"] = []
+        data["finding"] = [f for f in data["finding"] if "e1" not in f["about"]]
+        data["device"].append({"id": "d9", "hostname": "DC-01", "at": ["S1:L1"]})
+        side = self.run_extract(self.serve(*[toml(data)] * 3))
+        self.assertFalse(side["ok"])
+        self.assertFalse(self.out.exists())
+
+    def test_a_confirmed_finding_of_the_draft_is_not_left_out_nor_lowered(self):
+        data = good()
+        data["finding"] = [f for f in data["finding"] if f["id"] != "f2"]
+        server = self.serve(toml(data), toml(good()))
+        side = self.run_extract(server)
+        self.assertEqual(side["retries"], 1)
+        self.assertIn("left out or lowered", server.requests[1][1]["messages"][-1]["content"])
+
+    def test_nothing_usable_is_an_error_and_exits_non_zero(self):
+        data = {"schema": "clear-record/1", "id": "INC-PROPOSED", "author": MODEL,
+                "device": [{"id": "d1", "hostname": "NOPE-1", "at": ["S1:L1"]}]}
+        err = io.StringIO()
+        server = self.serve(*[toml(data)] * 3)
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = extract.main([str(self.bundle), "--base-url", f"http://127.0.0.1:{server.server_address[1]}/v1",
+                                 "--model", MODEL, "--out", str(self.out)])
+        self.assertEqual(code, 1)
+        self.assertFalse(self.out.exists())
+
+    def test_nothing_usable_is_said_plainly(self):
+        data = {"schema": "clear-record/1", "id": "INC-PROPOSED", "author": MODEL,
+                "device": [{"id": "d1", "hostname": "NOPE-1", "at": ["S1:L1"]}]}
+        bare = self.tmp / "bare"
+        report = self.tmp / "r.txt"
+        report.write_text("a line with nothing in it\n", encoding="utf-8")
+        sources.intake([report], bare, {"r.txt": "report"})
+        err = io.StringIO()
+        server = self.serve(*[toml(data)] * 3)
+        with contextlib.redirect_stderr(err):
+            code = extract.main([str(bare), "--base-url", f"http://127.0.0.1:{server.server_address[1]}/v1",
+                                 "--model", MODEL, "--out", str(self.out)])
+        self.assertEqual(code, 1)
+        self.assertIn("nothing usable was proposed", err.getvalue())
 
 
 class Hostile(Base):

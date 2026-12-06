@@ -346,6 +346,8 @@ def model_authored_problems(record, bundle=None, vouched=None):
             out.append(f"{where}: done: only a person says that a step was done")
         elif row.get("ends"):
             out.append(f"{where}: ends: only a person says that something ended")
+        elif table == "finding" and row.get("standing") == "refuted":
+            out.append(f"{where}: refuted: only a person refutes; a model's proposal can only add")
         elif table == "finding" and row.get("standing") == "confirmed" and not _carried(record, bundle, row):
             out.append(f"{where}: confirmed: only a hunt outcome that carries it, or a person, confirms")
     return out
