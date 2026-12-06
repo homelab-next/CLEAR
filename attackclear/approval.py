@@ -1,0 +1,211 @@
+"""What an answer passes, who must approve it and whether they have (design 7.8).
+
+An approval names the hash of the procedure and of the request, so that nothing changed afterwards is approved by it.
+It is written by a person: never by the researcher, never by a model, never by this program on its own. The file that
+holds approvals can be written by whoever can write the incident folder, so every row is judged again each time it is
+read, as the command judged it.
+"""
+
+import re
+import tomllib
+import unicodedata
+from pathlib import Path
+
+from . import answer, checks, danger, request, sources, tomlout, trust
+from .model import ROLES, ProcedureRejected
+
+MAX_APPROVALS = 1_000_000
+LEAD = "incident-lead"
+ROW_TEXT = ("procedure_sha256", "request_sha256", "by", "role", "date", "version")
+ROW_LISTS = ("chose", "acknowledged", "cleared")
+# the rows of an answer that can hold a command, with how each is numbered
+_COMMANDS = ("step", "verification", "rollback")
+
+
+def person(name):
+    """A name as one person's, however it is written: letters and digits, whatever the case."""
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", str(name)).casefold())
+
+
+def checks_of(research, asked, library, record=None, bundle=None, table=None, models=()):
+    """What this answer passes against this request: {"problems", "levels", "flagged", "floors": {step n: (effect,
+    reversible)}, "classes": {step n: [danger]}, "unverified", "gaps", "danger", "local", "asserted": {step n: name},
+    "conflicts": {id: the position followed}, "versions", "request_sha256", "notes"}. table: the trust table (None:
+    the shipped one); models: names that are a model's."""
+    rules = request.load_rules(library.data_dir)
+    if rules is None:
+        raise ProcedureRejected("there are no research rules")
+    table = table or trust.load_table(library.data_dir)
+    screen = danger.load_table(library.data_dir)
+    out = {"problems": [], "levels": {}, "flagged": [], "floors": {}, "classes": {}, "unverified": [], "gaps": [],
+           "danger": [], "local": [], "asserted": {}, "conflicts": {}, "versions": [], "notes": [],
+           "request_sha256": asked["sha256"]}
+    if research.answer is None:
+        out["problems"] = ["there is no answer"]
+        return out
+    out["problems"] = answer.grounding_problems(research, asked, record, bundle, rules["limits"])
+    if answer.format_problems(research.answer, asked) or answer.provenance_problems(research):
+        return out          # what is not well formed is not read further
+    found = research.answer
+    levels = out["levels"] = trust.levels(research, table, trust.vendors(asked))
+    for name, _, row, classes in danger.screened(research, screen):
+        if name == "step":
+            out["classes"][row["n"]] = classes
+    for row in found.get("step", []):
+        classes = out["classes"].get(row["n"], [])
+        # with no command reference, nothing says what a command does
+        out["floors"][row["n"]] = danger.floor(row, classes)
+        if row.get("basis") == "asserted":
+            out["asserted"][row["n"]] = row["by"]
+    if out["asserted"] and person(found["researcher"]) in {person(m) for m in models}:
+        out["problems"].append("a model's answer asserts nothing: an asserted step is a person's own")
+    out["problems"] += danger.problems(research, levels, screen)
+    out["problems"] += trust.problems(research, asked, table, rules["least"], out["floors"])
+    cited = {locator.partition(":")[0] for _, _, row in answer.rows(found) for locator in row.get("at", [])}
+    out["flagged"] = [sid for sid in danger.flagged(research, screen) if sid in cited]
+    out["local"] = sorted(sid for sid in cited if levels.get(sid) == "local")
+    for name in _COMMANDS:
+        out["unverified"] += [f"{name}-{row.get('n', number)}"
+                              for number, row in enumerate(found.get(name, []), 1) if "command" in row]
+    out["gaps"] = sorted({row["item"] for row in found.get("gap", [])})
+    out["danger"] = danger.acknowledge(research, screen)
+    out["conflicts"] = {row["id"]: row["followed"] for row in found.get("conflict", [])}
+    out["versions"] = [v for v in found.get("applies", {}).get("versions", [])
+                       if v not in found.get("applies", {}).get("not_for", [])]
+    out["notes"] = answer.notes(research)
+    return out
+
+
+def needed(research, action, checked):
+    """{"roles", "two", "choose", "acknowledge", "clear"}: who must approve, and what each of them must say."""
+    acknowledge = sorted({
+        *(f"unverified:{name}" for name in checked["unverified"]),
+        *(f"gap:{item}" for item in checked["gaps"]),
+        *checked["danger"],
+        *(f"local:{sid}" for sid in checked["local"]),
+        *(f"asserted:step-{n}" for n in checked["asserted"]),
+    })
+    two = (action.effect == "destructive" or action.reversible != "yes"
+           or any(effect == "destructive" or reversible != "yes" for effect, reversible in checked["floors"].values())
+           or bool(checked["danger"] or checked["unverified"] or checked["conflicts"] or checked["local"]
+                   or checked["asserted"]))
+    roles = [action.approver, *([LEAD] if two else [])]
+    return {"roles": roles, "two": two, "choose": sorted(checked["conflicts"]), "acknowledge": acknowledge,
+            "clear": sorted(checked["flagged"])}
+
+
+def read(folder):
+    """The rows of folder/approvals.toml; [] for no file. A file that is not one raises ProcedureRejected."""
+    path = Path(folder, "approvals.toml")
+    if not (path.exists() or path.is_symlink()):
+        return []
+    try:
+        data = tomllib.loads(sources.read_regular(path, MAX_APPROVALS).decode("utf-8"))
+        rows = data.get("approval", [])
+        if set(data) - {"approval"} or not isinstance(rows, list) or not all(
+                isinstance(row, dict) and all(isinstance(row.get(k), str) for k in ROW_TEXT)
+                and all(isinstance(row.get(k), list) and all(isinstance(v, str) for v in row[k]) for k in ROW_LISTS)
+                for row in rows):
+            raise ValueError("approvals.toml does not hold approvals")
+    except (ValueError, RecursionError) as error:
+        raise ProcedureRejected(str(error)[:200]) from None
+    return rows
+
+
+def _row_problems(research, row, action, checked, models):
+    """Why one row approves nothing; [] where it does."""
+    out = []
+    name = row["by"]
+    if not person(name) or len(name) > 100 or not name.isprintable():
+        out.append("the name of a person is needed")
+    researchers = {person(research.answer.get("researcher", "")),
+                   *(person(p.get("retrieved_by", "")) for p in research.provenance.values())}
+    if person(name) in researchers:
+        out.append(f"{name[:100]} did the research, and whoever looked does not approve")
+    if person(name) in {person(m) for m in models}:
+        out.append(f"{name[:100]} is a model's name: a model approves nothing")
+    if row["role"] not in ROLES or row["role"] not in (action.approver, LEAD):
+        out.append(f"the role must be {action.approver} or {LEAD}")
+    if checks.as_date(row["date"]) is None:
+        out.append("the date is a real calendar date, YYYY-MM-DD")
+    if row["version"] not in checked["versions"]:
+        out.append(f"the answer does not apply to version {row['version'][:40]!r}: it names "
+                   f"{', '.join(checked['versions']) or 'none'}")
+    wanted = needed(research, action, checked)
+    chosen = dict(item.partition("=")[::2] for item in row["chose"])
+    for conflict in wanted["choose"]:
+        followed = checked["conflicts"][conflict]
+        if conflict not in chosen:
+            out.append(f"the conflict {conflict} has no chosen position")
+        elif chosen[conflict] != followed:
+            out.append(f"the conflict {conflict}: the steps follow {followed}, not {chosen[conflict][:40]!r}; for "
+                       f"another position the answer is written again")
+    out += [f"not acknowledged: {item}" for item in wanted["acknowledge"] if item not in row["acknowledged"]]
+    out += [f"the source {sid} holds text addressed to a model and is not cleared"
+            for sid in wanted["clear"] if sid not in row["cleared"]]
+    return out
+
+
+def counted(research, approvals, action, checked, models=()):
+    """{"approved", "by": [names], "date", "version", "chose", "why": [why not]} of the rows that name this procedure
+    and this request."""
+    out = {"approved": False, "by": [], "date": None, "version": None, "chose": [], "why": []}
+    if research.answer is None or checked["problems"]:
+        out["why"] = ["the answer does not pass its checks"]
+        return out
+    digest = answer.sha256(research)
+    good = []
+    for row in approvals:
+        if row["procedure_sha256"] != digest or row["request_sha256"] != checked["request_sha256"]:
+            continue
+        if found := _row_problems(research, row, action, checked, models):
+            out["why"] += found
+        else:
+            good.append(row)
+    wanted = needed(research, action, checked)
+    asserters = {person(name) for name in checked["asserted"].values()}
+    for version in sorted({row["version"] for row in good}):
+        rows = sorted((r for r in good if r["version"] == version), key=lambda r: (r["date"], r["by"], r["role"]))
+        # a person's own step stands only where that person is among those who approve
+        if not asserters <= {person(r["by"]) for r in rows}:
+            out["why"].append("whoever asserted a step is not among those who approve it")
+            continue
+        firsts = [r for r in rows if r["role"] == action.approver]
+        pairs = [(a, b) for a in firsts for b in rows
+                 if b["role"] == LEAD and person(a["by"]) != person(b["by"])]
+        if (wanted["two"] and pairs) or (not wanted["two"] and firsts):
+            used = {person(r["by"]): r for r in rows}
+            return {"approved": True, "by": sorted(r["by"] for r in used.values()),
+                    "date": max(r["date"] for r in used.values()), "version": version, "chose": rows[0]["chose"],
+                    "why": []}
+    if good and not out["why"]:
+        out["why"] = ["two people are needed, the second the incident lead"] if wanted["two"] \
+            else [f"the approver is the {action.approver}"]
+    return out
+
+
+def standing(research, approvals, action, checked, models=()):
+    """proposed (no answer to judge), refused (it fails its checks), checked, or approved."""
+    if research.answer is None or research.answer.get("result") == "not-found":
+        return "proposed"
+    if checked["problems"]:
+        return "refused"
+    return "approved" if counted(research, approvals, action, checked, models)["approved"] else "checked"
+
+
+def approve(folder, research, by, role, date, version, chose, acknowledged, cleared, models, action, checked):
+    """Append one person's approval to folder/approvals.toml. Anything that would approve nothing raises
+    ProcedureRejected and writes nothing."""
+    if checked["problems"]:
+        raise ProcedureRejected("the answer fails its checks, so it is not approved: "
+                                + "; ".join(checked["problems"][:10]))
+    row = {"procedure_sha256": answer.sha256(research), "request_sha256": checked["request_sha256"], "by": by.strip(),
+           "role": role, "date": date, "version": version, "chose": sorted(chose),
+           "acknowledged": sorted(acknowledged), "cleared": sorted(cleared)}
+    if found := _row_problems(research, row, action, checked, models):
+        raise ProcedureRejected("; ".join(found))
+    rows = read(folder)
+    path = Path(folder, "approvals.toml")
+    if path.is_symlink():
+        raise ProcedureRejected("approvals.toml is a link")
+    path.write_text(tomlout.dumps({"approval": [*rows, row]}), encoding="utf-8")
