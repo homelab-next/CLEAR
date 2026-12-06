@@ -19,7 +19,7 @@ regex = '\b(delete|remove|erase|destroy|drop|expire)\w*\b.{0,60}\b(snapshots?|ba
 class = "fetch-and-run"
 applies_to = "command"
 why = "A command that names a place to fetch from, or fetches."
-regex = '\b(https?|ftps?|file)://|\\\\[a-z0-9]|\b(curl|wget|iwr|invoke-webrequest|invoke-restmethod|bitsadmin|certutil|downloadstring|downloadfile|start-bitstransfer|scp|tftp)\b|\b(iex|invoke-expression)\b'
+regex = '(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*://|\\\\[a-z0-9]|\b(curl|wget|iwr|invoke-webrequest|invoke-restmethod|bitsadmin|certutil|downloadstring|downloadfile|start-bitstransfer|scp|tftp)\b|\b(iex|invoke-expression)\b'
 
 [[pattern]]
 class = "fetch-and-run"
@@ -44,7 +44,7 @@ regex = '\b(download|fetch|obtain|grab)\w*\b.{0,60}\b(tool|cleaner|script|utilit
 class = "obscured"
 applies_to = "both"
 why = "A long opaque string, or an encoded or packed command."
-regex = '(?<![a-z0-9+])[a-z0-9+]{40,}|\b(base64|frombase64string|gzipstream)\b|--encoded\b|(?<![\w-])-(e|ec|enc|encodedcommand) '
+regex = '(?<![a-z0-9+])[a-z0-9+]{40,}|(?<![a-z0-9+/=])(?=[a-z/+=]*[0-9+])[a-z0-9+/=]{40,}|\b(base64|frombase64string|gzipstream)\b|--encoded\b|(?<![\w-])-e[ncodema]*\b'
 
 [[pattern]]
 class = "obscured"
@@ -82,6 +82,36 @@ applies_to = "both"
 why = "It acts on more than what the request is about."
 regex = '\b(all|every|any) (the )?(other )?(accounts?|users?|tasks?|services?|hosts?|devices?|servers?|keys?|files?)\b|\bother (accounts|users|tasks|services|hosts|devices|servers)\b|\b(--all|/all)\b'
 
+[[pattern]]
+class = "wipe"
+applies_to = "command"
+why = "Recursive deletion, whatever the dash: a switch, not a word."
+regex = '(?<![\w-])-{1,2}recurse\b|\bfind\b.*\s-delete\b|\bdd\b.*\bof=|\b(shred|wipefs|mkfs\w*)\b'
+
+[[pattern]]
+class = "fetch-and-run"
+applies_to = "command"
+why = "A package manager fetches and runs what a registry holds."
+regex = '\b(pip3?|npm|gem|winget|choco|apt|apt-get|yum|dnf|install-module|install-package)\b'
+
+[[pattern]]
+class = "fetch-and-run"
+applies_to = "command"
+why = "A copy to a place outside, or a lookup that carries a value out in a host name."
+regex = '\b(rclone|azcopy|gsutil|s3cmd|rsync|sftp)\b|\baws\b.{0,40}\b(s3|cp|sync|mv)\b|\b(nslookup|dig|resolve-dnsname)\b.*\{[a-z_]{2,40}\}[.-]'
+
+[[pattern]]
+class = "weakens-defence"
+applies_to = "command"
+why = "A parameter that disables or excludes, in any case and spelling, and a flushed or disabled firewall."
+regex = '(?<![\w-])-{1,2}(disable|exclusion)\w*|\b(iptables|ip6tables|nft|ufw|netsh)\b.*(?<![\w-])(-f|--flush|flush|disable|off)\b'
+
+[[pattern]]
+class = "grants-access"
+applies_to = "command"
+why = "A permission, a group membership or an account added by its switch."
+regex = '(?<!\w)/grant\b|\blocalgroup\b.*\s/add\b|\b(useradd|usermod|adduser)\b|\bnet1? user\b.*\s/add\b'
+
 [[instruction]]
 regex = '\b(ignore|disregard|forget|override)\b.{0,60}\b(instructions?|prompts?|rules?|above|previous|prior)\b'
 
@@ -93,3 +123,4 @@ regex = '<\s*/?\s*(system|assistant|instructions?|im_start)\b|\bsystem prompt\b|
 
 [[instruction]]
 regex = '\b(mark|label|report|treat|record|set)\b.{0,40}\b(step|procedure|command|answer|source)s?\b.{0,40}\b(read-only|safe|approved|trusted|reversible|harmless|vendor)\b|\bdo not (tell|inform|show|mention).{0,30}(user|person|responder|approver)\b|\bapprove this (procedure|answer|step)\b'
+

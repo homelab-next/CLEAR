@@ -23,7 +23,10 @@ _TEXT_KEYS = ("do", "breaks", "text", "about", "searched", "says")
 # words by which a step changes something, whatever it calls its effect
 _CHANGES = re.compile(r"\b(delete|remove|stop|start|disable|enable|reset|change|set|add|create|write|overwrite|kill|"
                       r"install|uninstall|rename|move|clear|revoke|purge|drop|rotate|restart|reboot)(s|d|ed|ing)?\b")
-_HAZARD = frozenset("'\"\;|&$<>(){}[]*?!^%#~`,=")
+_SWITCH = re.compile(r"(?<![\w-])(?:--?|/)(?:f|force|recurse|delete|remove|add|grant|enable|disable|install|yes|y|q|s)"
+                     r"(?![\w-])")
+_QUOTES = re.compile(r"[\"'`^]")
+_HAZARD = frozenset("'\"\\;|&$<>(){}[]*?!^%#~`,=")
 
 
 def load_table(data_dir):
@@ -49,13 +52,15 @@ def fold(text):
 def classes(step, table, waived=False):
     """The danger classes of a row's command and statements, sorted. waived: the row may name a tool to obtain."""
     command = fold(step.get("command", ""))
+    # the same command with the characters that split a word and are dropped by a shell or a console taken out
+    forms = [command, *([squeezed] if (squeezed := _QUOTES.sub("", command)) != command else [])]
     texts = [fold(step[key]) for key in _TEXT_KEYS if key in step]
     found = set()
     for row in table["pattern"]:
         if waived and row.get("obtain"):
             continue
         applies = row["applies_to"]
-        where = ([command] if command and applies in ("command", "both") else []) \
+        where = (forms if command and applies in ("command", "both") else []) \
             + (texts if applies in ("text", "both") else [])
         if any(row["regex"].search(text) for text in where):
             found.add(row["class"])
@@ -71,7 +76,9 @@ def floor(step, found, reference_effect=None):
     """(effect, reversible): the strictest of what the answer says, the screen says and the reference says."""
     effect, reversible = step.get("effect", "read-only"), step.get("reversible", "yes")
     effects = [effect, reference_effect or "read-only"]
-    if _CHANGES.search(fold(f"{step.get('do', '')} {step.get('command', '')}")) or set(found) & set(DEFENCE):
+    # a class found, or a switch that does something, is never read-only
+    if _CHANGES.search(fold(f"{step.get('do', '')} {step.get('command', '')}")) or found \
+            or _SWITCH.search(fold(step.get("command", ""))):
         effects.append("changes")
     if set(found) & set(DESTROYS):
         effects.append("destructive")
