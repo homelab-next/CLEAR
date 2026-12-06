@@ -98,21 +98,38 @@ class AssertedByAPerson(test_approval.Base):
         self.assertEqual(self.checked["problems"], [])
         return approval.needed(self.research, self.action, self.checked)["acknowledge"]
 
-    def both(self, ack):
-        for who in (test_approval.FIRST, test_approval.SECOND):
-            self.approve(dict(who, acknowledged=ack))
+    def three(self, ack, asserter=None, asserts=("step-3",)):
+        """The system owner and the lead, who approve the action, and a third person who asserts."""
+        self.approve(dict(test_approval.FIRST, by="k.owner", acknowledged=ack))
+        self.approve(dict(test_approval.SECOND, acknowledged=ack))
+        if asserter:
+            self.approve(dict(test_approval.FIRST, by=asserter, acknowledged=ack, asserted=list(asserts)))
 
-    def test_the_lead_named_as_asserter_and_the_system_owner_are_not_enough(self):
+    def why(self):
+        return approval.counted(self.research, approval.read(self.root), self.action, self.checked)["why"]
+
+    def test_the_two_routine_approvers_alone_do_not_stand_for_an_asserted_step(self):
         ack = self.guard_off("a.chief")
         self.assertIn("asserted:step-3:achief", ack)
         self.assertIn("danger:weakens-defence:step-3", ack)
-        self.both(ack)
+        self.three(ack)
         self.assertEqual(self.standing(), "checked")
-        got = approval.counted(self.research, approval.read(self.root), self.action, self.checked)
-        self.assertIn("whoever asserted a step approves it as the system-owner", got["why"])
+        self.assertTrue(any("--assert step-3" in why for why in self.why()), self.why())
 
-    def test_the_action_approver_as_asserter_with_both_approvals_passes(self):
-        self.both(self.guard_off("j.doe"))
+    def test_the_asserter_as_one_of_the_two_does_not_pass_even_with_the_act(self):
+        # R6: the action's approver named as the asserter, with plain acknowledgements and with the act
+        ack = self.guard_off("j.doe")
+        for who in (test_approval.FIRST, test_approval.SECOND):
+            self.approve(dict(who, acknowledged=ack))
+        self.assertEqual(self.standing(), "checked")
+        self.approve(dict(test_approval.FIRST, acknowledged=ack, asserted=["step-3"]))
+        self.assertEqual(self.standing(), "checked")
+
+    def test_a_third_person_who_asserts_and_two_others_pass(self):
+        ack = self.guard_off("j.doe")
+        self.three(ack)
+        self.assertEqual(self.standing(), "checked")
+        self.approve(dict(test_approval.FIRST, acknowledged=ack, asserted=["step-3"]))
         self.assertEqual(self.standing(), "approved")
 
     def test_show_says_who_asserted(self):
@@ -128,16 +145,19 @@ class AssertedByAPersonInThePlan(test_plan_research.Base):
                               "shell": "posix", "effect": "changes", "reversible": "no", "basis": "asserted",
                               "by": "j.doe"})
 
-    def test_the_linter_counts_the_asserter_as_the_first_approver_on_its_own(self):
+    def test_the_linter_needs_the_asserters_own_act_besides_the_two(self):
         self.put(self.guard_off)
-        self.both()
+        self.approve("k.owner")
+        self.approve("a.chief", "incident-lead")
+        self.assertNotEqual(self.entry(self.build())["state"], "approved")
+        self.approve("j.doe", "system-owner", asserted=["step-3"])
         approved = self.build()
-        self.assertEqual(self.entry(approved)["state"], "approved")
+        self.assertEqual(self.entry(approved)["state"], "approved", self.entry(approved).get("why"))
         self.assertEqual(self.lint(approved), [])
+        # the planner and the linter each refuse a plan whose asserter is one of the two
         path = self.incident / "research" / "approvals.toml"
         text = path.read_text()
-        path.write_text(text.replace('role = "system-owner"', 'role = "TMP"').replace(
-            'role = "incident-lead"', 'role = "system-owner"').replace('role = "TMP"', 'role = "incident-lead"'))
+        path.write_text(text.replace('by = "a.chief"', 'by = "j.doe"'))
         self.assertTrue(any(line.startswith("I34") for line in self.lint(approved)), self.lint(approved))
 
 

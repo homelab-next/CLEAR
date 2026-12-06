@@ -177,17 +177,36 @@ class Asserted(Base):
     STEP = {"n": 3, "do": "Look at the other accounts.", "effect": "read-only", "reversible": "yes",
             "basis": "asserted", "by": "j.doe"}
 
-    def test_a_persons_step_stands_only_if_that_person_approves(self):
+    def test_a_persons_step_stands_only_on_that_persons_own_act_and_two_others(self):
         self.made(lambda a: a["step"].append(dict(self.STEP, do="Look at the accounts of the task.")))
         found = approval.needed(self.research, self.action, self.checked)
         self.assertIn("asserted:step-3:jdoe", found["acknowledge"])
         self.assertTrue(found["two"])
         ack = found["acknowledge"]
-        self.approve(dict(FIRST, by="someone.else", acknowledged=ack))
+        owner, lead = dict(FIRST, by="k.owner", acknowledged=ack), dict(SECOND, acknowledged=ack)
+        self.approve(owner)
+        self.approve(lead)
+        self.assertEqual(self.standing(), "checked")
+        # the asserter's row says nothing of the step: the acknowledgement is not the act
+        self.approve(dict(FIRST, acknowledged=ack))
+        self.assertEqual(self.standing(), "checked")
+        self.approve(dict(FIRST, acknowledged=ack, asserted=["step-3"]))
+        self.assertEqual(self.standing(), "approved")
+
+    def test_the_asserter_is_neither_of_the_two_routine_approvers(self):
+        self.made(lambda a: a["step"].append(dict(self.STEP, do="Look at the accounts of the task.")))
+        ack = approval.needed(self.research, self.action, self.checked)["acknowledge"]
+        self.approve(dict(FIRST, acknowledged=ack, asserted=["step-3"]))
         self.approve(dict(SECOND, acknowledged=ack))
         self.assertEqual(self.standing(), "checked")
-        self.approve(dict(FIRST, acknowledged=ack))
-        self.assertEqual(self.standing(), "approved")
+        # nor does the lead, as the asserter, stand for the two
+        self.approve(dict(SECOND, by="b.chief", acknowledged=ack))
+        self.assertEqual(self.standing(), "checked")
+
+    def test_a_row_asserts_only_a_step_of_its_own(self):
+        self.made(lambda a: a["step"].append(dict(self.STEP, do="Look at the accounts of the task.")))
+        ack = approval.needed(self.research, self.action, self.checked)["acknowledge"]
+        self.refused(dict(FIRST, by="k.owner", acknowledged=ack, asserted=["step-3"]), "step-3")
 
     def test_a_models_answer_asserts_nothing(self):
         self.made(lambda a: (a.update(researcher="model-x"),

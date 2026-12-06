@@ -19,7 +19,7 @@ LEAD = "incident-lead"
 # the levels of a web source that a person says they opened: the address is the researcher's word
 OPENED = ("vendor", "authority", "established")
 ROW_TEXT = ("procedure_sha256", "request_sha256", "record_id", "by", "role", "date", "version")
-ROW_LISTS = ("chose", "acknowledged", "cleared")
+ROW_LISTS = ("chose", "acknowledged", "cleared", "asserted")
 # the rows of an answer that can hold a command, with how each is numbered
 _COMMANDS = ("step", "verification", "rollback")
 
@@ -136,6 +136,9 @@ def read(folder):
     try:
         data = tomllib.loads(sources.read_regular(path, MAX_APPROVALS).decode("utf-8"))
         rows = data.get("approval", [])
+        # a row written before a person could assert a step says no step
+        rows = [{"asserted": [], **row} if isinstance(row, dict) else row for row in rows] \
+            if isinstance(rows, list) else rows
         if set(data) - {"approval"} or not isinstance(rows, list) or not all(
                 isinstance(row, dict) and all(isinstance(row.get(k), str) for k in ROW_TEXT)
                 and all(isinstance(row.get(k), list) and all(isinstance(v, str) for v in row[k]) for k in ROW_LISTS)
@@ -166,6 +169,9 @@ def _row_problems(research, row, action, checked, models):
     if row["version"] not in checked["versions"]:
         out.append(f"the answer does not apply to version {row['version'][:40]!r}: it names "
                    f"{', '.join(checked['versions']) or 'none'}")
+    own = {f"step-{n}" for n, by in checked["asserted"].items() if person(by) == person(name)}
+    if extra := sorted(set(row.get("asserted", [])) - own):
+        out.append(f"{', '.join(extra)[:80]} is not a step that {name[:100]} asserted")
     wanted = needed(research, action, checked)
     chosen = dict(item.partition("=")[::2] for item in row["chose"])
     for conflict in wanted["choose"]:
@@ -199,19 +205,20 @@ def counted(research, approvals, action, checked, models=()):
         else:
             good.append(row)
     wanted = needed(research, action, checked)
-    asserters = {person(name) for name in checked["asserted"].values()}
-    defended = {n for n in checked["asserted"] if set(checked["classes"].get(n, [])) & set(danger.DEFENCE)}
+    asserters = {n: person(name) for n, name in checked["asserted"].items()}
     for version in sorted({row["version"] for row in good}):
         rows = sorted((r for r in good if r["version"] == version), key=lambda r: (r["date"], r["by"], r["role"]))
-        # a person's own step stands only where that person approves it as the action's approver, the first of two
-        if not asserters <= {person(r["by"]) for r in rows if r["role"] == action.approver}:
-            out["why"].append("whoever asserted a step approves it as the " + action.approver)
+        # a step that a person asserts is that person's own act, in a row of their own, and that person is neither of
+        # the two who approve the action
+        missing = [n for n, who in asserters.items()
+                   if not any(person(r["by"]) == who and f"step-{n}" in r.get("asserted", []) for r in rows)]
+        if missing:
+            out["why"].append("whoever asserted a step approves it in a row of their own, saying --assert step-"
+                              + ", step-".join(str(n) for n in missing))
             continue
-        if defended and action.approver == LEAD:
-            out["why"].append("a step asserted against a defence is not the incident lead's own")
-            continue
-        firsts = [r for r in rows if r["role"] == action.approver]
-        pairs = [(a, b) for a in firsts for b in rows
+        routine = [r for r in rows if person(r["by"]) not in set(asserters.values())]
+        firsts = [r for r in routine if r["role"] == action.approver]
+        pairs = [(a, b) for a in firsts for b in routine
                  if b["role"] == LEAD and person(a["by"]) != person(b["by"])]
         if (wanted["two"] and pairs) or (not wanted["two"] and firsts):
             used = {person(r["by"]): r for r in rows}
@@ -234,7 +241,7 @@ def standing(research, approvals, action, checked, models=()):
 
 
 def approve(folder, research, by, role, date, version, chose, acknowledged, cleared, models, action, checked, *,
-            sha256):
+            sha256, asserted=()):
     """Append one person's approval to folder/approvals.toml. sha256: the hash of the procedure that the approver was
     shown; the folder as it is now must hash to it. Anything that would approve nothing raises ProcedureRejected and
     writes nothing."""
@@ -250,7 +257,7 @@ def approve(folder, research, by, role, date, version, chose, acknowledged, clea
     row = {"procedure_sha256": answer.sha256(research), "request_sha256": checked["request_sha256"],
            "record_id": checked["record_id"], "by": by.strip(),
            "role": role, "date": date, "version": version, "chose": sorted(chose),
-           "acknowledged": sorted(acknowledged), "cleared": sorted(cleared)}
+           "acknowledged": sorted(acknowledged), "cleared": sorted(cleared), "asserted": sorted(asserted)}
     if found := _row_problems(research, row, action, checked, models):
         raise ProcedureRejected("; ".join(found))
     rows = read(folder)

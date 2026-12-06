@@ -302,7 +302,9 @@ def procedure(plan, research, key, checked):
             if name == "prerequisite" and (row.get("tool") or row.get("hash")):
                 out.append(f"- tool to obtain: {inert(row.get('tool'))}; hash: {inert(row.get('hash'))}")
             if name == "step" and row.get("basis") == "asserted":
-                out.append(f"- ASSERTED by {inert(row.get('by'))}: no source")
+                out.append(f"- ASSERTED by {inert(row.get('by'))}: no source; {inert(row.get('by'))} approves it in a row "
+                           f"of their own (--assert step-{row.get('n')}) and is neither of the two who approve the "
+                           f"action")
             if name == "step":
                 floor = checked["floors"].get(row.get("n"), ("not judged", "not judged"))
                 out.append(f"- effect: {floor[0]}; reversible: {floor[1]}; danger: "

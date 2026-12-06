@@ -68,8 +68,9 @@ incident lead, where any step cannot be wholly undone or is destructive, carries
 command, rests on a chosen conflict, is asserted without a source or rests on a local source. Never the researcher
 (nor whoever retrieved a page or placed a local one), never a model (`--model NAME` for each one at hand). A person may assert a step no
 source gives (`basis = "asserted"`, `by`): it is shown as `ASSERTED by NAME`, acknowledged as
-`asserted:step-N:NAME` (and `danger:CLASS:step-N` for a defence class), and stands only if that person approves it as
-the action's approver, not as the lead.
+`asserted:step-N:NAME` (and `danger:CLASS:step-N` for a defence class), and stands only on that
+person's own act: a row of their own with `--assert step-N` (an `--ack` string is not the act), and they are neither of
+the two who approve the action. So an asserted step needs three people: the action's approver, the lead, and the asserter.
 
 Approving a method is not approving its use: the step's own gate is still asked when it is executed, and a procedure
 with no verified use is never automated.

@@ -325,19 +325,23 @@ def _approved_by(made, research, rows, action, checked, models):
             and row["version"] in checked["versions"] and said <= set(row["acknowledged"])
             and set(checked["flagged"]) <= set(row["cleared"])
             and all(f"{c}={p}" in row["chose"] for c, p in followed.items())]
-    asserted_against = any(set(checked["classes"].get(n, [])) & set(danger.DEFENCE) for n in asserted)
-    # the same rule as the planner's (approval.needed): what is said, followed or not found
+    # the same rule as the planner's (approval.counted): a step a person asserts is that person's own act, in a row of
+    # their own, and that person is neither of the two who approve the action
     two = bool(commands or found.get("gap") or checked["danger"] or checked["local"] or asserted or followed) \
         or action.effect == "destructive" or action.reversible != "yes" \
         or any(e == "destructive" or r != "yes" for e, r in checked["floors"].values())
+    own = {_name(n) for n in asserted.values()}
     for version in sorted({row["version"] for row in good}):
         these = [row for row in good if row["version"] == version]
         names = {_name(row["by"]) for row in these}
-        firsts = {_name(row["by"]) for row in these if row["role"] == action.approver}
-        leads = {_name(row["by"]) for row in these if row["role"] == "incident-lead"}
+        if not all(any(_name(row["by"]) == _name(by) and f"step-{n}" in row.get("asserted", []) for row in these)
+                   for n, by in asserted.items()):
+            continue
+        routine = [row for row in these if _name(row["by"]) not in own]
+        firsts = {_name(row["by"]) for row in routine if row["role"] == action.approver}
+        leads = {_name(row["by"]) for row in routine if row["role"] == "incident-lead"}
         enough = any(a != b for a in firsts for b in leads) if two else bool(firsts)
-        own = {_name(n) for n in asserted.values()}
-        if enough and own <= firsts and not (asserted_against and action.approver == "incident-lead"):
+        if enough:
             return version, names, sorted(these, key=lambda r: (r["date"], r["by"], r["role"]))
     return None, set(), []
 

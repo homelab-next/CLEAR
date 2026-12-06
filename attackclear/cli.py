@@ -579,7 +579,8 @@ def research_approve(args):
     (_, _, research, checked, _), = _judge(args, found, root, [args.id])
     models = [*_models(args), *found[2]["record"].data.get("proposed_by", [])]
     approving.approve(root, research, args.by, args.role, args.date, args.version, args.choose or [], args.ack or [],
-                     args.clear or [], models, action, checked, sha256=args.sha256)
+                     args.clear or [], models, action, checked, sha256=args.sha256,
+                     asserted=args.assert_ or [])
     state = approving.standing(research, approving.read(root), action, checked, models)
     _say(f"approved {args.id} ({key}) procedure_sha256 {args.sha256} by {args.by.strip()} on {args.date}: now {state}")
     return 0
@@ -834,6 +835,9 @@ def parser():
             one_.add_argument("--choose", action="append", metavar="CONFLICT=POSITION")
             one_.add_argument("--ack", action="append", metavar="WHAT")
             one_.add_argument("--clear", action="append", metavar="SOURCE")
+            one_.add_argument("--assert", dest="assert_", action="append", metavar="STEP-N",
+                              help="the step you assert yourself, no source giving it: your own act, in a row of your "
+                                   "own, and you are neither of the two who approve the action")
         if name in ("check", "show", "approve", "status", "new-answer"):
             one_.add_argument("--sources", help="a private table of trusted hosts, read after the shipped one")
             one_.add_argument("--binding", help="an environment")
