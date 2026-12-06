@@ -317,3 +317,11 @@ def approve(folder, research, by, role, date, version, chose, acknowledged, clea
     if path.is_symlink():
         raise ProcedureRejected("approvals.toml is a link")
     path.write_text(tomlout.dumps({"approval": [*rows, row]}), encoding="utf-8")
+
+
+def approved_after(rows, digest, as_of):
+    """The day the newest approval of this very answer was given when it is after the date given, else None: nobody
+    approved on a day that had not come."""
+    days = [str(r.get("date", ""))[:10] for r in rows if r.get("procedure_sha256") == digest]
+    late = max((d for d in days if d), default=None)
+    return late if as_of is not None and late is not None and late > as_of[:10] else None

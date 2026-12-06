@@ -135,6 +135,8 @@ class Entry:
                 if not isinstance(self.request, dict) or self.request.get("sha256") != data.get("request_sha256") \
                         or self.request.get("id") != data.get("request"):
                     raise ValueError("request.json is not the request this answer is to")
+                if not request.recomputed(self.request):
+                    raise ValueError("request.json is not what its own hash says: it was changed after approval")
         except (ValueError, OSError, LookupError, TypeError, ProcedureRejected, RecursionError,
                 tomllib.TOMLDecodeError) as error:
             self.problems.append(str(error)[:300])
@@ -244,6 +246,11 @@ def stale(entry, rows, as_of, limits, checks_now=()):
         source = found.provenance.get(sid, {})
         got = _day(source.get("retrieved", ""))
         if got is None:
+            # a source nobody dated is as old as it could be (the README: stale when no date was given)
+            out.append(f"the source {sid} has no retrieval date")
+            continue
+        if (today - got).days < 0:
+            out.append(f"the source {sid} was retrieved {(got - today).days} days after {as_of}: the date given is too early")
             continue
         got = max(got, again) if again else got
         age = (today - got).days
@@ -276,6 +283,8 @@ def judge(entry, rows, library, as_of, models=(), table=None, reference=None, ef
         checked["record_id"] = LIBRARY
         if checked["problems"]:
             return {**out, "why": checked["problems"][:10], "checked": checked}
+        if late := approval.approved_after(rows["approval"], entry.sha256, as_of):
+            return {**out, "why": [f"the date given, {as_of}, is before the approval of {late}"], "checked": checked}
         old = stale(entry, rows, as_of, limits)
         got = approval.counted(entry.research, rows["approval"], action, checked, models)
         state = "approved" if got["approved"] else "checked"

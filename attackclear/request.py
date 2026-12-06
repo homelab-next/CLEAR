@@ -37,6 +37,15 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
+def recomputed(asked):
+    """Whether a request that says its own id and sha256 is what those say: the hash over everything else."""
+    if not isinstance(asked, dict) or not {"id", "sha256"} <= set(asked):
+        return False
+    body = {k: v for k, v in asked.items() if k not in ("id", "sha256")}
+    digest = hashlib.sha256(_canonical(body)).hexdigest()
+    return asked["sha256"] == digest and asked["id"] == f"rq-{digest[:12]}"
+
+
 def _coarse(version, versions):
     if not version or versions == "none":
         return None

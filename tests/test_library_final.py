@@ -231,3 +231,61 @@ class TheCap(Base):
             (self.lib / "procedures" / f"k{n}--r1.toml").write_text("", encoding="utf-8")
         with self.assertRaises(ProcedureRejected):
             proclib.entries(self.lib)
+
+
+class DatesAndBinding(Base):
+    def test_a_source_nobody_dated_is_stale(self):
+        rows = researching.provenance()
+        for row in rows:
+            for key in ("retrieved", "retrieved_by"):
+                row.pop(key, None)
+            row.update(origin="local", by="ops.owner")
+            row.pop("url", None)
+        folder = researching.folder(self.tmp / "local", self.asked, rows=rows)
+        entry = proclib.write_revision(self.lib, KEY, 1, folder, self.asked, "")
+        found = proclib.stale(entry, proclib.records(self.lib, KEY), "2026-04-01", self.limits())
+        self.assertTrue(found and "no retrieval date" in found[0], found)
+        self.assertTrue(procedure.stale(entry.research, "2026-04-01", self.limits()))
+
+    def test_a_date_before_the_approval_or_the_retrieval_is_refused(self):
+        entry = self.revision()
+        self.both(entry)
+        self.assertEqual(self.judge(entry, "2026-04-01")["state"], "approved")
+        before_approval = self.judge(entry, "2026-03-04")
+        self.assertEqual(before_approval["state"], "refused")
+        self.assertIn("before the approval", before_approval["why"][0])
+        too_early = self.judge(entry, "2020-01-01")
+        self.assertNotEqual(too_early["state"], "approved")
+        self.assertIsNone(self.best("2020-01-01")[0])
+        self.assertIsNone(self.best("2026-03-04")[0])
+
+    def test_the_linter_says_the_same_of_a_plan_dated_too_early(self):
+        entry = self.revision()
+        self.both(entry)
+        made = self.build("2026-04-01")
+        made["as_of"] = "2026-03-04"
+        lines = [p for p in self.lint(made) if p.startswith("I32")]
+        self.assertTrue([p for p in lines if "before an approval" in p], lines)
+
+    def test_an_edited_request_json_refuses_the_revision(self):
+        entry = self.revision()
+        self.both(entry)
+        file = entry.file.with_suffix("") / "request.json"
+        data = json.loads(file.read_text(encoding="utf-8"))
+        data["product"]["vendor"] = "Example response team"
+        file.write_text(json.dumps(data), encoding="utf-8")
+        edited = self.reload(entry)
+        self.assertTrue(edited.problems and "changed after approval" in edited.problems[0], edited.problems)
+        self.assertEqual(self.judge(entry)["state"], "refused")
+        self.assertIsNone(self.best()[0])
+
+    def test_the_linter_does_not_find_an_edited_request_json(self):
+        entry = self.revision()
+        self.both(entry)
+        made = self.build()
+        self.assertEqual([p for p in self.lint(made) if p.startswith("I34")], [])
+        file = entry.file.with_suffix("") / "request.json"
+        data = json.loads(file.read_text(encoding="utf-8"))
+        data["product"]["vendor"] = "Example response team"
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.assertTrue([p for p in self.lint(made) if p.startswith("I34")])

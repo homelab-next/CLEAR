@@ -251,10 +251,14 @@ def stale(research, as_of, limits):
     cited = {locator.partition(":")[0] for _, _, row in answer.rows(research.answer) for locator in row.get("at", [])}
     for sid in sorted(cited):
         row = research.provenance.get(sid, {})
-        if "retrieved" in row:
-            age = (day - datetime.date.fromisoformat(row["retrieved"][:10])).days
-            if age > limits["advisory_age_days" if row.get("advisory") else "max_age_days"]:
-                return f"the source {sid} was retrieved {age} days before {as_of}"
+        if not row.get("retrieved"):
+            # a source nobody dated is as old as it could be (the README: stale when no date was given)
+            return f"the source {sid} has no retrieval date"
+        age = (day - datetime.date.fromisoformat(row["retrieved"][:10])).days
+        if age < 0:
+            return f"the source {sid} was retrieved {-age} days after {as_of}: the date given is too early"
+        if age > limits["advisory_age_days" if row.get("advisory") else "max_age_days"]:
+            return f"the source {sid} was retrieved {age} days before {as_of}"
     return None
 
 
@@ -326,6 +330,9 @@ class Store:
                 out["why"] += approval.counted(research, rows, action, checked, models)["why"][:10]
                 return out
             got = approval.counted(research, rows, action, checked, models)
+            if late := approval.approved_after(rows, answer.sha256(research), self.as_of):
+                out.update(state="refused", why=[f"the date given, {self.as_of}, is before the approval of {late}"])
+                return out
             from .request import load_rules
             old = stale(research, self.as_of, load_rules(library.data_dir)["limits"])
             applies = research.answer["applies"]["product"]

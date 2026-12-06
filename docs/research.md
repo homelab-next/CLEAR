@@ -112,7 +112,13 @@ An approved answer can be kept for the next incident, and nothing of the inciden
   procedure needs two, as for an incident. A row counts only in the library.
 - `clearplan plan DIR --procedures LIBDIR --as-of D` takes the highest revision that is approved, unstale on D and covers
   the version the record gives. The incident's own approved answer wins over the library's. With no `--as-of` a library
-  procedure is stale: no clock is read. A stale one is not thrown away: the plan researches again and says why.
+  procedure is stale: no clock is read. A cited source with no retrieval date is stale too (a local document has none
+  to age, so a procedure that rests on one cannot stay fresh), and a date earlier than an approval or a retrieval is
+  refused. A stale one is not thrown away: the plan researches again and says why. `request.json` of a revision is
+  recomputed from its own hash on every read: an edit after approval refuses the revision.
+- `research approve-library` takes no `--assert` and no `--override`: a procedure that needs a step asserted by a
+  person, or a command the reference does not know to be overridden, cannot enter the library. It is approved for an
+  incident, and not promoted.
 - `research recheck LIBDIR KEY` writes a request in `recheck` mode: the key, and the address and hash of each page cited.
   `research renew LIBDIR KEY FOLDER --by NAME --date D` compares new captures of the same addresses with the cited spans:
   all unchanged renews it only when the captures are new (each cited page retrieved later than the old capture and

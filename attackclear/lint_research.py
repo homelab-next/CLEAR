@@ -15,6 +15,7 @@ the values are worked out again.
 """
 
 import datetime
+import hashlib
 import json
 import re
 import tomllib
@@ -405,6 +406,11 @@ def _revision(where, digest):
             asked = json.loads(sources.read_regular(file.with_suffix("") / "request.json", 400_000).decode("utf-8"))
             if asked.get("sha256") != data.get("request_sha256") or asked.get("id") != data.get("request"):
                 continue
+            body = {k: v for k, v in asked.items() if k not in ("id", "sha256")}
+            again = hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False,
+                                              separators=(",", ":")).encode("utf-8")).hexdigest()
+            if again != asked.get("sha256"):
+                continue            # request.json was edited: what it says is not what was approved
             return research, asked, key, rev, Path(root, "records", "procedures"), f"{key.replace('/', '-')}.toml"
         except (ValueError, OSError, LookupError, TypeError, tomllib.TOMLDecodeError):
             continue
@@ -734,10 +740,18 @@ def _prepare(made, bundle, where):
             for _, _, row in answer.rows(research.answer):
                 for place in {at.partition(":")[0] for at in row.get("at", [])}:
                     source = research.provenance[place]
-                    seen = max(source.get("retrieved", as_of)[:10], again or "")
+                    if not source.get("retrieved"):
+                        out.append(f"I32 {key}: the source {place} has no retrieval date, so it is stale on {as_of}")
+                        continue
+                    if source["retrieved"][:10] > as_of[:10]:
+                        out.append(f"I32 {key}: the source {place} was retrieved after {as_of}")
+                    seen = max(source["retrieved"][:10], again or "")
                     age = (datetime.date.fromisoformat(as_of) - datetime.date.fromisoformat(seen)).days
                     if age > limits["advisory_age_days" if source.get("advisory") else "max_age_days"]:
                         out.append(f"I32 {key}: the source {place} is stale on {as_of}")
+            if late := [r["date"][:10] for r in rows if r.get("procedure_sha256") == digest
+                        and isinstance(r.get("date"), str) and r["date"][:10] > as_of[:10]]:
+                out.append(f"I32 {key}: the plan's date, {as_of}, is before an approval of {max(late)}")
         for sid in sids:
             step, taken = made.steps[sid], made.steps[sid]["procedure"]
             own_action = made.library.actions[step["action"]]
