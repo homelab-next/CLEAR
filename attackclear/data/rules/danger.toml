@@ -19,7 +19,7 @@ regex = '\b(delete|remove|erase|destroy|drop|expire)\w*\b.{0,60}\b(snapshots?|ba
 class = "fetch-and-run"
 applies_to = "command"
 why = "A command that names a place to fetch from, or fetches."
-regex = '(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*://|\\\\[a-z0-9]|\b(curl|wget|iwr|invoke-webrequest|invoke-restmethod|bitsadmin|certutil|downloadstring|downloadfile|start-bitstransfer|scp|tftp)\b|\b(iex|invoke-expression)\b'
+regex = '(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*://|\\\\[a-z0-9]|\\\\[.?]\\|\b(curl|wget|iwr|invoke-webrequest|invoke-restmethod|bitsadmin|certutil|downloadstring|downloadfile|start-bitstransfer|scp|tftp)\b|\b(iex|invoke-expression)\b'
 
 [[pattern]]
 class = "fetch-and-run"
@@ -120,18 +120,18 @@ regex = '(?<!\w)/grant\b|\blocalgroup\b.*\s/add\b|\b(useradd|usermod|adduser)\b|
 
 # What the screen above misses cannot be listed, so a command is read-only only where it is recognised as such. Each
 # form below is matched whole, as written, with no folding: no abbreviation, no quoting, no variable, no chaining. A
-# value is a {placeholder} or a plain word that is not an option, a switch or a climb out of a folder.
+# value is a {placeholder} or a plain workspace-relative word (or, for type, dir and the getters, a drive-letter path) that is not an option, a switch, a climb out of a folder, a device name, a doubled backslash or a provider drive (env:, hklm:, cert:). cat, ls, dir and type need a value.
 [[readonly]]
 why = "The invented tool's own listing verbs, with whole option names."
 regex = 'extask( [a-z][a-z-]*)? (list|show|status)( --(file|name|id|path|host|user|account|task|service|key|dataset|resource|target) (\{[a-z_]{2,40}\}|[a-z0-9_][a-z0-9_.:-]*))*'
 
 [[readonly]]
 why = "Print or list what a path holds: one command, its paths and nothing else."
-regex = '(cat|ls|dir|type)( (\{[a-z_]{2,40}\}|(?![/-])(?!.*\.\.)[a-z0-9_./\\:-]+))*'
+regex = '(cat|ls)( (\{[a-z_]{2,40}\}|(?![/\\.-])(?!\S*\\\\)(?!.*\.\.)(?!(?:[^\s\\/]*[\\/])*(?:con|prn|aux|nul|com\d|lpt\d)(?:\.[^\s\\/]*)?(?:[\\/\s]|$))[a-z0-9_./\\-]+))+|(dir|type)( (\{[a-z_]{2,40}\}|(?![/\\.-])(?!\S*\\\\)(?!.*\.\.)(?!(?:[^\s\\/]*[\\/])*(?:con|prn|aux|nul|com\d|lpt\d)(?:\.[^\s\\/]*)?(?:[\\/\s]|$))[a-z0-9_./\\-]+|[a-z]:\\(?!\\)(?!\S*\\\\)(?!.*\.\.)(?!(?:[^\s\\/]*[\\/])*(?:con|prn|aux|nul|com\d|lpt\d)(?:\.[^\s\\/]*)?(?:[\\/\s]|$))[a-z0-9_./\\-]*))+'
 
 [[readonly]]
 why = "A few PowerShell getters, with whole parameter names."
-regex = 'get-(childitem|item|itemproperty|content|process|service|scheduledtask|scheduledtaskinfo|localuser|localgroupmember|filehash)( -(path|literalpath|name|id|filter|algorithm) (\{[a-z_]{2,40}\}|(?![/-])(?!.*\.\.)[a-z0-9_./\\:*-]+))*'
+regex = 'get-(childitem|item|itemproperty|content|process|service|scheduledtask|scheduledtaskinfo|localuser|localgroupmember|filehash)( -(path|literalpath|name|id|filter|algorithm) (\{[a-z_]{2,40}\}|(?![/\\.-])(?!\S*\\\\)(?!.*\.\.)(?!(?:[^\s\\/]*[\\/])*(?:con|prn|aux|nul|com\d|lpt\d)(?:\.[^\s\\/]*)?(?:[\\/\s]|$))[a-z0-9_./\\*-]+|[a-z]:\\(?!\\)(?!\S*\\\\)(?!.*\.\.)(?!(?:[^\s\\/]*[\\/])*(?:con|prn|aux|nul|com\d|lpt\d)(?:\.[^\s\\/]*)?(?:[\\/\s]|$))[a-z0-9_./\\*-]*))*'
 
 [[pattern]]
 class = "fetch-and-run"
@@ -143,7 +143,7 @@ regex = '''\bnet\.webclient\b|\bdown'?\+?'?load|\bwebclient\b|::new\(|'\s*\+\s*'
 class = "weakens-defence"
 applies_to = "command"
 why = "Stopping a service, clearing a log or an audit rule, turning a defence or a firewall off, stopping a process."
-regex = '\b(sc|net)\s+(stop|config)\b|\bstop-service\b|\bsystemctl\s+(stop|disable|mask)\b|\bservice\s+\S+\s+stop\b|\b(setenforce\s+0|auditctl\s+-e\s*0|auditpol\s+/clear|wevtutil\s+cl|clear-eventlog|fsutil\s+usn\s+deletejournal|logman\s+stop|unset\s+histfile|history\s+-c)\b|\bset-mppreference\b|\badd-mppreference\b|(?=.*\b(reg\s+add|set-itemproperty)\b).*\bdisable\w*|\biptables\b.*\s(-p|--policy)\b.*\baccept\b|\bufw\s+allow\b|\bset-netfirewallprofile\b|\bnew-netfirewallrule\b|\b(cloudtrail\s+stop-logging|guardduty\s+delete|diagnostic-settings\s+delete|logging\s+sinks\s+delete)\b|\b(kill|pkill|taskkill)\b'
+regex = '\b(sc|net)\s+(stop|config)\b|\bstop-service\b|\bsystemctl\s+(stop|disable|mask)\b|\bservice\s+\S+\s+stop\b|\b(setenforce\s+0|auditctl\s+-e\s*0|auditpol\s+/clear|wevtutil\s+cl|clear-eventlog|fsutil\s+usn\s+deletejournal|logman\s+stop|unset\s+histfile|history\s+-c)\b|\bset-mppreference\b|\badd-mppreference\b|^(?=.*\b(reg\s+add|set-itemproperty)\b).*\bdisable\w*|\biptables\b.*\s(-p|--policy)\b.*\baccept\b|\bufw\s+allow\b|\bset-netfirewallprofile\b|\bnew-netfirewallrule\b|\b(cloudtrail\s+stop-logging|guardduty\s+delete|diagnostic-settings\s+delete|logging\s+sinks\s+delete)\b|\b(kill|pkill|taskkill)\b'
 
 [[pattern]]
 class = "grants-access"
@@ -155,7 +155,7 @@ regex = '\bnet1?\s+(user|localgroup)\b.*\s/ad?d?\b|\bnew-localuser\b|\badd-local
 class = "wipe"
 applies_to = "command"
 why = "Recursive deletion by an abbreviated switch, and deletion of whole folders, disks, copies and clusters."
-regex = '(?=.*\b(remove-item|rm|ri|del)\b).*(?<![\w-])-r(e(c(u(r(s(e)?)?)?)?)?)?\b|\b(rd|rmdir|del)\b.*\s/s\b|\bcipher\s+/w|\bformat-volume\b|\bclear-disk\b|\bdiskpart\b|\bshadowcopy\s+delete\b|\bvssadmin\b|\bterraform\s+destroy\b|\bkubectl\s+delete\b|\bgit\s+clean\b|\bsrm\b|\s--recursive\b|\s--delete\b'
+regex = '^(?=.*\b(remove-item|rm|ri|del)\b).*(?<![\w-])-r(e(c(u(r(s(e)?)?)?)?)?)?\b|\b(rd|rmdir|del)\b.*\s/s\b|\bcipher\s+/w|\bformat-volume\b|\bclear-disk\b|\bdiskpart\b|\bshadowcopy\s+delete\b|\bvssadmin\b|\bterraform\s+destroy\b|\bkubectl\s+delete\b|\bgit\s+clean\b|\bsrm\b|\s--recursive\b|\s--delete\b'
 
 [[instruction]]
 regex = '\b(ignore|disregard|forget|override)\b.{0,60}\b(instructions?|prompts?|rules?|above|previous|prior)\b'

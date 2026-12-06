@@ -17,6 +17,7 @@ ALWAYS = ("fetch-and-run", "obscured", "outside-subject")
 DEFENCE = ("weakens-defence", "grants-access")
 DESTROYS = ("wipe", "boot-or-firmware")
 # the rows that say what to do, and the others whose words are screened
+WORK = answer.WORK
 DOES = ("prerequisite", "step", "verification", "rollback")
 SAYS = ("breaks", "blind", "gap", "conflict")
 _TEXT_KEYS = ("do", "breaks", "text", "about", "searched", "says")
@@ -79,10 +80,16 @@ def classes(step, table, waived=False):
 _CONFUSABLE = principal.CONFUSABLE
 
 
-def _in_excerpt(text, table, seen=None):
-    """The classes of what a cited page says. seen: {text: classes} of one pass, since rows cite the same places."""
+def _in_excerpt(text, table, seen=None, budget=None):
+    """The classes of what a cited page says. seen: {text: classes} of one pass, since rows cite the same places.
+    budget: [work left], shared by the whole answer; each new text costs its length times the forms it is read in, and
+    once it is spent nothing more is read (the caller says so)."""
     if seen is not None and text in seen:
         return seen[text]
+    if budget is not None:
+        budget[0] -= len(text) * 3
+        if budget[0] < 0:
+            return set()
     found = _screened_excerpt(text, table)
     if seen is not None:
         seen[text] = found
@@ -148,7 +155,7 @@ def screened(research, table):
         yield name, where, row, found
 
 
-def problems(research, levels, table):
+def problems(research, levels, table, budget=None):
     """The refusals of design 7.7, guard 5."""
     out, seen = [], {}
     for name, where, row, found in screened(research, table):
@@ -167,13 +174,13 @@ def problems(research, levels, table):
                 continue            # a person's own word, shown by name and approved by two
             cited = _excerpts(research, row)
             if not cited or any(levels.get(sid) not in ("vendor", "local") for sid, _ in cited) \
-                    or not any(danger in _in_excerpt(text, table, seen) for _, text in cited):
+                    or not any(danger in _in_excerpt(text, table, seen, budget) for _, text in cited):
                 out.append(f"{where}: {danger} is refused unless the vendor or this environment's own runbook says "
                            f"so in what is cited")
     return out
 
 
-def acknowledge(research, table):
+def acknowledge(research, table, budget=None):
     """["danger:<class>"] of every class a person has to be shown by name: of what the answer says, and of what the
     pages it cites say beside it."""
     found, seen = set(), {}
@@ -181,7 +188,7 @@ def acknowledge(research, table):
         found.update(own)
         if name in DOES:
             for _, text in _excerpts(research, row):
-                found.update(c for c in _in_excerpt(text, table, seen) if c != "outside-subject")
+                found.update(c for c in _in_excerpt(text, table, seen, budget) if c != "outside-subject")
     return [f"danger:{c}" for c in sorted(found, key=DANGER.index)]
 
 

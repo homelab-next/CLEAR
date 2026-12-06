@@ -88,7 +88,8 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
             out["asserted"][row["n"]] = row["by"]
     if out["asserted"] and person(found["researcher"]) in {person(m) for m in models}:
         out["problems"].append("a model's answer asserts nothing: an asserted step is a person's own")
-    out["problems"] += danger.problems(research, levels, screen)
+    work = [danger.WORK]
+    out["problems"] += danger.problems(research, levels, screen, work)
     out["problems"] += trust.problems(research, asked, table, rules["least"], out["floors"])
     cited = {locator.partition(":")[0] for _, _, row in answer.rows(found) for locator in row.get("at", [])}
     out["flagged"] = [sid for sid in danger.flagged(research, screen) if sid in cited]
@@ -112,7 +113,10 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
                            for number, row in enumerate(found.get(name, []), 1)
                            if "command" in row and not danger.recognised(row["command"], screen)]
     out["gaps"] = sorted({row["item"] for row in found.get("gap", [])})
-    out["danger"] = danger.acknowledge(research, screen)
+    out["danger"] = danger.acknowledge(research, screen, work)
+    if work[0] < 0:
+        out["problems"].append("the cited pages are too long to screen: too many places and long lines to read them "
+                               "all, so the danger screen cannot vouch for the answer")
     out["conflicts"] = {row["id"]: row["followed"] for row in found.get("conflict", [])}
     out["versions"] = [v for v in found.get("applies", {}).get("versions", [])
                        if v not in found.get("applies", {}).get("not_for", [])]
