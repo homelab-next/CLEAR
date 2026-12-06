@@ -23,6 +23,7 @@ from pathlib import Path
 from . import adapters, answer, answers, candidates, catalogue, checks, contract, derive, describe, grounding, ledger
 from . import lint, procedure, record
 from . import approval as approving
+from . import reference as reference_
 from . import render, request, scenarios, sources, status, tomlout, trust
 from . import plan as planner
 from .library import DATA, Library
@@ -386,6 +387,54 @@ def _models(args):
     return [*([args.model_author] if getattr(args, "model_author", None) else []), *(getattr(args, "model", None) or [])]
 
 
+def binding_commands(library, args):
+    """Lines saying what the reference finds of each `command` (in backticks) of a binding's `how` entries."""
+    ref = _reference(args)
+    if ref is None:
+        return ["binding: no --reference, so its commands are not checked"]
+    effects = reference_.load_effects()
+    out = []
+    for name, entry in sorted(library.binding(args.binding).get("action", {}).items()):
+        for command in re.findall(r"`([^`\n]{1,300})`", str(entry.get("how", ""))):
+            got = reference_.check(command, args.shell, args.os_product, args.os_version, ref, effects)
+            out.append(f"binding {name}: {got['result']}"
+                       + (f" ({', '.join(got['unknown'])[:100]})" if got["unknown"] else "")
+                       + f"; effect {got['effect']} by {got['effect_by']}: {command[:100]}")
+    return out or ["binding: no command in backticks in any `how`"]
+
+
+def _reference(args):
+    """The command reference of --reference DIR, or None; a folder that is not there is an error."""
+    folder = getattr(args, "reference", None)
+    if folder is None:
+        return None
+    if not Path(folder).is_dir():
+        raise ValueError(f"--reference {Path(folder).name}: not a folder")
+    return reference_.Reference(folder)
+
+
+def _misses(args, judged):
+    """Append each command that the reference did not find to DIR/misses.toml: the command's name, the shell, the
+    product and the version, nothing else (design 8.1)."""
+    folder = getattr(args, "reference", None)
+    if folder is None:
+        return
+    path = Path(folder, "misses.toml")
+    have = path.read_text(encoding="utf-8") if path.is_file() else ""
+    added = []
+    for _, _, _, checked, _ in judged:
+        for found in checked["commands"].values():
+            if found["result"] == "unknown-command" and found["parts"]:
+                row = found["parts"][0]
+                lines = f'[[miss]]\ncommand = {json.dumps(row["command"][:100])}\nshell = {json.dumps(found["shell"])}\n' \
+                        f'product = {json.dumps(found["product"])}\nversion = {json.dumps(found["version"])}\n\n'
+                if lines not in have and lines not in added:
+                    added.append(lines)
+    if added:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write("".join(added))
+
+
 def _planned(args, requests=None, parts=None):
     """The plan of the folder's record, or None where the record fails its check. parts: a dict that is filled with the
     library, the record and the sources it was made from."""
@@ -407,7 +456,8 @@ def _planned(args, requests=None, parts=None):
     return planner.build(made, library, args.binding, record.confirmed(args.folder),
                          getattr(args, "min_status", None),
                          store=procedure.Store(incident=args.folder, binding=binding, as_of=as_of,
-                                               sources=getattr(args, "sources", None), models=_models(args)),
+                                               sources=getattr(args, "sources", None), models=_models(args),
+                                               reference=_reference(args)),
                          bundle=bundle, requests=requests)
 
 
@@ -512,7 +562,8 @@ def _judge(args, found, root, ids=None):
         _, _, action = _one(args, found)
         research = answer.Research(root / rid)
         checked = approving.checks_of(research, request_, parts["library"], parts["record"], parts["bundle"], table,
-                                     [*_models(args), *parts["record"].data.get("proposed_by", [])])
+                                     [*_models(args), *parts["record"].data.get("proposed_by", [])],
+                                     reference=_reference(args), extra_overrides=getattr(args, "override", None) or ())
         out.append((rid, key, research, checked, action))
     return out
 
@@ -562,6 +613,7 @@ def research_check(args):
     if args.id and not judged:
         raise ValueError(f"no folder {args.id} in research")
     failed = 0
+    _misses(args, judged)
     for rid, key, research, checked, action in judged:
         _say(f"{rid} {key}")
         _problems(checked["problems"])
@@ -632,7 +684,7 @@ def research_approve(args):
     models = [*_models(args), *found[2]["record"].data.get("proposed_by", [])]
     approving.approve(root, research, args.by, args.role, args.date, args.version, args.choose or [], args.ack or [],
                      args.clear or [], models, action, checked, sha256=args.sha256,
-                     asserted=args.assert_ or [])
+                     asserted=args.assert_ or [], overridden=args.override or [])
     state = approving.standing(research, approving.read(root), action, checked, models)
     _say(f"approved {args.id} ({key}) procedure_sha256 {args.sha256} by {args.by.strip()} on {args.date}: now {state}")
     return 0
@@ -704,7 +756,7 @@ def linted(args):
             if not isinstance(made, dict) or made.get("sha256") != planner.plan_sha256(made):
                 found = ["the plan's sha256 is not that of its content: it was changed"]
             found += lint.problems(made, record.Record(data), library, bundle=_bundle(args.record),
-                                   where={"incident": args.record})
+                                   where={"incident": args.record, "reference": _reference(args)})
             # what a confirmation releases is released only where the folder holds one
             if made.get("record_confirmed") is True and record.confirmed(args.record) is None:
                 found.append("I08 the plan says the record is confirmed and the folder holds no confirmation of it")
@@ -1002,7 +1054,12 @@ def parser(kind=argparse.ArgumentParser):
     many.add_argument("--platform")
     many.add_argument("--status", help=", ".join(STATUSES))
     many.add_argument("--action", help="whose response uses this action")
-    command("check", help="check the written files")
+    of_check = command("check", help="check the written files")
+    of_check.add_argument("--binding", help="also report what the reference says of its commands")
+    of_check.add_argument("--reference", help="a folder of command reference indexes")
+    of_check.add_argument("--shell", default="posix", help="for --binding: the shell its commands are for")
+    of_check.add_argument("--os-product", default="unknown", help="for --binding: the product they run on")
+    of_check.add_argument("--os-version", default="unknown", help="for --binding: and its version")
     said = command("describe", help="what this library emits, for a program that has never seen it")
     said.add_argument("--json", action="store_true", required=True, help="as library-describe/1")
     shot = command("catalogue", help="every response and action, for another library to match against")
@@ -1028,10 +1085,12 @@ def parser(kind=argparse.ArgumentParser):
     of_plan.add_argument("--out", help="write the plan to this file instead of standard output")
     of_plan.add_argument("--as-of", help="the date the plan is made for, YYYY-MM-DD; no clock is read")
     of_plan.add_argument("--sources", help="a private table of trusted hosts, read after the shipped one")
+    of_plan.add_argument("--reference", help="a folder of command reference indexes")
     of_plan.add_argument("--model", action="append", metavar="NAME", help="a name that is a model's")
     of_lint = command("lint", help="check a plan file against its record")
     of_lint.add_argument("plan")
     of_lint.add_argument("--record", required=True, help="the incident folder")
+    of_lint.add_argument("--reference", help="a folder of command reference indexes")
     of_next = command("next", help="what may start now, by a plan and the executor's ledger")
     of_next.add_argument("plan")
     of_next.add_argument("--ledger", required=True)
@@ -1088,6 +1147,9 @@ def parser(kind=argparse.ArgumentParser):
             one_.add_argument("--choose", action="append", metavar="CONFLICT=POSITION")
             one_.add_argument("--ack", action="append", metavar="WHAT")
             one_.add_argument("--clear", action="append", metavar="SOURCE")
+            one_.add_argument("--override", action="append", metavar="LABEL",
+                              help="say that the reference is incomplete here for this command (step-1, "
+                                   "verification-1, rollback-1): it becomes unverified")
             one_.add_argument("--assert", dest="assert_", action="append", metavar="STEP-N",
                               help="the step you assert yourself, no source giving it: your own act, in a row of your "
                                    "own, and you are neither of the two who approve the action")
@@ -1097,6 +1159,7 @@ def parser(kind=argparse.ArgumentParser):
             one_.add_argument("--person-authored", action="store_true")
             one_.add_argument("--model-author")
             one_.add_argument("--as-of", help="YYYY-MM-DD")
+            one_.add_argument("--reference", help="a folder of command reference indexes")
         if name in ("check", "approve"):
             one_.add_argument("--model", action="append", metavar="NAME", help="a name that is a model's")
     of_record = command("record", help="the incident record")
@@ -1143,6 +1206,10 @@ def main(argv=None):
         if args.command == "check":
             problems = checks.check(args.data or DATA)
             print("\n".join(problems) or "clean")
+            if args.binding is not None:
+                # what the reference says of the commands a binding's "how" holds: a report, never a failure
+                for line in binding_commands(Library(args.data), args):
+                    print(line)
             return 1 if problems else 0
         if args.command == "describe":
             # before a library: it reads no data folder

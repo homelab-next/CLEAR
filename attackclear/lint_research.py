@@ -19,7 +19,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from . import answer, approval, danger, procedure, request, trust
+from . import answer, approval, danger, procedure, reference as command_reference, request, trust
 from .model import EFFECTS, ENTITY_KINDS, REVERSIBLE, ModuleRejected
 
 NEEDS = {"remove", "rebuild", "credential-reset", "second-reset", "restore"}
@@ -300,7 +300,7 @@ def _foreign(research):
     return sorted(out)
 
 
-def _approved_by(made, research, rows, action, checked, models):
+def _approved_by(made, research, rows, action, checked, models, unverified=None):
     """I34, stated here again: (the version, the names, the rows that approve it) of the rows that approve this procedure
     for this request; (None, set(), []) where they do not."""
     digest, found = answer.sha256(research), research.answer
@@ -312,7 +312,8 @@ def _approved_by(made, research, rows, action, checked, models):
     commands = [f"{table}-{row.get('n', number)}" for table in ("step", "verification", "rollback")
                 for number, row in enumerate(found.get(table, []), 1) if "command" in row]
     asserted = {row["n"]: row["by"] for row in found.get("step", []) if row.get("basis") == "asserted"}
-    said = {*(f"unverified:{n}" for n in commands), *(f"gap:{g['item']}" for g in found.get("gap", [])),
+    unverified = set(commands) if unverified is None else unverified
+    said = {*(f"unverified:{n}" for n in commands if n in unverified), *(f"gap:{g['item']}" for g in found.get("gap", [])),
             *checked["danger"], *(f"local:{s}" for s in checked["local"]),
             *(f"opened:{sid}" for sid in _opened(found, checked)), *(f"foreign:{sid}" for sid in _foreign(research)),
             *(f"asserted:step-{n}:{_name(by)}" for n, by in asserted.items()),
@@ -329,7 +330,7 @@ def _approved_by(made, research, rows, action, checked, models):
             and not approval._row_problems(research, row, action, checked, (*models, *made.data.get("proposed_by", [])))]
     # the same rule as the planner's (approval.counted): a step a person asserts is that person's own act, in a row of
     # their own, and that person is neither of the two who approve the action
-    two = bool(commands or found.get("gap") or checked["danger"] or checked["local"] or asserted or followed) \
+    two = bool(unverified or found.get("gap") or checked["danger"] or checked["local"] or asserted or followed) \
         or action.effect == "destructive" or action.reversible != "yes" \
         or any(e == "destructive" or r != "yes" for e, r in checked["floors"].values())
     own = {_name(n) for n in asserted.values()}
@@ -403,7 +404,21 @@ def _excerpts(research, checked, row):
     return out
 
 
-def _expected(research, checked, key, digest, version, used):
+def _systems(research, found_, where):
+    """{"<product>/<version>": {step label: the result}} of every command of the answer on each distinct system among
+    the facts, from the reference as the linter reads it itself."""
+    reference = where.get("reference") or command_reference.Reference(None)
+    effects = where.get("effects") or command_reference.load_effects()
+    out = {}
+    for f in found_:
+        product, version = f["product"] or "unknown", f["version"] or "unknown"
+        out.setdefault(f"{product}/{version}", {label: command_reference.check(
+            row["command"], row.get("shell", "other"), product, version, reference, effects)["result"]
+            for label, row in command_reference.labels(research.answer)})
+    return out
+
+
+def _expected(research, checked, key, digest, version, used, systems=None):
     """What a plan carries of this approved answer, written out from the folder alone: the parts that I35 to I38 do not
     each look at are all in it."""
     found = research.answer
@@ -419,12 +434,14 @@ def _expected(research, checked, key, digest, version, used):
     steps = []
     for row in found.get("step", []):
         effect, reversible = checked["floors"][row["n"]]
+        by_system = {name: found_[f"step-{row['n']}"] for name, found_ in sorted((systems or {}).items())} \
+            if "command" in row else None
         steps.append({"n": row["n"], "do": row["do"], "command": row.get("command"), "shell": row.get("shell"),
                       "effect": effect, "reversible": reversible, "breaks": row.get("breaks"),
                       "visible": row.get("visible", False), "basis": row.get("basis"), "by": row.get("by"),
                       "at": row.get("at", []), "excerpt": _excerpts(research, checked, row),
                       "danger": checked["classes"].get(row["n"], []),
-                      "check": "no-reference" if "command" in row else None})
+                      "check": procedure.worst_check(by_system) if by_system else None, "check_by_system": by_system})
     return {
         "key": key, "sha256": digest, "state": "approved", "origin": "incident",
         "applies": {k: found["applies"].get(k, []) for k in ("product", "versions", "not_for")},
@@ -444,7 +461,7 @@ def _expected(research, checked, key, digest, version, used):
 
 
 _CODES = {"level": "I36", "host": "I36", "url": "I36", "retrieved": "I36", "effect": "I37", "reversible": "I37",
-          "danger": "I37", "check": "I37", "automated": "I37", "approved": "I34", "sha256": "I34", "state": "I34",
+          "danger": "I37", "check": "I41", "check_by_system": "I41", "automated": "I37", "approved": "I34", "sha256": "I34", "state": "I34",
           "origin": "I34"}
 
 
@@ -463,7 +480,7 @@ def _whole(sid, taken, wanted, harsher):
             for number, (g, w) in enumerate(zip(got, want), 1):
                 differ(f"{path} {number}", g, w, key)
         elif got != want:
-            out.append(f"{_CODES.get(key, 'I35')} {sid}: {path} is not what the folder gives")
+            out.append(f"{'I41' if ' check' in path else _CODES.get(key, 'I35')} {sid}: {path} is not what the folder gives")
 
     extra = {"values", "harsher_than_action"}
     differ("procedure", {k: v for k, v in taken.items() if k not in extra}, wanted)
@@ -514,14 +531,23 @@ def _prepare(made, bundle, where):
             raise ValueError("the research folder is a link")
         research = answer.Research(root / asked["id"])
         checked = approval.checks_of(research, asked, made.library, made.record, bundle, table,
-                                     where.get("models", ()))
+                                     where.get("models", ()), reference=where.get("reference"),
+                                     effects=where.get("effects"))
         if checked["problems"]:
             levels = [p for p in checked["problems"] if "level" in p or "refused source" in p]
             out.append(f"{'I36' if levels else 'I35'} {key}: the answer does not pass now: {checked['problems'][0][:200]}")
             continue
         models = where.get("models", ())
         rows = approval.read(root)
-        version, names, used = _approved_by(made, research, rows, action, checked, models)
+        product = asked.get("product") or {}
+        reference = where.get("reference") or command_reference.Reference(None)
+        own_checks = {label: command_reference.check(
+            row["command"], row.get("shell", "other"), product.get("name") or "unknown",
+            product.get("version") or "unknown", reference, where.get("effects") or command_reference.load_effects())
+            for label, row in command_reference.labels(research.answer)}
+        unverified = {label for label, got in own_checks.items()
+                      if got["result"] != "validated" or label in checked["overridden"]}
+        version, names, used = _approved_by(made, research, rows, action, checked, models, unverified)
         if version is None or approval.standing(research, rows, action, checked,
                                                 (*models, *made.data.get("proposed_by", []))) != "approved":
             out.append(f"I34 {key}: no approvals of exactly this answer by the people it needs")
@@ -538,6 +564,14 @@ def _prepare(made, bundle, where):
             facts = procedure.facts(made.record, made.steps[sid]["target"])
             if procedure.covers(facts, version, applies, versions):
                 out.append(f"I32 {sid}: the procedure is not approved for what the record says of it")
+        systems = _systems(research, [procedure.facts(made.record, made.steps[s]["target"]) for s in sids], where)
+        overridden = set(checked["overridden"])
+        for name, results in sorted(systems.items()):
+            for label, result in sorted(results.items()):
+                if result in ("unknown-command", "unknown-option") and label not in overridden:
+                    out.append(f"I41 {key}: {label} is {result} for {name}")
+                if result != "validated" and not all(f"unverified:{label}" in row["acknowledged"] for row in used):
+                    out.append(f"I41 {key}: {label} is {result} for {name} and is not acknowledged")
         made.approved[key] = sids
         as_of = made.plan.get("as_of")
         if as_of is not None:
@@ -565,7 +599,7 @@ def _prepare(made, bundle, where):
                     or any(v.get("hazardous") != danger.hazardous(v.get("value")) for v in taken["values"].values()):
                 out.append(f"I38 {sid}: its values are not those of its own target")
             out += _carried(made, sid, taken, research, checked)
-            out += _whole(sid, taken, _expected(research, checked, key, digest, version, used),
+            out += _whole(sid, taken, _expected(research, checked, key, digest, version, used, systems),
                           (own_action.effect, own_action.reversible) != strict)
     return out
 

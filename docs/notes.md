@@ -634,8 +634,16 @@ line (`research capture|new-answer|locate|check|show|compare|approve|status`), `
   $( ${` in a command are `obscured`. A letter outside ASCII in the answer's own words is refused (it can pass for one of
   ours). A verification only looks: any class in it is refused. Classes found in what a cited page says beside the
   statement are acknowledged by name. A tool may be obtained only as a prerequisite with `tool` and the vendor's `hash`.
-- **No command reference yet (Task 43).** Every command is `no-reference`, unverified, and listed to be acknowledged;
-  that alone needs two people. I41 is not built.
+- **The command reference (Tasks 40 to 43).** With `--reference DIR` each command is checked for the request's
+  product and version: `validated` is not unverified and its table effect joins the floor (an unlabelled one counts as
+  destructive); `unknown-command` and `unknown-option` are problems, lifted only by `research approve --override
+  step-N` (recorded in the row, then `unverified`); `not-checkable` and `no-reference` are `unverified` (acknowledged,
+  two people, never automated). Without `--reference` every command is `no-reference` as before. A command that the
+  reference calls read-only is **not** made read-only by it: only the danger table's exact forms do that, so nothing
+  was loosened. The plan's step `check` is `{"<product>/<version>": result}`; I41 recomputes it in the linter.
+  A key names one product and version, so one procedure covers one system; a plan whose approved procedure is refused
+  by the reference for that system goes back to `checked` (steps wait) rather than being refused.
+  `misses.toml` (command name, shell, product, version) is appended by `research check --reference`.
 - **The tripwire is read only for cited sources.** A captured page that holds text for a model and is cited by nothing
   changes nothing. One that is cited grounds nothing until each approver clears it by name.
 - **A broken or hostile folder never stops a plan.** Any failure reading a folder makes that key `refused` (or
@@ -650,3 +658,20 @@ line (`research capture|new-answer|locate|check|show|compare|approve|status`), `
 has a generated answer approved by two people; the plan is built again, linted, and judged from its edges alone
 (waves rise along every edge, nothing that contains, keeps or looks has research above it, no label went down, gates
 follow labels, a carried procedure has its approval done as it, same step ids).
+
+
+## The command reference (Tasks 40 to 43): sources and licences (checked 2026-12-06)
+
+Read from each repository's own licence file by the build worker: PowerShell-Docs CC-BY-4.0 (docs, `LICENSE.md`) and
+MIT (code); windowsserverdocs CC-BY-4.0 and MIT for code; botocore Apache-2.0; azure-rest-api-specs MIT;
+google-api-python-client Apache-2.0; azure-cli MIT; aws-cli Apache-2.0; tldr CC-BY-4.0 (scripts MIT). All permit
+extracting names and flags into a private, uncommitted cache. **Left out, and why:** tldr (no parser: nothing may show
+an option exists); aws-cli and azure-cli (their command trees are Python, not data); Linux and macOS manual pages
+(licences differ per package and were not confirmed: `index_man.py` reads a folder the person supplies and fetches
+nothing). Azure and GCP models describe REST APIs, not the `az` and `gcloud` command trees (no machine-readable form of
+those was found), so they are indexed as API operations (shell `other`) and `az`/`gcloud` lines stay `no-reference`.
+Open gaps: an OS name and version is not mapped to the PowerShell version it ships (file the index under the OS
+product); shipped `pins.toml` has commits but no archive hashes until the owner runs `fetch.py --record` once; the
+effect labels in `effects.toml` are drafted by a model and unreviewed. Real samples fetched and indexed in a private
+temp folder (STS model, one Azure locks spec, the KMS discovery document, two cmdlet pages, one Windows command page,
+three local manual pages) parsed correctly; nothing was kept.

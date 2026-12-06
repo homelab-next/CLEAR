@@ -206,6 +206,14 @@ def _sources(excerpts):
             f"retrieved {inert(e['retrieved'] or 'not said')}): {inert(e['text'], EXCERPT)}" for e in excerpts]
 
 
+def _shown(checked, name, row, number):
+    found = checked.get("commands", {}).get(f"{name}-{row.get('n', number)}")
+    if not found:
+        return "no-reference (unverified)"
+    return f"{found['result']}{'' if found['result'] == 'validated' else ' (unverified)'}; the reference's effect: " \
+           f"{found['effect']} by {found['effect_by']}; " + " ".join(found["limits"][:1])
+
+
 def _procedure(taken):
     """An approved procedure: what was approved, statement beside excerpt, every word of it inert. The "- " of the
     first line is added by whoever lists it."""
@@ -223,7 +231,9 @@ def _procedure(taken):
                    f"{row['reversible']}; danger: {', '.join(row['danger']) or 'none found'})"
                    + (f"; asserted by {inert(row['by'])}, with no source" if row["basis"] == "asserted" else ""))
         if row["command"]:
-            out.append(f"  - command ({plain(row['shell'])}; {row['check']}, so unverified): "
+            out.append(f"  - command ({plain(row['shell'])}; reference check: "
+                       + "; ".join(f"{inert(k)} {inert(v)}" for k, v in sorted(row["check_by_system"].items()))
+                       + "; validated means it exists and is labelled, never that it is right): "
                        f"{inert(row['command'], EXCERPT)}")
         out += _sources(row["excerpt"])
     for name, label in (("verification", "the procedure checks"), ("rollback", "the procedure rolls back"),
@@ -296,7 +306,7 @@ def procedure(plan, research, key, checked):
             out += ["", f"## {inert(title)}", "", f"- statement: {inert(said, EXCERPT)}"]
             if "command" in row:
                 out.append(f"- command ({plain(row.get('shell', 'shell not said'))}): {inert(row['command'], EXCERPT)}; "
-                           "check: no-reference (unverified); "
+                           f"check: {_shown(checked, name, row, number)}; "
                            + ("UNRECOGNISED: not known to only look, so not read-only whatever the answer says"
                               if f"{name}-{row.get('n', number)}" in checked.get("unrecognised", ())
                               else "recognised as only looking"))

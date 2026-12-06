@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from . import answer, approval, danger, trust
+from . import answer, approval, danger, reference as command_reference, trust
 from .model import EFFECTS, IDENTITY_ROLES, REVERSIBLE
 
 # what a step does that has to be looked up: removing, rebuilding, resetting or rotating, restoring. Lifting a measure,
@@ -168,20 +168,48 @@ def _excerpts(research, checked, row):
     return out
 
 
-def view(research, checked, got, key):
-    """What the plan carries of an approved answer: what each part says and the excerpts that bear it out."""
+def target_names(found):
+    """["<product>/<version>"] of every distinct operating system among the facts of the steps that wait."""
+    return sorted({f"{f['product'] or 'unknown'}/{f['version'] or 'unknown'}" for f in found})
+
+
+def check_targets(research, found, reference, effects):
+    """{"<product>/<version>": {label: the reference's check}} for every distinct system among the waiting steps'
+    targets. A system with no index is no-reference for that system alone."""
+    out = {}
+    for f in found:
+        name = f"{f['product'] or 'unknown'}/{f['version'] or 'unknown'}"
+        if name not in out:
+            out[name] = command_reference.check_answer(research.answer, f["product"] or "unknown",
+                                                       f["version"] or "unknown", reference, effects)
+    return out
+
+
+_SEVERITY = ("unknown-command", "unknown-option", "no-reference", "not-checkable", "validated")
+
+
+def worst_check(by_system):
+    """The one result a step's check shows where systems differ: the least validated of them. The plan's shape keeps
+    `check` a word; `check_by_system` says which system each is for."""
+    return min(by_system.values(), key=_SEVERITY.index)
+
+
+def view(research, checked, got, key, checks=None):
+    """What the plan carries of an approved answer: what each part says and the excerpts that bear it out. checks:
+    what check_targets gave."""
     found = research.answer
     steps = []
     for row in found["step"]:
         effect, reversible = checked["floors"][row["n"]]
+        by_system = {name: got[f"step-{row['n']}"]["result"] for name, got in sorted((checks or {}).items())} \
+            if "command" in row else None
         steps.append({
             "n": row["n"], "do": row["do"], "command": row.get("command"), "shell": row.get("shell"),
             "effect": effect, "reversible": reversible, "breaks": row.get("breaks"),
             "visible": row.get("visible", False), "basis": row.get("basis"), "by": row.get("by"),
             "at": row.get("at", []), "excerpt": _excerpts(research, checked, row),
             "danger": checked["classes"].get(row["n"], []),
-            # no command reference yet (task 43): a command is checked by nobody but the approvers
-            "check": "no-reference" if "command" in row else None})
+            "check": worst_check(by_system) if by_system else None, "check_by_system": by_system})
 
     def rows(name, *keys):
         return [{**{k: row.get(k) for k in keys}, "excerpt": _excerpts(research, checked, row)}
@@ -229,12 +257,13 @@ class Store:
     stops a plan, since containment does not wait for research."""
 
     def __init__(self, incident=None, library=None, public=None, binding=None, as_of=None, sources=None, models=(),
-                 set_aside=()):
+                 set_aside=(), reference=None, effects=None):
         # set_aside: what the linter found of the folder, when it was not believed
         self.incident, self.library, self.public, self.set_aside = incident, library, public, list(set_aside)
         self.binding, self.as_of = binding or {}, as_of
         self.sources, self.models = sources, tuple(models)
-        self._judged, self._read = {}, set()
+        self.reference, self.effects = reference, effects
+        self._judged, self._read, self._used = {}, set(), set()
 
     def runbook(self, action_name):
         """{"title", "owner"} of the environment's own tested way, or None."""
@@ -259,7 +288,7 @@ class Store:
     def judge(self, key, asked, action, record, bundle, library, found):
         """{"state", "why": [...], "procedure": the view or None, "floors"} of a key, by the folder of the request this
         incident would write now. found: the facts of each step that waits."""
-        out = {"state": "needed", "why": [], "procedure": None, "floors": []}
+        out = {"state": "needed", "why": [], "procedure": None, "floors": [], "blocked": []}
         self._judged[key] = out
         if self.incident is None or asked is None:
             out["why"] = [f"the folder was set aside, as the linter finds it: {line[:240]}"
@@ -275,7 +304,10 @@ class Store:
             if research.answer is None:
                 return out
             table = trust.load_table(library.data_dir, self.sources)
-            checked = approval.checks_of(research, asked, library, record, bundle, table, self.models)
+            effects = self.effects or command_reference.load_effects()
+            reference = self.reference or command_reference.Reference(None)
+            checked = approval.checks_of(research, asked, library, record, bundle, table, self.models,
+                                         reference=self.reference, effects=effects)
             try:
                 rows = approval.read(root)
             except ValueError as error:
@@ -294,10 +326,21 @@ class Store:
             if old or short:
                 out["state"], out["why"] = "stale" if old else "checked", [old] if old else sorted(set(short))
                 return out
-            out["procedure"] = view(research, checked, got, key)
+            checks = check_targets(research, found, reference, effects)
+            self._used.update(tuple(e) for results in checks.values() for r in results.values() for e in r["entries"])
+            out["blocked"] = sorted(name for name, results in checks.items()
+                                    if any(r["result"] in ("unknown-command", "unknown-option")
+                                           for label, r in results.items() if label not in checked["overridden"]))
+            if out["blocked"]:
+                # the plan carries what it can show to be right for the system: nothing of it for these
+                out.update(state="checked", why=[
+                    f"the command reference has no such command or option for {name}: a person may override it "
+                    f"with --override" for name in out["blocked"]])
+                return out
+            out["procedure"] = view(research, checked, got, key, checks)
             out["floors"] = [checked["floors"][n] for n in sorted(checked["floors"])]
         except (ValueError, OSError, LookupError, TypeError, AttributeError, RecursionError) as error:
-            out.update(state="refused", why=[str(error)[:300]], procedure=None, floors=[])
+            out.update(state="refused", why=[str(error)[:300]], procedure=None, floors=[], blocked=[])
         return out
 
     def trusted(self, key, action_name):
@@ -307,6 +350,10 @@ class Store:
     def floors(self, key):
         """The (effect, reversible) of each step of an approved procedure."""
         return self._judged[key]["floors"] if key in self._judged else []
+
+    def reference_sha256(self):
+        """Over the reference entries the checks used, or None where there is no reference."""
+        return None if self.reference is None else self.reference.sha256(self._used)
 
     def state(self, key):
         return self._judged[key]["state"] if key in self._judged else "needed"

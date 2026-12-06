@@ -11,7 +11,7 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
-from . import answer, checks, danger, principal, request, sources, tomlout, trust
+from . import answer, checks, danger, principal, reference as command_reference, request, sources, tomlout, trust
 from .model import ROLES, ProcedureRejected
 
 MAX_APPROVALS = 1_000_000
@@ -19,7 +19,7 @@ LEAD = "incident-lead"
 # the levels of a web source that a person says they opened: the address is the researcher's word
 OPENED = ("vendor", "authority", "established")
 ROW_TEXT = ("procedure_sha256", "request_sha256", "record_id", "by", "role", "date", "version")
-ROW_LISTS = ("chose", "acknowledged", "cleared", "asserted")
+ROW_LISTS = ("chose", "acknowledged", "cleared", "asserted", "overridden")
 # the rows of an answer that can hold a command, with how each is numbered
 _COMMANDS = ("step", "verification", "rollback")
 
@@ -30,10 +30,25 @@ def person(name):
     return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", principal.name_of(name)).casefold())
 
 
-def checks_of(research, asked, library, record=None, bundle=None, table=None, models=()):
+def overrides(research, asked, models=()):
+    """The commands that a person said the reference is incomplete for: {step label}, from the rows of this procedure
+    and this request that are not the researcher's or a model's."""
+    try:
+        rows = read(Path(research.folder).parent)
+    except ProcedureRejected:
+        return set()
+    digest = answer.sha256(research)
+    names = {person(research.answer.get("researcher", "")), *(person(m) for m in models)}
+    return {label for row in rows if row["procedure_sha256"] == digest and row["request_sha256"] == asked["sha256"]
+            and person(row["by"]) and person(row["by"]) not in names and principal.kind_of(row["by"]) != "model"
+            for label in row["overridden"]}
+
+
+def checks_of(research, asked, library, record=None, bundle=None, table=None, models=(), reference=None,
+              effects=None, extra_overrides=()):
     """What this answer passes against this request: {"problems", "levels", "flagged", "floors": {step n: (effect,
     reversible)}, "classes": {step n: [danger]}, "unverified", "gaps", "danger", "local", "asserted": {step n: name},
-    "opened": [S<n> of a cited web source of a level a person must have opened], "foreign": [S<n> of a source whose cited span holds a letter that is not ASCII], "conflicts": {id: the position followed}, "versions", "request_sha256", "procedure_sha256", "record_id": the incident, "notes"}. table: the trust table (None:
+    "opened": [S<n> of a cited web source of a level a person must have opened], "foreign": [S<n> of a source whose cited span holds a letter that is not ASCII], "conflicts": {id: the position followed}, "commands": {label: the reference's check}, "overridden", "versions", "request_sha256", "procedure_sha256", "record_id": the incident, "notes"}. table: the trust table (None:
     the shipped one); models: names that are a model's."""
     rules = request.load_rules(library.data_dir)
     if rules is None:
@@ -42,6 +57,7 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     screen = danger.load_table(library.data_dir)
     out = {"problems": [], "levels": {}, "flagged": [], "floors": {}, "classes": {}, "unverified": [], "unrecognised": [], "gaps": [],
            "danger": [], "local": [], "opened": [], "foreign": [], "asserted": {}, "asserted_items": [], "conflicts": {}, "versions": [], "notes": [],
+           "commands": {}, "overridden": [], "reference_entries": [],
            "request_sha256": asked["sha256"], "procedure_sha256": None,
            "record_id": record.id if record is not None else None}
     if research.answer is None:
@@ -56,10 +72,18 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     for name, _, row, classes in danger.screened(research, screen):
         if name == "step":
             out["classes"][row["n"]] = classes
+    product = asked.get("product") or {}
+    if reference is not None:
+        effects = effects or command_reference.load_effects()
+        out["commands"] = command_reference.check_answer(found, product.get("name") or "unknown",
+                                                         product.get("version") or "unknown", reference, effects)
+    said = {*overrides(research, asked, models), *extra_overrides}
     for row in found.get("step", []):
         classes = out["classes"].get(row["n"], [])
-        # with no command reference, nothing says what a command does
-        out["floors"][row["n"]] = danger.floor(row, classes, table=screen)
+        # the reference adds to the floor where it recognises the command; it never lowers it
+        shown = out["commands"].get(f"step-{row['n']}")
+        out["floors"][row["n"]] = danger.floor(row, classes, command_reference.result_effect(shown) if shown else None,
+                                               table=screen)
         if row.get("basis") == "asserted":
             out["asserted"][row["n"]] = row["by"]
     if out["asserted"] and person(found["researcher"]) in {person(m) for m in models}:
@@ -71,9 +95,19 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     out["local"] = sorted(sid for sid in cited if levels.get(sid) == "local")
     out["opened"] = sorted(sid for sid in cited if levels.get(sid) in OPENED)
     out["foreign"] = foreign_in(research, found)
-    for name in _COMMANDS:
-        out["unverified"] += [f"{name}-{row.get('n', number)}"
-                              for number, row in enumerate(found.get(name, []), 1) if "command" in row]
+    for label, _ in command_reference.labels(found):
+        shown = out["commands"].get(label)
+        if shown and shown["result"] in ("unknown-command", "unknown-option"):
+            if label in said:
+                out["overridden"].append(label)
+            else:
+                out["problems"].append(
+                    f"{label}: the reference has no {'command' if shown['result'] == 'unknown-command' else 'option'}"
+                    f" {', '.join(shown['unknown'])[:100]} for {product.get('name')} {product.get('version')}; a "
+                    f"person may override with --override {label} if the reference is incomplete here")
+        if not shown or shown["result"] != "validated" or label in said:
+            out["unverified"].append(label)
+        out["reference_entries"] += shown["entries"] if shown else []
     out["unrecognised"] = [f"{name}-{row.get('n', number)}" for name in _COMMANDS
                            for number, row in enumerate(found.get(name, []), 1)
                            if "command" in row and not danger.recognised(row["command"], screen)]
@@ -138,7 +172,7 @@ def read(folder):
         data = tomllib.loads(sources.read_regular(path, MAX_APPROVALS).decode("utf-8"))
         rows = data.get("approval", [])
         # a row written before a person could assert a step says no step
-        rows = [{"asserted": [], **row} if isinstance(row, dict) else row for row in rows] \
+        rows = [{"asserted": [], "overridden": [], **row} if isinstance(row, dict) else row for row in rows] \
             if isinstance(rows, list) else rows
         if set(data) - {"approval"} or not isinstance(rows, list) or not all(
                 isinstance(row, dict) and all(isinstance(row.get(k), str) for k in ROW_TEXT)
@@ -175,6 +209,8 @@ def _row_problems(research, row, action, checked, models):
     own = {f"step-{n}" for n, by in checked["asserted"].items() if person(by) == person(name)}
     if extra := sorted(set(row.get("asserted", [])) - own):
         out.append(f"{', '.join(extra)[:80]} is not a step that {name[:100]} asserted")
+    if extra := sorted(set(row.get("overridden", [])) - set(checked.get("overridden", []))):
+        out.append(f"{', '.join(extra)[:80]}: nothing for the reference to be overridden on")
     wanted = needed(research, action, checked)
     chosen = dict(item.partition("=")[::2] for item in row["chose"])
     for conflict in wanted["choose"]:
@@ -244,7 +280,7 @@ def standing(research, approvals, action, checked, models=()):
 
 
 def approve(folder, research, by, role, date, version, chose, acknowledged, cleared, models, action, checked, *,
-            sha256, asserted=()):
+            sha256, asserted=(), overridden=()):
     """Append one person's approval to folder/approvals.toml. sha256: the hash of the procedure that the approver was
     shown; the folder as it is now must hash to it. Anything that would approve nothing raises ProcedureRejected and
     writes nothing."""
@@ -260,7 +296,8 @@ def approve(folder, research, by, role, date, version, chose, acknowledged, clea
     row = {"procedure_sha256": answer.sha256(research), "request_sha256": checked["request_sha256"],
            "record_id": checked["record_id"], "by": by.strip(),
            "role": role, "date": date, "version": version, "chose": sorted(chose),
-           "acknowledged": sorted(acknowledged), "cleared": sorted(cleared), "asserted": sorted(asserted)}
+           "acknowledged": sorted(acknowledged), "cleared": sorted(cleared), "asserted": sorted(asserted),
+           "overridden": sorted(overridden)}
     if found := _row_problems(research, row, action, checked, models):
         raise ProcedureRejected("; ".join(found))
     rows = read(folder)

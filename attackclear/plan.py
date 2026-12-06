@@ -391,7 +391,8 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
 
     # of the whole record, so once for the plan
     earliest = derive.earliest(record)
-    where = {"incident": store.incident, "sources": store.sources, "models": store.models}
+    where = {"incident": store.incident, "sources": store.sources, "models": store.models,
+             "reference": store.reference, "effects": store.effects}
 
     def assemble(incomplete):
         _blocks(ordered)
@@ -435,8 +436,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
             "untouched": _untouched(record, library, implied, ordered.steps),
             "research": research,
             "procedures_sha256": store.sha256(),
-            # no command reference yet (task 43)
-            "reference_sha256": None,
+            "reference_sha256": store.reference_sha256(),
             "as_of": store.as_of,
             "missing_here": [] if binding is None else library.missing(binding, [s["action"] for s in made]),
             "steps": made,

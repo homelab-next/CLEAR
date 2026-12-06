@@ -603,7 +603,8 @@ def check(command, shell, product, version, reference, effects):
     index = reference.get(product, version)
     limits = [LIMITS["always"]]
     out = {"result": "no-reference", "effect": "unknown", "effect_by": "unknown", "unknown": [], "parts": [],
-           "entries": [], "limits": limits, "why": lexed["why"], "notes": [], "level": "none"}
+           "entries": [], "limits": limits, "why": lexed["why"], "notes": [], "level": "none",
+           "shell": shell, "product": product, "version": version}
     if index is None:
         limits.append(LIMITS["none"])
         out["parts"] = [{"command": p["command"], "result": "no-reference"} for p in lexed["parts"]]
@@ -724,3 +725,26 @@ def from_capture(research, source_id, product, version, vendor=None, table=None,
             "built_with": "clear/on-demand", "trust": level, "commands": [page]}
 
 
+
+
+COMMAND_ROWS = ("step", "verification", "rollback")
+
+
+def labels(found):
+    """[(label, row)] of every command of an answer: step-1, verification-1, rollback-1."""
+    return [(f"{name}-{row.get('n', number)}", row) for name in COMMAND_ROWS
+            for number, row in enumerate(found.get(name, []), 1) if isinstance(row, dict) and "command" in row]
+
+
+def check_answer(found, product, version, reference, effects):
+    """{label: check} of every command of an answer, for one product and version."""
+    return {label: check(row["command"], row.get("shell", "other"), product, version, reference, effects)
+            for label, row in labels(found)}
+
+
+def result_effect(result):
+    """The effect the reference adds to a command, or None where it adds nothing: only a validated command speaks, and
+    what nothing labels is destructive when the gate is computed."""
+    if result["result"] != "validated":
+        return None
+    return "destructive" if result["effect"] == "unknown" else result["effect"]

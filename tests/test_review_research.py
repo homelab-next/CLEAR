@@ -284,7 +284,7 @@ class LintCompares(test_plan_research.Linted):
         }
         for name, change in cases.items():
             lines = self.lint(self.mutated(change))
-            self.assertTrue([p for p in lines if p[:4] in ("I34 ", "I35 ", "I36 ", "I37 ")], (name, lines[:4]))
+            self.assertTrue([p for p in lines if p[:4] in ("I34 ", "I35 ", "I36 ", "I37 ", "I41 ")], (name, lines[:4]))
 
     def test_the_untouched_plan_is_clean(self):
         self.assertEqual(self.lint(self.found), [])
@@ -310,7 +310,7 @@ class LintComparesTheScenario(scenario.Base):
             tampered = copy.deepcopy(found)
             change(next(s for s in tampered["steps"] if s["id"] == step["id"])["procedure"])
             lines = self.lint(tampered)
-            self.assertTrue([p for p in lines if p[:4] in ("I34 ", "I35 ", "I36 ", "I37 ")], (name, lines[:4]))
+            self.assertTrue([p for p in lines if p[:4] in ("I34 ", "I35 ", "I36 ", "I37 ", "I41 ")], (name, lines[:4]))
 
 
 class ShowSaysEverythingApproved(test_approval.Base):

@@ -102,6 +102,27 @@
      "shell": "posix",
      "source_at": "fixture:purge",
      "sub": []
+    },
+    {
+     "aliases": [],
+     "effect": "changes",
+     "effect_by": "table",
+     "name": "remove",
+     "options": [
+      {
+       "aliases": [],
+       "name": "--name",
+       "takes_value": true
+      },
+      {
+       "aliases": [],
+       "name": "--yes",
+       "takes_value": false
+      }
+     ],
+     "shell": "posix",
+     "source_at": "fixture:remove",
+     "sub": []
     }
    ]
   },
