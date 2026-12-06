@@ -494,7 +494,9 @@ _TECHNIQUE = re.compile(r"T\d{4}(\.\d{3})?")
 # then: filters; "eradication" is every action of the eradicate phase
 WHERE = (*(f"then:{f}" for f in (*FINDING_STATES, "protected", "weak-identity", "unconfirmed", "irreversible",
                                  "changing", "contradicted", "eradication")),)
-FIRST_WHERE = tuple(f"first:{f}" for f in FINDING_STATES)
+# first:identity-plane: the first step acts in the identity plane (its action's domain is identity, or its target, or
+# what that lives on, is a directory)
+FIRST_WHERE = (*(f"first:{f}" for f in FINDING_STATES), "first:identity-plane")
 # docs/decisions.md, R07: the order when containment cannot all happen at once, and what is said about it
 TIERS = ["identity", "network", "machines"]
 NOTICE = "attacker may notice"

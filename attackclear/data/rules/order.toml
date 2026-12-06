@@ -142,8 +142,9 @@ kind = "before"
 first = "remove"
 then = "credential-reset"
 relate = "incident"
+where = ["first:identity-plane"]
 when = ["answer:identity_plane_compromised=yes"]
-why = "R10: What was planted is removed before credentials are changed in a compromised identity plane."
+why = "R10: What was planted in the identity plane is removed before credentials are changed in a compromised one."
 risk = "The attacker keeps or regains access."
 
 [[rule]]
@@ -152,8 +153,9 @@ kind = "before"
 first = "rebuild"
 then = "credential-reset"
 relate = "incident"
+where = ["first:identity-plane"]
 when = ["answer:identity_plane_compromised=yes"]
-why = "R10: Machines are rebuilt before credentials are changed in a compromised identity plane."
+why = "R10: A directory machine is rebuilt before credentials are changed in a compromised identity plane."
 risk = "The attacker keeps or regains access."
 
 [[rule]]
@@ -294,8 +296,26 @@ id = "R63"
 kind = "before"
 first = "verify"
 then = "return"
-relate = "incident"
-why = "R15: Return to service waits for the verifications."
+relate = "same"
+why = "R15: Return to service waits for the verification of itself."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R72"
+kind = "before"
+first = "verify"
+then = "return"
+relate = "on"
+why = "R15: Return to service waits for the verification of what lives on it or what it lives on."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R73"
+kind = "before"
+first = "verify"
+then = "return"
+relate = "logged-on"
+why = "R15: Return to service waits for the verification of the accounts used on it."
 risk = "Something comes back before it is safe."
 
 [[rule]]
@@ -321,8 +341,26 @@ id = "R65"
 kind = "before"
 first = "verify"
 then = "lift"
-relate = "incident"
-why = "R16: Temporary measures are lifted only after verification."
+relate = "same"
+why = "R16: A temporary measure is lifted only after the verification of the thing itself."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R74"
+kind = "before"
+first = "verify"
+then = "lift"
+relate = "on"
+why = "R16: A temporary measure is lifted only after the verification of what lives on it or what it lives on."
+risk = "Something comes back before it is safe."
+
+[[rule]]
+id = "R75"
+kind = "before"
+first = "verify"
+then = "lift"
+relate = "logged-on"
+why = "R16: A temporary measure is lifted only after the verification of what the account used or what used the device."
 risk = "Something comes back before it is safe."
 
 [[rule]]

@@ -79,6 +79,46 @@ class Phished(Base):
         self.assertLessEqual({"I04", "I05", "I06", "I07", "I09", "I10", "I11", "I13"},
                              {m["expect"] for m in mutations})
 
+    def test_the_resets_do_not_wait_for_the_laptops_rebuild(self):
+        found = self.built()
+        self.assertFalse(scenarios.reaches(found, REBUILD, f"reset-credential@{ORTIZ}"))
+        self.assertFalse(scenarios.reaches(found, REMOVE, f"reset-credential@{ORTIZ}"))
+        self.assertFalse(scenarios.reaches(found, f"verify-host@{WS}", f"return-to-service@{FS}"))
+        # its own verifications and those of the accounts used on it are still waited for
+        for sid in (f"verify-host@{FS}", f"verify-credential-dead@{KLINE}"):
+            self.assertTrue(scenarios.reaches(found, sid, f"return-to-service@{FS}"), sid)
+
+    def test_a_compromised_directory_is_still_cleaned_before_the_resets(self):
+        data = self.data()
+        data["answers"].update(identity_plane_compromised="yes", identity_plane_compromised_by="responder-one")
+        data["device"].append({"id": "d9", "hostname": "DC-01", "function": "directory", "basis": "asserted",
+                               "by": "responder-one"})
+        data["finding"].append({"id": "f9", "kind": "compromised", "about": ["d9"], "standing": "confirmed",
+                                "basis": "asserted", "by": "responder-one", "time": "2026-03-03T11:00:00Z",
+                                "technique": "T1003.001"})
+        dumped = next(t for t in data["technique"] if t["id"] == "T1003.001")
+        dumped["on"].append("d9")
+        dumped["findings"].append("f9")
+        self.assertEqual(record.problems(data, self.library.skeletons, self.library.actions), [])
+        found = self.built(data)
+        self.assertTrue(scenarios.reaches(found, "rebuild-host@device:dc-01", f"reset-credential@{ORTIZ}"))
+        self.assertFalse(scenarios.reaches(found, REBUILD, f"reset-credential@{ORTIZ}"))
+
+    def test_what_is_not_confirmed_is_asked_for_each_thing_and_last(self):
+        found = self.built()
+        asked = {d["id"]: d for d in found["decisions"] if d["id"].startswith("decision:unconfirmed")}
+        self.assertEqual(set(asked), {f"decision:unconfirmed:{d['about'][0]}" for d in asked.values()})
+        self.assertEqual(len(asked), 3, sorted(asked))
+        node = f"decision:unconfirmed:{REMOVE.partition('@')[2]}"
+        self.assertIn(node, asked)
+        self.assertIn("f6 (probable)", asked[node]["question"])
+        self.assertTrue(scenarios.reaches(found, "decision:scope-settled", node))
+        self.assertTrue(asked[node]["informed_by"])
+        for decision in asked.values():
+            for sid in decision["informed_by"]:
+                self.assertTrue(sid.startswith(("preserve-", "capture-", "image-", "snapshot-")), sid)
+                self.assertTrue(scenarios.reaches(found, sid, decision["id"]), sid)
+
     def test_what_nothing_acts_on_is_listed_with_why(self):
         found = self.built()
         untouched = {row["target"]: row["why"] for row in found["untouched"]}

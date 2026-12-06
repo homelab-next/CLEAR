@@ -22,7 +22,12 @@ DEFAULT = "do not proceed"
 DESTROYING = ("rebuild", "destroys-disk", "destroys-volatile")
 # a device brought back (R13, R15): its containment, its cleaning, a verification of both, then the way back
 BACK = ("return", "lift")
-CLEARED = ("Nothing in this plan removes anything from this device or rebuilds it. Has a person cleared it?")
+CLEARED = ("Nothing in this plan removes anything from this device or rebuilds it. Which is it: it was cleaned or "
+           "rebuilt by other means, what was found is to be added to the record and the plan made again, or neither?")
+# each answer, and what it means
+CLEARED_OPTIONS = (("proceed", "it was cleaned or rebuilt by other means: say how"),
+                   ("plan again", "add what was found to the record and plan again"),
+                   (DEFAULT, "the device stays as it is: nothing brings it back"))
 CLEARED_WHY = "A compromised device comes back only once something has cleaned it and that has been verified."
 # the decision that nothing holding the attacker's foothold has been found yet, and the hunts that look for it when
 # the record names none: dumped credentials, valid accounts, account changes, changed authentication, changed trust and
@@ -105,6 +110,7 @@ class _Order:
         self.steps = {s.id: replace(s, because=list(s.because)) for s in steps}
         self.done = dict(reversed(done_rows(self.view)))
         self.consulted, self.unmet, self.ensured = set(), set(), set()
+        self.asked_each = set()     # the decisions that are about one thing each
         self.rules = []
         for rule in sorted(rules.order, key=lambda r: r["id"]):
             holds, asked = rule_book.holds(rule, record, implied)
@@ -216,9 +222,16 @@ class _Order:
     def _first_findings(self, rule):
         return [w[len("first:"):] for w in rule.get("where", []) if w.startswith("first:")]
 
-    def _first_passes(self, rule, target):
+    def _first_passes(self, rule, target, action=None):
         eid = self.view.ids.get(target)
-        return all(eid is not None and self.about(eid, kind) for kind in self._first_findings(rule))
+
+        def passes(name):
+            if name == "identity-plane":
+                return (action is not None and action.domain == "identity") or any(
+                    self.view.entities[e][1].get("function") == "directory" for e in self._with_host(eid))
+            return eid is not None and bool(self.about(eid, name))
+
+        return all(passes(name) for name in self._first_findings(rule))
 
     # --- before ---
 
@@ -240,7 +253,8 @@ class _Order:
     def firsts(self, rule, step, targets):
         return [other for _, other in sorted(self.steps.items())
                 if other.id != step.id and rule["first"] in self.action(other).classes
-                and (targets is None or other.target in targets) and self._first_passes(rule, other.target)]
+                and (targets is None or other.target in targets)
+                and self._first_passes(rule, other.target, self.action(other))]
 
     def before_pairs(self, rule):
         for step in self.then_steps(rule):
@@ -295,7 +309,8 @@ class _Order:
                     self.unmet.add((rule["id"], step.id, f"{name} does not apply to {target}"))
                     continue
                 eid = self.view.ids.get(target)
-                behind = [f for kind in self._first_findings(rule) for f in self.about(eid, kind)] if eid else []
+                behind = [f for kind in self._first_findings(rule) if kind != "identity-plane"
+                          for f in self.about(eid, kind)] if eid else []
                 if self._add(name, target, {*step.because, *(f["id"] for f in behind)},
                              strongest([f["standing"] for f in behind], step.standing)):
                     self.ensured.add(f"{name}@{target}")
@@ -562,7 +577,8 @@ class _Order:
                 decision = found.setdefault(node, {
                     "id": node, "question": CLEARED, "decider": "incident-lead", "why": CLEARED_WHY,
                     "rules": ["R13"], "default": DEFAULT, "informed_by": [], "about": [self.view.targets[device]],
-                    "options": [{"answer": "proceed", "unblocks": []}, {"answer": DEFAULT, "unblocks": []}]})
+                    "options": [{"answer": answer, "means": means, "unblocks": []}
+                                for answer, means in CLEARED_OPTIONS]})
                 decision["options"][0]["unblocks"] = sorted({*decision["options"][0]["unblocks"], key, *checks})
                 for first in contains:
                     graph.edge(first, node, "rule", "R13", CLEARED_WHY)
@@ -681,13 +697,44 @@ class _Order:
                         on in places or ("destroys-disk" in action.classes and eid in self._with_host(on)))
                     if first != key and (logs or (durable and on is not None)):
                         graph.edge(first, key, "rule", "R05", KEPT_WHY)
+            if set(BACK) & set(action.classes):
+                # a verification of the whole incident's changes is of everything that comes back (R15)
+                for check in self.of_class("verify"):
+                    if self.steps[check].target == "incident":
+                        graph.edge(check, key, "rule", "R15", CHECKED_WHY)
             if action.phase == "eradicate":
                 for check in self.of_class("verify"):
                     if check != key and self.steps[check].target in reached(key):
                         graph.edge(key, check, "rule", "R15", CHECKED_WHY)
 
+    def _kept_of(self, target):
+        """The steps that keep something of a target or of what it lives on."""
+        places = {target, *(self.view.targets[e] for e in self._with_host(self.view.ids.get(target)))}
+        return [key for key, step in sorted(self.steps.items()) if step.target in places
+                and {"preserve-volatile", "preserve-durable", "preserve-logs"} & set(self.action(step).classes)]
+
+    def _rests_on(self, steps):
+        """What the steps rest on, in ids and standings: no text of a source is quoted."""
+        findings = {f["id"]: f for f in self.view.findings}
+        found = set()
+        for why in {why for step in steps for why in step.because}:
+            finding = findings.get(why)
+            if finding is None:
+                continue
+            if finding["basis"] == "inferred" and why not in {f["id"] for f in self.view.recorded}:
+                found.add(f"an implied {finding['kind']} ({finding['standing']}) from {', '.join(finding['from'])}")
+            else:
+                found.add(f"{why} ({finding['standing']})")
+        return "; ".join(sorted(found)) or "no finding, only a technique of the record"
+
     def _places(self, rule, gated, informants):
         """(decision node, contradiction or None, the steps behind it, what informs it) for one gate."""
+        if "then:unconfirmed" in rule.get("where", []) and "then:contradicted" not in rule.get("where", []):
+            # one question for each thing, so that it can be answered when its own evidence is in
+            for target in sorted({s.target for s in gated}):
+                yield (f"decision:{rule['first']}:{target}", None, [s for s in gated if s.target == target],
+                       [*(f"{a}@{t}" for a, t in informants), *self._kept_of(target)])
+            return
         if "then:contradicted" not in rule.get("where", []):
             yield f"decision:{rule['first']}", None, gated, [f"{a}@{t}" for a, t in informants]
             return
@@ -707,6 +754,9 @@ class _Order:
             for node, contradiction, steps, informed in self._places(rule, gated, self.informants(rule, gated)):
                 question = rule["question"] if contradiction is None else \
                     f"The record contradicts itself. {rule['question']}"
+                if contradiction is None and node.startswith(f"decision:{rule['first']}:"):
+                    self.asked_each.add(node)
+                    question += f" It rests on: {self._rests_on(steps)}."
                 decision = found.setdefault(node, {
                     "question": question, "decider": rule["decider"], "why": rule["why"], "rules": set(),
                     "unblocks": set(), "informed_by": set(), "one_step": [], "contradiction": contradiction})
@@ -746,6 +796,20 @@ class _Order:
                 shown["contradiction"] = decision["contradiction"]["id"]
             out.append(shown)
         return out
+
+    def ask_last(self, graph, decisions):
+        """A question about an eradication or a restore on what is not confirmed comes after scope is settled, when the
+        evidence is in. One that stands before a containment step keeps its early place: scope waits for what is held
+        out, and would wait for itself."""
+        scope = f"decision:{SCOPE}"
+        if scope not in graph.nodes():
+            return
+        for decision in decisions:
+            if decision["id"] not in self.asked_each:
+                continue
+            phases = {self.action(self.steps[sid]).phase for sid in decision["options"][0]["unblocks"]}
+            if phases & {"eradicate", "restore"} and "contain" not in phases:
+                graph.edge(scope, decision["id"], "gate", min(decision["rules"]), decision["why"])
 
     def tier(self, step):
         """Where a containment step comes when containment cannot all happen at once (R07)."""
@@ -838,6 +902,7 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
     work.before_edges(graph, member_of)
     decisions = sorted([*work.decisions(graph), *work.come_back(graph), *work.foothold_decision(graph)],
                        key=lambda d: d["id"])
+    work.ask_last(graph, decisions)
     work.restore_point(graph, decisions)
     work.keep_and_check(graph)
     decisions.sort(key=lambda d: d["id"])

@@ -34,12 +34,32 @@ when = ["answer:data_left=yes"]
 action = "verify-rotation"
 when = ["answer:data_left=yes"]
 
-# a compromised device is contained and its evidence kept; nothing here brings it back (the response that
-# removes something does)
+# a compromised device is contained, its evidence kept and the way back planned: where nothing cleans it, a person is
+# asked whether it was cleared before anything brings it back (never a rebuild on this ground)
 [[default]]
 finding = "compromised"
 target = "device"
 action = "isolate-host"
+
+[[default]]
+finding = "compromised"
+target = "device"
+action = "verify-host"
+
+[[default]]
+finding = "compromised"
+target = "device"
+action = "lift-isolation"
+
+[[default]]
+finding = "compromised"
+target = "device"
+action = "return-to-service"
+
+[[default]]
+finding = "compromised"
+target = "device"
+action = "monitor-entity"
 
 [[default]]
 finding = ["compromised", "malicious", "executed", "persistence-present"]

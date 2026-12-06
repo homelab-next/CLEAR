@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import randomrecords
-from attackclear import checks, derive, lint, plan, record, rules, status
+from attackclear import checks, derive, lint, plan, record, render, rules, status
 from attackclear.library import DATA, Library
 from attackclear.model import (CLASSES, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS, QUESTIONS, ModuleRejected,
                                PlanConflict, PlanRejected)
@@ -255,11 +255,20 @@ class TheTraps(Shipped):
                                          answers=answers(active_harm="yes"), **{table: [row]}))
                 self.assertIn("isolate-host@device:ws-0142", steps(found))
 
-    def test_nothing_comes_back_where_nothing_is_removed(self):
+    def test_where_nothing_is_removed_a_person_is_asked_before_anything_comes_back(self):
         found = self.of(incident(device=[device("d1", "WS-0142")], finding=[finding("f1", "compromised", ["d1"])]))
+        node = "decision:cleared:device:ws-0142"
         self.assertIn("isolate-host@device:ws-0142", steps(found))
-        for name in ("return", "lift", "verify"):
-            self.assertEqual(self.with_class(found, name), [], name)
+        for name in ("verify-host", "lift-isolation", "return-to-service"):
+            self.assertIn(node, ancestors(found, f"{name}@device:ws-0142"), name)
+        self.assertIn("return-to-service@device:ws-0142", ancestors(found, "monitor-entity@device:ws-0142"))
+        self.assertEqual(found["incomplete"], [])
+        self.assertEqual(self.with_class(found, "rebuild"), [])
+        decision = next(d for d in found["decisions"] if d["id"] == node)
+        self.assertEqual([o["answer"] for o in decision["options"]], ["proceed", "plan again", "do not proceed"])
+        self.assertIn("by other means", decision["options"][0]["means"])
+        self.assertIn("plan again", decision["options"][1]["means"])
+        self.assertIn("by other means", render.markdown(found))
 
     def without_rule(self, rid, data):
         """What is refused where one rule is taken out of a copy of the shipped data."""

@@ -173,7 +173,8 @@ def _step(plan, step):
 
 
 def _decision(plan, decision):
-    options = "; ".join(f"{o['answer']} unblocks {_listed(o['unblocks'])}" for o in decision["options"])
+    options = "; ".join(f"{o['answer']}" + (f" ({plain(o['means'])})" if o.get("means") else "")
+                        + f" unblocks {_listed(o['unblocks'])}" for o in decision["options"])
     lines = [f"- question: {plain(decision['question'])}", f"- decider: {decision['decider']}",
              f"- options: {options}", f"- informed by: {_listed(decision['informed_by'])}",
              f"- if nobody decides: {decision['default']}", f"- why: {plain(decision['why'])}"]

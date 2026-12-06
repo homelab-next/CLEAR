@@ -502,3 +502,12 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
 - **`quarantine-mail`** (with a drafted T1566.002) is containment on `incident`. It counts as containment for order,
   and not for "is anything contained": with no containment step on something the record names, the plan still stops at
   `decision:foothold` and returns to the hunt, and what the attacker can see still waits there (engine and I10, I19).
+- **Narrowed rows (design's R10 as the linter always read it).** R53 and R54 carry `first:identity-plane` (the action's
+  domain is identity, or the target or its host is a directory). R63 and R65 (verify before return and lift) are three
+  rows each (`same`, `on`, `logged-on`); the engine itself puts a verification of the incident before everything that
+  comes back, so a rules file without that no longer makes a refused plan. I22 and I23 are unchanged.
+- `then:unconfirmed` makes one decision per target, `decision:unconfirmed:<target>`, naming ids and standings, informed
+  by what keeps something of the target; before an eradication or a restore it also follows scope (not where it also
+  stands before containment: scope would wait for itself).
+- A compromised device's defaults hold the way back; with nothing that cleans it, `decision:cleared:<device>` (three
+  answers, each with what it means) stands before the verification and the return. Not an automatic rebuild.

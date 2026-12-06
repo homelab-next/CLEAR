@@ -299,10 +299,11 @@ class IdentityAndVerification(Base):
             self.assertIn(f"remove-scheduled-task@{TASK}", before)
         self.assertIn("verify-rotation@incident", ancestors(found, f"return-to-service@{WS}"))
 
-    def test_rules_that_do_not_verify_are_not_served(self):
+    def test_the_incidents_verification_is_waited_for_whether_or_not_a_rule_says_so(self):
         found = planning.toml_rules([r for r in planning.RULES if r["id"] != "R28"])
-        with self.assertRaisesRegex(PlanRejected, "I23"):
-            self.build(answered(data_left="yes"), library=self.other_library(order=found))
+        made = self.build(answered(data_left="yes"), library=self.other_library(order=found))
+        for sid in (f"return-to-service@{WS}", f"return-to-service@{FS}"):
+            self.assertIn("verify-rotation@incident", ancestors(made, sid))
 
     def test_rules_without_the_identity_decision_are_not_served(self):
         found = planning.toml_rules([r for r in planning.RULES if r["id"] != "R10"])

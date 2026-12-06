@@ -22,6 +22,8 @@ before = [
     ["decision:scope-settled", "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02"],
     ["decision:c:listed:d1+f5", "rebuild-host@device:ws-0142"],
     ["group:containment", "hand-over@incident"],
+    ["decision:scope-settled", "decision:unconfirmed:persistence:scheduled-task/\\exampleupdater@fs-02"],
+    ["verify-host@device:fs-02", "return-to-service@device:fs-02"],
     ["monitor-entity@device:ws-0142", "hand-over@incident"],
     ["verify-credential-dead@user:adm.kline", "hand-over@incident"],
 ]
@@ -57,6 +59,8 @@ op = "drop-edge"
 from = "preserve-artefact@persistence:scheduled-task/\\exampleupdater@fs-02"
 to = "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02"
 expect = "I13"
+# the question about the task also waits for what keeps it
+also = [{ op = "drop-edge", from = "preserve-artefact@persistence:scheduled-task/\\exampleupdater@fs-02", to = "decision:unconfirmed:persistence:scheduled-task/\\exampleupdater@fs-02" }]
 
 [[mutation]]
 name = "credentials reset with the laptop never isolated"
@@ -87,9 +91,7 @@ also = [
     { op = "drop-edge", from = "lift-isolation@device:fs-02", to = "return-to-service@device:fs-02" },
     { op = "drop-edge", from = "verify-absent@persistence:scheduled-task/\\exampleupdater@fs-02", to = "return-to-service@device:fs-02" },
     { op = "drop-edge", from = "verify-host@device:fs-02", to = "return-to-service@device:fs-02" },
-    { op = "drop-edge", from = "verify-host@device:ws-0142", to = "return-to-service@device:fs-02" },
     { op = "drop-edge", from = "verify-credential-dead@user:adm.kline", to = "return-to-service@device:fs-02" },
-    { op = "drop-edge", from = "verify-credential-dead@user:m.ortiz", to = "return-to-service@device:fs-02" },
 ]
 
 [[mutation]]
