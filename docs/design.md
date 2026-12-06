@@ -245,7 +245,7 @@ spread over eighty files and never reviewed as a whole).
 | R07 | Containment of every confirmed or probable entity is **one synchronised group**: isolate hosts, disable accounts and revoke their sessions, block attacker endpoints, revoke cloud keys. While harm is active (or cannot be told), a **doubtful** member is held out for a person's decision and the rest goes at once (2.6) | a partial move the attacker answers; damage running on while one doubt is settled |
 | R08 | An account's credential is reset only after every compromised device it logged on to is contained | resetting into the attacker's hands |
 | R09 | Disabling and session revocation are containment; **reset is eradication** and waits for "scope settled" | a new password captured on a host not yet found |
-| R10 | While `identity_plane_compromised` is not `no`: a decision, with the hunts that would answer it, precedes every reset; if `yes`, the identity plane is cleaned first and directory-wide secrets are rotated as a gated step. If `yes` and **nothing is identified to contain**, nothing is rotated: the plan stops at a decision and sends the hunt back for the foothold (2.6) | resets that the attacker can undo; a rotation the attacker watches from a foothold nobody found |
+| R10 | While `identity_plane_compromised` is not `no`: a decision, with the hunts that would answer it, precedes every reset; if `yes`, the identity plane is cleaned first and directory-wide secrets are rotated as a gated step. If `yes` and **nothing is identified to contain**, no account is reset and the rotations wait behind `decision:foothold`: the plan stops at a decision and sends the hunt back for the foothold (2.6) | resets that the attacker can undo; a rotation the attacker watches from a foothold nobody found |
 | R11 | Credential resets are one synchronised group per identity system, from a clean administrative path, with sessions and tokens revoked in the same window | staggered resets, reuse of a live session |
 | R12 | "Scope settled" (a decision, by the incident lead) precedes every eradication step | removing one foothold while others watch |
 | R13 | Persistence and attacker artefacts are removed from a device before it is restored or returned to service | re-infection |
@@ -389,8 +389,11 @@ ancestors (I18, I19, I10 amended).
 **Identity plane compromised, no identified foothold on it (R10).** When `identity_plane_compromised = yes` and the
 record identifies no foothold **on the identity plane** (a compromised directory or management device; a privileged or
 break-glass account taken over or its credential exposed; something planted that gives a way into an identity), the
-plan holds **no** directory-wide rotation and no
-credential reset (the rotation of secrets held by data that left is kept, behind `decision:foothold`), even if there are machines to contain; containment goes on. It holds the coordination and preservation steps, the
+plan holds no
+credential reset of an account. The directory-wide rotation and its second change, and the rotation of secrets held by
+data that left, are kept as steps behind `decision:foothold` and the hunts (a forged ticket stays valid until the
+directory's secrets are rotated twice, so a plan that dropped them would hand over with the ticket still good);
+containment goes on. It holds the coordination and preservation steps, the
 hunts that look for the foothold (the R10 gate's `informed_by`, and every `resolve` of the record's unknowns), and the
 decision `decision:foothold` (incident lead; default "do not proceed"). The plan's header says `return_to_hunt = true`
 and the HUNT handover is its main content. Rotating first would be seen from a foothold nobody has found, and undone. A

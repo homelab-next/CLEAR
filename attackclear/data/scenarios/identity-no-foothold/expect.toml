@@ -1,20 +1,33 @@
 # The directory's own ticket was forged and nothing says where the attacker is (identity_plane_compromised = yes, nothing
-# on the identity plane to contain). Nothing is rotated and nothing reset: the plan goes back to the hunt, a person
-# decides when the foothold is found, and the workstation that may be involved is still contained. When a person asserts
-# one finding (the controller is compromised) the plan has the shape of the plan with a foothold.
-no_research = true
+# on the identity plane to contain). No account is reset: the plan goes back to the hunt, a person decides when the
+# foothold is found, and the workstation that may be involved is still contained. The forged ticket stays valid until
+# the directory's secrets are rotated twice, so both rotations are in the plan, held: the foothold decision releases
+# them, after the hunts, and the hand-over waits for them. When a person asserts one finding (the controller is
+# compromised) the plan has the shape of the plan with a foothold.
+research = ["rotate-directory-secrets/exampledir/4.0", "rotate-directory-secrets-again/exampledir/4.0"]
+waits = [
+    ["rotate-directory-secrets@incident", "rotate-directory-secrets/exampledir/4.0"],
+    ["rotate-directory-secrets-again@incident", "rotate-directory-secrets-again/exampledir/4.0"],
+]
 return_to_hunt = true
 include = [
     "hunt@technique:T1003.006", "hunt@technique:T1021.002", "hunt@technique:T1558.001", "hunt@technique:T1558.002",
     "isolate-host@device:ws-0412", "capture-volatile@device:ws-0412", "preserve-logs@device:ws-0412",
     "lockout-check@incident", "establish-data-left@incident",
+    "rotate-directory-secrets@incident", "rotate-directory-secrets-again@incident", "verify-rotation@incident",
 ]
 exclude = [
-    "rotate-directory-secrets@incident", "rotate-directory-secrets-again@incident",
     "reset-credential@user:corp.example\\krbtgt", "disable-account@user:corp.example\\krbtgt",
     "rebuild-host@device:dc-02",
 ]
 before = [
+    ["decision:foothold", "rotate-directory-secrets@incident"],
+    ["decision:identity-plane", "rotate-directory-secrets@incident"],
+    ["hunt@technique:T1558.001", "rotate-directory-secrets@incident"],
+    ["hunt@technique:T1003.006", "rotate-directory-secrets@incident"],
+    ["rotate-directory-secrets@incident", "rotate-directory-secrets-again@incident"],
+    ["rotate-directory-secrets-again@incident", "verify-rotation@incident"],
+    ["rotate-directory-secrets-again@incident", "hand-over@incident"],
     ["decision:foothold", "lift-isolation@device:ws-0412"],
     ["decision:foothold", "return-to-service@device:ws-0412"],
     ["group:containment", "lift-isolation@device:ws-0412"],
@@ -44,6 +57,21 @@ include = ["rotate-directory-secrets@incident", "rotate-directory-secrets-again@
 exclude = ["decision:foothold"]
 before = [["decision:identity-plane", "rotate-directory-secrets@incident"], ["group:containment", "rotate-directory-secrets@incident"]]
 waits = [["rotate-directory-secrets@incident", "rotate-directory-secrets/exampledir/4.0"]]
+
+[[mutation]]
+name = "the directory's secrets never rotated, though a forged ticket stays valid"
+op = "drop-step"
+step = "rotate-directory-secrets@incident"
+expect = "I22"
+also = [{ op = "drop-step", step = "rotate-directory-secrets-again@incident" }]
+
+[[mutation]]
+name = "the rotation released before a person decides the foothold is found"
+op = "drop-edge"
+from = "decision:foothold"
+to = "rotate-directory-secrets@incident"
+expect = "I22"
+also = [{ op = "drop-edge", from = "decision:foothold", to = "group:resets" }]
 
 [[mutation]]
 name = "the decision that the foothold is found dropped"

@@ -3,7 +3,7 @@
 import copy
 import unittest
 
-from attackclear import plan, procedure, record, render, scenarios
+from attackclear import lint, plan, procedure, record, render, scenarios
 from attackclear.library import DATA, Library
 
 FOLDER = DATA / "scenarios" / "identity-no-foothold"
@@ -31,9 +31,22 @@ class TheScenario(Base):
         self.assertIn("decision:foothold", {d["id"] for d in self.made["decisions"]})
         self.assertTrue([s for s in self.steps if s.startswith("hunt@")])
 
-    def test_nothing_is_rotated_and_nothing_reset(self):
-        self.assertFalse([s for s in self.steps if s.startswith(("rotate-", "reset-credential", "disable-account"))])
-        self.assertEqual(self.made["research"], [])
+    def test_no_account_is_reset_but_the_directory_is_rotated_twice_behind_the_foothold_decision(self):
+        self.assertFalse([s for s in self.steps if s.startswith(("reset-credential", "disable-account"))])
+        rotations = ("rotate-directory-secrets@incident", "rotate-directory-secrets-again@incident")
+        for step in rotations:
+            self.assertIn(step, self.steps)
+            self.assertTrue(scenarios.reaches(self.made, "decision:foothold", step), step)
+            self.assertTrue(scenarios.reaches(self.made, "hunt@technique:T1558.001", step), step)
+            self.assertTrue(scenarios.reaches(self.made, step, "hand-over@incident"), step)
+        self.assertEqual({r["key"] for r in self.made["research"]},
+                         {"rotate-directory-secrets/exampledir/4.0", "rotate-directory-secrets-again/exampledir/4.0"})
+
+    def test_a_plan_that_drops_the_rotation_is_refused(self):
+        for step in ("rotate-directory-secrets@incident", "rotate-directory-secrets-again@incident"):
+            found = scenarios.mutate(self.made, {"op": "drop-step", "step": step})
+            lines = lint.problems(found, record.Record(self.data), self.library)
+            self.assertTrue([p for p in lines if p.startswith("I22")], (step, lines))
 
     def test_the_machine_that_may_be_involved_is_still_contained(self):
         group = next(g for g in self.made["groups"] if g["id"] == "containment")

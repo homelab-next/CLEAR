@@ -82,6 +82,9 @@ PROCEDURE = "procedure:"
 ESTABLISH_WHY = "R24: What is researched is first named: its product and version."
 # the rotation of what the data that left holds: never dropped, it waits for the foothold
 EXPOSED_ROTATION = "rotate-exposed-secrets@incident"
+# the rotations of the directory's own secrets (forged tickets stay valid until they are rotated twice), likewise never
+# dropped: they wait for the foothold decision
+HELD_ROTATIONS = (EXPOSED_ROTATION, "rotate-directory-secrets@incident", "rotate-directory-secrets-again@incident")
 RESTORE_POINT = "decision:restore-point"
 NO_BOUND_ASK = ("No time bounds when the compromise began. Which restore point is earlier than anything the attacker "
                 "did?")
@@ -591,8 +594,8 @@ class _Order:
         """No credential is reset: each is named as not planned, and so are the verifications of the whole incident's
         resets, which would then verify nothing. The rotation of what the data that left holds stays, behind the
         foothold decision."""
-        resets = [key for key in self.of_class("credential-reset") if key != EXPOSED_ROTATION]
-        for key in (*resets, *self.of_class("second-reset")):
+        resets = [key for key in self.of_class("credential-reset") if key not in HELD_ROTATIONS]
+        for key in (*resets, *(k for k in self.of_class("second-reset") if k not in HELD_ROTATIONS)):
             self.unmet.add(("R10", key, NO_FOOTHOLD))
             del self.steps[key]
         if not any(step.target == "incident" and self.action(step).phase == "eradicate"
@@ -666,7 +669,7 @@ class _Order:
         if not self.foothold():
             return []
         gated = sorted({*self.unseen_containment(),
-                        *(key for key in self.steps if key == EXPOSED_ROTATION and self.plane_foothold_missing()),
+                        *(key for key in self.steps if key in HELD_ROTATIONS and self.plane_foothold_missing()),
                         *self.verifying_no_reset(),
                         *(key for key, step in self.steps.items()
                           if self.action(step).phase in ("eradicate", "restore", "handover"))})

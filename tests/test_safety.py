@@ -613,6 +613,7 @@ class ACompromiseATechniqueImpliesIsDisputedToo(Built):
 
 
 ROTATE, RESET_MO = "rotate-directory-secrets@incident", "reset-credential@user:m.ortiz"
+AGAIN = "rotate-directory-secrets-again@incident"
 
 
 def identity(extra_devices=(), extra_findings=(), **more):
@@ -721,9 +722,11 @@ class WhatIsAFootholdOnTheIdentityPlane(Built):
         for what, data in NOT_FOOTHOLDS.items():
             with self.subTest(what):
                 found = self.of(data)
-                self.assertNotIn(ROTATE, steps(found))
+                # the account is not reset; the rotations of the directory's secrets are held behind the decision
                 self.assertNotIn(RESET_MO, steps(found))
-                self.assertIn(FOOTHOLD, ancestors(found, EXPOSED))
+                for held in (ROTATE, AGAIN, EXPOSED):
+                    self.assertIn(FOOTHOLD, ancestors(found, held), held)
+                self.assertIn(ROTATE, ancestors(found, AGAIN))
 
     def test_which_account_is_the_directorys_own(self):
         for expected, cases in ((False, THE_DIRECTORYS_OWN), (True, NOT_THE_DIRECTORYS_OWN)):
@@ -777,10 +780,13 @@ class NoFootholdOnTheIdentityPlane(Built):
 
     def test_nothing_is_reset_and_the_plan_goes_back_to_the_hunt(self):
         found = self.of(identity())
-        # only what the data that left holds is still to be rotated, and only once the foothold is dealt with
-        self.assertEqual([s["id"] for s in found["steps"]
-                          if "credential-reset" in self.library.actions[s["action"]].classes], [EXPOSED])
-        self.assertIn(FOOTHOLD, ancestors(found, EXPOSED))
+        # only the rotations are still to be done (what the data that left holds, and the directory's own secrets, which
+        # a forged ticket outlives), and only once the foothold is dealt with
+        self.assertEqual(sorted(s["id"] for s in found["steps"]
+                                if "credential-reset" in self.library.actions[s["action"]].classes),
+                         sorted([EXPOSED, ROTATE]))
+        for held in (EXPOSED, ROTATE, AGAIN):
+            self.assertIn(FOOTHOLD, ancestors(found, held))
         self.assertIs(found["return_to_hunt"], True)
         decision = next(d for d in found["decisions"] if d["id"] == FOOTHOLD)
         self.assertEqual((decision["decider"], decision["default"]), ("incident-lead", "do not proceed"))
@@ -788,14 +794,16 @@ class NoFootholdOnTheIdentityPlane(Built):
         self.assertIn(FOOTHOLD, ancestors(found, HANDOVER))
         # what is certain is still contained, at once
         self.assertNotIn(FOOTHOLD, ancestors(found, ISOLATE))
-        self.assertTrue({RESET_MO, ROTATE} <= {u["step"] for u in found["unmet"]})
+        self.assertTrue({RESET_MO} <= {u["step"] for u in found["unmet"]})
+        self.assertFalse({ROTATE, AGAIN} & {u["step"] for u in found["unmet"]})
         self.assertIn(EXPOSED, ancestors(found, "verify-rotation@incident"))
         text = render.markdown(found)
         self.assertIn("Go back to the hunt", text.split("## Before you start")[1].split("##")[1])
 
     def test_with_nothing_to_contain_either(self):
         found = self.of(nothing_to_contain(identity_plane_compromised="yes"))
-        self.assertNotIn("credential-reset", self.classes(found))
+        self.assertEqual({s["id"] for s in found["steps"] if "credential-reset" in self.library.actions[s["action"]].classes}
+                         - {ROTATE}, set())
         self.assertIs(found["return_to_hunt"], True)
 
     def test_a_foothold_on_the_identity_plane_is_planned_as_before(self):
@@ -830,8 +838,16 @@ class NoFootholdOnTheIdentityPlane(Built):
                                        **{k: getattr(action, k) for k in lint.LABELS}})
             return change
 
-        refused("I22", add(ROTATE))
         refused("I22", add(RESET_MO))
+
+        def dropped(sid):
+            def change(found):
+                found["steps"] = [s for s in found["steps"] if s["id"] != sid]
+                found["edges"] = [e for e in found["edges"] if sid not in (e["from"], e["to"])]
+            return change
+
+        refused("I22", dropped(ROTATE))
+        refused("I22", dropped(AGAIN))
 
         def no_decision(found):
             found["decisions"] = [d for d in found["decisions"] if d["id"] != FOOTHOLD]

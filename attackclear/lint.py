@@ -1110,20 +1110,23 @@ class _Plan:
         answer = self.identity_plane()
         resets = self.of_class("credential-reset")
         if self.plane_foothold_missing():
-            # the rotation of what left is not given up: it waits for the foothold
+            # the rotations are not given up: they wait for the foothold (a forged ticket stays valid until they are done)
+            held = (EXPOSED_ROTATION, ROTATION, AGAIN)
             out = [f"I22 {sid} resets, and no foothold on the identity plane is identified" for sid in resets
-                   if sid != EXPOSED_ROTATION]
+                   if sid not in held]
             if FOOTHOLD not in self.decisions:
                 out.append(f"I22 no foothold on the identity plane is identified and there is no {FOOTHOLD}")
             out += [f"I22 {sid} resets, and no foothold on the identity plane is identified"
-                    for sid in self.of_class("second-reset")]
+                    for sid in self.of_class("second-reset") if sid not in held]
             reset = {self.steps[sid]["target"] for sid in resets}
             out += [f"I22 {sid} verifies a reset that is not planned, and does not wait for {FOOTHOLD}"
                     for sid in self.of_class("verify") if self.kind(self.entity(sid)) == "user"
                     and self.steps[sid]["target"] not in reset and FOOTHOLD not in self.above(sid)]
-            out += [f"I22 {sid} rotates before {node}" for sid in resets if sid == EXPOSED_ROTATION
-                    for node in (FOOTHOLD, IDENTITY) if node not in self.above(sid)]
-            return out
+            out += [f"I22 {sid} rotates before {node}" for sid in (*resets, *self.of_class("second-reset"))
+                    if sid in held for node in (FOOTHOLD, IDENTITY) if node not in self.above(sid)]
+            out += [f"I22 the identity plane may be held and there is no held step {sid}, which a forged ticket "
+                    f"needs" for sid in (ROTATION, AGAIN) if sid not in self.steps]
+            return out + self.twice()
         twice = self.twice()
         if answer == "no" or (answer != "yes" and not resets):
             return twice
