@@ -49,7 +49,7 @@ target = "dataset"
 platform = "Windows"
 why = "A person chooses the point to restore from, and it is earlier than the first sign."
 basis = "writer"
-when = ["standing:observed"]
+when = ["standing:observed", "not-kind:recovery"]
 
 [[uses]]
 action = "restore-data"
@@ -57,7 +57,7 @@ target = "dataset"
 platform = "Windows"
 why = "What was encrypted is brought back from a copy that is known to be clean."
 basis = "writer"
-when = ["standing:observed"]
+when = ["standing:observed", "not-kind:recovery"]
 
 [[uses]]
 action = "verify-host"

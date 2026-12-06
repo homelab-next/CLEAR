@@ -196,6 +196,11 @@ how = "Follow the example runbook for: remove the web shell."
 approver = "example platform team"
 automated = false
 
+[action.reestablish-recovery]
+how = "Follow the example runbook for: set up recovery again on the cleaned backup host."
+approver = "example platform team"
+automated = false
+
 [action.reset-credential]
 how = "Follow the example runbook for: change the account's credential."
 approver = "example identity team"

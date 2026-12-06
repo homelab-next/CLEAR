@@ -233,8 +233,18 @@ action = "revoke-cloud-key"
 finding = "data-impacted"
 target = "dataset"
 action = "choose-restore-point"
+when = ["not-kind:recovery"]
 
 [[default]]
 finding = "data-impacted"
 target = "dataset"
 action = "restore-data"
+when = ["not-kind:recovery"]
+
+# deleted or encrypted recovery copies are not restored from a chosen copy: recovery is established again on a clean
+# host
+[[default]]
+finding = "data-impacted"
+target = "dataset"
+action = "reestablish-recovery"
+when = ["kind:recovery"]

@@ -52,7 +52,8 @@ GIVEN = ("standing:observed", "standing:suspected")
 # every condition a use's "when" may state; there is no other syntax
 CONDITIONS = frozenset((
     *GIVEN, *(f"answer:{q}={a}" for q in QUESTIONS for a in ANSWERS),
-    *(f"function:{f}" for f in DEVICE_FUNCTIONS), *(f"type:{t}" for t in USER_TYPES)))
+    *(f"function:{f}" for f in DEVICE_FUNCTIONS), *(f"type:{t}" for t in USER_TYPES),
+    "kind:recovery", "not-kind:recovery"))
 RESPONSE_CAP = 600
 USES = 16
 LOCATE = 12

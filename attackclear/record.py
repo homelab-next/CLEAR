@@ -12,7 +12,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from .model import (ANSWERS, BASES, DEVICE_FUNCTIONS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES,
+from .model import (ANSWERS, BASES, DATASET_KINDS, DEVICE_FUNCTIONS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES,
                     IDENTITY_ROLES, PERSISTENCE_KINDS, PRODUCT_ROLES, PROTECTED_KINDS, QUESTIONS, STANDINGS, STRATEGIES,
                     USER_TYPES, RecordRejected,
                     nearest_technique)
@@ -53,7 +53,7 @@ TABLES = {
     "endpoint": _entity("ip", "domain", "url", ints=("port",)),
     "resource": _entity("uid", "type", "provider", "region", "account"),
     "persistence": _entity("kind", "name", "location", "on"),
-    "dataset": _entity("name", "held_on", "sensitivity"),
+    "dataset": _entity("name", "held_on", "sensitivity", "kind"),
     # a fact about what runs, never a step's target (design 7.2)
     "product": _spec("id", "basis", "note", "by", "name", "vendor", "version", "edition", "role",
                      lists=("at", "from", "about"), bools=("may_leave",)),
@@ -87,7 +87,7 @@ RELATIONS = {"on": (("process", "file", "persistence"), ("device", "resource")),
 VOCABULARIES = {("device", "function"): DEVICE_FUNCTIONS, ("user", "type"): USER_TYPES,
                 ("persistence", "kind"): PERSISTENCE_KINDS, ("finding", "kind"): FINDING_KINDS,
                 ("finding", "standing"): STANDINGS, ("technique", "standing"): TECHNIQUE_STANDINGS,
-                ("protected", "kind"): PROTECTED_KINDS, ("product", "role"): PRODUCT_ROLES}
+                ("protected", "kind"): PROTECTED_KINDS, ("dataset", "kind"): DATASET_KINDS, ("product", "role"): PRODUCT_ROLES}
 # proposed_by: the models whose proposals the record holds; whatever took a model's answer into it names the model
 TOP = ("schema", "id", "author", "proposed_by", "strategy", "strategy_by", "strategy_why", "answers", *TABLES)
 ANSWER_KEYS = tuple(k for q in QUESTIONS for k in (q, f"{q}_at", f"{q}_by"))

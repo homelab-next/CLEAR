@@ -546,3 +546,21 @@ question = "Is the directory or identity provider compromised, and if so where i
 informed_by = ["T1003.006", "T1558.001", "T1558.002"]
 why = "R16: What is compromised comes back only after the identity plane is dealt with."
 risk = "It comes back and signs in with an identity the attacker still holds."
+
+[[rule]]
+id = "R81"
+kind = "before"
+first = "verify"
+then = "reestablish"
+relate = "on"
+why = "R13: Recovery is set up again only on a host that has been verified clean."
+risk = "New recovery copies are made on a host the attacker still holds."
+
+[[rule]]
+id = "R82"
+kind = "before"
+first = "return"
+then = "reestablish"
+relate = "on"
+why = "R13: Recovery is set up again on the host that holds it only once that host is back in service."
+risk = "Recovery is set up on a host that is still cut off, or is changed again when it returns."

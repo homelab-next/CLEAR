@@ -65,6 +65,17 @@ class TheScenario(Base):
                            "verify-credential-dead@user:adm.vega"):
                 self.assertTrue(scenarios.reaches(self.made, before, step), (before, step))
 
+    def test_deleted_recovery_copies_are_set_up_again_on_their_own_clean_host_not_restored(self):
+        step = "reestablish-recovery@dataset:recovery-copies"
+        self.assertIn(step, self.steps)
+        self.assertNotIn("restore-data@dataset:recovery-copies", self.steps)
+        self.assertNotIn("choose-restore-point@dataset:recovery-copies", self.steps)
+        self.assertEqual((self.steps[step]["effect"], self.steps[step]["reversible"]), ("changes", "yes"))
+        for before in ("verify-host@device:bk-03", "return-to-service@device:bk-03", "decision:scope-settled"):
+            self.assertTrue(scenarios.reaches(self.made, before, step), before)
+        self.assertFalse(scenarios.reaches(self.made, "rebuild-host@device:fs-11", step))
+        self.assertTrue(scenarios.reaches(self.made, "rebuild-host@device:fs-11", "restore-data@dataset:finance"))
+
     def test_the_responder_is_told_in_the_plan(self):
         text = render.markdown(self.made)
         self.assertIn("Containment is partial: the attacker may notice.", text)

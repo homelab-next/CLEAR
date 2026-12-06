@@ -6,7 +6,7 @@ module or a plan changed afterwards cannot be served. A plan with any line retur
 
 I18, I19 and I20 are the owner's changes of R07, R04 and R12 (docs/decisions.md); I21 is that a contradiction is
 decided before anything is changed on what it touches; I22 is R10, I23 is R15, I24 R09, I25 R11, I26 R14, I27 R16,
-I28 R17, I29 R20, I30 R21 and I31 R23; I45 is the second part of R16 (what is compromised comes back after scope and the identity plane); I40 is that a plan with something missing says so and waits for a person; I44
+I28 R17, I29 R20, I30 R21 and I31 R23; I45 is the second part of R16 (what is compromised comes back after scope and the identity plane); I46 is R13 for recovery copies; I40 is that a plan with something missing says so and waits for a person; I44
 that what no step acts on is listed. I32, I33 and I39, of research, are in lint_research.py. docs/notes.md has the table of rules and invariants, and what is only partly
 restated.
 """
@@ -1390,6 +1390,26 @@ class _Plan:
                      for u in f["about"] if self.kind(u) == "user"}
             out += [f"I45 {sid} comes back before {v} has verified an account used on it"
                     for v in self.of_class("verify") if self.entity(v) in users and v not in self.above(sid)]
+        return out
+
+    def i46_recovery(self):
+        """R13: deleted recovery copies are set up again, never restored from a chosen copy; and that waits for the
+        verification and the return of the very host that holds them, not another's."""
+        out = []
+        for sid in self.of_class("restore"):
+            eid = self.entity(sid)
+            if eid is not None and self.kind(eid) == "dataset" and self.entities[eid][1].get("kind") == "recovery":
+                out.append(f"I46 {sid} restores recovery copies: they are set up again on a clean host, not restored")
+        for sid in self.of_class("reestablish"):
+            eid = self.entity(sid)
+            holder = self.host(eid)
+            if holder is None:
+                continue
+            for other in self.of_class("verify", "return"):
+                if self.done(other) or other == sid or self.entity(other) != holder:
+                    continue
+                if other not in self.above(sid):
+                    out.append(f"I46 {sid} comes before {other}, of the host that holds the recovery copies")
         return out
 
     def i28_lock_out(self):

@@ -8,6 +8,7 @@ waits = [
     ["restore-data@dataset:finance", "restore-data/exampleos-server/12.4"],
 ]
 include = [
+    "reestablish-recovery@dataset:recovery-copies",
     "isolate-host@device:fs-11", "isolate-host@device:ws-0310", "isolate-host@device:bk-03",
     "disable-account@user:adm.vega", "revoke-sessions@user:adm.vega",
     "capture-volatile@device:fs-11", "preserve-logs@device:fs-11", "image-disk@device:fs-11",
@@ -15,7 +16,8 @@ include = [
     "verify-host@device:fs-11", "return-to-service@device:fs-11", "establish-data-left@incident",
     "hunt@technique:T1003.006", "hunt@technique:T1021.002", "hunt@technique:T1486", "hunt@technique:T1490",
 ]
-exclude = ["rebuild-host@device:ws-0310", "rotate-directory-secrets@incident"]
+exclude = ["rebuild-host@device:ws-0310", "rotate-directory-secrets@incident", "restore-data@dataset:recovery-copies",
+           "choose-restore-point@dataset:recovery-copies"]
 before = [
     ["capture-volatile@device:fs-11", "rebuild-host@device:fs-11"],
     ["image-disk@device:fs-11", "rebuild-host@device:fs-11"],
@@ -29,6 +31,8 @@ before = [
     ["decision:identify", "isolate-host@device:192.0.2.77"],
     ["group:containment", "isolate-host@device:192.0.2.77"],
     ["rebuild-host@device:fs-11", "verify-host@device:fs-11"],
+    ["verify-host@device:bk-03", "reestablish-recovery@dataset:recovery-copies"],
+    ["return-to-service@device:bk-03", "reestablish-recovery@dataset:recovery-copies"],
     ["decision:scope-settled", "lift-isolation@device:bk-03"],
     ["decision:scope-settled", "return-to-service@device:bk-03"],
     ["decision:identity-plane", "lift-isolation@device:bk-03"],
@@ -148,3 +152,18 @@ from = "verify-credential-dead@user:adm.vega"
 to = "return-to-service@device:bk-03"
 expect = "I45"
 also = [{ op = "drop-edge", from = "verify-credential-dead@user:adm.vega", to = "lift-isolation@device:bk-03" }]
+
+[[mutation]]
+name = "recovery set up again before the backup server is back in service"
+op = "drop-edge"
+from = "return-to-service@device:bk-03"
+to = "reestablish-recovery@dataset:recovery-copies"
+expect = "I46"
+
+[[mutation]]
+name = "recovery set up again before the backup server is verified clean"
+op = "drop-edge"
+from = "verify-host@device:bk-03"
+to = "reestablish-recovery@dataset:recovery-copies"
+expect = "I46"
+also = [{ op = "drop-edge", from = "return-to-service@device:bk-03", to = "reestablish-recovery@dataset:recovery-copies" }]

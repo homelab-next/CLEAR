@@ -13,7 +13,7 @@ REVERSIBLE = ("yes", "partly", "no")
 GATES = ("none", "approve", "two-person")
 CLASSES = ("coordinate", "confirm-record", "responder-access", "preserve-volatile", "preserve-durable", "contain",
            "attacker-visible", "destroys-volatile", "destroys-disk", "locate", "credential-reset", "clean-path",
-           "remove", "rebuild", "restore-point", "restore", "return", "lift", "verify", "monitor", "temporary",
+           "remove", "rebuild", "restore-point", "restore", "reestablish", "return", "lift", "verify", "monitor", "temporary",
            "data-loss", "lockout-check", "handover",
            "preserve-logs", "revoke-sessions", "second-reset",
            # design 7.9: looking a procedure up, a person approving it, and reading a product that is missing
@@ -48,6 +48,8 @@ PROCEDURE_STATES = ("needed", "proposed", "refused", "checked", "approved", "pro
 # the shell a command of a procedure is written for
 SHELLS = ("posix", "cmd", "powershell", "aws", "az", "gcloud", "other")
 STATUSES = ("skeleton", "drafted", "reviewed", "tested", "external")
+# what a dataset is: data to restore, or the recovery copies (backups, shadow copies) that restoring comes from
+DATASET_KINDS = ("data", "recovery")
 PERSISTENCE_KINDS = ("scheduled-task", "service", "autostart", "account", "key-or-token", "mfa-device", "app-consent",
                      "mail-rule", "web-shell", "cloud-role", "implant", "other")
 DEVICE_FUNCTIONS = ("workstation", "server", "directory", "management", "network-device")

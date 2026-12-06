@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Re-establish the recovery copies"
+phase = "restore"
+domain = "data"
+target = "dataset"
+classes = ["reestablish"]
+effect = "changes"
+reversible = "yes"
+approver = "system-owner"
+needs = ["A backup host that has been verified clean and is back in service.", "The access that reached the old recovery copies is already reset."]
+do = "On the cleaned backup host, take a new baseline of what it protects, and check that the offline or immutable copies exist and can be read. Do not try to bring back the deleted copies: they are gone, and a copy brought back may hold what the attacker did."
+breaks = "The new baseline uses storage and network capacity until it has finished."
+verify = "A small item restored from the new baseline opens and is complete, and the offline or immutable copies are listed and readable."
+rollback = "Remove the copies the new baseline made and go back to how recovery was set up before it."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

@@ -25,7 +25,15 @@ target = "dataset"
 platform = "Windows"
 why = "The recovery copies are in doubt, so a person chooses the point to restore from."
 basis = "writer"
-when = ["standing:observed"]
+when = ["standing:observed", "not-kind:recovery"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "Windows"
+why = "Deleted recovery copies are not restored from anything: recovery is set up again on a clean host."
+basis = "writer"
+when = ["standing:observed", "kind:recovery"]
 
 [[harden]]
 mitigation = "M1053"

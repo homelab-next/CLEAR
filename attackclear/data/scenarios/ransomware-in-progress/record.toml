@@ -66,6 +66,7 @@ at = ["S2:L2"]
 [[dataset]]
 id = "ds2"
 name = "recovery copies"
+kind = "recovery"
 held_on = "d3"
 at = ["S1:L5", "S2:L5"]
 

@@ -99,6 +99,8 @@ def _condition(condition, view, eid, observed):
         return observed
     if condition == "standing:suspected":
         return True
+    if condition.startswith("not-kind:") and eid is not None:
+        return view.entities[eid][1].get("kind") != condition.partition(":")[2]
     name, _, wanted = condition.partition(":")
     if name == "answer":
         question, _, value = wanted.partition("=")
@@ -107,7 +109,7 @@ def _condition(condition, view, eid, observed):
         if question == "active_harm" and answer == "unknown" and value == "yes":
             return True
         return answer == value
-    if name in ("function", "type") and eid is not None:
+    if name in ("function", "type", "kind") and eid is not None:
         return view.entities[eid][1].get(name) == wanted
     return False
 
