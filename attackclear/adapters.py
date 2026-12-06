@@ -14,7 +14,7 @@ from pathlib import Path
 from . import checks, grounding
 from .library import DATA
 from .model import ENTITY_KINDS, load_attack, nearest_technique
-from .record import CAPS, MAX_LIST, SCHEMA, TEXT_CAP, key
+from .record import CAPS, KEY_CAP, MAX_LIST, SCHEMA, TEXT_CAP, key
 from .sources import _step
 
 PREFIX = {"device": "d", "user": "u", "process": "pr", "file": "x", "endpoint": "e", "resource": "r",
@@ -73,6 +73,11 @@ class _Event:
     def add(self, kind, row, *identity):
         """Keep the row if it has one of the identity keys; its id, else None."""
         if not any(row.get(name) for name in identity):
+            return None
+        others = {other["id"]: (table, other) for table, listed in self.parts.items() for other in listed}
+        if len(key(kind, row, others)) > KEY_CAP:
+            self.notes.append(f"{row['at'][0] if row.get('at') else self.base}: a {kind} too long to name in a step, "
+                              "left out")
             return None
         self.count += 1
         row["id"] = f"{PREFIX[kind]}{self.count}"

@@ -105,7 +105,7 @@ def _hold(ordered, library, record, minimum):
         ordered.decisions.append({
             "id": node, "about": [sid.partition("@")[2]], "question": f"This step rests on content below the status {minimum}. Run it anyway?",
             "decider": "incident-lead", "why": why, "rules": [], "default": order.DEFAULT, "informed_by": [],
-            "options": [{"answer": "proceed", "unblocks": [sid]}, {"answer": order.DEFAULT, "unblocks": []}]})
+            "options": order.options("held", [sid])})
     order.close_groups(ordered.graph, {g["id"]: g["members"] for g in ordered.groups})
     if cycle := ordered.graph.cycle():
         raise ordered.graph.conflict(cycle)
@@ -164,7 +164,7 @@ def _leave_to_a_person(ordered, missing, library, confirmed):
         ordered.decisions.append({
             "id": node, "about": [target], "question": UNHANDLED_ASK, "decider": "incident-lead", "why": why,
             "rules": [], "default": order.DEFAULT, "informed_by": [],
-            "options": [{"answer": "proceed", "unblocks": waits}, {"answer": order.DEFAULT, "unblocks": []}]})
+            "options": order.options("unhandled", waits)})
         rows.append({"target": target, "decision": node, "lacks": lacks})
     order.close_groups(ordered.graph, {g["id"]: g["members"] for g in ordered.groups})
     if cycle := ordered.graph.cycle():

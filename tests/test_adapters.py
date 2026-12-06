@@ -149,6 +149,13 @@ class Classes(Base):
         self.assertTrue(made["steps"])
         self.assertEqual([s["id"] for s in made["steps"] if "contain" in library.actions[s["action"]].classes], [])
 
+    def test_a_path_too_long_to_name_a_step_is_left_out_and_said(self):
+        events = [{"class_uid": 1001, "activity_id": 1, "device": {"hostname": "WS-9"},
+                   "file": {"path": "/tmp/" + "a" * 400}}]
+        data, notes = self.sound(self.event(events))
+        self.assertEqual(data.get("file", []), [])
+        self.assertTrue(any("too long to name" in n for n in notes), notes)
+
     def test_connection_task_and_file(self):
         parts = self.parts("mixed.json")
         self.assertEqual([(f["kind"], f["standing"]) for f in parts["finding"]],

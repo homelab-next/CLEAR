@@ -5,7 +5,7 @@ one line, capped, with nothing in it that ends the code or a table cell; the wri
 """
 
 CAP = 200
-COLUMNS = ("step", "target", "effect", "gate", "approver", "after")
+COLUMNS = ("step", "target", "effect", "gate", "approver", "done", "after")
 
 
 def _printable(text):
@@ -17,9 +17,18 @@ def _cell(text):
     return text.replace("\\|", "|").replace("|", "\\|").replace("`", "'")
 
 
-def inert(text):
-    """Text that may come from a source: inline code, at most CAP of its characters."""
-    return f"`{_cell(_printable(str(text)[:CAP])) or ' '}`"
+def inert(text, cap=CAP):
+    """Text that may come from a source: inline code, at most cap of its characters (None: all of it), and what is left
+    out is said."""
+    text = str(text)
+    shown = text if cap is None else text[:cap]
+    more = f" [{len(text) - len(shown)} more characters not shown]" if len(shown) < len(text) else ""
+    return f"`{_cell(_printable(shown)) or ' '}`{more}"
+
+
+def ident(text):
+    """The id of a step, a decision, a target or a place: never cut, so that no two of them read the same."""
+    return inert(text, None)
 
 
 def plain(text):
@@ -28,7 +37,7 @@ def plain(text):
 
 
 def _listed(values):
-    return ", ".join(inert(v) for v in values) or "none"
+    return ", ".join(ident(v) for v in values) or "none"
 
 
 def _numbers(plan):
@@ -53,8 +62,8 @@ def _incomplete(plan):
         return []
     return ["**INCOMPLETE PLAN: something it needs is missing. A person decides; until then what waits for it stays "
             "blocked.**", "",
-            *(f"- {inert(r['target'])}: no step of the plan {'; nor '.join(plain(v) for v in r['lacks'])} "
-              f"(see {inert(r['decision'])})" for r in rows), ""]
+            *(f"- {ident(r['target'])}: no step of the plan {'; nor '.join(plain(v) for v in r['lacks'])} "
+              f"(see {ident(r['decision'])})" for r in rows), ""]
 
 
 def _header(plan):
@@ -62,7 +71,7 @@ def _header(plan):
     counts = ", ".join(f"{n} {name}" for name, n in sorted(standing["counts"].items()))
     binding = "none" if plan["binding"] is None else f"{plain(plan['binding'])} ({plan['binding_sha256']})"
     return [
-        f"# Response plan {inert(plan['record_id'])}", "", *_incomplete(plan),
+        f"# Response plan {ident(plan['record_id'])}", "", *_incomplete(plan),
         f"- record: {plan['record_sha256']}",
         f"- record confirmed by a person: {'yes' if plan['record_confirmed'] else 'NO'}",
         f"- library content: {plan['content_sha256']}",
@@ -73,6 +82,12 @@ def _header(plan):
         f"- rests on: {counts}; weakest: {standing['weakest']}; rules: {standing['rules']}",
         f"- plan: {plan['sha256']}", "",
         "This is a plan. Nothing has been done by making it.", ""]
+
+
+def _said_done(done):
+    """Who or where the record says it from."""
+    return "; ".join(f"{name} {_listed(done[name]) if isinstance(done[name], list) else inert(done[name])}"
+                     for name in ("by", "at", "time", "time_precision") if name in done) or "no one named"
 
 
 def _before_you_start(plan):
@@ -86,30 +101,33 @@ def _before_you_start(plan):
         part("Go back to the hunt", [
             "The attacker's foothold has not been identified. Run these hunts, add what they find to the record and "
             "plan again.",
-            *(inert(s["id"]) for s in plan["steps"] if s["target"].startswith("technique:"))])
+            *(ident(s["id"]) for s in plan["steps"] if s["target"].startswith("technique:"))])
     for holder in [g for g in plan["groups"] if g.get("held_out")] + [plan.get("no_group")]:
         if holder:
             alone = [] if "members" in holder else ["Nothing is contained at once: every containment step waits "
                                                      "for a decision."]
             part("Containment is partial", [plain(holder["warning"]), *alone,
-                                            *(f"held out for a decision: {inert(r['step'])} ({plain(r['doubt'])})"
+                                            *(f"held out for a decision: {ident(r['step'])} ({plain(r['doubt'])})"
                                               for r in holder["held_out"])])
     part("Unknowns", [f"{inert(u['what'])} (matters for {inert(u['matters_for'])})" for u in plan["unknowns"]])
-    part("Contradictions", [f"{inert(c['id'])}: {inert(c['why'])}; about {_listed(c['entities'])}"
+    part("Contradictions", [f"{ident(c['id'])}: {inert(c['why'])}; about {_listed(c['entities'])}"
                             for c in plan["contradictions"]])
     lines = []
     for a in plan["assumptions"]:
         if a["kind"] == "inferred":
-            lines.append(f"inferred, {a['standing']}: {a['finding']} of {inert(a['target'])} from {_listed(a['from'])}")
+            lines.append(f"inferred, {a['standing']}: {a['finding']} of {ident(a['target'])} from {_listed(a['from'])}")
         elif a["kind"] == "cautious":
             lines.append(f"{a['question']} is unknown; planned as {a['assumed']}")
         else:
             lines.append(plain(a["why"]))
     part("Assumptions", lines)
-    part("Done already, and to be done again", [inert(s) for s in plan["repeated"]])
-    part("Said to be done, and no step of this plan", [inert(s) for s in plan["done_unmatched"]])
+    # where a false "done" would hide: said before anything else is read as settled
+    part("Taken as done, on the record's word",
+         [f"{ident(s['id'])}: {_said_done(s['done'])}" for s in plan["steps"] if s["done"]])
+    part("Done already, and to be done again", [ident(s) for s in plan["repeated"]])
+    part("Said to be done, and no step of this plan", [ident(s) for s in plan["done_unmatched"]])
     part("Not available here", [plain(a) for a in plan["missing_here"]])
-    part("Nothing in this plan acts on", [f"{inert(r['target'])}: {plain(r['why'])}" for r in plan["untouched"]])
+    part("Nothing in this plan acts on", [f"{ident(r['target'])}: {plain(r['why'])}" for r in plan["untouched"]])
     part("Not planned", [f"{n['technique']}: {inert(n['why'])}; mitigations: "
                          f"{', '.join(m['id'] for m in n['mitigations']) or 'none'}" for n in plan["not_planned"]])
     part("What a rule asked for and no step can do",
@@ -124,11 +142,12 @@ def _waves(plan):
         after = ", ".join(names[n] for n in sorted(before.get(node, ()), key=names.get)) or "-"
         return wave, "| " + " | ".join([*cells, after]) + " |"
 
-    rows = [row(s["id"], s["wave"], inert(s["id"]), inert(s["target"]), s["effect"], s["gate"], s["approver"])
+    rows = [row(s["id"], s["wave"], ident(s["id"]), ident(s["target"]), s["effect"], s["gate"], s["approver"],
+                "done" if s["done"] else "-")
             for s in plan["steps"]]
-    rows += [row(d["id"], d["wave"], f"{names[d['id']]} decision {inert(d['id'])}", "-", "-", "decision",
-                 d["decider"]) for d in plan["decisions"]]
-    rows += [row(f"group:{g['id']}", g["wave"], f"approve the group {inert(g['id'])}", "-", "-", g["gate"], "-")
+    rows += [row(d["id"], d["wave"], f"{names[d['id']]} decision {ident(d['id'])}", "-", "-", "decision",
+                 d["decider"], "-") for d in plan["decisions"]]
+    rows += [row(f"group:{g['id']}", g["wave"], f"approve the group {ident(g['id'])}", "-", "-", g["gate"], "-", "-")
              for g in plan["groups"]]
     out = []
     for wave in sorted({wave for wave, _ in rows}):
@@ -142,12 +161,12 @@ def _why(plan, node):
 
 
 def _evidence(step):
-    return [f"{inert(why)}" + (f" at {_listed(places)}" if places else " (no source line)")
+    return [f"{ident(why)}" + (f" at {_listed(places)}" if places else " (no source line)")
             for why, places in sorted(step["evidence"].items())]
 
 
 def _step(plan, step):
-    lines = [f"what: {plain(step['title'])}. {plain(step['do'])}", f"on: {inert(step['target'])}",
+    lines = [f"what: {plain(step['title'])}. {plain(step['do'])}", f"on: {ident(step['target'])}",
              f"effect: {step['effect']}; reversible: {step['reversible']}; gate: {step['gate']}; "
              f"approver: {step['approver']}",
              f"phase: {step['phase']}; wave: {step['wave']}; group: {step['group'] or 'none'}",
@@ -158,7 +177,7 @@ def _step(plan, step):
     lines += [f"needs: {plain(n)}" for n in step["needs"]]
     how = step["how"]
     lines.append("how here: not said" if how is None else
-                 f"how here: {inert(how['how'])}; approver here: {inert(how['approver'])}")
+                 f"how here: {ident(how['how'])}; approver here: {ident(how['approver'])}")
     for name, label in (("breaks", "breaks"), ("verify", "verify"), ("rollback", "roll back"),
                         ("visible_how", "the attacker sees")):
         if step[name]:
@@ -198,13 +217,13 @@ def markdown(plan):
     names = _numbers(plan)
     out = _header(plan) + _before_you_start(plan) + _waves(plan) + ["## Steps", ""]
     for step in plan["steps"]:
-        out += [f"### {names[step['id']]} {inert(step['id'])}", "", *_step(plan, step), ""]
+        out += [f"### {names[step['id']]} {ident(step['id'])}", "", *_step(plan, step), ""]
     out += ["## Decisions", ""]
     for decision in plan["decisions"]:
-        out += [f"### {names[decision['id']]} {inert(decision['id'])}", "", *_decision(plan, decision), ""]
+        out += [f"### {names[decision['id']]} {ident(decision['id'])}", "", *_decision(plan, decision), ""]
     out += ["## Groups", ""]
     for group in plan["groups"]:
-        out += [f"- {inert(group['id'])}: one move in {plain(group['window'])}; gate {group['gate']}; "
+        out += [f"- {ident(group['id'])}: one move in {plain(group['window'])}; gate {group['gate']}; "
                 f"{_listed(group['members'])}"]
     for group in plan["groups"]:
         if "if_not_at_once" in group:
@@ -221,20 +240,20 @@ def approval(plan, node_id):
     """What an approver is shown for one step or group. Anything else raises ValueError."""
     steps = {s["id"]: s for s in plan["steps"]}
     if node_id in steps:
-        return "\n".join([*_incomplete(plan), f"# Approve {inert(node_id)}", "",
+        return "\n".join([*_incomplete(plan), f"# Approve {ident(node_id)}", "",
                           *_step(plan, steps[node_id])]) + "\n"
     group = next((g for g in plan["groups"] if f"group:{g['id']}" == node_id), None)
     if group is None:
         raise ValueError(f"no step or group {node_id!r} in this plan")
-    out = [*_incomplete(plan), f"# Approve the group {inert(group['id'])} as one", "",
+    out = [*_incomplete(plan), f"# Approve the group {ident(group['id'])} as one", "",
            f"- window: {plain(group['window'])}",
            f"- gate: {group['gate']}", f"- why: {plain(group['why'])}", ""]
     if group.get("held_out"):
         out += [plain(group["warning"]), "",
-                *(f"- not part of this approval, held out: {inert(r['step'])} ({plain(r['doubt'])})"
+                *(f"- not part of this approval, held out: {ident(r['step'])} ({plain(r['doubt'])})"
                   for r in group["held_out"]), ""]
     if "if_not_at_once" in group:
         out += ["## If it cannot all be done at once", "", *_fallback(group), ""]
     for member in group["members"]:
-        out += [f"## {inert(member)}", "", *_step(plan, steps[member]), ""]
+        out += [f"## {ident(member)}", "", *_step(plan, steps[member]), ""]
     return "\n".join(out) + "\n"

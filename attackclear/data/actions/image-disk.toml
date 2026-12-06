@@ -7,6 +7,7 @@ classes = ["preserve-durable"]
 effect = "read-only"
 reversible = "yes"
 approver = "forensics"
+needs = ["Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."]
 do = "Take a forensic image or full snapshot of the storage of the device and record its hash, before anything wipes or rebuilds it."
 rollback = "Nothing to undo: nothing is changed."
 visible = false

@@ -37,7 +37,7 @@ PERSISTENCE_KINDS = ("scheduled-task", "service", "autostart", "account", "key-o
 DEVICE_FUNCTIONS = ("workstation", "server", "directory", "management", "network-device")
 USER_TYPES = ("person", "admin", "service", "break-glass")
 STRATEGIES = ("contain-first", "scope-first")
-PROTECTED_KINDS = ("user", "device", "resource")
+PROTECTED_KINDS = ("user", "device", "resource", "endpoint")
 
 SECTIONS = ("summary", "mitigations", "residue", "uses", "implies", "locate", "harden", "assess", "blind", "sources")
 

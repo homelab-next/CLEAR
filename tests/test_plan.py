@@ -19,6 +19,7 @@ REPO = Path(__file__).resolve().parent.parent
 TASK = r"persistence:scheduled-task/\exampleupdater@fs-02"
 WS, FS = "device:ws-0142", "device:fs-02"
 SCOPE = "decision:scope-settled"
+ENDPOINT = "endpoint:updates.example.net"
 BINDING = """[action.isolate-host]
 how = "Press the invented button."
 approver = "platform team"
@@ -145,6 +146,27 @@ class Building(Base):
         # all of one move when harm is known not to be active
         found = self.build(answered(active_harm="no"), binding_name="lab")
         self.assertEqual(next(g for g in found["groups"] if g["id"] == "containment")["gate"], "two-person")
+
+    def test_a_protected_endpoint_is_blocked_by_two_and_after_a_lock_out_check(self):
+        binding = '[[protected]]\nkind = "endpoint"\nname = "Updates.Example.net"\nwhy = "Our own update host."\n'
+        library = self.other_library(bindings={"lab": binding})
+
+        def seen(data):
+            data["finding"].append({"id": "f9", "kind": "malicious", "about": ["e1"], "standing": "confirmed",
+                                    "basis": "asserted", "by": "a"})
+
+        found = self.build(seen, library=library, binding_name="lab")
+        block = f"block-endpoint@{ENDPOINT}"
+        self.assertEqual(steps(found)[block]["gate"], "two-person")
+        self.assertIn("lockout-check@incident", ancestors(found, block))
+        # and the linter says so on its own
+        found["edges"] = [e for e in found["edges"] if e["from"] != "lockout-check@incident"]
+        for step in found["steps"]:
+            step["after"] = sorted({e["from"] for e in found["edges"] if e["to"] == step["id"]})
+        next(s for s in found["steps"] if s["id"] == block)["gate"] = "approve"
+        lines = lint.problems(found, self.made(seen), library)
+        for invariant in ("I11 ", "I28 "):
+            self.assertTrue([p for p in lines if p.startswith(invariant) and ENDPOINT in p], lines)
 
     def test_the_gate_table(self):
         action = self.library.actions

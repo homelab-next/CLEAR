@@ -184,7 +184,8 @@ Code adds one for every unanswered question the plan's rules consulted.
 for one single-valued attribute) and a person may add more. Both sides stay in the record.
 
 **Protected.** `[[protected]]`: accounts and systems responders depend on (break-glass and responder accounts, the
-management plane, the logging pipeline). They come from the record or from the environment's binding.
+management plane, the logging pipeline), and addresses and names of the organisation's own that must not be blocked
+unchecked (kind `endpoint`). They come from the record or from the environment's binding.
 
 **Ignored.** `[[ignored]]`: `value`, `at`, `why` (for the coverage check).
 

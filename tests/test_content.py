@@ -133,6 +133,14 @@ class TheContent(Shipped):
             self.assertEqual(questions[name]["cautious"], "yes", name)
         self.assertEqual(questions["backups_clean"]["cautious"], "no")
 
+    def test_collecting_evidence_leaves_no_privileged_credential_behind(self):
+        for name in ("capture-volatile", "preserve-logs", "image-disk", "preserve-artefact"):
+            self.assertIn("no reusable privileged credential", " ".join(self.library.action(name).needs), name)
+
+    def test_an_isolation_does_not_turn_into_a_weaker_measure(self):
+        # a refused isolation is a stop condition; the executor does not choose something else under the same id
+        self.assertNotIn("lateral", self.library.action("isolate-host").do)
+
     def test_a_key_is_revoked_in_the_identity_tier(self):
         self.assertEqual(self.library.action("revoke-cloud-key").domain, "identity")
 

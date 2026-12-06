@@ -68,9 +68,9 @@ class Checks(unittest.TestCase):
         self.named({"defaults": "x"}, "defaults")
 
     def test_protected_kind(self):
-        for kind in ("endpoint", "process", "nonsense"):
+        for kind in ("process", "nonsense"):
             self.named(changed("protected", "kind", kind), "kind")
-        for kind in ("user", "device", "resource"):
+        for kind in ("user", "device", "resource", "endpoint"):
             self.assertEqual(self.problems(changed("protected", "kind", kind)), [])
 
     def test_commands_and_product_names_are_allowed_here(self):

@@ -351,7 +351,8 @@ class Gates(Base):
         decision = self.found.decisions[0]
         self.assertEqual((decision["id"], decision["decider"], decision["default"]),
                          (f"decision:unconfirmed:{FS}", "incident-lead", "do not proceed"))
-        self.assertEqual(decision["options"][0], {"answer": "proceed", "unblocks": [f"isolate-host@{FS}"]})
+        self.assertEqual((decision["options"][0]["answer"], decision["options"][0]["unblocks"]),
+                         ("proceed", [f"isolate-host@{FS}"]))
 
     def test_a_gate_with_nothing_to_gate_is_not_there(self):
         self.apply([gate("R30", "ask", "restore", informed_by=["T1003"])], [f"isolate-host@{WS}"])

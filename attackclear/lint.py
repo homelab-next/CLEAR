@@ -465,6 +465,9 @@ class _Plan:
             names = [row.get("hostname"), row.get("uid"), row.get("name"), *row.get("aliases", [])]
             if kind == "device":
                 names += row.get("ip", [])
+            if kind == "endpoint":
+                # the organisation's own resolver or update host is blocked by name or by address
+                names += [row.get(k) for k in ("domain", "ip", "url")]
             if row.get("domain") and row.get("name"):
                 names.append(f"{row['domain']}\\{row['name']}")
             if any((kind, name.casefold()) in protected for name in names if isinstance(name, str)):

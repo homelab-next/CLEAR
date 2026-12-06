@@ -102,6 +102,12 @@ class Format(Base):
         finding["standing"] = "refuted"
         self.clean()
 
+    def test_an_entity_key_is_short_enough_to_be_shown_whole(self):
+        self.row("file", "x1")["path"] = "C:\\" + "a" * 290 + ".exe"
+        self.clean()
+        self.row("file", "x1")["path"] = "C:\\" + "a" * 300 + ".exe"
+        self.refused("file 1: its name in a step id is 307 characters, the cap is 300")
+
     def test_where_a_process_and_a_persistence_live(self):
         del self.row("process", "pr1")["device"]
         self.refused("process 1: missing device")

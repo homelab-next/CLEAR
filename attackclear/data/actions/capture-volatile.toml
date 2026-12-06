@@ -7,6 +7,7 @@ classes = ["preserve-volatile"]
 effect = "read-only"
 reversible = "yes"
 approver = "forensics"
+needs = ["Collect in a way that leaves no reusable privileged credential on the machine: no interactive or delegating sign-in with a privileged account."]
 do = "While the machine stays powered, capture memory, the running processes, open connections and signed-in sessions. Store the capture off the machine with its hash and the time."
 rollback = "Nothing to undo: nothing is changed."
 visible = false

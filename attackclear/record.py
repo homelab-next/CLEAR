@@ -23,6 +23,8 @@ MAX_FINDINGS = 5_000
 MAX_ROWS = 5_000        # of each other table
 MAX_LIST = 200          # entries of one list
 TEXT_CAP = 600
+# an entity's name in a step id, which is never cut where it is shown; a Windows path of the system's own limit fits
+KEY_CAP = 300
 CAPS = {"cmd_line": 400}
 FINDING_KINDS = (*FINDING_STATES, *FINDING_RELATIONS)
 TECHNIQUE_STANDINGS = ("observed", "suspected")
@@ -386,6 +388,13 @@ def problems(data, skeletons, actions):
         _references(row, "on", ENTITY_KINDS, where, out, found)
         _references(row, "findings", ("finding",), where, out, found)
         _references(row, "from", everything, where, out, found)
+
+    if not out:
+        for table in ENTITY_KINDS:
+            for where, row in rows[table]:
+                length = len(key(table, row, entities))
+                if length > KEY_CAP:
+                    out.append(f"{where}: its name in a step id is {length} characters, the cap is {KEY_CAP}")
 
     _unrowed(rows, skeletons, out)
 

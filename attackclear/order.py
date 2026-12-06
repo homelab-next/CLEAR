@@ -24,10 +24,33 @@ DESTROYING = ("rebuild", "destroys-disk", "destroys-volatile")
 BACK = ("return", "lift")
 CLEARED = ("Nothing in this plan removes anything from this device or rebuilds it. Which is it: it was cleaned or "
            "rebuilt by other means, what was found is to be added to the record and the plan made again, or neither?")
-# each answer, and what it means
-CLEARED_OPTIONS = (("proceed", "it was cleaned or rebuilt by other means: say how"),
-                   ("plan again", "add what was found to the record and plan again"),
-                   (DEFAULT, "the device stays as it is: nothing brings it back"))
+# what each answer means for its question: (proceed, plan again or None where there is nothing to correct)
+MEANS = {
+    "cleared": ("it was cleaned or rebuilt by other means: say how", "add what was found to the record and plan again"),
+    SCOPE: ("every locate step is closed and the record holds all it found: eradicate",
+            "a hunt found more: add it to the record and plan again"),
+    "identity-plane": ("the foothold, if any, is in the record and this plan deals with it: change the credentials",
+                       "a foothold the record does not hold: add it and plan again"),
+    "unconfirmed": ("the evidence is enough: do what cannot be wholly undone",
+                    "the record is wrong or short: correct it and plan again"),
+    "contradiction": ("neither version changes what waits for this: proceed",
+                      "the record is wrong: correct it and plan again"),
+    "identify": ("it is the device the plan means: proceed", "add its name to the record and plan again"),
+    "foothold": ("a person takes it on that no foothold is to be found: do what waits",
+                 "a foothold was found: add it to the record and plan again"),
+    "restore-point": ("a point earlier than anything the attacker did is chosen: restore from it", None),
+    "notification": ("who must be told, and by when, is decided: hand over", None),
+}
+# a refusal, or no answer at all
+KEPT_BLOCKED = "nothing that waits for this is done"
+
+
+def options(about, unblocks=()):
+    """The answers of a decision, each with what it means for its question; about: a key of MEANS."""
+    proceed, again = MEANS.get(about, ("yes: do what waits for this", None))
+    return [{"answer": "proceed", "means": proceed, "unblocks": list(unblocks)},
+            *([{"answer": "plan again", "means": again, "unblocks": []}] if again else []),
+            {"answer": DEFAULT, "means": KEPT_BLOCKED, "unblocks": []}]
 CLEARED_WHY = "A compromised device comes back only once something has cleaned it and that has been verified."
 # the decision that nothing holding the attacker's foothold has been found yet, and the hunts that look for it when
 # the record names none: dumped credentials, valid accounts, account changes, changed authentication, changed trust and
@@ -139,6 +162,8 @@ class _Order:
             kind, row = self.view.entities[other]
             names = [row.get("hostname"), row.get("uid"), row.get("name"), *row.get("aliases", []),
                      *(row.get("ip", []) if kind == "device" else [])]
+            if kind == "endpoint":
+                names += [row.get("domain"), row.get("ip"), row.get("url")]
             if row.get("domain") and row.get("name"):
                 names.append(f"{row['domain']}\\{row['name']}")
             if any((kind, n.casefold()) in self.protected for n in names if isinstance(n, str)):
@@ -511,7 +536,7 @@ class _Order:
         return [{"id": FOOTHOLD, "question": FOOTHOLD_ASK, "decider": "incident-lead", "why": FOOTHOLD_WHY,
                  "rules": ["R10"], "default": DEFAULT, "informed_by": self.hunts(),
                  "about": sorted({self.steps[key].target for key in gated}),
-                 "options": [{"answer": "proceed", "unblocks": gated}, {"answer": DEFAULT, "unblocks": []}]}]
+                 "options": options("foothold", gated)}]
 
     # --- what is restored ---
 
@@ -526,7 +551,7 @@ class _Order:
             graph.add(RESTORE_POINT)
             decision = {"id": RESTORE_POINT, "question": NO_BOUND_ASK, "decider": "system-owner", "why": NO_BOUND_WHY,
                         "rules": ["R14"], "default": DEFAULT, "informed_by": [], "about": [],
-                        "options": [{"answer": "proceed", "unblocks": []}, {"answer": DEFAULT, "unblocks": []}]}
+                        "options": options("restore-point")}
             decisions.append(decision)
         for key in restores:
             graph.edge(RESTORE_POINT, key, "gate", "R14", NO_BOUND_WHY)
@@ -577,8 +602,7 @@ class _Order:
                 decision = found.setdefault(node, {
                     "id": node, "question": CLEARED, "decider": "incident-lead", "why": CLEARED_WHY,
                     "rules": ["R13"], "default": DEFAULT, "informed_by": [], "about": [self.view.targets[device]],
-                    "options": [{"answer": answer, "means": means, "unblocks": []}
-                                for answer, means in CLEARED_OPTIONS]})
+                    "options": options("cleared")})
                 decision["options"][0]["unblocks"] = sorted({*decision["options"][0]["unblocks"], key, *checks})
                 for first in contains:
                     graph.edge(first, node, "rule", "R13", CLEARED_WHY)
@@ -759,7 +783,8 @@ class _Order:
                     question += f" It rests on: {self._rests_on(steps)}."
                 decision = found.setdefault(node, {
                     "question": question, "decider": rule["decider"], "why": rule["why"], "rules": set(),
-                    "unblocks": set(), "informed_by": set(), "one_step": [], "contradiction": contradiction})
+                    "unblocks": set(), "informed_by": set(), "one_step": [], "contradiction": contradiction,
+                    "first": rule["first"]})
                 decision["rules"].add(rule["id"])
                 decision["unblocks"].update(s.id for s in steps)
                 decision["informed_by"].update(informed)
@@ -786,8 +811,8 @@ class _Order:
                      "about": sorted({self.steps[sid].target for sid in decision["unblocks"]}),
                      "why": decision["why"], "rules": sorted(decision["rules"]), "default": DEFAULT,
                      "informed_by": sorted(decision["informed_by"]),
-                     "options": [{"answer": "proceed", "unblocks": sorted(decision["unblocks"])},
-                                 {"answer": DEFAULT, "unblocks": []}]}
+                     "options": options("contradiction" if decision["contradiction"] else decision["first"],
+                                        sorted(decision["unblocks"]))}
             if scope:
                 shown["one_step"] = one_step
                 if one_step:

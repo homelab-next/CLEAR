@@ -511,3 +511,9 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   stands before containment: scope would wait for itself).
 - A compromised device's defaults hold the way back; with nothing that cleans it, `decision:cleared:<device>` (three
   answers, each with what it means) stands before the verification and the return. Not an automatic rebuild.
+- **What a reader is shown.** Ids are never cut; other text that is cut says how much. An entity's name in a step id
+  is capped at 300 characters (`record check`; the adapter leaves such an entity out with a note) rather than the
+  review's 150, so that a real Windows path fits. Done steps are listed under "Taken as done" and marked in the wave
+  tables. Every option of a decision says what it means; the contradiction, identity, scope, unconfirmed, identify,
+  foothold and cleared decisions also offer "plan again". Endpoints may be protected. Collecting evidence leaves no
+  reusable privileged credential behind; `isolate-host` no longer offers a weaker measure under its id.

@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 
@@ -57,11 +58,12 @@ class Markdown(Base):
         for line in self.text.splitlines():
             self.assertEqual(line.count("`") % 2, 0, line)
         for row in self.tables():
-            self.assertEqual(row.replace("\\|", "").count("|"), 7, row)
+            self.assertEqual(row.replace("\\|", "").count("|"), 8, row)
 
     def test_inert(self):
         self.assertEqual(render.inert("a|b`c\nd"), "`a\\|b'c d`")
-        self.assertEqual(len(render.inert("x" * 500)), 202)
+        # a cut says so, and says how much it left out
+        self.assertEqual(render.inert("x" * 500), "`" + "x" * 200 + "` [300 more characters not shown]")
         self.assertEqual(render.inert("\x1b[2J‮"), "`\\x1b[2J\\u202e`")
 
 
@@ -71,6 +73,60 @@ class Untouched(Base):
         start = render.markdown(found).split("## Wave 0")[0]
         self.assertIn("Nothing in this plan acts on", start)
         self.assertIn("`file:x \\| y`: no finding says what it is", start)
+
+
+class WhatAReaderIsShown(Base):
+    def changed(self, change):
+        found = json.loads(json.dumps(self.plan))
+        change(found)
+        return found
+
+    def test_ids_are_never_cut(self):
+        good, evil = ("c:\\" + "a" * 220 + name for name in ("good.exe", "evil.exe"))
+
+        def long(path):
+            def change(found):
+                step = found["steps"][0]
+                old, step["id"], step["target"] = step["id"], f"remove-file@file:{path}", f"file:{path}"
+                for edge in found["edges"]:
+                    edge["from"], edge["to"] = (step["id"] if n == old else n for n in (edge["from"], edge["to"]))
+            return render.markdown(self.changed(change))
+
+        self.assertNotEqual(long(good), long(evil))
+        self.assertIn("evil.exe", long(evil))
+
+    def test_how_it_is_done_here_is_shown_whole(self):
+        how = "do " * 660 + "the end of it"
+
+        def change(found):
+            found["steps"][0]["how"] = {"how": how, "approver": "a team", "automated": False}
+
+        found = self.changed(change)
+        self.assertIn("the end of it", render.markdown(found))
+        self.assertIn("the end of it", render.approval(found, found["steps"][0]["id"]))
+
+    def test_what_is_taken_as_done_is_listed_and_marked_in_its_row(self):
+        sid = "rebuild-host@device:ws-0142"
+
+        def change(found):
+            next(s for s in found["steps"] if s["id"] == sid)["done"] = {"by": "responder-two"}
+
+        text = render.markdown(self.changed(change))
+        start = text.split("## Wave 0")[0]
+        part = start.split("### Taken as done, on the record's word")[1].split("###")[0]
+        self.assertIn(f"`{sid}`: by `responder-two`", part)
+        rows = [line for line in text.splitlines() if line.startswith("| ") and f"`{sid}`" in line]
+        self.assertIn("| done |", rows[0])
+        other = next(line for line in text.splitlines() if line.startswith("| ") and "`isolate-host@device:fs-02`" in line)
+        self.assertNotIn("| done |", other)
+
+    def test_each_option_says_what_it_means_for_its_question(self):
+        for decision in self.plan["decisions"]:
+            for option in decision["options"]:
+                self.assertTrue(option.get("means"), (decision["id"], option["answer"]))
+        listed = next(d for d in self.plan["decisions"] if d["id"].startswith("decision:c:listed"))
+        self.assertIn("neither version changes", listed["options"][0]["means"])
+        self.assertIn("plan again", [o["answer"] for o in listed["options"]])
 
 
 class Approval(Base):
