@@ -141,6 +141,9 @@ class Tools:
         """The pack of the private folder as it is now; with no folder, an empty one."""
         return context_cli.load_pack(self.family, context_cli.vocab_of(self.library))
 
+    def pack_of(self, folder):
+        return context_cli.load_pack(folder, context_cli.vocab_of(self.library))
+
     def _sendable(self, pack, what):
         """What a pack holds goes to the client's model only when its pack says that may be; the default is that it
         may not."""
@@ -356,6 +359,10 @@ class Tools:
         """(the plan, what it was made from) of the incident folder, or why there is none. asked: filled with the
         requests the plan researches."""
         args = self.arguments()
+        # the host's environment decides, never an argument: a pack that does not say forbid_remote_models = false is
+        # not laid over a plan that goes to the client (its holders, its policy text and its supplied wording would)
+        folder = context_cli.family_dir(self.family)
+        args.local_only = folder is not None and self.pack_of(folder).forbid_remote_models
         parts, said = {}, io.StringIO()
         try:
             with contextlib.redirect_stdout(said):

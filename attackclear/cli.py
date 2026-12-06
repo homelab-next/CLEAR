@@ -441,7 +441,8 @@ def _planned(args, requests=None, parts=None):
     """The plan of the folder's record, or None where the record fails its check. parts: a dict that is filled with the
     library, the record and the sources it was made from."""
     library = Library(args.data)
-    family = context_cli.family_dir(getattr(args, "context", None))
+    # local_only: a server whose client's model may not see the private folder lays none of it over the plan
+    family = None if getattr(args, "local_only", False) else context_cli.family_dir(getattr(args, "context", None))
     if family is not None:
         # the private folder gives only what a flag did not
         context_cli.attach(library, family)

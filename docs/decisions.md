@@ -52,4 +52,6 @@ Dated 2026-12-05.
   it is the existing approval, by hash.
 - Cautious proposed items apply at once, labelled; items that choose wait for a person's acceptance, by hash, at a
   terminal. Remote models are forbidden unless the pack says `forbid_remote_models = false`.
+- **No pack text to a client that may not have it**: every MCP tool that builds a plan lays nothing of a pack that forbids
+  remote models over it; the host's environment decides, not an argument.
 - `improvement/1` has an optional `phase` (`hunt`, `clear`, `harden`, `assess`, `other`), for a lessons repository.

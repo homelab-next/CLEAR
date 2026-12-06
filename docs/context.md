@@ -178,3 +178,8 @@ revision that is not approved. Approving it stays `research approve-library`, by
 Remote models: a pack that does not say `forbid_remote_models = false` has no line or item sent to the client of the MCP
 server (`clear_context_brief`, `clear_context_check`, `clear_context_show`, read-only; the folder is `FAMILY_PRIVATE_DIR` of
 the server and never an argument).
+
+The same holds for every tool that builds the plan (`clear_plan`, `clear_approval`, `clear_next`, `clear_lint`, the research
+tools): the server's environment decides, never an argument. Where the pack does not say `forbid_remote_models = false`, no
+part of the private folder is laid over the plan the client sees (no holder's name, no policy or supplied wording, no
+tool or window text). The plan is the plain plan of the record; the plan made with the pack is made on the command line.
