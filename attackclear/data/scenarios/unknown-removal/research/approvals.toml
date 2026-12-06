@@ -1,6 +1,7 @@
 [[approval]]
 procedure_sha256 = "85cf65b3b22e3dcf9fba975ed27f7766f92393d4060b430ae70434f2da4dd3b0"
 request_sha256 = "8500bdef94d7eb6588bf1e66eba50a6d60d2e1c9cd0547ef49d5f8d45efa157d"
+record_id = "INC-0002"
 by = "j.doe"
 role = "system-owner"
 date = "2026-03-11"
@@ -12,6 +13,7 @@ cleared = []
 [[approval]]
 procedure_sha256 = "85cf65b3b22e3dcf9fba975ed27f7766f92393d4060b430ae70434f2da4dd3b0"
 request_sha256 = "8500bdef94d7eb6588bf1e66eba50a6d60d2e1c9cd0547ef49d5f8d45efa157d"
+record_id = "INC-0002"
 by = "a.chief"
 role = "incident-lead"
 date = "2026-03-11"

@@ -309,6 +309,7 @@ def _approved_by(made, research, rows, action, checked, models):
               if c in danger.DEFENCE)}
     good = [row for row in rows
             if row["procedure_sha256"] == digest and row["request_sha256"] == checked["request_sha256"]
+            and row["record_id"] == made.data["id"]
             and _name(row["by"]) not in never and row["role"] in (action.approver, "incident-lead")
             and row["version"] in checked["versions"] and said <= set(row["acknowledged"])
             and set(checked["flagged"]) <= set(row["cleared"])

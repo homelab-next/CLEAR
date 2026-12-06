@@ -164,7 +164,8 @@ class Replayed(Base):
 
     def test_rows_written_by_hand_are_judged_as_the_command_would(self):
         self.made()
-        rows = [{"procedure_sha256": answer.sha256(self.research), "request_sha256": self.asked["sha256"], **row}
+        rows = [{"procedure_sha256": answer.sha256(self.research), "request_sha256": self.asked["sha256"],
+                 "record_id": self.record.id, **row}
                 for row in (dict(FIRST, by="researcher-one"), SECOND)]
         self.assertEqual(approval.standing(self.research, rows, self.action, self.checked), "checked")
         rows[0]["by"] = "j.doe"

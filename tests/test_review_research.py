@@ -311,3 +311,28 @@ class ShowSaysEverythingApproved(test_approval.Base):
                        "breaks: `Nothing on the host.`", "basis: `asserted`", "ASSERTED by `a.chief`",
                        "rollback of step 2", "not for:"):
             self.assertIn(wanted, text)
+
+
+class ApprovalsAreOfOneIncident(scenario.Base):
+    """Finding 8: a folder and its approvals moved into another incident are not approved there."""
+
+    def state(self):
+        found = self.planned()
+        return next(r for r in found["research"] if r["key"] == scenario.KEY)["state"]
+
+    def test_the_same_folder_in_another_incident_is_checked_not_approved(self):
+        self.assertEqual(self.state(), "approved")
+        path = self.folder / "record.toml"
+        path.write_text(re.sub(r'(?m)^id = "[^"]*"', 'id = "a-different-incident-2027"', path.read_text(), count=1))
+        self.assertEqual(self.state(), "checked")
+
+    def test_an_approval_names_its_incident(self):
+        rows = approval.read(self.folder / "research")
+        self.assertEqual({row["record_id"] for row in rows}, {"INC-0002"})
+
+
+class LintAnApprovalOfAnotherIncident(test_plan_research.Linted):
+    def test_rows_that_name_another_incident_approve_nothing(self):
+        path = self.incident / "research" / "approvals.toml"
+        path.write_text(re.sub(r'(?m)^record_id = "[^"]*"', 'record_id = "elsewhere"', path.read_text()))
+        self.assertTrue([p for p in self.lint(self.found) if p.startswith("I34 ")])

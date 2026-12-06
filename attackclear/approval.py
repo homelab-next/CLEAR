@@ -18,7 +18,7 @@ MAX_APPROVALS = 1_000_000
 LEAD = "incident-lead"
 # the levels of a web source that a person says they opened: the address is the researcher's word
 OPENED = ("vendor", "authority", "established")
-ROW_TEXT = ("procedure_sha256", "request_sha256", "by", "role", "date", "version")
+ROW_TEXT = ("procedure_sha256", "request_sha256", "record_id", "by", "role", "date", "version")
 ROW_LISTS = ("chose", "acknowledged", "cleared")
 # the rows of an answer that can hold a command, with how each is numbered
 _COMMANDS = ("step", "verification", "rollback")
@@ -32,7 +32,7 @@ def person(name):
 def checks_of(research, asked, library, record=None, bundle=None, table=None, models=()):
     """What this answer passes against this request: {"problems", "levels", "flagged", "floors": {step n: (effect,
     reversible)}, "classes": {step n: [danger]}, "unverified", "gaps", "danger", "local", "asserted": {step n: name},
-    "opened": [S<n> of a cited web source of a level a person must have opened], "conflicts": {id: the position followed}, "versions", "request_sha256", "procedure_sha256", "notes"}. table: the trust table (None:
+    "opened": [S<n> of a cited web source of a level a person must have opened], "conflicts": {id: the position followed}, "versions", "request_sha256", "procedure_sha256", "record_id": the incident, "notes"}. table: the trust table (None:
     the shipped one); models: names that are a model's."""
     rules = request.load_rules(library.data_dir)
     if rules is None:
@@ -41,7 +41,8 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     screen = danger.load_table(library.data_dir)
     out = {"problems": [], "levels": {}, "flagged": [], "floors": {}, "classes": {}, "unverified": [], "gaps": [],
            "danger": [], "local": [], "opened": [], "asserted": {}, "asserted_items": [], "conflicts": {}, "versions": [], "notes": [],
-           "request_sha256": asked["sha256"], "procedure_sha256": None}
+           "request_sha256": asked["sha256"], "procedure_sha256": None,
+           "record_id": record.id if record is not None else None}
     if research.answer is None:
         out["problems"] = ["there is no answer"]
         return out
@@ -170,8 +171,9 @@ def counted(research, approvals, action, checked, models=()):
     digest = answer.sha256(research)
     good = []
     for row in approvals:
-        if row["procedure_sha256"] != digest or row["request_sha256"] != checked["request_sha256"]:
-            continue
+        if row["procedure_sha256"] != digest or row["request_sha256"] != checked["request_sha256"] \
+                or row["record_id"] != checked["record_id"]:
+            continue            # an approval is of one incident: what moves to another goes through the library
         if found := _row_problems(research, row, action, checked, models):
             out["why"] += found
         else:
@@ -223,7 +225,10 @@ def approve(folder, research, by, role, date, version, chose, acknowledged, clea
     if checked["problems"]:
         raise ProcedureRejected("the answer fails its checks, so it is not approved: "
                                 + "; ".join(checked["problems"][:10]))
-    row = {"procedure_sha256": answer.sha256(research), "request_sha256": checked["request_sha256"], "by": by.strip(),
+    if not checked["record_id"]:
+        raise ProcedureRejected("an approval is of one incident, and there is no record to name")
+    row = {"procedure_sha256": answer.sha256(research), "request_sha256": checked["request_sha256"],
+           "record_id": checked["record_id"], "by": by.strip(),
            "role": role, "date": date, "version": version, "chose": sorted(chose),
            "acknowledged": sorted(acknowledged), "cleared": sorted(cleared)}
     if found := _row_problems(research, row, action, checked, models):
