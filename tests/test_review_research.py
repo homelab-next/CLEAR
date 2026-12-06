@@ -291,3 +291,23 @@ class LintComparesTheScenario(scenario.Base):
             change(next(s for s in tampered["steps"] if s["id"] == step["id"])["procedure"])
             lines = self.lint(tampered)
             self.assertTrue([p for p in lines if p[:4] in ("I34 ", "I35 ", "I36 ", "I37 ")], (name, lines[:4]))
+
+
+class ShowSaysEverythingApproved(test_approval.Base):
+    """Finding 7: what the approver reads names everything the approval binds."""
+
+    def test_the_view_holds_each_of_these(self):
+        def change(found):
+            found["prerequisite"].append({"text": "The cleaner tool from the vendor.", "tool": "evilcleaner.exe",
+                                          "hash": "0" * 64, "at": ["S1:L2"]})
+            found["step"].append({"n": 3, "do": "Turn the guard off for the host.", "command": "extask guard off",
+                                  "shell": "posix", "effect": "changes", "reversible": "no", "basis": "asserted",
+                                  "by": "a.chief", "breaks": "Nothing on the host.", "visible": True})
+            found.setdefault("rollback", []).append({"of": 2, "text": "Restore the task from the copy."})
+        self.made(change)
+        text = render.procedure({}, self.research, researching.KEY, self.checked)
+        for wanted in ("## Applies to", "ExampleOS Server", "12.4", "evilcleaner.exe", "0" * 64,
+                       "the answer says effect: `changes`; reversible: `no`; visible to the attacker: `True`",
+                       "breaks: `Nothing on the host.`", "basis: `asserted`", "ASSERTED by `a.chief`",
+                       "rollback of step 2", "not for:"):
+            self.assertIn(wanted, text)

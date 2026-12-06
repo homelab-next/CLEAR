@@ -275,22 +275,37 @@ def procedure(plan, research, key, checked):
     out += [f"- {plain(note)}" for note in checked["notes"]]
     if not checked["levels"]:       # not well formed: nothing of it is read out
         return "\n".join(out) + "\n"
+    applies = found.get("applies")
+    if isinstance(applies, dict):
+        out += ["", "## Applies to", "",
+                f"- product: {inert(applies.get('product'))}; versions: "
+                f"{inert(', '.join(map(str, applies.get('versions', []))) or 'none')}; not for: "
+                f"{inert(', '.join(map(str, applies.get('not_for', []))) or 'none')}"]
+        out += shown(applies)
     for name in ("prerequisite", "step", "verification", "rollback", "breaks", "blind", "position"):
         rows = found.get(name, [])
         for number, row in enumerate(rows if isinstance(rows, list) else [], 1):
             if not isinstance(row, dict):
                 continue
             title = f"{name} {row.get('n', row.get('id', number))}"
+            if name == "rollback":
+                title = f"rollback of step {row['of']}" if row.get("of") else "rollback of the whole procedure"
             said = row.get("do") or row.get("text") or row.get("says") or ""
             out += ["", f"## {inert(title)}", "", f"- statement: {inert(said, EXCERPT)}"]
             if "command" in row:
                 out.append(f"- command: {inert(row['command'], EXCERPT)}; check: no-reference (unverified)")
+            if name == "prerequisite" and (row.get("tool") or row.get("hash")):
+                out.append(f"- tool to obtain: {inert(row.get('tool'))}; hash: {inert(row.get('hash'))}")
             if name == "step" and row.get("basis") == "asserted":
                 out.append(f"- ASSERTED by {inert(row.get('by'))}: no source")
             if name == "step":
                 floor = checked["floors"].get(row.get("n"), ("not judged", "not judged"))
                 out.append(f"- effect: {floor[0]}; reversible: {floor[1]}; danger: "
                            f"{', '.join(checked['classes'].get(row.get('n'), [])) or 'none found'}")
+                out.append(f"- the answer says effect: {inert(row.get('effect'))}; reversible: "
+                           f"{inert(row.get('reversible'))}; visible to the attacker: "
+                           f"{inert(row.get('visible', False))}; breaks: {inert(row.get('breaks', 'not said'))}; "
+                           f"basis: {inert(row.get('basis', 'a source'))}")
             out += shown(row)
     out += ["", "## Conflicts", ""]
     out += [f"- {inert(c.get('id'))}: {inert(c.get('about'))}; the steps follow {inert(c.get('followed'))}"
