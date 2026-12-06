@@ -21,6 +21,8 @@ import hashlib
 import json
 import re
 import tomllib
+import unicodedata
+import urllib.parse
 from pathlib import Path
 
 from . import answer, approval, request, sources, tomlout, trust
@@ -384,11 +386,16 @@ def write_revision(root, key, rev, folder, asked, supersedes="", answer_data=Non
     found = answer.Research(folder)
     data = dict(found.answer if answer_data is None else answer_data)
     (target / "sources").mkdir(parents=True)
-    for path in sorted((folder / "sources").iterdir()) if (folder / "sources").is_dir() else []:
-        (target / "sources" / path.name).write_bytes(sources.read_regular(path, answer.MAX_CAPTURE))
-    for part in ("manifest.json", "provenance.toml"):
-        if (folder / part).is_file():
-            (target / part).write_bytes(sources.read_regular(folder / part, answer.MAX_CAPTURE))
+    listed = []
+    for entry in found.entries:         # only what the manifest lists, under the name the bundle stores it by
+        stored = sources._stored(entry["id"], entry["name"])
+        (target / "sources" / stored).write_bytes(sources.read_regular(folder / "sources" / stored, answer.MAX_CAPTURE))
+        listed.append({**entry, "name": stored})
+    if found.entries:
+        manifest = {"schema": sources.SCHEMA, "sources": listed}
+        (target / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=1) + "\n", encoding="utf-8")
+    if (folder / "provenance.toml").is_file():
+        (target / "provenance.toml").write_bytes(sources.read_regular(folder / "provenance.toml", answer.MAX_CAPTURE))
     (target / "request.json").write_text(json.dumps(asked, sort_keys=True, indent=1) + "\n", encoding="utf-8")
     file.write_text(tomlout.dumps({"key": key, "rev": rev, "supersedes": supersedes, **data}), encoding="utf-8")
     return Entry(root, file)
@@ -492,16 +499,19 @@ def _prefixes(forbidden):
 
 
 def _hits(text, index):
-    """The values of the incident that a text holds, written apart or together, never as part of a longer word."""
-    tokens = request._words(text)
+    """The values of the incident that a text holds, written apart or together, never as part of a longer word. A text
+    is read as it is and again with its percent-encoding decoded once and its full-width forms made plain."""
     out = set()
-    for start in range(len(tokens)):
-        run = ""
-        for token in tokens[start:]:
-            run += token
-            if run not in index:
-                break
-            out |= {value for joined, value in index[run] if joined == run}
+    plain = unicodedata.normalize("NFKC", urllib.parse.unquote(str(text)))
+    for said in {str(text), plain}:
+        tokens = request._words(said)
+        for start in range(len(tokens)):
+            run = ""
+            for token in tokens[start:]:
+                run += token
+                if run not in index:
+                    break
+                out |= {value for joined, value in index[run] if joined == run}
     return out
 
 
@@ -529,6 +539,8 @@ def leaks(research, forbidden, record_id, step_ids):
         if record_id and record_id in text:
             out.append(f"{where}: holds the incident's id")
     for entry in research.entries:
+        out += [f"manifest {entry['id']}: its file name holds {value[:100]!r}, which is of the incident"
+                for value in sorted(_hits(entry["name"], index))]
         text = "\n".join(str(line) for line in research.lines(entry["id"]))
         out += [f"capture {entry['id']}: holds {value[:100]!r}, which is of the incident"
                 for value in sorted(_hits(text, index))]
@@ -542,6 +554,11 @@ def promote(research, asked, key, forbidden, record_id, step_ids, library, to, *
     says whose it was: no approval, no incident id, no step id. Approval for a library is a new act."""
     if problems_of_answer:
         raise ProcedureRejected("the answer does not pass its checks: " + "; ".join(problems_of_answer[:5]))
+    kept = {sources._stored(e["id"], e["name"]) for e in research.entries}
+    folder = Path(research.folder, "sources")
+    if folder.is_dir() and (extra := sorted(p.name for p in folder.iterdir() if p.name not in kept)):
+        raise ProcedureRejected(f"the sources folder holds files the manifest does not list ({', '.join(extra)[:200]}): "
+                                "only what is listed is scanned, and nothing else goes into a library")
     if found := leaks(research, forbidden, record_id, step_ids):
         raise ProcedureRejected("it holds something of the incident, and what leaves is generic: " + "; ".join(found[:5]))
     existing = [e for e in entries(to, key) if not e.problems]

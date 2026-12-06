@@ -137,3 +137,54 @@ class Renewal(Base):
         rows = proclib.records(self.lib, KEY)
         rows["recheck"][0]["date"] = "2030-01-01"
         self.assertEqual(proclib.renewed(one, rows), "2026-08-02")
+
+
+class Promotion(unittest.TestCase):
+    """F3: promotion copies only what it scanned, and scans what it copies."""
+
+    def setUp(self):
+        import example
+        from attackclear import record
+        from attackclear.library import Library
+        self.library = Library()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.made = record.Record(researching.record_data())
+        self.asked = researching.asked(self.library)
+        bundle = example.bundle(self.tmp / "b")
+        self.forbidden = request._of_the_incident(self.made, bundle)
+        self.out = researching.folder(self.tmp / "research", self.asked)
+
+    def promote(self):
+        return proclib.promote(answer.Research(self.out), self.asked, KEY, self.forbidden, self.made.id,
+                               [f"remove-scheduled-task@{researching.TASK}"], self.library, self.tmp / "lib")
+
+    def test_a_manifest_name_of_the_incident_is_refused(self):
+        manifest = json.loads((self.out / "manifest.json").read_text(encoding="utf-8"))
+        manifest["sources"][2]["name"] = "FS-02 ExampleUpdater cleanup.txt"
+        (self.out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaises(ProcedureRejected) as caught:
+            self.promote()
+        self.assertIn("manifest S3", str(caught.exception))
+        self.assertFalse((self.tmp / "lib").exists())
+
+    def test_a_file_the_manifest_does_not_list_is_refused(self):
+        (self.out / "sources" / "notes.txt").write_text("host fs-02, incident " + self.made.id + "\n", encoding="utf-8")
+        with self.assertRaises(ProcedureRejected) as caught:
+            self.promote()
+        self.assertIn("notes.txt", str(caught.exception))
+        self.assertFalse((self.tmp / "lib").exists())
+
+    def test_what_is_written_is_only_what_is_listed_under_a_plain_name(self):
+        entry = self.promote()
+        stored = sorted(p.name for p in (entry.file.with_suffix("") / "sources").iterdir())
+        self.assertEqual(stored, ["S1.txt", "S2.txt", "S3.txt"])
+        manifest = json.loads((entry.file.with_suffix("") / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual([e["name"] for e in manifest["sources"]], stored)
+
+    def test_percent_encoding_and_full_width_forms_are_read(self):
+        index = proclib._prefixes(self.forbidden)
+        self.assertTrue(proclib._hits("https://forum.example.org/t/fs%2D02-task", index))
+        self.assertTrue(proclib._hits("ｆｓ-02", index))
+        self.assertFalse(proclib._hits("https://forum.example.org/t/4411", index))
