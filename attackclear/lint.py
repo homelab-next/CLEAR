@@ -731,6 +731,8 @@ class _Plan:
         expected = [sid for sid in sorted(mine, key=lambda sid: (mine[sid]["wave"], rank.get(mine[sid]["target"], 4), sid))]
         if found.get("stated") is not True or [r.get("id") for r in rows if isinstance(r, dict)] != expected:
             return ["I51 the recovery order is not the order of the wave and the business priority the record states"]
+        if [r.get("id") for r in rows if r.get("wave") != mine[r.get("id")]["wave"]]:
+            return ["I51 the recovery order names a wave that is not the wave of its step in the plan"]
         return []
 
     def borne_out(self, sid):

@@ -460,3 +460,36 @@ class Links(unittest.TestCase):
                                         "action": set()}, pack, "people")
         self.assertNotIn("Hunter2Secret", str(brief))
         self.assertNotIn("AKIAABCDEFGHIJKLMNOP", str(brief))
+
+
+class RecoveryAfterFitting(unittest.TestCase):
+    """F10: recovery_order waves are those of the fitted plan."""
+
+    def made(self):
+        from test_fit import SCENARIO
+        copy = Path(tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None))
+        self.addCleanup(shutil.rmtree, copy)
+        shutil.copytree(SCENARIO, copy / "i")
+        text = (copy / "i" / "record.toml").read_text(encoding="utf-8")
+        (copy / "i" / "record.toml").write_text(text.replace('hostname = "WS-0142"', 'hostname = "WS-0142"\ncriticality = "high"', 1),
+                                                encoding="utf-8")
+        rows = [{"n": 1, "text": "Watch the file server", "maps_to": "monitor-entity"},
+                {"n": 2, "text": "Back in service", "maps_to": "return-to-service"}]
+        root = folder(self, {"context.toml": HEAD + item("pl-1", rows)}, accept=("pl-1",))
+        return plan(*BIND, "--context", str(root), "--adopt", "plan", scenario=copy / "i")
+
+    def test_the_waves_of_the_recovery_order_are_the_waves_of_the_steps(self):
+        made = self.made()
+        waves = {s["id"]: s["wave"] for s in made["steps"]}
+        self.assertTrue(made["recovery_order"]["stated"])
+        for row in made["recovery_order"]["order"]:
+            self.assertEqual(row["wave"], waves[row["id"]], row["id"])
+
+    def test_the_linter_checks_the_wave_of_each_row(self):
+        from attackclear import cli, lint, record
+        from test_fit import SCENARIO
+        made = self.made()
+        made["recovery_order"]["order"][0]["wave"] += 5
+        found = lint.problems(made, record.Record(cli._record(SCENARIO)[1]), Library(), bundle=cli._bundle(SCENARIO),
+                              where={"incident": SCENARIO})
+        self.assertTrue([f for f in found if f.startswith("I51")], found)

@@ -68,8 +68,8 @@ class Monotonic(unittest.TestCase):
 
     def test_an_unknown_gate_word_is_the_strictest_and_a_plain_unknown_cannot_be_lowered(self):
         faulty = copy.deepcopy(self.fitted)
-        faulty["steps"][0]["gate"] = "whenever"
-        self.assertEqual(self.lines(faulty), [])
+        next(s for s in faulty["steps"] if s["phase"] in ("eradicate", "restore"))["gate"] = "whenever"
+        self.assertEqual(self.lines(faulty), [])           # (a step of containment is raised only by an accepted item)
         odd = copy.deepcopy(self.plain)
         odd["steps"][0]["gate"] = "whenever"
         self.assertTrue(any(odd["steps"][0]["id"] in line for line in lint.monotonic(self.fitted, odd)))

@@ -681,7 +681,7 @@ These are not rules of order: they are things the linter holds true of what the 
 record, the rules and the binding without the planner's help.
 - I49: the plan's severity is the one the record's declaration, risk factors and `rules/severity.toml` give, and no step that changes anything has a gate below that severity's floor.
 - I50: `comms[]` holds the decision points the rules list for the declaration, each for its role and answers, with the deadline the declaration, the private obligations table and the severity give, and nothing but the decision (no wording of a message).
-- I51: `recovery_order` is the order of wave and stated business priority of the steps that restore or return, or a gap note where the record states no priority.
+- I51: `recovery_order` is the order of wave (each row's wave is its step's wave in the fitted plan) and stated business priority of the steps that restore or return, or a gap note where the record states no priority.
 Nothing here adds an edge or a decision to the plan, so no order rule, gate or invariant is changed by a declaration.
 
 ## A plan made with a context (I52 to I54)

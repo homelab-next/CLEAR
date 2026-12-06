@@ -379,6 +379,17 @@ class _Fit:
 
     # ---- the graph again
 
+    def recovery(self, wave):
+        """The recovery order again in the waves the fitting gave: the same rows, each in its new wave, within a wave by the
+        business priority it states."""
+        found = self.plan.get("recovery_order")
+        if not isinstance(found, dict) or not found.get("order"):
+            return
+        ranks = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+        rows = [{**row, "wave": wave[row["id"]]} for row in found["order"]]
+        rows.sort(key=lambda r: (r["wave"], ranks.get(r.get("priority"), len(ranks)), r["id"]))
+        found["order"] = rows
+
     def settle(self):
         """The new decisions and edges in the plan, and everything that follows from them."""
         plan = self.plan
@@ -400,6 +411,7 @@ class _Fit:
         for group in plan["groups"]:
             group["wave"], group["done_wave"] = wave[f"group:{group['id']}"], wave[f"group:{group['id']}:done"]
         self.steps.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
+        self.recovery(wave)
         plan["decisions"].sort(key=lambda d: d["id"])
         nodes = {s["id"] for s in self.steps} | {d["id"] for d in plan["decisions"]}
         new = {d["id"] for d in self.decisions}
