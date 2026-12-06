@@ -1,0 +1,72 @@
+schema = "clear-lead/1"
+key = "remove-scheduled-task/exampleos-server/12.4"
+rev = 1
+supersedes = ""
+
+[applies]
+product = "ExampleOS Server"
+versions = ["12.4", "12.5"]
+not_for = ["11"]
+at = ["S1:L2"]
+
+[[prerequisite]]
+text = "Administrator access to the server."
+at = ["S1:L3"]
+
+[[step]]
+n = 1
+do = "Show the task and its definition and save what is printed."
+effect = "read-only"
+reversible = "yes"
+breaks = "Nothing."
+visible = false
+at = ["S1:L4-6"]
+
+[[step]]
+n = 2
+do = "Delete the task."
+effect = "destructive"
+reversible = "no"
+breaks = "Anything that relied on the task."
+visible = true
+at = ["S1:L7-10"]
+
+[[verification]]
+text = "No task is listed."
+at = ["S1:L11"]
+
+[[breaks]]
+text = "Anything that relied on the task no longer runs."
+at = ["S1:L10"]
+
+[[blind]]
+text = "The program the task started stays on disk."
+at = ["S1:L9"]
+
+[[gap]]
+item = "rollback"
+searched = "The vendor page and the advisory say nothing of bringing a deleted task back."
+
+[[source]]
+id = "S1"
+url = "https://docs.example.com/exampleos-server/tasks"
+retrieved = "2026-03-04T08:00:00Z"
+sha256 = "e541ccc27de746daeb8fdcf14118de0ffaaee02fcc2b3fb2ad5135198472ec1e"
+
+[[source]]
+id = "S2"
+url = "https://cert.example.org/advisories/planted-tasks"
+retrieved = "2026-03-04T08:05:00Z"
+sha256 = "080787ef433d6cfc099080c9f380c387e055d7eb778cc8dba1393bea29458d75"
+
+[[excerpt]]
+at = "S1:L3"
+text = "Before you start you need administrator access to the server."
+
+[[excerpt]]
+at = "S1:L10"
+text = "Anything that relied on the task no longer runs."
+
+[[excerpt]]
+at = "S1:L9"
+text = "Deleting a task cannot be undone. The program the task started stays on disk."

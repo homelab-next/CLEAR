@@ -458,3 +458,210 @@ def lead_problems(entry, limits):
 
 def slug_of(text):
     return re.sub(r"[^a-z0-9.]+", "-", str(text).lower()).strip("-.")
+
+
+# --- promotion: what goes to a library, and what never does ---
+
+def _prefixes(forbidden):
+    found = {}
+    for words, value in forbidden.items():
+        joined = "".join(words)
+        for n in range(1, len(joined) + 1):
+            found.setdefault(joined[:n], set()).add((joined, value))
+    return found
+
+
+def _hits(text, index):
+    """The values of the incident that a text holds, written apart or together, never as part of a longer word."""
+    tokens = request._words(text)
+    out = set()
+    for start in range(len(tokens)):
+        run = ""
+        for token in tokens[start:]:
+            run += token
+            if run not in index:
+                break
+            out |= {value for joined, value in index[run] if joined == run}
+    return out
+
+
+def _strings(value, where=""):
+    if isinstance(value, str):
+        yield where, value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield from _strings(v, f"{where} {k}".strip())
+    elif isinstance(value, list):
+        for n, v in enumerate(value, 1):
+            yield from _strings(v, f"{where} {n}".strip())
+
+
+def leaks(research, forbidden, record_id, step_ids):
+    """What of the incident is in a procedure, as lines that say where: an identity value or candidate, the incident's
+    id, a step id of its plan, in the answer, the provenance or any capture."""
+    index = _prefixes(forbidden)
+    out = []
+    body = {k: v for k, v in research.answer.items() if k not in ("schema", "request", "request_sha256")}
+    for where, text in [*_strings(body, "answer"), *_strings(list(research.provenance.values()), "provenance")]:
+        out += [f"{where}: holds {value[:100]!r}, which is of the incident" for value in sorted(_hits(text, index))]
+        if STEP_ID.search(text) or any(i in text for i in step_ids):
+            out.append(f"{where}: holds a step id of the plan")
+        if record_id and record_id in text:
+            out.append(f"{where}: holds the incident's id")
+    for entry in research.entries:
+        text = "\n".join(str(line) for line in research.lines(entry["id"]))
+        out += [f"capture {entry['id']}: holds {value[:100]!r}, which is of the incident"
+                for value in sorted(_hits(text, index))]
+    return out
+
+
+def promote(research, asked, key, forbidden, record_id, step_ids, library, to, *, public=False,
+            problems_of_answer=(), models=()):
+    """Put an answer into a library as the next revision of its key: (the entry, or for public the lead's file). It
+    refuses what holds anything of the incident, and what does not pass its checks. Nothing travels with it that
+    says whose it was: no approval, no incident id, no step id. Approval for a library is a new act."""
+    if problems_of_answer:
+        raise ProcedureRejected("the answer does not pass its checks: " + "; ".join(problems_of_answer[:5]))
+    if found := leaks(research, forbidden, record_id, step_ids):
+        raise ProcedureRejected("it holds something of the incident, and what leaves is generic: " + "; ".join(found[:5]))
+    existing = [e for e in entries(to, key) if not e.problems]
+    top = max((e for e in existing if e.public == public), key=lambda e: e.rev, default=None)
+    rev, replaces = (top.rev + 1, top.sha256) if top else (1, "")
+    if public:
+        return write_lead(to, key, rev, replaces, research)
+    return write_revision(to, key, rev, research.folder, asked, replaces, answer_data=research.answer)
+
+
+def lead_rows(research, key, rev, replaces, limits=None):
+    """The lead a public library keeps of an answer: its statements without a command, the places and hashes of what it
+    cites, and what each cited line says where that is no command, within the limits."""
+    limits = limits or {"excerpt": 300, "source": 2000}
+    found = research.answer
+
+    def plain(row, *keep):
+        return {k: row[k] for k in keep if k in row}
+
+    cited = {}
+    for _, _, row in answer.rows(found):
+        for at in row.get("at", []):
+            cited.setdefault(at.partition(":")[0], set()).add(at)
+    used = {e["id"]: e for e in research.entries}
+    sources_ = [{"id": sid, "url": research.provenance[sid].get("url", ""), "retrieved": research.provenance[sid].get(
+        "retrieved", ""), "sha256": used[sid]["sha256"]} for sid in sorted(cited) if sid in used
+        and research.provenance.get(sid, {}).get("url")]
+    out = {"schema": SCHEMA, "key": key, "rev": rev, "supersedes": replaces,
+           "applies": plain(found["applies"], "product", "versions", "not_for", "at"),
+           "prerequisite": [plain(r, "text", "at") for r in found.get("prerequisite", [])],
+           "step": [plain(r, "n", "do", "effect", "reversible", "breaks", "visible", "at") for r in found.get("step", [])],
+           "verification": [plain(r, "text", "at") for r in found.get("verification", [])],
+           "rollback": [plain(r, "of", "text", "at") for r in found.get("rollback", [])],
+           "breaks": [plain(r, "text", "at") for r in found.get("breaks", [])],
+           "blind": [plain(r, "text", "at") for r in found.get("blind", [])],
+           "gap": [plain(r, "item", "searched") for r in found.get("gap", [])],
+           "source": sources_}
+    # the lines that say a command are not copied: only what the statements say, and a line that is no command
+    commanded = {at for table in ("step", "verification", "rollback") for r in found.get(table, []) if "command" in r
+                 for at in r.get("at", [])}
+    spent, excerpt = {}, []
+    for table in ("prerequisite", "breaks", "blind", "step", "verification", "rollback"):
+        for row in found.get(table, []):
+            for at in row.get("at", []):
+                if at in commanded or any(e["at"] == at for e in excerpt):
+                    continue
+                text = answer.excerpt(research, at)[:limits["excerpt"]]
+                sid = at.partition(":")[0]
+                if text and spent.get(sid, 0) + len(text) <= limits["source"] and any(
+                        s["id"] == sid for s in sources_):
+                    spent[sid] = spent.get(sid, 0) + len(text)
+                    excerpt.append({"at": at, "text": text})
+    out["excerpt"] = excerpt
+    return {k: v for k, v in out.items() if v != []}
+
+
+def write_lead(root, key, rev, replaces, research):
+    """The public library's file for a revision: a lead, which `check` must pass or nothing is written."""
+    rows = lead_rows(research, key, rev, replaces)
+    name = name_of(key, rev)
+    folder = _dir(root)
+    file = folder / f"{name}.toml"
+    if folder.is_symlink() or file.exists() or file.is_symlink():
+        raise ProcedureRejected(f"{name} is already in the library: a revision is never edited")
+    folder.mkdir(parents=True, exist_ok=True)
+    file.write_text(tomlout.dumps(rows), encoding="utf-8")
+    found = Entry(root, file)
+    bad = found.problems or lead_problems(found, {"excerpt": 300, "source": 2000})
+    if bad:
+        file.unlink()
+        raise ProcedureRejected("not for the public library: " + "; ".join(bad[:5]))
+    return found
+
+
+# --- looking again, and recording a use ---
+
+def _must_not_renew(name, research, new):
+    """Why this person may not say a re-reading found nothing changed; None where they may."""
+    from . import principal
+    if not approval.person(name) or principal.kind_of(name) not in (None, "person") or principal.mixed_script(name):
+        return f"{name[:100]!r} is not a person's name: only a person renews"
+    researchers = {approval.person(research.answer.get("researcher", "")),
+                   *(approval.person(p.get("retrieved_by", "")) for p in research.provenance.values()),
+                   *(approval.person(p.get("retrieved_by", "")) for p in new.provenance.values()),
+                   *(approval.person(p.get("by", "")) for p in new.provenance.values())}
+    if approval.person(name) in researchers:
+        return f"{name[:100]} did the research or took the new captures, and whoever looked does not renew"
+    return None
+
+
+def renew(root, entry, folder, by, date):
+    """Compare what the procedure cites with new captures of the same addresses. Every cited span unchanged: a recheck
+    row that renews it. A span that changed (or whose page is not in the folder) is reported and the revision stays
+    stale: it goes back to full research. Returns the spans that changed."""
+    from . import checks
+    if entry.public or entry.problems:
+        raise ProcedureRejected("only a procedure of a library is renewed")
+    if checks.as_date(date) is None:
+        raise ProcedureRejected("the date is a real calendar date, YYYY-MM-DD")
+    new = answer.Research(folder)
+    if why := _must_not_renew(by, entry.research, new):
+        raise ProcedureRejected(why)
+    by_url = {row.get("url"): sid for sid, row in new.provenance.items() if row.get("url")}
+    changed = []
+    for _, _, row in answer.rows(entry.research.answer):
+        for at in row.get("at", []):
+            old_sid, _, rest = at.partition(":")
+            url = entry.research.provenance.get(old_sid, {}).get("url")
+            if not url:
+                continue            # a local document is not looked at again from here
+            moved = by_url.get(url)
+            try:
+                same = moved is not None and answer.excerpt(new, f"{moved}:{rest}") == answer.excerpt(entry.research, at)
+            except ValueError:
+                same = False
+            if not same and at not in changed:
+                changed.append(at)
+    append(root, entry.key, "recheck", {"sha256": entry.sha256, "date": date, "by": by.strip(), "changed": changed})
+    if changed:
+        raise ProcedureRejected("a cited span changed, so the procedure is not renewed and goes back to research: "
+                                + ", ".join(changed[:10]))
+    return changed
+
+
+def used(root, key, library, outcome, date, version):
+    """Record that the procedure for a version of a key was used: a row of exactly four keys, with no incident, host or
+    person in it. Of the revisions of the key's family that are approved on that date for that version, the highest."""
+    from . import checks
+    if outcome not in OUTCOMES:
+        raise ProcedureRejected(f"the outcome is one of {', '.join(OUTCOMES)}")
+    if checks.as_date(date) is None:
+        raise ProcedureRejected("the date is a real calendar date, YYYY-MM-DD")
+    found = [e for e in entries(root, key) if not e.public and not e.problems
+             and version_in(version, e.research.answer["applies"].get("versions", []))
+             and not version_in(version, e.research.answer["applies"].get("not_for", []))]
+    rows = {e.key: records(root, e.key) for e in found}
+    judged = {e.sha256: judge(e, rows[e.key], library, date) for e in found}
+    good = [e for e in found if judged[e.sha256]["state"] != "stale" and (judged[e.sha256]["got"] or {}).get("approved")]
+    if not good:
+        raise ProcedureRejected(f"no approved procedure of {key} covers version {version[:40]}")
+    top = max(good, key=lambda e: e.rev)
+    append(root, top.key, "use", {"sha256": top.sha256, "date": date, "version": version, "outcome": outcome})
+    return top

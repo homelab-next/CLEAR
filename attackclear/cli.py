@@ -21,7 +21,7 @@ import traceback
 from pathlib import Path
 
 from . import adapters, answer, answers, candidates, catalogue, checks, contract, derive, describe, grounding, ledger
-from . import lint, procedure, record
+from . import lint, proclib, procedure, record
 from . import approval as approving
 from . import reference as reference_
 from . import render, request, scenarios, sources, status, tomlout, trust
@@ -456,6 +456,7 @@ def _planned(args, requests=None, parts=None):
     return planner.build(made, library, args.binding, record.confirmed(args.folder),
                          getattr(args, "min_status", None),
                          store=procedure.Store(incident=args.folder, binding=binding, as_of=as_of,
+                                               library=getattr(args, "procedures", None),
                                                sources=getattr(args, "sources", None), models=_models(args),
                                                reference=_reference(args)),
                          bundle=bundle, requests=requests)
@@ -704,6 +705,95 @@ def research_status(args):
     return 0
 
 
+# --- the library of approved procedures ---
+
+def research_promote(args):
+    found = _asked(args)
+    if found is None:
+        return 1
+    key, request_, _ = _one(args, found)
+    root, _ = _research_folder(args)
+    (_, _, research, checked, _), = _judge(args, found, root, [args.id])
+    parts = found[2]
+    forbidden = request._of_the_incident(parts["record"], parts["bundle"])
+    made = proclib.promote(research, request_, key, forbidden, parts["record"].id, [s["id"] for s in found[0]["steps"]],
+                           parts["library"], Path(args.to), public=args.public, problems_of_answer=checked["problems"])
+    _say(f"promoted {args.id} ({key}) to {made.name} sha256 {made.sha256}: "
+         + ("a lead, never a procedure" if args.public else "not approved: approving for a library is its own act"))
+    return 0
+
+
+def _library_entries(args, key=None):
+    root = Path(args.libdir)
+    if not root.is_dir():
+        raise ValueError(f"{root.name}: not a folder")
+    return root, proclib.entries(root, key)
+
+
+def research_library(args):
+    library = Library(args.data)
+    root, found = _library_entries(args, args.key)
+    table = trust.load_table(library.data_dir, getattr(args, "sources", None))
+    for entry in found:
+        rows = proclib.records(root, entry.key) if not entry.problems else None
+        judged = proclib.judge(entry, rows, library, getattr(args, "as_of", None), _models(args), table) if rows else None
+        _say(f"{entry.name}  sha256 {entry.sha256}  {'lead' if entry.public else (judged or {}).get('state', 'refused')}")
+        for why in (judged["why"] if judged else entry.problems)[:5]:
+            _say(f"  {why}")
+        if judged and judged["checked"] and not entry.public:
+            wanted = approving.needed(entry.research, library.actions[proclib.family(entry.key)[0]], judged["checked"])
+            _say(f"  approvers: {', '.join(wanted['roles'])}; acknowledge: {', '.join(wanted['acknowledge']) or 'nothing'}")
+    return 0
+
+
+def research_approve_library(args):
+    library = Library(args.data)
+    root, found = _library_entries(args, args.key)
+    entry = next((e for e in found if e.sha256 == args.sha256), None)
+    if entry is None:
+        raise ProcedureRejected("no revision of that key has that sha256: run `research library` and read it again")
+    proclib.approve(root, entry, library, args.by, args.role, args.date, args.version, args.choose or [],
+                    args.ack or [], args.clear or [], _models(args), sha256=args.sha256)
+    judged = proclib.judge(entry, proclib.records(root, entry.key), library, getattr(args, "as_of", None), _models(args))
+    _say(f"approved {entry.name} by {args.by.strip()} on {args.date}: now {judged['state']}")
+    return 0
+
+
+def research_recheck(args):
+    root, found = _library_entries(args, args.key)
+    found = [e for e in found if not e.public and not e.problems]
+    if not found:
+        raise ValueError(f"the library holds no procedure of {args.key}")
+    asked = request.recheck(args.key, max(found, key=lambda e: e.rev).research)
+    text = request.dumps(asked)
+    if args.out is None:
+        print(text, end="")
+    else:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        _write(out / f"{asked['id']}.json", text)
+        _say(f"wrote {asked['id']}.json: addresses and hashes only")
+    return 0
+
+
+def research_renew(args):
+    root, found = _library_entries(args, args.key)
+    found = [e for e in found if not e.public and not e.problems]
+    if not found:
+        raise ValueError(f"the library holds no procedure of {args.key}")
+    entry = max(found, key=lambda e: e.rev)
+    proclib.renew(root, entry, Path(args.captures), args.by, args.date)
+    _say(f"renewed {entry.name} on {args.date}: nothing it cites has changed")
+    return 0
+
+
+def research_used(args):
+    library = Library(args.data)
+    top = proclib.used(Path(args.libdir), args.key, library, args.outcome, args.date, args.version)
+    _say(f"recorded: {top.name} {args.outcome} on {args.date} for version {args.version}")
+    return 0
+
+
 def _plan_file(path):
     """A plan as clearplan wrote it: one changed since is not read."""
     try:
@@ -756,7 +846,8 @@ def linted(args):
             if not isinstance(made, dict) or made.get("sha256") != planner.plan_sha256(made):
                 found = ["the plan's sha256 is not that of its content: it was changed"]
             found += lint.problems(made, record.Record(data), library, bundle=_bundle(args.record),
-                                   where={"incident": args.record, "reference": _reference(args)})
+                                   where={"incident": args.record, "reference": _reference(args),
+                                          "library": getattr(args, "procedures", None)})
             # what a confirmation releases is released only where the folder holds one
             if made.get("record_confirmed") is True and record.confirmed(args.record) is None:
                 found.append("I08 the plan says the record is confirmed and the folder holds no confirmation of it")
@@ -1086,11 +1177,13 @@ def parser(kind=argparse.ArgumentParser):
     of_plan.add_argument("--as-of", help="the date the plan is made for, YYYY-MM-DD; no clock is read")
     of_plan.add_argument("--sources", help="a private table of trusted hosts, read after the shipped one")
     of_plan.add_argument("--reference", help="a folder of command reference indexes")
+    of_plan.add_argument("--procedures", help="the environment's own library of approved procedures (a folder)")
     of_plan.add_argument("--model", action="append", metavar="NAME", help="a name that is a model's")
     of_lint = command("lint", help="check a plan file against its record")
     of_lint.add_argument("plan")
     of_lint.add_argument("--record", required=True, help="the incident folder")
     of_lint.add_argument("--reference", help="a folder of command reference indexes")
+    of_lint.add_argument("--procedures", help="the environment's own library of approved procedures (a folder)")
     of_next = command("next", help="what may start now, by a plan and the executor's ledger")
     of_next.add_argument("plan")
     of_next.add_argument("--ledger", required=True)
@@ -1160,8 +1253,44 @@ def parser(kind=argparse.ArgumentParser):
             one_.add_argument("--model-author")
             one_.add_argument("--as-of", help="YYYY-MM-DD")
             one_.add_argument("--reference", help="a folder of command reference indexes")
+            one_.add_argument("--procedures", help="the environment's own library of approved procedures (a folder)")
         if name in ("check", "approve"):
             one_.add_argument("--model", action="append", metavar="NAME", help="a name that is a model's")
+    promoted = asks.add_parser("promote", parents=[shared], help="put an answer into a library, stripped of the incident")
+    promoted.add_argument("folder")
+    promoted.add_argument("id")
+    promoted.add_argument("--to", required=True, help="the library folder: the environment's own, or with --public the data folder")
+    promoted.add_argument("--public", action="store_true", help="a lead: no command, no capture, invented products only")
+    for name, text in (("library", "what a library holds of a key, and what an approver is shown"),
+                       ("approve-library", "a person approves a revision for the library, as it is now"),
+                       ("recheck", "the request that asks for new captures of what a stale procedure cites"),
+                       ("renew", "renew a procedure: new captures say nothing it cites has changed"),
+                       ("used", "record a use of a procedure: verified, failed, broke-unlisted or rolled-back")):
+        one_ = asks.add_parser(name, parents=[shared], help=text)
+        one_.add_argument("libdir")
+        one_.add_argument("key", nargs="?" if name == "library" else None)
+        one_.add_argument("--as-of", help="YYYY-MM-DD")
+        one_.add_argument("--sources", help="a private table of trusted hosts, read after the shipped one")
+        one_.add_argument("--model", action="append", metavar="NAME", help="a name that is a model's")
+        if name == "approve-library":
+            one_.add_argument("--by", required=True)
+            one_.add_argument("--role", required=True)
+            one_.add_argument("--date", required=True, help="YYYY-MM-DD")
+            one_.add_argument("--version", required=True)
+            one_.add_argument("--sha256", required=True, help="the sha256 that `research library` printed")
+            one_.add_argument("--choose", action="append", metavar="CONFLICT=POSITION")
+            one_.add_argument("--ack", action="append", metavar="WHAT")
+            one_.add_argument("--clear", action="append", metavar="SOURCE")
+        if name == "recheck":
+            one_.add_argument("--out", help="a folder to write the request to; default: standard output")
+        if name == "renew":
+            one_.add_argument("captures", help="a research folder holding the new captures of the same addresses")
+            one_.add_argument("--by", required=True)
+            one_.add_argument("--date", required=True, help="YYYY-MM-DD")
+        if name == "used":
+            one_.add_argument("--outcome", required=True, choices=proclib.OUTCOMES)
+            one_.add_argument("--date", required=True, help="YYYY-MM-DD")
+            one_.add_argument("--version", required=True)
     of_record = command("record", help="the incident record")
     steps = of_record.add_subparsers(dest="step", required=True)
 
@@ -1226,8 +1355,10 @@ def main(argv=None):
         if args.command == "research":
             return {"request": research_request, "capture": research_capture, "new-answer": research_new_answer,
                     "locate": research_locate, "check": research_check, "show": research_show,
-                    "compare": research_compare, "approve": research_approve,
-                    "status": research_status}[args.step](args)
+                    "compare": research_compare, "approve": research_approve, "status": research_status,
+                    "promote": research_promote, "library": research_library,
+                    "approve-library": research_approve_library, "recheck": research_recheck,
+                    "renew": research_renew, "used": research_used}[args.step](args)
         others = {"lint": linted, "next": next_steps, "diff": differences, "approval": approval,
                   "handover": handed_over, "scenarios": run_scenarios}
         if args.command in others:

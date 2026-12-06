@@ -216,5 +216,17 @@ def markdown(asked):
     return "\n".join(lines) + "\n"
 
 
-def recheck(procedure):
-    raise NotImplementedError("a recheck request is of a stale procedure, which nothing keeps yet")
+def recheck(key, research):
+    """The request that asks for new captures of what a stale procedure cites: its key and, of each web page it cites,
+    the address and the hash it had. Both are of public documents; nothing of any incident and no statement of the
+    procedure is in it."""
+    cited = sorted({at.partition(":")[0] for table in ("applies", "prerequisite", "step", "verification", "rollback",
+                                                          "breaks", "blind", "position")
+                    for row in ([research.answer["applies"]] if table == "applies" else research.answer.get(table, []))
+                    for at in row.get("at", [])})
+    hashes = {e["id"]: e["sha256"] for e in research.entries}
+    pages = [{"url": research.provenance[sid]["url"], "sha256": hashes[sid]} for sid in cited
+             if sid in hashes and research.provenance.get(sid, {}).get("url")]
+    asked = {"schema": SCHEMA, "mode": "recheck", "key": key, "sources": pages}
+    digest = hashlib.sha256(_canonical(asked)).hexdigest()
+    return {**asked, "id": f"rq-{digest[:12]}", "sha256": digest}
