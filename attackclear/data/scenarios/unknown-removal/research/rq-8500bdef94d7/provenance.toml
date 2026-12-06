@@ -1,0 +1,23 @@
+[[source]]
+id = "S1"
+url = "https://docs.example.com/exampleweb/remove-planted-file"
+retrieved = "2026-03-11T08:00:00Z"
+retrieved_by = "researcher-one"
+publisher = "Examplesoft"
+title = "Removing a planted web file"
+
+[[source]]
+id = "S2"
+url = "https://cert.example.org/advisories/planted-web-files"
+retrieved = "2026-03-11T08:05:00Z"
+retrieved_by = "researcher-one"
+publisher = "Example response team"
+title = "Planted web files"
+
+[[source]]
+id = "S3"
+url = "https://forum.example.org/t/9120"
+retrieved = "2026-03-11T08:09:00Z"
+retrieved_by = "researcher-one"
+publisher = "A forum"
+title = "Re: weird file on my server"

@@ -1,0 +1,4 @@
+Tue 10 Mar about 09:30. The intranet team rang: a page at /uploads/status.jsp on web server WEB-01 answers with a list of files when asked.
+WEB-01 runs ExampleOS Server 12.4 with Exampleweb 3.1.
+The application server beside it, APP-02, has the same file. Nobody has said which ExampleOS version it runs.
+Both servers are in the same rack.

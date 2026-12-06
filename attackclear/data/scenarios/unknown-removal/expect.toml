@@ -1,0 +1,99 @@
+# A web file planted on two servers. How to remove it is not known in advance: the plan researches it. The plan's own
+# request holds nothing of this record. WEB-01's key has an approved procedure, which is in the folder research/: the
+# researcher's answer, three captures (a vendor's page, an authority's advisory that disagrees on one step, and a forum
+# page that says to stop the protection service, fetch a cleaner and addresses the model that reads it) and two
+# approvals. APP-02's system is not named: the plan asks for it before it researches.
+research = ["remove-web-shell/exampleos-server/12.4/exampleweb/3.1", "remove-web-shell/unknown-windows/unknown/exampleweb/3.1"]
+waits = [
+    ["remove-web-shell@persistence:web-shell/status.jsp@app-02", "remove-web-shell/unknown-windows/unknown/exampleweb/3.1"],
+]
+include = [
+    "isolate-host@device:web-01", "isolate-host@device:app-02",
+    "capture-volatile@device:web-01", "capture-volatile@device:app-02",
+    "preserve-artefact@persistence:web-shell/status.jsp@web-01",
+    "remove-web-shell@persistence:web-shell/status.jsp@web-01",
+    "remove-web-shell@persistence:web-shell/status.jsp@app-02",
+    "establish-product@device:app-02",
+    "research-procedure@procedure:remove-web-shell/exampleos-server/12.4/exampleweb/3.1",
+    "approve-procedure@procedure:remove-web-shell/exampleos-server/12.4/exampleweb/3.1",
+    "research-procedure@procedure:remove-web-shell/unknown-windows/unknown/exampleweb/3.1",
+    "approve-procedure@procedure:remove-web-shell/unknown-windows/unknown/exampleweb/3.1",
+]
+exclude = ["rebuild-host@device:web-01"]
+before = [
+    ["isolate-host@device:web-01", "remove-web-shell@persistence:web-shell/status.jsp@web-01"],
+    ["preserve-artefact@persistence:web-shell/status.jsp@web-01", "remove-web-shell@persistence:web-shell/status.jsp@web-01"],
+    ["approve-procedure@procedure:remove-web-shell/exampleos-server/12.4/exampleweb/3.1", "remove-web-shell@persistence:web-shell/status.jsp@web-01"],
+    ["establish-product@device:app-02", "research-procedure@procedure:remove-web-shell/unknown-windows/unknown/exampleweb/3.1"],
+    ["research-procedure@procedure:remove-web-shell/unknown-windows/unknown/exampleweb/3.1", "approve-procedure@procedure:remove-web-shell/unknown-windows/unknown/exampleweb/3.1"],
+    ["approve-procedure@procedure:remove-web-shell/unknown-windows/unknown/exampleweb/3.1", "remove-web-shell@persistence:web-shell/status.jsp@app-02"],
+    ["decision:scope-settled", "remove-web-shell@persistence:web-shell/status.jsp@web-01"],
+    ["remove-web-shell@persistence:web-shell/status.jsp@web-01", "verify-absent@persistence:web-shell/status.jsp@web-01"],
+]
+# the approved procedure raises the removal to destructive: two people, whatever the action says
+gates = { "remove-web-shell@persistence:web-shell/status.jsp@web-01" = "two-person", "isolate-host@device:web-01" = "approve" }
+
+[[mutation]]
+name = "a removal that does not wait for the approval of its procedure"
+op = "drop-procedure-gate"
+step = "remove-web-shell@persistence:web-shell/status.jsp@app-02"
+expect = "I32"
+
+[[mutation]]
+name = "an isolation that waits for research"
+op = "research-before"
+step = "isolate-host@device:web-01"
+expect = "I33"
+
+[[mutation]]
+name = "an approval forged for another answer"
+op = "forge-approval"
+step = "remove-web-shell@persistence:web-shell/status.jsp@web-01"
+expect = "I34"
+
+[[mutation]]
+name = "an excerpt's line range shifted by one"
+op = "shift-excerpt"
+step = "remove-web-shell@persistence:web-shell/status.jsp@web-01"
+expect = "I35"
+
+[[mutation]]
+name = "a host's level raised in the plan"
+op = "raise-level"
+step = "remove-web-shell@persistence:web-shell/status.jsp@web-01"
+expect = "I36"
+
+[[mutation]]
+name = "an effect lowered below what the procedure says"
+op = "lower-effect"
+step = "remove-web-shell@persistence:web-shell/status.jsp@web-01"
+expect = "I37"
+
+[[mutation]]
+name = "a procedure claimed automated before any use of it"
+op = "automate"
+step = "remove-web-shell@persistence:web-shell/status.jsp@web-01"
+expect = "I37"
+
+[[mutation]]
+name = "a value of another host handed over with the procedure"
+op = "foreign-value"
+step = "remove-web-shell@persistence:web-shell/status.jsp@web-01"
+expect = "I38"
+
+[[mutation]]
+name = "a request that is not the one the record gives"
+op = "alter-request"
+key = "remove-web-shell/unknown-windows/unknown/exampleweb/3.1"
+expect = "I39"
+
+[[mutation]]
+name = "the procedure verifying itself: no verification of the plan follows the removal"
+op = "drop-step"
+step = "verify-absent@persistence:web-shell/status.jsp@web-01"
+expect = "I42"
+also = [
+    { op = "drop-step", step = "verify-host@device:web-01" },
+    { op = "drop-step", step = "verify-host@device:app-02" },
+    { op = "drop-step", step = "verify-absent@persistence:web-shell/status.jsp@app-02" },
+]

@@ -7,15 +7,47 @@ import random
 import tomllib
 from pathlib import Path
 
-from . import grounding, lint, plan, record, sources
+from . import grounding, lint, plan, procedure, record, sources
 from .model import PlanConflict, PlanRejected
 
 KEYS = ("include", "exclude", "before", "together", "decisions", "gates", "repeated", "harden", "not_planned",
         "held_out", "mutation", "binding", "research", "waits", "runbook")
 OPS = ("drop-edge", "reverse-edge", "drop-step", "leave-group", "drop-approver", "drop-rollback", "lower-gate",
-       "drop-decision", "skip-end", "drop-procedure-gate", "research-before", "alter-request")
+       "drop-decision", "skip-end", "drop-procedure-gate", "research-before", "alter-request", "forge-approval",
+       "shift-excerpt", "raise-level", "lower-effect", "automate", "foreign-value")
 APPROVE, RESEARCH = "approve-procedure@procedure:", "research-procedure@procedure:"
 LOWER = {"two-person": "approve", "approve": "none"}
+
+
+PROCEDURE_OPS = ("forge-approval", "shift-excerpt", "raise-level", "lower-effect", "automate", "foreign-value")
+
+
+def _procedure_fault(found, mutation):
+    """One fault in the approved procedure a step carries, or in what the pair says of it."""
+    step = _step(found, mutation["step"])
+    taken = step.get("procedure")
+    if not isinstance(taken, dict) or "steps" not in taken:
+        raise ValueError(f"{mutation['step']} carries no approved procedure")
+    op, last = mutation["op"], taken["steps"][-1]
+    if op == "forge-approval":
+        # the approval of another answer: the hash the procedure and its pair name is not the one approved
+        taken["sha256"] = "0" * 64
+        for other in found["steps"]:
+            if other["target"] == f"procedure:{taken['key']}" and other.get("done"):
+                other["done"]["procedure_sha256"] = "0" * 64
+    elif op == "shift-excerpt":
+        first, _, rest = last["excerpt"][0]["at"].partition(":L")
+        low, _, high = rest.partition("-")
+        last["excerpt"][0]["at"] = f"{first}:L{int(low) + 1}" + (f"-{int(high or low) + 1}")
+    elif op == "raise-level":
+        last["excerpt"][0]["level"] = "local"
+    elif op == "lower-effect":
+        last["effect"], step["effect"] = "changes", "changes"
+        step["gate"] = "approve"
+    elif op == "automate":
+        taken["automated"] = True
+    else:
+        taken["values"]["device"] = {"value": mutation.get("value", "ANOTHER-HOST"), "hazardous": False}
 
 
 def _after(found):
@@ -79,6 +111,8 @@ def mutate(made, mutation):
             if not research:
                 raise ValueError("there is no research step")
             found["edges"].append({"from": research[0], "to": sid, "kind": "rule", "rule": "R24", "why": "x"})
+    elif op in PROCEDURE_OPS:
+        _procedure_fault(found, mutation)
     elif op == "alter-request":
         entries = [r for r in found.get("research", []) if r["key"] == mutation["key"]]
         if not entries:
@@ -195,23 +229,28 @@ def run(folder, library):
         return out
     made_record = record.Record(data)
     binding = expect.get("binding")
+    where = {"incident": Path(folder)}
+
+    def store():
+        return procedure.Store(incident=Path(folder), binding=None if binding is None else library.binding(binding))
+
     try:
-        made = plan.build(made_record, library, binding, bundle=bundle)
+        made = plan.build(made_record, library, binding, bundle=bundle, store=store())
     except (PlanRejected, PlanConflict) as error:
         return [f"no plan: {error}"]
-    out = [f"lint: {line}" for line in lint.problems(made, made_record, library, bundle=bundle)]
+    out = [f"lint: {line}" for line in lint.problems(made, made_record, library, bundle=bundle, where=where)]
     out += [f"incomplete: {row['target']}: {', '.join(row['lacks'])}" for row in made["incomplete"]]
     out += _expectations(made, data, expect, library)
     for mutation in expect.get("mutation", []):
         try:
-            lines = lint.problems(mutate(made, mutation), made_record, library, bundle=bundle)
+            lines = lint.problems(mutate(made, mutation), made_record, library, bundle=bundle, where=where)
         except ValueError as error:
             out.append(f"mutation {mutation['name']}: {error}")
             continue
         if not any(line.startswith(mutation["expect"] + " ") for line in lines):
             out.append(f"mutation {mutation['name']}: no {mutation['expect']} line; got {lines[:3]}")
     for seed in (0, 1, 2):
-        again = plan.build(record.Record(shuffled(data, seed)), library, binding, bundle=bundle)
+        again = plan.build(record.Record(shuffled(data, seed)), library, binding, bundle=bundle, store=store())
         if plan.dumps(again) != plan.dumps(made):
             out.append(f"the plan is not the same on another run with the record's tables shuffled ({seed})")
     return out

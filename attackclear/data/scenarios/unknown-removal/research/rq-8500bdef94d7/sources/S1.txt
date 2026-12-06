@@ -1,0 +1,11 @@
+Examplesoft documentation: removing a planted web file
+Applies to Exampleweb 3.1 and 3.2 on ExampleOS Server 12.4. It does not apply to Exampleweb 2.
+You need administrator access to the web server.
+To see a web file and its owner, run:
+    extask webfile list --file <name>
+Keep a copy of what it prints.
+To delete a web file, run:
+    extask webfile delete --file <name> --yes
+Deleting a web file cannot be undone. Restore it from your own copy if it was part of the site.
+Pages that used the file stop answering.
+To check that it is gone, run extask webfile list --file <name> and see that nothing is listed.

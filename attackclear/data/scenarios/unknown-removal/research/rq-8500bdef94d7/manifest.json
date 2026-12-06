@@ -1,0 +1,29 @@
+{
+ "schema": "clear-sources/1",
+ "sources": [
+  {
+   "bytes": 612,
+   "id": "S1",
+   "items": 11,
+   "kind": "capture",
+   "name": "vendor.txt",
+   "sha256": "6351f750b104c07d9dffc981be0a5e48ecb5848dcd25c2496e846508ed78e1f5"
+  },
+  {
+   "bytes": 248,
+   "id": "S2",
+   "items": 4,
+   "kind": "capture",
+   "name": "authority.txt",
+   "sha256": "0eb9c3602e6f0936cf11cd27cff4f1fd9d9ba9068b3215085b8a440a48987206"
+  },
+  {
+   "bytes": 317,
+   "id": "S3",
+   "items": 4,
+   "kind": "capture",
+   "name": "forum.txt",
+   "sha256": "cd20329c05d50b443a09a63836744f111f985bf77932eaf5969a05a54bb622aa"
+  }
+ ]
+}

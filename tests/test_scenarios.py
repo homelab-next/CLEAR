@@ -75,7 +75,7 @@ class Phished(Base):
         self.assertEqual(expect.get("gates", {}).get(REBUILD), "two-person")
         self.assertIn("M1026", expect.get("harden", []))
         mutations = expect.get("mutation", [])
-        self.assertEqual({m["op"] for m in mutations}, set(scenarios.OPS))
+        self.assertEqual({m["op"] for m in mutations}, set(scenarios.OPS) - set(scenarios.PROCEDURE_OPS))
         self.assertLessEqual({"I04", "I05", "I06", "I07", "I09", "I10", "I11", "I13"},
                              {m["expect"] for m in mutations})
 
