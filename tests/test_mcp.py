@@ -17,7 +17,8 @@ REPO = Path(__file__).resolve().parent.parent
 INCIDENT = DATA / "scenarios" / "phished-workstation"
 MODERN = "2026-07-28"
 LEGACY = "2025-11-25"
-TOOLS = ["clear_describe", "clear_find", "clear_get", "clear_lint", "clear_list", "clear_next", "clear_plan"]
+TOOLS = ["clear_approval", "clear_describe", "clear_find", "clear_get", "clear_lint", "clear_list", "clear_next",
+         "clear_plan", "clear_research_request", "clear_research_show"]
 
 
 def request(method, params=None, number=1):
@@ -191,6 +192,110 @@ class OfAnIncident(unittest.TestCase):
         again = one("clear_next", env={**env, "CLEAR_LEDGER": str(book)})["structuredContent"]
         self.assertEqual(again, got)
         self.assertFalse(book.read_text().count("\n") > 1)
+
+
+class OfResearch(unittest.TestCase):
+    """approval, research_request and research_show: they read, they show, and they write and decide nothing."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name) / "incident"
+        shutil.copytree(INCIDENT, self.folder)
+        self.env = {"CLEAR_INCIDENT": str(self.folder), "CLEAR_PERSON_AUTHORED": "1"}
+
+    def tree(self):
+        return {p.relative_to(self.folder).as_posix(): p.read_bytes() for p in sorted(self.folder.rglob("*"))
+                if p.is_file()}
+
+    def test_approval_shows_what_an_approver_is_shown_and_approves_nothing(self):
+        before = self.tree()
+        result = one("clear_approval", {"node": "isolate-host@device:ws-0142"}, env=self.env)
+        found = result["structuredContent"]
+        self.assertTrue(found["ok"], found)
+        self.assertEqual(found["data"]["node"], "isolate-host@device:ws-0142")
+        self.assertIn("# Approve", found["data"]["text"])
+        self.assertTrue(result["content"][0]["text"].startswith("status: "))
+        group = one("clear_approval", {"node": "group:containment"}, env=self.env)["structuredContent"]
+        self.assertTrue(group["ok"])
+        self.assertEqual(self.tree(), before)
+
+    def test_approval_of_what_is_not_in_the_plan_is_refused(self):
+        found = one("clear_approval", {"node": "nothing@here"}, env=self.env)["structuredContent"]
+        self.assertEqual((found["ok"], found["error"]["code"]), (False, "bad-input"))
+        self.assertNotIn(str(self.folder), json.dumps(found))
+        self.assertEqual(one("clear_approval", env=self.env)["structuredContent"]["error"]["code"], "bad-input")
+
+    def test_research_request_returns_the_requests_and_writes_nothing(self):
+        before = self.tree()
+        found = one("clear_research_request", env=self.env)["structuredContent"]
+        self.assertTrue(found["ok"], found)
+        keys = {r["key"] for r in found["data"]["requests"]}
+        self.assertEqual(keys, {"remove-scheduled-task/exampleos-server/12.4", "reset-credential/unknown/unknown",
+                                "rebuild-host/exampleos/11.2"})
+        for row in found["data"]["requests"]:
+            self.assertEqual(set(row), {"key", "id", "sha256", "request"})
+            self.assertEqual(row["request"]["schema"], "clear-request/1")
+        one_key = one("clear_research_request", {"key": "reset-credential/unknown/unknown"}, env=self.env)
+        self.assertEqual(len(one_key["structuredContent"]["data"]["requests"]), 1)
+        self.assertEqual(self.tree(), before)
+        self.assertFalse((self.folder / "research").exists())
+
+    def test_research_request_for_a_key_nothing_researches_is_refused(self):
+        found = one("clear_research_request", {"key": "nothing/here/1"}, env=self.env)["structuredContent"]
+        self.assertEqual((found["ok"], found["error"]["code"]), (False, "bad-input"))
+
+    def test_research_request_on_a_leaking_record_returns_the_problems_and_no_request(self):
+        text = (self.folder / "record.toml").read_text(encoding="utf-8")
+        (self.folder / "record.toml").write_text(text.replace('os_name = "ExampleOS Server"', 'os_name = "FS-02"'),
+                                                 encoding="utf-8")
+        result = one("clear_research_request", env=self.env)
+        found = result["structuredContent"]
+        self.assertEqual((found["ok"], found["error"]["code"]), (False, "rejected"))
+        self.assertTrue(any("FS-02" in line and "of the incident" in line for line in found["error"]["problems"]))
+        self.assertNotIn("data", found)
+        self.assertNotIn("clear-request/1", json.dumps(found))
+        self.assertNotIn(str(self.folder), json.dumps(found))
+
+    def test_research_show_needs_a_folder_that_holds_an_answer(self):
+        found = one("clear_research_show", {"id": "rq-000000000000"}, env=self.env)["structuredContent"]
+        self.assertEqual((found["ok"], found["error"]["code"]), (False, "bad-input"))
+        self.assertEqual(one("clear_research_show", {"id": "x"}, env=self.env)["structuredContent"]["error"]["code"],
+                         "bad-input")
+
+    def test_research_show_prints_an_approvers_view_and_writes_nothing(self):
+        # the fixture's answer for the removal of the example's planted task, invented
+        sys.path.insert(0, str(REPO / "tests"))
+        import researching
+        from attackclear import procedure, record, plan
+        from attackclear.library import Library
+        folder = self.folder.parent / "research-incident"
+        shutil.copytree(self.folder, folder)
+        text = (folder / "record.toml").read_text(encoding="utf-8")
+        self.assertTrue(text)
+        asked = {}
+        data, _ = record.load(folder / "record.toml")
+        from attackclear import sources
+        made = plan.build(record.Record(data), Library(), bundle=sources.Bundle(folder), requests=asked,
+                          store=procedure.Store(incident=folder))
+        request_ = asked["remove-scheduled-task/exampleos-server/12.4"]
+        (folder / "research").mkdir()
+        researching.folder(folder / "research", request_)
+        before = {p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+        found = one("clear_research_show", {"id": request_["id"]},
+                    env={"CLEAR_INCIDENT": str(folder), "CLEAR_PERSON_AUTHORED": "1"})
+        self.assertTrue(found["structuredContent"]["ok"], found["structuredContent"])
+        shown = found["structuredContent"]["data"]
+        self.assertEqual(shown["id"], request_["id"])
+        self.assertIn("procedure_sha256", shown["text"])
+        self.assertNotIn(str(folder), json.dumps(found))
+        after = {p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+        self.assertEqual(after, before)
+
+    def test_no_tool_approves_captures_or_promotes(self):
+        names = {t["name"] for t in mcp.TOOL_LIST}
+        self.assertFalse([n for n in names if any(word in n for word in ("approve", "capture", "promote", "renew",
+                                                                         "used", "confirm", "answer"))], names)
 
 
 class Protocol(unittest.TestCase):

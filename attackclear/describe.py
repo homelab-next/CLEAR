@@ -60,7 +60,7 @@ COMMANDS = (
 )
 
 # the MCP server's tools, each with the command it answers as
-TOOLS = ("describe", "find", "get", "lint", "list", "next", "plan")
+TOOLS = ("approval", "describe", "find", "get", "lint", "list", "next", "plan", "research_request", "research_show")
 
 LIMITS = {"text": 60_000, "list": 200}
 

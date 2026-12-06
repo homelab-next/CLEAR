@@ -29,7 +29,7 @@ import traceback
 from argparse import Namespace
 from collections import Counter, deque
 
-from . import __version__, answers, cli, contract, describe, ledger, lint, status
+from . import __version__, answer, answers, cli, contract, describe, ledger, lint, render, request, status
 from .library import DATA, Library
 from .model import (SECTIONS, ModuleRejected, PlanConflict, PlanRejected, ProcedureRejected, RecordRejected,
                     UnknownAction, UnknownPlatform, UnknownSection, nearest_technique)
@@ -288,18 +288,23 @@ class Tools:
                 text = text.replace(str(path), "the path given")
         return text
 
-    def made(self):
-        """(the plan, what it was made from) of the incident folder, or why there is none."""
+    def arguments(self):
+        """What the command line's functions are given for the incident folder served."""
         if self.incident is None:
             raise ToolError("no incident folder is served: whoever starts the server sets CLEAR_INCIDENT",
                             code="bad-input")
-        args = Namespace(data=None if self.data_dir == DATA else str(self.data_dir), folder=self.incident,
+        return Namespace(data=None if self.data_dir == DATA else str(self.data_dir), folder=self.incident,
                          model_author=None, person_authored=self.person_authored, binding=None, as_of=None,
-                         min_status=None, sources=self.sources, model=None)
+                         min_status=None, sources=self.sources, model=None, override=None, reference=None)
+
+    def made(self, asked=None):
+        """(the plan, what it was made from) of the incident folder, or why there is none. asked: filled with the
+        requests the plan researches."""
+        args = self.arguments()
         parts, said = {}, io.StringIO()
         try:
             with contextlib.redirect_stdout(said):
-                made = cli._planned(args, parts=parts)
+                made = cli._planned(args, asked, parts=parts)
         except REJECTED as error:
             lines = str(error).splitlines() or ["refused"]
             raise ToolError(self.unpathed(lines[0]), code="rejected", problems=[self.unpathed(x) for x in lines[:20]])
@@ -334,6 +339,61 @@ class Tools:
             lines.append(f"and {more} more, not shown at limit {limit}")
         return "\n".join(lines), contract.answer("plan", data, trust=contract.trust(weakest, None, head),
                                                  cut=more > 0, private=True)
+
+    def clear_approval(self, arguments):
+        node = text_argument(arguments, "node", 300, required=True)
+        made, _ = self.made()
+        try:
+            shown = render.approval(made, node)
+        except ValueError as error:
+            raise ToolError(self.unpathed(str(error))[:300], code="bad-input") from None
+        weakest = made["standing"]["weakest"]
+        head = f"status: {weakest} (the weakest content the plan rests on)"
+        return f"{head}\n{shown}", contract.answer("approval", {"node": node, "text": clean(shown, TEXT_CAP)},
+                                                    trust=contract.trust(weakest, None, head), private=True)
+
+    def clear_research_request(self, arguments):
+        key = text_argument(arguments, "key", 300)
+        asked, parts = {}, {}
+        made = self.made(asked=asked)[0]
+        entries = [r for r in made["research"] if key in (None, r["key"])]
+        if key is not None and not entries:
+            raise ToolError(f"nothing in the plan researches {key[:100]!r}; keys: "
+                            f"{', '.join(r['key'] for r in made['research'])[:300] or 'none'}", code="bad-input")
+        # one request that would carry something of the incident, and none is returned
+        if refused := [f"{r['key']}: {why}" for r in entries for why in r["refused"]]:
+            raise ToolError("no request is returned: a request would carry something of the incident",
+                            code="rejected", problems=[self.unpathed(line) for line in refused[:20]])
+        rows = [{"key": r["key"], "id": asked[r["key"]]["id"], "sha256": asked[r["key"]]["sha256"],
+                 "request": asked[r["key"]]} for r in entries]
+        head = "status: none (a request holds no response and says nothing of how far content is trusted)"
+        lines = [f"{row['id']} {row['key']}" for row in rows] or ["nothing is researched"]
+        return "\n".join([head, *lines]), contract.answer("research_request", {"requests": rows}, private=True)
+
+    def clear_research_show(self, arguments):
+        rid = text_argument(arguments, "id", 40, required=True)
+        if not answer.REQUEST_ID.fullmatch(rid):
+            raise ToolError("a request id is rq- and twelve hex digits", code="bad-input")
+        root = os.path.join(self.incident or "", "research")
+        if self.incident is None or os.path.islink(root) or not os.path.isdir(os.path.join(root, rid)):
+            raise ToolError("no folder of that request holds an answer in the incident folder served", code="bad-input")
+        args = self.arguments()
+        args.id = rid
+        found = cli._asked(args)
+        if found is None:
+            raise ToolError("the record fails its check, so it is not planned", code="rejected")
+        if rid not in found[1]:
+            raise ToolError(f"the plan asks no request {rid}", code="bad-input")
+        from pathlib import Path
+        key = found[1][rid][0]
+        judged = cli._judge(args, found, Path(root), [rid])
+        if not judged:
+            raise ToolError("no folder of that request holds an answer in the incident folder served", code="bad-input")
+        _, _, research, checked, _ = judged[0]
+        shown = render.procedure(found[0], research, key, checked)
+        head = "status: none (an approver's view says nothing of how far content is trusted)"
+        return f"{head}\n{shown}", contract.answer("research_show", {"id": rid, "key": key,
+                                                                   "text": clean(shown, TEXT_CAP)}, private=True)
 
     def clear_lint(self, arguments):
         made, parts = self.made()
@@ -400,6 +460,9 @@ TOOL_LIST = [
            "section": _string("summary if absent", enum=list(SECTIONS)),
            "platform": _string("an ATT&CK platform, for example Windows"),
            "binding": _string("how each action is done in an environment, for example synthetic-stack")}, ["id"]),
+    _tool("clear_approval", "What an approver is shown for one step or group of the plan of the incident folder the "
+                            "server was started with. It approves nothing: who approves is a person, through the "
+                            "executor.", {"node": _string("a step id, or group:NAME", maxLength=300)}, ["node"]),
     _tool("clear_lint", "Check the plan of the incident folder the server was started with against its record. "
                         "Nothing is written.", {}),
     _tool("clear_list", "Technique IDs and names that match every filter given, each with its status per platform; "
@@ -411,6 +474,14 @@ TOOL_LIST = [
                         "gives.", {}),
     _tool("clear_plan", "The plan of the incident folder the server was started with: its steps with their "
                         "action_effect and gate, and its decisions. Nothing is written.", {"limit": _limit(50, 200)}),
+    _tool("clear_research_request", "The research requests of what the plan researches, which are all that a researcher "
+                                    "is given. Nothing is written and nothing is sent. A request that would carry "
+                                    "something of the incident is not returned: the problems are.",
+          {"key": _string("one key of the plan; every key if absent", maxLength=300)}),
+    _tool("clear_research_show", "What an approver is shown of the answer to one request in the incident folder: each "
+                                 "statement beside the excerpt it rests on. Nothing is written, and the answer is "
+                                 "approved by no tool.",
+          {"id": _string("the request id, rq- and twelve hex digits", maxLength=40)}, ["id"]),
 ]
 ARGUMENTS = {tool["name"]: set(tool["inputSchema"]["properties"]) for tool in TOOL_LIST}
 
