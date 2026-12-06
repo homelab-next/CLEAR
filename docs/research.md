@@ -95,3 +95,28 @@ embeds CLEAR must bind `--by` to an authenticated principal (`person:NAME`). CLE
 (the planner, the linter and the approvals use `principal.identity`): the kind is taken off in any case or spacing,
 NFKC, look-alike letters of other scripts read as ours, case and punctuation gone. A name that mixes scripts, a prefix
 that is no kind, `model:` and `persona:` (a simulated seat) all approve nothing.
+
+## The library: what was approved once is not researched again
+
+An approved answer can be kept for the next incident, and nothing of the incident goes with it.
+
+- `clearplan research promote DIR ID --to LIBDIR` puts an answer into the environment's own library as the next revision of
+  its key. It refuses any answer, provenance or capture that holds an identity value or a candidate of the incident, the
+  incident's id or a step id of its plan, and one that does not pass its checks; it names what it found. Approvals do not
+  travel. `--public` writes a **lead** instead: its statements without a command, the addresses and hashes of what they cite,
+  excerpts of at most 300 characters (2 000 for a source) and no capture; invented products only. A lead is never a
+  procedure, never approved and never marks a step done.
+- `clearplan research library LIBDIR [KEY]` lists revisions with their hash and state, and says who must approve and what
+  each must acknowledge. `research approve-library LIBDIR KEY --by NAME --role ROLE --date D --version V --sha256 H --ack ...`
+  is a new act ("right in general for these versions") by someone who is not the researcher; two people where the
+  procedure needs two, as for an incident. A row counts only in the library.
+- `clearplan plan DIR --procedures LIBDIR --as-of D` takes the highest revision that is approved, unstale on D and covers
+  the version the record gives. The incident's own approved answer wins over the library's. With no `--as-of` a library
+  procedure is stale: no clock is read. A stale one is not thrown away: the plan researches again and says why.
+- `research recheck LIBDIR KEY` writes a request in `recheck` mode: the key, and the address and hash of each page cited.
+  `research renew LIBDIR KEY FOLDER --by NAME --date D` compares new captures of the same addresses with the cited spans:
+  all unchanged renews it (one person, who did neither the research nor the new captures); one changed span is reported and
+  the procedure stays stale and goes back to full research.
+- `research used LIBDIR KEY --outcome verified|failed|broke-unlisted|rolled-back --date D --version V` appends a row of
+  exactly those four keys and the hash. It carries no incident, host or person. A `failed` or `broke-unlisted` use returns
+  the procedure to `checked`; a verified use makes it `proven` (`docs/testing.md`).

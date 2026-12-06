@@ -2,11 +2,14 @@
 
 Turns an incident into an ordered response plan. It takes no action: a person, CASE or another executor does.
 
-> Status: being built. See `docs/design.md`, `docs/plan.md` and `docs/decisions.md`.
+> Status: built through the scenarios and the library of approved procedures; not yet safe to give real approvers
+> (see "Status" below). See `docs/design.md`, `docs/plan.md`, `docs/decisions.md` and `docs/testing.md`.
 
 ## Use
 `python3 -m attackclear <command>`: `intake`, `record`, `plan`, `lint`, `next`, `diff`, `approval`, `handover`,
-`research` (`request`, `capture`, `new-answer`, `locate`, `check`, `show`, `compare`, `approve`, `status`), `scenarios`, `check`, `get`, `action`, `list`, `catalogue`, `describe`. `--help` says what each takes. `docs/executor.md`
+`research` (`request`, `capture`, `new-answer`, `locate`, `check`, `show`, `compare`, `approve`, `status`, and for the
+library of approved procedures `promote`, `library`, `approve-library`, `recheck`, `renew`, `used`), `scenarios`, `check`,
+`get`, `action`, `list`, `catalogue`, `describe`. `--help` says what each takes. `docs/executor.md`
 is the contract with whoever does the work.
 
 ## For programs
@@ -23,7 +26,8 @@ library of the family follows (contract number 1).
   `plan --format json`. Exit 0 is done, 1 refused, 2 input it does not know, 3 served but incomplete.
 - A plan step says `action_effect` beside `effect`; `effect` is kept in `clear-plan/1` and leaves at `clear-plan/2`.
 - `python3 -m attackclear.mcp [--data DIR]`: a read-only MCP server (stdio) with `clear_describe`, `clear_find`,
-  `clear_get`, `clear_lint`, `clear_list`, `clear_next` and `clear_plan`. Each result has the text, which starts with
+  `clear_get`, `clear_lint`, `clear_list`, `clear_next`, `clear_plan`, `clear_approval` (what an approver is shown),
+  `clear_research_request` (the requests; nothing is written) and `clear_research_show`. Each result has the text, which starts with
   the status, and `structuredContent`, the same answer `--json` prints. No tool confirms, approves or answers: who a
   person is comes from the host as a principal (`person:NAME`, `persona:NAME`; `model:NAME` confirms and approves
   nothing). The incident folder, the executor's ledger, the table of trusted hosts and the declaration that a person wrote
@@ -37,3 +41,53 @@ A folder given as `--data` is **trusted like code**: its actions, rules, intake 
 says, and it is read without the caps and link checks that sources get. The linter keeps a hostile rules file from
 breaking a safety invariant, not from adding steps or wording of its own. It is not a defended boundary: use only a
 data folder you would run.
+
+## Status
+
+### What is built
+- The planner: an incident record in, an ordered plan out (design 2; rules R01 to R24, invariants I01 to I44), with
+  the linter written apart from it and the plan byte-identical on every run.
+- Response modules for 20 ATT&CK techniques and 60 actions, all `drafted` (a model wrote them; no person has reviewed
+  them), and ten invented incidents, each planned, read as a responder and attacked with faults the linter must refuse (`python3 -m attackclear scenarios`, `docs/testing.md`).
+- Research, with no model and no network: a request that holds nothing of the incident, an answer taken in as hostile
+  data, grounding of every statement in a cited line, source trust computed from the host, the danger screen, a command
+  reference, and approval by hash by the people an action needs (`docs/research.md`).
+- The library of approved procedures: revisions that are never edited, applicability by version, staleness by the age of
+  what they cite, promotion that refuses anything of the incident, a public copy that holds leads and no command,
+  recheck, renewal and the record of a use. A library procedure enters a plan only if it is approved for exactly its hash,
+  unstale on the date given, and covers the version, and the linter checks that again by itself.
+- The read-only MCP server and the shared contract (`docs/contract.md`).
+- Not built: model assistance (extraction and drafting). Everything works without it.
+
+### What each trust status means
+Content (a response, an action, the rules), computed from records and never typed:
+- `external`: reconnaissance or resource development, outside the organisation; there is nothing to clear.
+- `skeleton`: only MITRE's mitigations; nothing written.
+- `drafted`: written, and it passes the checks. Nobody has reviewed it. **Every module shipped is at this status.**
+- `reviewed`: a person who is not its author read this exact hash and passed it.
+- `tested`: in a lab, the steps ran in order and HUNT's plan then found nothing, nothing broke beyond what is stated and
+  each rollback worked. No lab exists yet, so nothing is `tested`: `reviewed` is the ceiling.
+
+A plan says the weakest status it rests on, and marks each step with its module's.
+
+A record is `filled` or `confirmed` (a person, by hash). A procedure is `needed`, `proposed`, `refused`, `checked`
+(passes every check now), `approved` (by the people it needs, for exactly this hash), `proven` (approved, used and
+verified, and no failure since), `tested` (a lab) or `stale` (older than 180 days, or 30 for an advisory, or no date was
+given). Nothing makes a procedure run by itself: a step's own gate is asked every time.
+
+### What is not yet safe
+- **Real approvers need an authenticated host.** `--by NAME` is free text at the bare command line, and an approval is a
+  row in a file that anyone who can write the folder can write. CLEAR reads a name one way everywhere and refuses the
+  researcher, a model and a simulated seat, but it cannot tell that whoever typed `person:NAME` is that person. A host
+  that embeds CLEAR must bind `--by` to an authenticated principal, and gate `research approve`, `approve-library`, `renew`,
+  `used`, `confirm` and the files they write (`approvals.toml`, `confirmations.toml`, the library's records).
+- The library folder and a `--data` folder are trusted like code. A private library should be outside every repository,
+  writable only by whoever may approve.
+- Nothing here has been run against a real environment. No command of a procedure has been executed by CLEAR and none will
+  be; whether a command does what its step says is the approver's to read, with its excerpt.
+- The response content is a model's draft. Until a person has reviewed it and a lab has tested it, treat a plan as a
+  careful checklist to be read, not as advice to be followed.
+- The command reference is a pinned extract of public documentation and can be incomplete for a version; a person may
+  say so (`--override`), and the plan then calls that command unverified.
+- Contradictory reports, weak identities and unknown answers are planned as the cautious branch. That is why a plan can
+  look heavy for a small incident: it says so (assumptions, held-out steps, decisions) and a person decides.

@@ -130,9 +130,15 @@ class TheRequest(Base):
         for name in ASKED:
             self.assertIn(f"What of {name}?", text)
 
-    def test_recheck_is_not_built_yet(self):
-        with self.assertRaises(NotImplementedError):
-            request.recheck({})
+    def test_a_recheck_request_is_of_addresses_and_hashes_only(self):
+        # built from a library revision: see test_promote; the form of the request is its own mode
+        class Found:
+            answer = {"applies": {"at": ["S1:L1"]}, "step": [{"at": ["S2:L1"]}]}
+            entries = [{"id": "S1", "sha256": "a" * 64}, {"id": "S2", "sha256": "b" * 64}]
+            provenance = {"S1": {"url": "https://docs.example.com/a"}, "S2": {"origin": "local"}}
+        asked = request.recheck("remove-x/p/1", Found())
+        self.assertEqual((asked["mode"], asked["key"]), ("recheck", "remove-x/p/1"))
+        self.assertEqual(asked["sources"], [{"url": "https://docs.example.com/a", "sha256": "a" * 64}])
 
 
 class Leaks(Base):
