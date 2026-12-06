@@ -454,8 +454,18 @@ def _renewed(directory, name, digest):
         rows = tomllib.loads(sources.read_regular(path, 400_000).decode("utf-8")).get("recheck", [])
     except (ValueError, OSError, tomllib.TOMLDecodeError):
         return None
-    days = [r["date"][:10] for r in rows if isinstance(r, dict) and r.get("sha256") == digest and r.get("changed") == []
-            and isinstance(r.get("date"), str)]
+    days = []
+    for r in rows:
+        if not (isinstance(r, dict) and r.get("sha256") == digest and r.get("changed") == []
+                and isinstance(r.get("date"), str)):
+            continue
+        try:
+            day = datetime.date.fromisoformat(r["date"][:10])
+            if isinstance(r.get("retrieved"), str):       # it counts only up to the day after its newest capture
+                day = min(day, datetime.date.fromisoformat(r["retrieved"][:10]) + datetime.timedelta(days=1))
+        except ValueError:
+            continue
+        days.append(day.isoformat())
     return max(days) if days else None
 
 

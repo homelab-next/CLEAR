@@ -12,6 +12,7 @@ that is served and is incomplete.
 
 import argparse
 import contextlib
+import datetime
 import difflib
 import io
 import json
@@ -782,7 +783,9 @@ def research_renew(args):
     if not found:
         raise ValueError(f"the library holds no procedure of {args.key}")
     entry = max(found, key=lambda e: e.rev)
-    proclib.renew(root, entry, Path(args.captures), args.by, args.date)
+    limits = request.load_rules(Library(args.data).data_dir)["limits"]
+    proclib.renew(root, entry, Path(args.captures), args.by, args.date, limit=limits["advisory_age_days"],
+                  today=datetime.date.today())
     _say(f"renewed {entry.name} on {args.date}: nothing it cites has changed")
     return 0
 

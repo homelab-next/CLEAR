@@ -228,7 +228,8 @@ class Records(Base):
         self.assertTrue(proclib.stale(entry, rows, "2026-12-05", limits))
         proclib.renew(self.lib, entry, self.new_captures(), "p.lee", "2026-08-02")
         rows = proclib.records(self.lib, KEY)
-        self.assertEqual(rows["recheck"], [{"sha256": entry.sha256, "date": "2026-08-02", "by": "p.lee", "changed": []}])
+        self.assertEqual(rows["recheck"], [{"sha256": entry.sha256, "date": "2026-08-02", "by": "p.lee", "changed": [],
+                                          "retrieved": "2026-08-01T08:00:00+00:00"}])
         self.assertEqual(proclib.stale(entry, rows, "2026-12-05", limits), [])
 
     def test_renew_with_one_changed_cited_line_refuses(self):

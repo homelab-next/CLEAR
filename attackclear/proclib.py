@@ -192,9 +192,14 @@ def records(root, key):
 
 def renewed(entry, rows):
     """The latest day this revision's sources were looked at again and found unchanged, or None."""
-    days = [r["date"] for r in rows["recheck"] if r["sha256"] == entry.sha256 and not r["changed"]
-            and _day(r["date"]) is not None]
-    return max(days) if days else None
+    days = []
+    for r in rows["recheck"]:
+        if r["sha256"] != entry.sha256 or r["changed"] or _day(r["date"]) is None:
+            continue
+        day, seen = _day(r["date"]), _day(r.get("retrieved", ""))
+        # a re-reading counts only up to the day after the newest of the captures it was made from
+        days.append(min(day, seen + datetime.timedelta(days=1)) if seen else day)
+    return max(days).isoformat() if days else None
 
 
 def _day(text):
@@ -627,7 +632,49 @@ def _must_not_renew(name, research, new):
     return None
 
 
-def renew(root, entry, folder, by, date):
+def _moment(text):
+    """When a capture says it was retrieved, as a UTC time; None where it does not say so in a form that can be read."""
+    try:
+        got = datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return got if got.tzinfo else got.replace(tzinfo=datetime.timezone.utc)
+
+
+def _fresh(entry, new, date, limit, today):
+    """(why the new captures are not a new reading of the cited pages, or None; the newest retrieval time of those it
+    reads). A new reading: each cited address is there with a retrieval time later than the old capture's and within `limit` days before the date, the date
+    is no later than the day after the newest of them (nor later than today where today is given), and they are not
+    the old captures again."""
+    from . import checks
+    when = checks.as_date(date)
+    old = {row.get("url"): row for row in entry.research.provenance.values() if row.get("url")}
+    news = {row.get("url"): sid for sid, row in new.provenance.items() if row.get("url")}
+    cited = {entry.research.provenance.get(at.partition(":")[0], {}).get("url")
+             for _, _, row in answer.rows(entry.research.answer) for at in row.get("at", [])} - {None}
+    newest = None
+    for url in sorted(cited & set(news)):
+        got, before = _moment(new.provenance[news[url]].get("retrieved")), _moment(old[url].get("retrieved"))
+        if got is None:
+            return f"a new capture of {url[:80]} does not say when it was retrieved", None
+        if before is not None and got <= before:
+            return f"the new capture of {url[:80]} is not later than the one the procedure cites: a re-reading is new", None
+        if (when - got.date()).days > limit:
+            return f"the new capture of {url[:80]} is more than {limit} days before {date}", None
+        newest = got if newest is None or got > newest else newest
+    if newest is not None and when > newest.date() + datetime.timedelta(days=1):
+        return f"{date} is later than the day after the newest new capture ({newest.date().isoformat()})", None
+    if today is not None and when > today:
+        return f"{date} is in the future", None
+    ours = {(e["sha256"], str(entry.research.provenance.get(e["id"], {}).get("retrieved")))
+            for e in entry.research.entries}
+    theirs = {(e["sha256"], str(new.provenance.get(e["id"], {}).get("retrieved"))) for e in new.entries}
+    if theirs and theirs <= ours:
+        return "the new captures are the procedure's own captures again, not a new reading", None
+    return None, newest.isoformat() if newest else ""
+
+
+def renew(root, entry, folder, by, date, *, limit=30, today=None):
     """Compare what the procedure cites with new captures of the same addresses. Every cited span unchanged: a recheck
     row that renews it. A span that changed (or whose page is not in the folder) is reported and the revision stays
     stale: it goes back to full research. Returns the spans that changed."""
@@ -639,6 +686,9 @@ def renew(root, entry, folder, by, date):
     new = answer.Research(folder)
     if why := _must_not_renew(by, entry.research, new):
         raise ProcedureRejected(why)
+    why, seen = _fresh(entry, new, date, limit, today)
+    if why:
+        raise ProcedureRejected(f"not renewed: {why}")
     by_url = {row.get("url"): sid for sid, row in new.provenance.items() if row.get("url")}
     changed = []
     for _, _, row in answer.rows(entry.research.answer):
@@ -654,7 +704,8 @@ def renew(root, entry, folder, by, date):
                 same = False
             if not same and at not in changed:
                 changed.append(at)
-    append(root, entry.key, "recheck", {"sha256": entry.sha256, "date": date, "by": by.strip(), "changed": changed})
+    append(root, entry.key, "recheck", {"sha256": entry.sha256, "date": date, "by": by.strip(), "changed": changed,
+                                         **({"retrieved": seen} if seen else {})})
     if changed:
         raise ProcedureRejected("a cited span changed, so the procedure is not renewed and goes back to research: "
                                 + ", ".join(changed[:10]))

@@ -115,7 +115,9 @@ An approved answer can be kept for the next incident, and nothing of the inciden
   procedure is stale: no clock is read. A stale one is not thrown away: the plan researches again and says why.
 - `research recheck LIBDIR KEY` writes a request in `recheck` mode: the key, and the address and hash of each page cited.
   `research renew LIBDIR KEY FOLDER --by NAME --date D` compares new captures of the same addresses with the cited spans:
-  all unchanged renews it (one person, who did neither the research nor the new captures); one changed span is reported and
+  all unchanged renews it only when the captures are new (each cited page retrieved later than the old capture and
+  within 30 days before D, D no later than the day after the newest of them or than today, and not the old captures
+  again) and a renewal counts only up to the day after its newest capture (one person, who did neither the research nor the new captures); one changed span is reported and
   the procedure stays stale and goes back to full research.
 - `research used LIBDIR KEY --sha256 H --outcome verified|failed|broke-unlisted|rolled-back --date D --version V` appends a row of
   exactly those four keys and the hash. H is the hash the plan carried: the use is recorded against that revision and

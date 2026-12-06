@@ -71,3 +71,69 @@ class TheLinterSaysTheSame(Base):
         proclib.append(self.lib, KEY, "use", {"sha256": two.sha256, "date": "2026-03-25", "version": "12.4",
                                              "outcome": "failed"})
         self.assertTrue([p for p in self.lint(made) if "higher revision" in p], self.lint(made))
+
+
+class Renewal(Base):
+    def renewed_base(self):
+        one = self.revision()
+        self.both(one)
+        return self.reload(one)
+
+    def captures(self, name, retrieved, by="k.ng", hostile=False):
+        folder = self.tmp / name
+        folder.mkdir()
+        for n, file in ((0, "vendor.txt"), (1, "authority.txt")):
+            row = researching.provenance()[n]
+            answer.capture(folder, researching.FOLDER / file, row["url"], retrieved, by, row["publisher"], row["title"])
+        return folder
+
+    def test_a_copy_of_the_original_captures_is_refused(self):
+        one = self.renewed_base()
+        copy = self.tmp / "copy"
+        shutil.copytree(one.file.with_suffix(""), copy)
+        (copy / "answer.toml").write_text("", encoding="utf-8")
+        with self.assertRaises(ProcedureRejected) as caught:
+            proclib.renew(self.lib, one, copy, "p.lee", "2026-03-05", limit=30)
+        self.assertIn("not later", str(caught.exception))
+        self.assertEqual(proclib.records(self.lib, KEY)["recheck"], [])
+
+    def test_the_same_times_and_hashes_are_a_copy(self):
+        one = self.renewed_base()
+        same = self.captures("same", "2026-03-04T08:00:00Z")
+        with self.assertRaises(ProcedureRejected):
+            proclib.renew(self.lib, one, same, "p.lee", "2026-03-05")
+        self.assertEqual(proclib.records(self.lib, KEY)["recheck"], [])
+
+    def test_a_future_date_is_refused(self):
+        one = self.renewed_base()
+        new = self.captures("new", "2026-08-01T08:00:00Z")
+        with self.assertRaises(ProcedureRejected) as caught:
+            proclib.renew(self.lib, one, new, "p.lee", "2030-01-01")
+        self.assertIn("2030-01-01", str(caught.exception))
+        import datetime
+        with self.assertRaises(ProcedureRejected) as caught:
+            proclib.renew(self.lib, one, new, "p.lee", "2026-08-02", today=datetime.date(2026, 8, 1))
+        self.assertIn("future", str(caught.exception))
+
+    def test_a_date_after_the_captures_is_refused(self):
+        one = self.renewed_base()
+        with self.assertRaises(ProcedureRejected) as caught:
+            proclib.renew(self.lib, one, self.captures("new", "2026-08-01T08:00:00Z"), "p.lee", "2026-08-20")
+        self.assertIn("later than the day after", str(caught.exception))
+
+    def test_captures_far_before_the_date_are_refused(self):
+        one = self.renewed_base()
+        new = self.captures("new", "2026-08-01T08:00:00Z")
+        with self.assertRaises(ProcedureRejected) as caught:
+            proclib.renew(self.lib, one, new, "p.lee", "2026-08-02", limit=0)
+        self.assertIn("more than", str(caught.exception))
+
+    def test_a_renewal_counts_only_up_to_its_newest_capture(self):
+        one = self.renewed_base()
+        new = self.captures("new", "2026-08-01T08:00:00Z")
+        proclib.renew(self.lib, one, new, "p.lee", "2026-08-02")
+        row = proclib.records(self.lib, KEY)["recheck"][0]
+        self.assertTrue(row["retrieved"].startswith("2026-08-01"))
+        rows = proclib.records(self.lib, KEY)
+        rows["recheck"][0]["date"] = "2030-01-01"
+        self.assertEqual(proclib.renewed(one, rows), "2026-08-02")
