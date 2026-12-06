@@ -60,5 +60,33 @@ class Precedence(unittest.TestCase):
         self.assertEqual({p["part"] for p in said["parts"] if not p["reads"]}, {"severity", "obligations"})
 
 
+class TheOwnSubfolder(unittest.TestCase):
+    def folder(self, sub):
+        import shutil
+        import tempfile
+        root = Path(tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None))
+        self.addCleanup(shutil.rmtree, root)
+        (root / sub).mkdir()
+        shutil.copy(REPO / "attackclear" / "data" / "bindings" / "synthetic-stack.toml", root / sub / "binding.toml")
+        return root
+
+    def plan(self, *more):
+        from test_fit import plan
+        return plan(*more)
+
+    def test_the_environment_file_of_clear_stands_for_the_binding_and_a_flag_wins(self):
+        root = self.folder("clear")
+        bound = self.plan("--context", str(root))
+        self.assertEqual(bound["binding"], "environment")
+        self.assertTrue(any(s["how"] for s in bound["steps"]))
+        flagged = self.plan("--context", str(root), "--binding", "synthetic-stack")
+        self.assertEqual(flagged["binding"], "synthetic-stack")
+
+    def test_a_subfolder_of_another_library_is_not_read(self):
+        for other in ("hunt", "harden", "strat2task"):
+            root = self.folder(other)
+            self.assertIsNone(self.plan("--context", str(root))["binding"], other)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -22,7 +22,7 @@ import traceback
 from pathlib import Path
 
 from . import adapters, afteraction, answer, answers, candidates, catalogue, checks, context_cli, contract, derive, describe
-from . import grounding, ledger
+from . import fit, grounding, ledger
 from . import improvement, lint, proclib, procedure, record
 from . import approval as approving
 from . import reference as reference_
@@ -441,6 +441,12 @@ def _planned(args, requests=None, parts=None):
     """The plan of the folder's record, or None where the record fails its check. parts: a dict that is filled with the
     library, the record and the sources it was made from."""
     library = Library(args.data)
+    family = context_cli.family_dir(getattr(args, "context", None))
+    if family is not None:
+        # the private folder gives only what a flag did not
+        context_cli.attach(library, family)
+        for name, value in context_cli.defaults(family, args).items():
+            setattr(args, name, value)
     data, found, notes = _check(library, args.folder, args.model_author, args.person_authored)
     if found:
         # what `record check` refuses is not planned: a read-only step may run before anyone has confirmed it
@@ -455,13 +461,23 @@ def _planned(args, requests=None, parts=None):
     bundle, made = _bundle(args.folder), record.Record(data)
     if parts is not None:
         parts.update(library=library, record=made, bundle=bundle, binding=binding)
-    return planner.build(made, library, args.binding, record.confirmed(args.folder),
-                         getattr(args, "min_status", None),
-                         store=procedure.Store(incident=args.folder, binding=binding, as_of=as_of,
-                                               library=getattr(args, "procedures", None),
-                                               sources=getattr(args, "sources", None), models=_models(args),
-                                               reference=_reference(args)),
-                         bundle=bundle, requests=requests)
+    store = procedure.Store(incident=args.folder, binding=binding, as_of=as_of,
+                            library=getattr(args, "procedures", None), sources=getattr(args, "sources", None),
+                            models=_models(args), reference=_reference(args))
+    plain = planner.build(made, library, args.binding, record.confirmed(args.folder),
+                          getattr(args, "min_status", None), store=store, bundle=bundle, requests=requests)
+    return plain if family is None else _fitted(plain, family, library, made, bundle, store)
+
+
+def _fitted(plain, family, library, made, bundle, store):
+    """The plan laid over with the pack of the private folder. A fitted plan the linter refuses is not returned."""
+    pack = context_cli.load_pack(family, context_cli.vocab_of(library))
+    fitted = fit.apply(plain, pack)
+    where = {"incident": store.incident, "sources": store.sources, "models": store.models,
+             "reference": store.reference, "effects": store.effects, "library": store.library}
+    if problems := lint.problems(fitted, made, library, bundle=bundle, where=where):
+        raise PlanRejected("the plan fitted to the context breaks what the plan keeps:\n" + "\n".join(problems))
+    return fitted
 
 
 def planned(args):

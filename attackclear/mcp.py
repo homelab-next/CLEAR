@@ -349,7 +349,8 @@ class Tools:
                             code="bad-input")
         return Namespace(data=None if self.data_dir == DATA else str(self.data_dir), folder=self.incident,
                          model_author=None, person_authored=self.person_authored, binding=None, as_of=None,
-                         min_status=None, sources=self.sources, model=None, override=None, reference=None)
+                         min_status=None, sources=self.sources, model=None, override=None, reference=None,
+                         context=self.family, procedures=None)
 
     def made(self, asked=None):
         """(the plan, what it was made from) of the incident folder, or why there is none. asked: filled with the
@@ -386,6 +387,9 @@ class Tools:
                 "steps": steps[:limit], "more": more,
                 "decisions": [{"id": d["id"], "decider": d["decider"], "question": d["question"]}
                               for d in made["decisions"]]}
+        if "context" in made:
+            data["context"] = {"fit": made["context"]["fit"], "pack_sha256": made["context"]["pack_sha256"],
+                               "used": len(made["context"]["used"]), "refused": len(made["context"]["refused"])}
         lines = [head, f"plan {made['sha256']}: {len(steps)} steps, {len(made['decisions'])} decisions"
                  + (", incomplete: a person decides what is missing" if made["incomplete"] else "")]
         lines += [f"{s['id']} wave {s['wave']} {s['action_effect']} gate={s['gate']}" for s in data["steps"]]

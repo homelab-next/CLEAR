@@ -1,0 +1,25 @@
+# Acceptances of the invented test pack.
+
+[[acceptance]]
+item = "pe-02"
+item_sha256 = "6ac1d24fc0d68c37aa53de6f91d8e59339037a76612278b37e198028774d0344"
+by = "person:b.chen"
+date = "2026-12-02"
+
+[[acceptance]]
+item = "pe-04"
+item_sha256 = "c04ab8fb8441dc5189207023b4b34344b2a9453e00797143d9b8ff4199faa5bf"
+by = "person:b.chen"
+date = "2026-12-02"
+
+[[acceptance]]
+item = "t-02"
+item_sha256 = "8014c1fcc62090f3a06f4d937f1c1283a6653fa452d4e94fa4df0910cf72b994"
+by = "person:b.chen"
+date = "2026-12-02"
+
+[[acceptance]]
+item = "inv-02"
+item_sha256 = "a48a2d384b37b9a7b63023e0d119084dea2f4b9c28178ce9aaacd6f9eda5c733"
+by = "person:b.chen"
+date = "2026-12-02"

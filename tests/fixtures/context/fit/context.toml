@@ -1,0 +1,117 @@
+schema = "library-context/1"
+as_of = "2026-12-01"
+
+[[people]]
+id = "pe-01"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+role = "incident-lead"
+holder = "A. Rivera"
+
+[[people]]
+id = "pe-02"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+role = "system-owner"
+holder = "B. Chen"
+
+[[people]]
+id = "pe-03"
+origin = "interpreted"
+by = "model:fixture-model"
+basis = "inferred"
+role = "identity-admin"
+holder = "C. Diaz"
+
+[[people]]
+id = "pe-04"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+party = "Example MSP"
+may_act = ["isolate-host"]
+
+[[constraints]]
+id = "c-01"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+kind = "window"
+applies_to = "rebuild-host"
+text = "Rebuilds of production machines run between 02:00 and 04:00 UTC"
+
+[[constraints]]
+id = "c-02"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+kind = "freeze"
+applies_to = "remove-scheduled-task"
+text = "Change freeze 15 December to 3 January: a removal waits for the change board"
+
+[[constraints]]
+id = "c-03"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+kind = "approval"
+applies_to = "isolate-host"
+to = "two-person"
+approver_role = "executive"
+text = "Isolating a server needs two people"
+
+[[tools]]
+id = "t-01"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+name = "example runbook"
+stance = "forbidden"
+for = "block-endpoint"
+
+[[tools]]
+id = "t-02"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+name = "ExampleEDR"
+stance = "preferred"
+for = "isolate-host"
+
+[[tools]]
+id = "t-03"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+name = "ExampleMail"
+stance = "preferred"
+for = "quarantine-mail"
+
+[[inventory]]
+id = "inv-01"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+name = "fs-02"
+kind = "server"
+protected = "yes"
+
+[[inventory]]
+id = "inv-02"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+name = "ws-0142"
+kind = "laptop"
+criticality = "high"
+
+[[guidance]]
+id = "g-01"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "asserted"
+title = "Example response policy"
+authority = "policy"
+rules = [{ text = "Record who approved an isolation in the ticket", applies_to = "isolate-host" }]

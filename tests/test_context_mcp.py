@@ -108,6 +108,15 @@ class ContextTools(unittest.TestCase):
         self.assertIs(found["private"], True)
         self.assertEqual(one("clear_context_show", {})["structuredContent"]["data"]["parts"], {})
 
+    def test_the_plan_tool_is_fitted_when_the_folder_is_set_and_never_otherwise(self):
+        env = {"CLEAR_INCIDENT": str(INCIDENT), "CLEAR_PERSON_AUTHORED": "1"}
+        plain = one("clear_plan", {}, env)["structuredContent"]["data"]
+        self.assertNotIn("context", plain)
+        fit = REPO / "tests" / "fixtures" / "context" / "fit"
+        fitted = one("clear_plan", {}, {**env, "FAMILY_PRIVATE_DIR": str(fit)})["structuredContent"]["data"]
+        self.assertEqual(fitted["context"]["fit"], "partly-fitted")
+        self.assertNotEqual(fitted["sha256"], plain["sha256"])
+
     def test_the_old_tools_are_unchanged_by_the_folder(self):
         for name, arguments in (("clear_list", {}), ("clear_get", {"id": "T1003.001"}), ("clear_find", {"query": "isolate"})):
             with self.subTest(tool=name):

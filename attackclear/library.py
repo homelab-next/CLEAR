@@ -31,6 +31,8 @@ class Library:
         # an action that fails its checks is left out, so a response that needs it is not served
         self.actions, self._raw_actions, self.rejected_actions = {}, {}, {}
         self._ruleset = None
+        # the environment file of a private folder: name -> (binding.toml, obligations.toml), either may be None
+        self._private = {}
         for path in sorted(self.data_dir.glob("actions/*.toml")):
             data, broken = checks.load(path)
             problems = [broken] if broken else checks.action_problems(path.stem, data, set(self.platforms))
@@ -97,8 +99,20 @@ class Library:
             raise UnknownBinding(f"unknown binding {name!r}; valid: {', '.join(paths) or 'none'}")
         return paths[name]
 
+    def add_private_binding(self, name, binding=None, obligations=None):
+        """A binding that is not in the data folder: the environment file of a private folder, and the rows of its
+        obligations table, added to the binding's own. A binding of the data folder with the name keeps it."""
+        self._private[name] = (None if binding is None else Path(binding), None if obligations is None else Path(obligations))
+
+    def _private_binding(self, name):
+        if name in self._private and name not in {p.stem for p in self.data_dir.glob("bindings/*.toml")}:
+            return self._private[name]
+        return None
+
     def binding(self, name):
         """A binding file's content."""
+        if (held := self._private_binding(name)) is not None:
+            return self._environment(name, *held)
         data, broken = checks.load(self._binding_path(name))
         problems = [broken] if broken else checks.binding_problems(data, self._raw_actions)
         if problems:
@@ -109,7 +123,27 @@ class Library:
         """The actions the binding does not say how to do, sorted."""
         return sorted(set(action_names) - set(binding.get("action", {})))
 
+    def _environment(self, name, binding, obligations):
+        data, rows = {}, []
+        for path, key in ((binding, None), (obligations, "obligation")):
+            if path is None:
+                continue
+            found, broken = checks.load(path)
+            if broken:
+                raise ModuleRejected(f"the environment file {path.name} is rejected: {broken}")
+            if key is None:
+                data = found
+            else:
+                rows = found.get("obligation", [])
+        data = {**data, "obligation": [*data.get("obligation", []), *rows]} if rows else data
+        problems = checks.binding_problems(data, self._raw_actions)
+        if problems:
+            raise ModuleRejected(f"the binding {name} is rejected, run clearplan check: {'; '.join(problems[:3])}")
+        return data
+
     def binding_hash(self, name):
+        if (held := self._private_binding(name)) is not None:
+            return _json_sha256({path.name: file_sha256(path) for path in held if path is not None})
         return file_sha256(self._binding_path(name))
 
     def _hash_of(self, paths):

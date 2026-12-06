@@ -81,6 +81,50 @@ def _declaration(plan):
             f"- severity: {plain(found['severity'])} ({plain(found['note'])}); gates raised: {raised}"]
 
 
+def _context(plan):
+    """One line and what the pack could not say, where the plan was made with a private folder; nothing otherwise."""
+    block = plan.get("context")
+    if not isinstance(block, dict):
+        return []
+    count = lambda name: len(block.get(name, []))
+    out = [f"- context: {block['fit']} ({count('used')} used, {count('suggested')} suggested, "
+           f"{count('defaults')} defaults, {count('refused')} refused)"]
+    out += [f"  - {plain(d['key'])}: {plain(d['value'])} (default): {plain(d['why'])}" for d in block.get("defaults", [])]
+    out += [f"  - not used, {plain(r['item'])}: {plain(r['why'])}" for r in block.get("refused", [])]
+    out += [f"  - suggested, {plain(r['item'])} ({r['state']}): {plain(r['would_change'])}; {plain(r['why_not'])}"
+            for r in block.get("suggested", [])]
+    return out
+
+
+def _fitted(step):
+    """What a pack said of one step, each with the item and its state: a proposed item is labelled so."""
+    def said(row):
+        return f"{inert(row['item'])}, {row['state']}"
+
+    lines = []
+    if "approver_holder" in step:
+        row = step["approver_holder"]
+        lines.append(f"who: {inert(row['holder'])} holds {step['approver']} ({said(row)})")
+    if "by_party" in step:
+        lines.append(f"may be done by: {inert(step['by_party']['party'])} ({said(step['by_party'])})")
+    if "window" in step:
+        lines.append(f"window: {inert(step['window']['text'])} ({said(step['window'])})")
+    if "approval" in step:
+        row = step["approval"]
+        lines.append(f"also asked for: {plain(row['to'])}" + (f" with {plain(row['role'])}" if row.get("role") else "")
+                     + f" ({said(row)})")
+    if "target_protected" in step:
+        lines.append("protected here: the two-person gate (the context says so)")
+    if "tool_forbidden" in step:
+        lines.append(f"tool forbidden here: {inert(step['tool_forbidden']['tool'])} ({said(step['tool_forbidden'])})")
+    if "tool_hint" in step:
+        lines.append(f"tool preferred here: {inert(step['tool_hint']['tool'])} ({said(step['tool_hint'])})")
+    if "criticality" in step:
+        lines.append(f"criticality: {inert(step['criticality']['value'])} ({said(step['criticality'])})")
+    lines += [f"policy: {inert(row['text'])} ({said(row)})" for row in step.get("guidance", [])]
+    return lines
+
+
 def _header(plan):
     standing = plan["standing"]
     counts = ", ".join(f"{n} {name}" for name, n in sorted(standing["counts"].items()))
@@ -96,7 +140,7 @@ def _header(plan):
         *_declaration(plan),
         f"- earliest known compromise: {inert(plan['earliest_compromise'] or 'not known')}",
         f"- rests on: {counts}; weakest: {standing['weakest']}; rules: {standing['rules']}",
-        f"- plan: {plan['sha256']}", "",
+        f"- plan: {plan['sha256']}", *_context(plan), "",
         "This is a plan. Nothing has been done by making it.", ""]
 
 
@@ -397,6 +441,9 @@ def _step(plan, step):
                      "; ".join(f"{k} {inert(v)}" for k, v in sorted(step["done"].items())))
     if step["held"]:
         lines.append("held until a decision: it rests on content below the status asked for")
+    lines += _fitted(step)
+    if "context" in plan and "approver_holder" not in step:
+        lines.append(f"who: the role's title (default); no item says who holds {step['approver']}")
     lines += [f"why now: {why}" for why in _why(plan, step["id"])]
     return [f"- {line}" for line in lines]
 
