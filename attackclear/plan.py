@@ -242,23 +242,26 @@ def _research(library, record, implied, ordered, store, bundle, requests=None):
     return found
 
 
-def _approver(step, library):
-    """Whoever may approve the steps a procedure is for approves it (design 7.8)."""
-    action = library.actions[step.action]
-    if order.APPROVAL in action.classes and step.target.startswith(order.PROCEDURE):
-        keyed = library.actions.get(step.target.removeprefix(order.PROCEDURE).partition("/")[0])
-        if keyed is not None:
-            return keyed.approver
-    return action.approver
+def _answers_for(step, library):
+    """The action whose approver answers for a step: its own, but for the approval of a procedure the action the
+    procedure is for, since whoever may approve that approves how it is done (design 7.8)."""
+    if order.APPROVAL in library.actions[step.action].classes and step.target.startswith(order.PROCEDURE):
+        keyed = step.target.removeprefix(order.PROCEDURE).partition("/")[0]
+        if keyed in library.actions:
+            return keyed
+    return step.action
 
 
 def _step(step, library, record, implied, binding, ordered, waves, held, group_of, earliest, store):
     action = library.actions[step.action]
-    bound = (binding or {}).get("action", {}).get(step.action)
+    bindings = (binding or {}).get("action", {})
+    bound, theirs = bindings.get(step.action), bindings.get(_answers_for(step, library))
+    if bound and theirs:
+        bound = {**bound, "approver": theirs["approver"]}
     return {
         "id": step.id, "action": step.action, "target": step.target, "title": action.title,
         **{name: getattr(action, name) for name in LABELS},
-        "approver": _approver(step, library),
+        "approver": library.actions[_answers_for(step, library)].approver,
         # how it is done, where something is trusted to say: so far only the binding's own runbook
         "procedure": {"runbook": store.runbook(step.action)}
         if procedure.procedural(action) and store.runbook(step.action) else None,

@@ -194,6 +194,15 @@ class InTheGraph(Base):
             self.assertEqual(plan.dumps(plan.build(record.Record(shuffled), self.library)), wanted, seed)
 
 
+class WhoHere(Base):
+    def test_whoever_approves_the_step_here_approves_its_procedure(self):
+        binding = self.library.binding("synthetic-stack")["action"]
+        found = plan.build(record.Record(example.record()), self.library, "synthetic-stack")
+        approve = by_id(found)["approve-procedure@procedure:reset-credential/unknown/unknown"]
+        self.assertEqual(approve["how"]["approver"], binding["reset-credential"]["approver"])
+        self.assertEqual(approve["how"]["how"], binding["approve-procedure"]["how"])
+
+
 class Linted(Base):
     def setUp(self):
         self.made = record.Record(example.record())
