@@ -136,6 +136,26 @@ def _before_you_start(plan):
     return out
 
 
+def _to_research(plan):
+    """What has to be looked up before what waits for it, and what a request would have to leave open."""
+    if not plan.get("research"):
+        return []
+    out = ["## To research", "",
+           "Each of these is looked up from source documentation and approved by a person before what waits for it. "
+           "Research waits for nothing, and nothing that contains, keeps or looks waits for research.", ""]
+    for entry in plan["research"]:
+        out.append(f"- {ident(entry['key'])} ({plain(entry['state'])})")
+        if entry["request"] is None:
+            out.append("  - NO REQUEST IS WRITTEN: "
+                       + "; ".join(inert(why) for why in entry["refused"]))
+        else:
+            out.append(f"  - request: {plain(entry['request'])}")
+        out.append(f"  - waits on it: {_listed(entry['steps'])}")
+        if entry["missing"]:
+            out.append(f"  - not known and to be established: {', '.join(plain(m) for m in entry['missing'])}")
+    return [*out, ""]
+
+
 def _waves(plan):
     names, before = _numbers(plan), _before(plan)
 
@@ -183,6 +203,10 @@ def _step(plan, step):
     how = step["how"]
     lines.append("how here: not said" if how is None else
                  f"how here: {ident(how['how'])}; approver here: {ident(how['approver'])}")
+    if step.get("procedure"):
+        runbook = step["procedure"]["runbook"]
+        lines.append(f"procedure: this environment's runbook {ident(runbook['title'])}, owned by "
+                     f"{ident(runbook['owner'])}")
     for name, label in (("breaks", "breaks"), ("verify", "verify"), ("rollback", "roll back"),
                         ("visible_how", "the attacker sees")):
         if step[name]:
@@ -220,7 +244,7 @@ def _fallback(group):
 
 def markdown(plan):
     names = _numbers(plan)
-    out = _header(plan) + _before_you_start(plan) + _waves(plan) + ["## Steps", ""]
+    out = _header(plan) + _before_you_start(plan) + _to_research(plan) + _waves(plan) + ["## Steps", ""]
     for step in plan["steps"]:
         out += [f"### {names[step['id']]} {ident(step['id'])}", "", *_step(plan, step), ""]
     out += ["## Decisions", ""]

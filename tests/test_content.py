@@ -25,7 +25,8 @@ establish-data-left rotate-exposed-secrets decide-sub-technique hand-over""".spl
 # what the invariants and the traps need beyond the list (docs/notes.md says why each is there)
 ADDED = """check-network preserve-incident-logs preserve-file restrict-resource remove-implant
 rotate-directory-secrets-again verify-host verify-resource verify-file-removed verify-rotation
-quarantine-mail lift-restriction""".split()
+quarantine-mail lift-restriction research-procedure approve-procedure establish-product
+establish-product-of-account establish-product-of-resource establish-product-of-incident""".split()
 UNPLACED = "changes the secret of this directory service account, for which no procedure is written"
 BY = {"basis": "asserted", "by": "a"}
 
@@ -117,8 +118,8 @@ class TheContent(Shipped):
     def test_every_rule_cites_its_design_rule(self):
         found = self.loaded()
         cited = [row["why"].partition(":")[0] for row in found.order]
-        # R23 is done by the engine for every record, R24 needs the research stage (docs/notes.md)
-        self.assertEqual(sorted(set(cited)), [f"R{n:02d}" for n in range(1, 23)])
+        # R23 is done by the engine for every record (docs/notes.md)
+        self.assertEqual(sorted(set(cited)), [f"R{n:02d}" for n in (*range(1, 23), 24)])
         for row in found.order:
             if row["why"].startswith(row["id"] + ":"):
                 continue

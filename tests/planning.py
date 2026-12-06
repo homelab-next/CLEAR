@@ -1,7 +1,11 @@
 """Invented actions and rules for the planner's tests. Not the shipped content: that is written later."""
 
 import json
+from pathlib import Path
 
+import attackclear
+
+from attackclear import procedure, request
 from attackclear.library import Library
 from attackclear.model import QUESTIONS, ROLES
 from support import IDS, make_data
@@ -76,6 +80,12 @@ ACTIONS = {
     "hand-over": action("Hand over", "handover", "coordination", "incident", ["handover"]),
     "verify-absent": action("Verify absent", "verify", "endpoint", "persistence", ["verify"]),
     "monitor-entity": action("Monitor", "monitor", "endpoint", "device", ["monitor"]),
+    "research-procedure": action("Research it", "locate", "coordination", "procedure", ["research"]),
+    "approve-procedure": action("Approve it", "coordinate", "coordination", "procedure", ["procedure-approval"]),
+    "establish-product": action("Name the product", "locate", "endpoint", "device", ["establish"]),
+    "establish-product-of-account": action("Name the identity system", "locate", "identity", "user", ["establish"]),
+    "establish-product-of-incident": action("Name the system", "locate", "identity", "incident", ["establish"]),
+    "establish-product-of-resource": action("Name the resource", "locate", "cloud", "resource", ["establish"]),
 }
 
 _FIELDS = ("id", "kind", "first", "then", "relate", "where", "when", "ensure", "group", "window", "fallback",
@@ -144,6 +154,8 @@ RULES = [
          informed_by=["establish-data-left"]),
     before("R38", "credential-reset", "second-reset", "same"),
     before("R37", "preserve-logs", "data-loss", "incident", ensure="preserve-service-logs"),
+    before("R90", "procedure-approval", "any", "procedure", where=["then:procedural"], ensure="approve-procedure"),
+    before("R91", "research", "procedure-approval", "same", ensure="research-procedure"),
 ]
 
 ORDER = toml_rules(RULES)
@@ -186,7 +198,49 @@ ROLES_FILE = "".join(f'[role.{r}]\ntitle = "{r}"\ndecides = "What falls to the {
 QUESTIONS_FILE = "".join(
     f'[question.{q}]\nask = "{q}?"\ncautious = "{"no" if q == "backups_clean" else "yes"}"\n'
     for q in QUESTIONS)
-RULE_FILES = {"order": ORDER, "select": SELECT, "roles": ROLES_FILE, "questions": QUESTIONS_FILE}
+RESEARCH_FILE = (Path(attackclear.__file__).parent / "data" / "rules" / "research.toml").read_text(encoding="utf-8")
+RULE_FILES = {"order": ORDER, "select": SELECT, "roles": ROLES_FILE, "questions": QUESTIONS_FILE,
+              "research": RESEARCH_FILE}
+
+
+def research(plan, made, library):
+    """Draw again, in a plan changed by hand, the research and approval of each key its steps need: as R24 would, by
+    hand and not by the engine."""
+    pair = ("research-procedure", "approve-procedure")
+    gone = {s["id"] for s in plan["steps"] if s["action"] in pair}
+    plan["steps"] = [s for s in plan["steps"] if s["id"] not in gone]
+    plan["edges"] = [e for e in plan["edges"] if e["from"] not in gone and e["to"] not in gone]
+    rules_ = request.load_rules(library.data_dir)
+    needing = {}
+    for step in plan["steps"]:
+        if step["action"] in library.actions and procedure.procedural(library.actions[step["action"]]):
+            facts = procedure.facts(made, step["target"])
+            needing.setdefault(procedure.key(step["action"], facts), []).append((step, facts))
+    plan["research"] = []
+    for key, found in sorted(needing.items()):
+        found.sort(key=lambda row: row[0]["id"])
+        waiting, facts = [s for s, _ in found], found[0][1]
+        for name, wave in zip(pair, (0, 1)):
+            action = library.actions[name]
+            plan["steps"].append({
+                "id": f"{name}@procedure:{key}", "action": name, "target": f"procedure:{key}", "wave": wave,
+                "phase": action.phase, "domain": action.domain, "effect": action.effect,
+                "reversible": action.reversible, "visible": action.visible, "approver": action.approver,
+                "gate": "none", "group": None, "after": [], "needs": [], "do": action.do, "how": None, "breaks": "",
+                "verify": "", "rollback": action.rollback, "done": None, "restore_before": None,
+                "because": sorted({why for s in waiting for why in s["because"]}), "standing": "confirmed"})
+        look, approve = (f"{name}@procedure:{key}" for name in pair)
+        into = {f"group:{s['group']}" if s.get("group") else s["id"] for s in waiting}
+        plan["edges"] += [{"from": first, "to": then, "kind": "rule", "rule": "R24", "why": "Because."}
+                          for first, then in [(look, approve), *((approve, node) for node in sorted(into))]]
+        asked = request.build(key, library.actions[waiting[0]["action"]],
+                              dict(facts, persistence=sorted({f["persistence"] for _, f in found if f["persistence"]})),
+                              [], rules_)
+        plan["research"].append({"key": key, "steps": [s["id"] for s in waiting], "state": "needed",
+                                 "request": asked["id"], "request_sha256": asked["sha256"],
+                                 "missing": sorted({m for _, f in found for m in f["missing"]}), "refused": []})
+    for step in plan["steps"]:
+        step["after"] = sorted({e["from"] for e in plan["edges"] if e["to"] == step["id"]})
 
 
 def response(uses=(), locate=(), implies=(), triage=()):

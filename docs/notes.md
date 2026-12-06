@@ -527,3 +527,28 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
 - **A resource's way back** is held as a device's (engine and I23, each on its own): `lift-restriction` and
   `verify-resource` are defaults of a compromised resource, behind `decision:cleared:resource:<uid>` where nothing
   cleans it. A resource whose credential is only exposed stays restricted until a person adds to the record.
+
+## Tasks 23 to 26: research in the graph
+- **Which steps need a procedure is told by class**, not by phase: `remove`, `rebuild`, `credential-reset`,
+  `second-reset`, `restore`, effect not read-only, and nothing that also contains, keeps, looks or verifies. Lifting a
+  measure, enabling an account and returning to service need none (owner's default).
+- **What is done to the whole incident has a key too** (the directory rotation, its second change, the rotation of what
+  left): from the `[[product]]` about `["incident"]` of role `directory` or `identity-provider`, else
+  `<action>/unknown/unknown` with `establish-product-of-incident` before the research.
+- **Keys.** With no product, a known platform keeps keys apart (`unknown-linux`); a resource's key holds provider and
+  type. A web shell or mail rule is of the application on its host; any other thing only of a product said to be about
+  it (and a device of a product about the device).
+- **A request that would leak is not written and the plan is still served** (the plan says to raise `RequestRejected`:
+  that would hold containment back, which research never does). The entry has `request = null` and `refused`; the steps
+  go on waiting. `research request` exits 1.
+- **The leak check** reads the product fields (the rest is the library's fixed text and closed vocabularies). Beside
+  every identity value and candidate it takes the name a path ends in, whose profile or share it is in, the sides of an
+  account or address, a host's own label, the record's id, and every name the record gives as `by` or author. Words are
+  compared written apart or together. `vendor` and `edition` are checked but not grounded.
+- **Approval** is decided by the approver role of the action the key is for (design 7.9); the shipped
+  `approve-procedure` says `incident-lead` and the plan overrides it per key.
+- **Lint** I32, I33, I39 are in `lint_research.py`. It works out which step needs a procedure and its key itself, and
+  gathers the forbidden values itself; the request's bytes are rebuilt with `request.build` and `procedure.facts`, whose
+  key must be the linter's. I33 also holds `scope-settled` and `foothold` free of research. 7.12's command check and
+  R15 line are renumbered I41 and I42 (I40 was taken).
+- `--min-status` holds nothing in front of research or the establishing of a product.

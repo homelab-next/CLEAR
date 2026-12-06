@@ -1,6 +1,6 @@
 # The ordering rules (design 2.2). Each why begins with its design rule's number; ids from R50 are further
-# rows of one design rule. R23 (a done step that was early is planned again) is the engine's; R24 waits for
-# the research stage (docs/notes.md).
+# rows of one design rule. R23 (a done step that was early is planned again) is the engine's; R24 is the
+# rows R24 and R76 (design 7.9).
 author = "claude-sonnet-5-5"
 
 [[rule]]
@@ -475,3 +475,24 @@ question = "Which version is right?"
 informed_by = ["check-network"]
 why = "R22: A contradiction is decided before anything it touches is changed."
 risk = "Acting on the wrong version."
+
+[[rule]]
+id = "R24"
+kind = "before"
+first = "procedure-approval"
+then = "any"
+relate = "procedure"
+where = ["then:procedural"]
+ensure = "approve-procedure"
+why = "R24: A removal, reset, rebuild or restore has an approved procedure for its product and version before it."
+risk = "An improvised removal, or a wrong or hostile instruction carried out."
+
+[[rule]]
+id = "R76"
+kind = "before"
+first = "research"
+then = "procedure-approval"
+relate = "same"
+ensure = "research-procedure"
+why = "R24: What is approved is first looked up in source documentation."
+risk = "A method nobody can go back to."

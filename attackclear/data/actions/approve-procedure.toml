@@ -1,0 +1,14 @@
+author = "claude-sonnet-5-5"
+title = "Approve the procedure that was found"
+phase = "coordinate"
+domain = "coordination"
+target = "procedure"
+classes = ["procedure-approval"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+needs = ["An approver who did not do the research."]
+do = "A person who knows the product reads each statement of the procedure beside what its source says, and approves it for this product and version or refuses it. Refusing, or finding nothing trustworthy, leaves what waits blocked."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

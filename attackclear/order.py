@@ -11,7 +11,7 @@ Owner changes (docs/decisions.md): R04 is in rules.holds; R07 is the group's "if
 import re
 from dataclasses import dataclass, field, replace
 
-from . import derive
+from . import derive, procedure
 from . import rules as rule_book
 from .graph import Graph
 from .model import PlanConflict
@@ -70,6 +70,10 @@ PRIVILEGED = ("admin", "break-glass")
 # replication of the directory's secrets, and forged tickets: only whoever is in the directory can have done them. They
 # are a foothold only where they name something to contain
 PLANE_TECHNIQUES = ("T1003.006", "T1558.001", "T1558.002")
+# R24 (design 7.9): the research looked up and approved before what removes, resets, rebuilds or restores
+RESEARCH, APPROVAL, ESTABLISH = "research", "procedure-approval", "establish"
+PROCEDURE = "procedure:"
+ESTABLISH_WHY = "R24: What is researched is first named: its product and version."
 # the rotation of what the data that left holds: never dropped, it waits for the foothold
 EXPOSED_ROTATION = "rotate-exposed-secrets@incident"
 RESTORE_POINT = "decision:restore-point"
@@ -104,6 +108,7 @@ class Ordered:
     unmet: list = field(default_factory=list)           # {"rule", "step", "why"}: what no step can do
     protected: set = field(default_factory=set)         # step ids on a protected entity
     said_done: set = field(default_factory=set)         # step ids the record says are done
+    procedures: dict = field(default_factory=dict)      # {key: the ids of the steps that wait for its approval}
 
 
 def small(record, findings, library):
@@ -129,7 +134,9 @@ def small(record, findings, library):
 
 
 class _Order:
-    def __init__(self, steps, record, library, rules, implied, contradictions, protected):
+    def __init__(self, steps, record, library, rules, implied, contradictions, protected, store=None):
+        self.store = procedure.Store() if store is None else store
+        self.facts, self.establishing = {}, set()
         self.view = View(record, implied)
         self.record, self.library = record, library
         self.implied = implied
@@ -147,6 +154,18 @@ class _Order:
                 self.rules.append(rule)
 
     # --- what a step and a rule's filters say ---
+
+    def facts_of(self, target):
+        if target not in self.facts:
+            self.facts[target] = procedure.facts(self.record, target)
+        return self.facts[target]
+
+    def key_of(self, step):
+        """The key of the procedure a step has to wait for; None where it needs none or the binding has a runbook."""
+        if not procedure.procedural(self.action(step)) or self.store.runbook(step.action) \
+                or self.store.trusted(procedure.key(step.action, self.facts_of(step.target)), step.action):
+            return None
+        return procedure.key(step.action, self.facts_of(step.target))
 
     def action(self, step):
         return self.library.actions[step.action]
@@ -233,6 +252,8 @@ class _Order:
             self.view.host(e) == eid and self.view.targets[e] in targets for e in self.view.entities)
 
     def _passes(self, name, step):
+        if name == "procedural":
+            return self.key_of(step) is not None
         eid, action = self.entity(step), self.action(step)
         if name == "protected":
             return self._is_protected(eid)
@@ -279,6 +300,9 @@ class _Order:
             return None
         if relate == "same":
             return [step.target]
+        if relate == "procedure":
+            key = self.key_of(step)
+            return [] if key is None else [PROCEDURE + key]
         eid = self.entity(step)
         if eid is None:
             return []
@@ -397,6 +421,50 @@ class _Order:
                 elif rule["kind"] == "gate" and (gated := self.then_steps(rule)):
                     for name, target in self.informants(rule, gated):
                         added |= self._add(name, target, [], "suspected")
+            added |= self._establish()
+
+    # --- research (design 7.9) ---
+
+    def waiting(self):
+        """{key: the steps that wait for its approval, sorted by id}, of the keys the plan researches."""
+        researched = {self.steps[sid].target for sid in self.of_class(RESEARCH)}
+        found = {}
+        for sid, step in sorted(self.steps.items()):
+            key = self.key_of(step)
+            if key is not None and PROCEDURE + key in researched:
+                found.setdefault(key, []).append(step)
+        return found
+
+    def _establish(self):
+        """For what a request would have to leave unknown, the read-only step that asks, before the research."""
+        added = False
+        for key, steps in sorted(self.waiting().items()):
+            research = [sid for sid in self.of_class(RESEARCH) if self.steps[sid].target == PROCEDURE + key]
+            for step in steps:
+                found = self.facts_of(step.target)
+                if not found["missing"]:
+                    continue
+                target = found["establish"]
+                name = next((n for n, a in sorted(self.library.actions.items()) if ESTABLISH in a.classes
+                             and target is not None and self._fits(n, target)), None)
+                if name is None:
+                    self.unmet.add(("R24", step.id, f"no step can establish: {', '.join(found['missing'])}"))
+                    continue
+                added |= self._add(name, target, [], "suspected")
+                if f"{name}@{target}" in self.steps:
+                    self.establishing |= {(f"{name}@{target}", sid) for sid in research}
+        return added
+
+    def research_reasons(self):
+        """A research step, its approval and what establishes for it rest on what the steps that wait for them rest
+        on."""
+        waiting = self.waiting()
+        for key, steps in waiting.items():
+            for sid in [*self.of_class(RESEARCH), *self.of_class(APPROVAL)]:
+                if self.steps[sid].target == PROCEDURE + key:
+                    self.steps[sid] = replace(
+                        self.steps[sid], because=sorted({why for s in steps for why in s.because}),
+                        standing=strongest([s.standing for s in steps]))
 
     # --- the foothold ---
 
@@ -712,6 +780,9 @@ class _Order:
         return groups, member_of
 
     def before_edges(self, graph, member_of):
+        for first, then in sorted(self.establishing):
+            if first in self.steps and then in self.steps:
+                graph.edge(first, then, "rule", "R24", ESTABLISH_WHY)
         for rule in (r for r in self.rules if r["kind"] == "before"):
             for step, targets in self.before_pairs(rule):
                 for first in self.firsts(rule, step, targets):
@@ -938,12 +1009,13 @@ def close_groups(graph, groups, said_done=()):
             graph.drop(first, then)
 
 
-def apply(steps, record, library, rules, implied, contradictions, protected, confirmed=None):
+def apply(steps, record, library, rules, implied, contradictions, protected, confirmed=None, store=None):
     """Ordered. The steps handed in are not changed. A circle raises PlanConflict. confirmed: what is said of the
-    record's confirmation, or None."""
-    work = _Order(steps, record, library, rules, implied, contradictions, protected)
+    record's confirmation, or None. store: where a trusted procedure comes from (None: nowhere)."""
+    work = _Order(steps, record, library, rules, implied, contradictions, protected, store)
     work.add_all()
     work.drop_unverifiable()
+    work.research_reasons()
     graph = Graph()
     for key in sorted(work.steps):
         graph.add(key)
@@ -974,4 +1046,5 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
                    dict(zip(("held_out", "warning"), work.shown_held(held, []))), graph=graph, consulted=sorted(work.consulted),
                    repeated=repeated, said_done=set(work.done),
                    unmet=[{"rule": r, "step": s, "why": w} for r, s, w in sorted(work.unmet)],
-                   protected={key for key, step in work.steps.items() if work._is_protected(work.entity(step))})
+                   protected={key for key, step in work.steps.items() if work._is_protected(work.entity(step))},
+                   procedures={key: [s.id for s in found] for key, found in work.waiting().items()})

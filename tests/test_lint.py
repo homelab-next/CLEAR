@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import planning
-from attackclear import derive, lint, record
+from attackclear import derive, lint, procedure, record
 
 HERE = Path(__file__).resolve().parent
 PLANS = HERE / "fixtures" / "plans"
@@ -101,7 +101,12 @@ class Base(unittest.TestCase):
         for decision in self.plan["decisions"]:
             for option in decision["options"]:
                 option["unblocks"] = [s for s in option["unblocks"] if s not in ids]
+        self.researched()
         self._after()
+
+    def researched(self):
+        """The research a hand-changed plan then needs (R24): lint's tests of it are in test_research."""
+        planning.research(self.plan, record.Record(self.data), self.library)
 
     def time(self, fid, when):
         next(f for f in self.data["finding"] if f["id"] == fid)["time"] = when
@@ -123,6 +128,8 @@ class Base(unittest.TestCase):
             "because": list(because), "standing": "confirmed", "done": None, **fields})
         for first in after:
             self.join(first, sid)
+        if procedure.procedural(action):
+            self.researched()
 
     # a test that changes the record or the plan by hand does not redraw the list of what nothing acts on; I44 has
     # tests of its own
@@ -787,6 +794,7 @@ class Resets(Base):
     def test_a_reset_outside_a_group(self):
         self.plan["groups"][1]["members"] = []
         self.step(RESET)["group"] = None
+        self.researched()           # its approval comes before the step itself again
         found = self.problems()
         # and, left hanging from the group's node, it would wait for no member of it
         self.assertEqual({p.split()[0] for p in found}, {"I09", "I25"}, found)
@@ -836,6 +844,7 @@ class Resets(Base):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.library = planning.library(tmp.name, actions=actions)
+        self.researched()           # the request quotes the action
         self.refused("I25", RESET, "sessions")
 
 

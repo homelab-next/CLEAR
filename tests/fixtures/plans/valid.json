@@ -481,6 +481,62 @@
    "rule": "R15",
    "to": "return-to-service@device:ws-0142",
    "why": "Because."
+  },
+  {
+   "from": "research-procedure@procedure:rebuild-host/unknown/unknown",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "approve-procedure@procedure:rebuild-host/unknown/unknown",
+   "why": "Because."
+  },
+  {
+   "from": "approve-procedure@procedure:rebuild-host/unknown/unknown",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "rebuild-host@device:ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "research-procedure@procedure:remove-scheduled-task/unknown/unknown",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "approve-procedure@procedure:remove-scheduled-task/unknown/unknown",
+   "why": "Because."
+  },
+  {
+   "from": "approve-procedure@procedure:remove-scheduled-task/unknown/unknown",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
+   "why": "Because."
+  },
+  {
+   "from": "research-procedure@procedure:reset-credential/unknown/unknown",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "approve-procedure@procedure:reset-credential/unknown/unknown",
+   "why": "Because."
+  },
+  {
+   "from": "approve-procedure@procedure:reset-credential/unknown/unknown",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "group:resets",
+   "why": "Because."
+  },
+  {
+   "from": "research-procedure@procedure:restore-data/unknown/unknown",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "approve-procedure@procedure:restore-data/unknown/unknown",
+   "why": "Because."
+  },
+  {
+   "from": "approve-procedure@procedure:restore-data/unknown/unknown",
+   "kind": "rule",
+   "rule": "R24",
+   "to": "restore-data@device:ws-0142",
+   "why": "Because."
   }
  ],
  "groups": [
@@ -537,6 +593,67 @@
  "record_id": "INC-0003",
  "record_sha256": "",
  "repeated": [],
+ "research": [
+  {
+   "key": "rebuild-host/unknown/unknown",
+   "missing": [
+    "platform",
+    "product",
+    "version"
+   ],
+   "refused": [],
+   "request": "rq-d29537e6f706",
+   "request_sha256": "d29537e6f706c49aaf262330c3750f3f742170f746f6547ca7d176d243382f73",
+   "state": "needed",
+   "steps": [
+    "rebuild-host@device:ws-0142"
+   ]
+  },
+  {
+   "key": "remove-scheduled-task/unknown/unknown",
+   "missing": [
+    "platform",
+    "product",
+    "version"
+   ],
+   "refused": [],
+   "request": "rq-ccc5b73c41d9",
+   "request_sha256": "ccc5b73c41d9bdf67ab7eb4e22a6552435f8d677e4e797fc3f83d623a502055e",
+   "state": "needed",
+   "steps": [
+    "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142"
+   ]
+  },
+  {
+   "key": "reset-credential/unknown/unknown",
+   "missing": [
+    "product",
+    "version"
+   ],
+   "refused": [],
+   "request": "rq-c1abb039800e",
+   "request_sha256": "c1abb039800e152af8a6f496035e00c3c6cd2cc2d979910103bec4c1665d7600",
+   "state": "needed",
+   "steps": [
+    "reset-credential@user:m.ortiz"
+   ]
+  },
+  {
+   "key": "restore-data/unknown/unknown",
+   "missing": [
+    "platform",
+    "product",
+    "version"
+   ],
+   "refused": [],
+   "request": "rq-aae65f4fcac5",
+   "request_sha256": "aae65f4fcac5dca1332ba7135caafbc25cbf8e7a9174b2736d61663e1b5e3ece",
+   "state": "needed",
+   "steps": [
+    "restore-data@device:ws-0142"
+   ]
+  }
+ ],
  "schema": "clear-plan/1",
  "steps": [
   {
@@ -644,35 +761,6 @@
    "wave": 0
   },
   {
-   "action": "disable-account",
-   "after": [
-    "group:containment"
-   ],
-   "approver": "identity-admin",
-   "because": [
-    "f3"
-   ],
-   "breaks": "Whoever depends on it.",
-   "do": "Disable.",
-   "domain": "identity",
-   "done": null,
-   "effect": "changes",
-   "gate": "approve",
-   "group": "containment",
-   "how": null,
-   "id": "disable-account@user:m.ortiz",
-   "needs": [],
-   "phase": "contain",
-   "restore_before": null,
-   "reversible": "yes",
-   "rollback": "Undo it, or nothing to undo.",
-   "standing": "confirmed",
-   "target": "user:m.ortiz",
-   "verify": "It is seen to hold.",
-   "visible": true,
-   "wave": 2
-  },
-  {
    "action": "hunt",
    "after": [],
    "approver": "incident-lead",
@@ -723,96 +811,6 @@
    "verify": "",
    "visible": false,
    "wave": 0
-  },
-  {
-   "action": "isolate-host",
-   "after": [
-    "group:containment"
-   ],
-   "approver": "system-owner",
-   "because": [
-    "f1"
-   ],
-   "breaks": "Whoever depends on it.",
-   "do": "Isolate.",
-   "domain": "endpoint",
-   "done": null,
-   "effect": "changes",
-   "gate": "approve",
-   "group": "containment",
-   "how": null,
-   "id": "isolate-host@device:ws-0142",
-   "needs": [],
-   "phase": "contain",
-   "restore_before": null,
-   "reversible": "yes",
-   "rollback": "Undo it, or nothing to undo.",
-   "standing": "confirmed",
-   "target": "device:ws-0142",
-   "verify": "It is seen to hold.",
-   "visible": true,
-   "wave": 2
-  },
-  {
-   "action": "lift-isolation",
-   "after": [
-    "confirm-record@incident",
-    "group:containment:done",
-    "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
-    "verify-clean-host@device:ws-0142"
-   ],
-   "approver": "system-owner",
-   "because": [
-    "f1"
-   ],
-   "breaks": "Whoever depends on it.",
-   "do": "Lift isolation.",
-   "domain": "endpoint",
-   "done": null,
-   "effect": "changes",
-   "gate": "approve",
-   "group": null,
-   "how": null,
-   "id": "lift-isolation@device:ws-0142",
-   "needs": [],
-   "phase": "restore",
-   "restore_before": null,
-   "reversible": "yes",
-   "rollback": "Undo it, or nothing to undo.",
-   "standing": "confirmed",
-   "target": "device:ws-0142",
-   "verify": "It is seen to hold.",
-   "visible": false,
-   "wave": 6
-  },
-  {
-   "action": "monitor-entity",
-   "after": [
-    "return-to-service@device:ws-0142"
-   ],
-   "approver": "incident-lead",
-   "because": [
-    "f1"
-   ],
-   "breaks": "",
-   "do": "Monitor.",
-   "domain": "endpoint",
-   "done": null,
-   "effect": "read-only",
-   "gate": "none",
-   "group": null,
-   "how": null,
-   "id": "monitor-entity@device:ws-0142",
-   "needs": [],
-   "phase": "monitor",
-   "restore_before": null,
-   "reversible": "yes",
-   "rollback": "Undo it, or nothing to undo.",
-   "standing": "confirmed",
-   "target": "device:ws-0142",
-   "verify": "",
-   "visible": false,
-   "wave": 7
   },
   {
    "action": "open-responder-channel",
@@ -894,8 +892,345 @@
    "wave": 0
   },
   {
+   "action": "research-procedure",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "f1"
+   ],
+   "breaks": "",
+   "do": "Research it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "research-procedure@procedure:rebuild-host/unknown/unknown",
+   "needs": [],
+   "phase": "locate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "procedure:rebuild-host/unknown/unknown",
+   "verify": "",
+   "visible": false,
+   "wave": 0
+  },
+  {
+   "action": "research-procedure",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "f4"
+   ],
+   "breaks": "",
+   "do": "Research it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "research-procedure@procedure:remove-scheduled-task/unknown/unknown",
+   "needs": [],
+   "phase": "locate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "probable",
+   "target": "procedure:remove-scheduled-task/unknown/unknown",
+   "verify": "",
+   "visible": false,
+   "wave": 0
+  },
+  {
+   "action": "research-procedure",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "f3"
+   ],
+   "breaks": "",
+   "do": "Research it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "research-procedure@procedure:reset-credential/unknown/unknown",
+   "needs": [],
+   "phase": "locate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "procedure:reset-credential/unknown/unknown",
+   "verify": "",
+   "visible": false,
+   "wave": 0
+  },
+  {
+   "action": "research-procedure",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [
+    "f1"
+   ],
+   "breaks": "",
+   "do": "Research it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "research-procedure@procedure:restore-data/unknown/unknown",
+   "needs": [],
+   "phase": "locate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "procedure:restore-data/unknown/unknown",
+   "verify": "",
+   "visible": false,
+   "wave": 0
+  },
+  {
+   "action": "test-responder-access",
+   "after": [],
+   "approver": "incident-lead",
+   "because": [],
+   "breaks": "",
+   "do": "Test access.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "test-responder-access@incident",
+   "needs": [],
+   "phase": "coordinate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "suspected",
+   "target": "incident",
+   "verify": "",
+   "visible": false,
+   "wave": 0
+  },
+  {
+   "action": "approve-procedure",
+   "after": [
+    "research-procedure@procedure:rebuild-host/unknown/unknown"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f1"
+   ],
+   "breaks": "",
+   "do": "Approve it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "approve-procedure@procedure:rebuild-host/unknown/unknown",
+   "needs": [],
+   "phase": "coordinate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "procedure:rebuild-host/unknown/unknown",
+   "verify": "",
+   "visible": false,
+   "wave": 1
+  },
+  {
+   "action": "approve-procedure",
+   "after": [
+    "research-procedure@procedure:remove-scheduled-task/unknown/unknown"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f4"
+   ],
+   "breaks": "",
+   "do": "Approve it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "approve-procedure@procedure:remove-scheduled-task/unknown/unknown",
+   "needs": [],
+   "phase": "coordinate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "probable",
+   "target": "procedure:remove-scheduled-task/unknown/unknown",
+   "verify": "",
+   "visible": false,
+   "wave": 1
+  },
+  {
+   "action": "approve-procedure",
+   "after": [
+    "research-procedure@procedure:reset-credential/unknown/unknown"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f3"
+   ],
+   "breaks": "",
+   "do": "Approve it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "approve-procedure@procedure:reset-credential/unknown/unknown",
+   "needs": [],
+   "phase": "coordinate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "procedure:reset-credential/unknown/unknown",
+   "verify": "",
+   "visible": false,
+   "wave": 1
+  },
+  {
+   "action": "approve-procedure",
+   "after": [
+    "research-procedure@procedure:restore-data/unknown/unknown"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f1"
+   ],
+   "breaks": "",
+   "do": "Approve it.",
+   "domain": "coordination",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "approve-procedure@procedure:restore-data/unknown/unknown",
+   "needs": [],
+   "phase": "coordinate",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "procedure:restore-data/unknown/unknown",
+   "verify": "",
+   "visible": false,
+   "wave": 1
+  },
+  {
+   "action": "disable-account",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "f3"
+   ],
+   "breaks": "Whoever depends on it.",
+   "do": "Disable.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "gate": "approve",
+   "group": "containment",
+   "how": null,
+   "id": "disable-account@user:m.ortiz",
+   "needs": [],
+   "phase": "contain",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "user:m.ortiz",
+   "verify": "It is seen to hold.",
+   "visible": true,
+   "wave": 2
+  },
+  {
+   "action": "isolate-host",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f1"
+   ],
+   "breaks": "Whoever depends on it.",
+   "do": "Isolate.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "gate": "approve",
+   "group": "containment",
+   "how": null,
+   "id": "isolate-host@device:ws-0142",
+   "needs": [],
+   "phase": "contain",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "device:ws-0142",
+   "verify": "It is seen to hold.",
+   "visible": true,
+   "wave": 2
+  },
+  {
+   "action": "revoke-sessions",
+   "after": [
+    "group:containment"
+   ],
+   "approver": "identity-admin",
+   "because": [
+    "f3"
+   ],
+   "breaks": "Whoever depends on it.",
+   "do": "Revoke sessions.",
+   "domain": "identity",
+   "done": null,
+   "effect": "changes",
+   "gate": "approve",
+   "group": "containment",
+   "how": null,
+   "id": "revoke-sessions@user:m.ortiz",
+   "needs": [],
+   "phase": "contain",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "user:m.ortiz",
+   "verify": "It is seen to hold.",
+   "visible": true,
+   "wave": 2
+  },
+  {
    "action": "rebuild-host",
    "after": [
+    "approve-procedure@procedure:rebuild-host/unknown/unknown",
     "capture-volatile@device:ws-0142",
     "confirm-record@incident",
     "decision:scope-settled",
@@ -931,6 +1266,7 @@
   {
    "action": "remove-scheduled-task",
    "after": [
+    "approve-procedure@procedure:remove-scheduled-task/unknown/unknown",
     "confirm-record@incident",
     "decision:scope-settled",
     "decision:unconfirmed",
@@ -996,6 +1332,7 @@
   {
    "action": "restore-data",
    "after": [
+    "approve-procedure@procedure:restore-data/unknown/unknown",
     "choose-restore-point@device:ws-0142",
     "confirm-record@incident",
     "rebuild-host@device:ws-0142",
@@ -1024,94 +1361,6 @@
    "verify": "It is seen to hold.",
    "visible": false,
    "wave": 5
-  },
-  {
-   "action": "return-to-service",
-   "after": [
-    "confirm-record@incident",
-    "rebuild-host@device:ws-0142",
-    "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
-    "restore-data@device:ws-0142",
-    "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
-    "verify-clean-host@device:ws-0142"
-   ],
-   "approver": "system-owner",
-   "because": [
-    "f1"
-   ],
-   "breaks": "Whoever depends on it.",
-   "do": "Return.",
-   "domain": "endpoint",
-   "done": null,
-   "effect": "changes",
-   "gate": "approve",
-   "group": null,
-   "how": null,
-   "id": "return-to-service@device:ws-0142",
-   "needs": [],
-   "phase": "restore",
-   "restore_before": null,
-   "reversible": "yes",
-   "rollback": "Undo it, or nothing to undo.",
-   "standing": "confirmed",
-   "target": "device:ws-0142",
-   "verify": "It is seen to hold.",
-   "visible": false,
-   "wave": 6
-  },
-  {
-   "action": "revoke-sessions",
-   "after": [
-    "group:containment"
-   ],
-   "approver": "identity-admin",
-   "because": [
-    "f3"
-   ],
-   "breaks": "Whoever depends on it.",
-   "do": "Revoke sessions.",
-   "domain": "identity",
-   "done": null,
-   "effect": "changes",
-   "gate": "approve",
-   "group": "containment",
-   "how": null,
-   "id": "revoke-sessions@user:m.ortiz",
-   "needs": [],
-   "phase": "contain",
-   "restore_before": null,
-   "reversible": "yes",
-   "rollback": "Undo it, or nothing to undo.",
-   "standing": "confirmed",
-   "target": "user:m.ortiz",
-   "verify": "It is seen to hold.",
-   "visible": true,
-   "wave": 2
-  },
-  {
-   "action": "test-responder-access",
-   "after": [],
-   "approver": "incident-lead",
-   "because": [],
-   "breaks": "",
-   "do": "Test access.",
-   "domain": "coordination",
-   "done": null,
-   "effect": "read-only",
-   "gate": "none",
-   "group": null,
-   "how": null,
-   "id": "test-responder-access@incident",
-   "needs": [],
-   "phase": "coordinate",
-   "restore_before": null,
-   "reversible": "yes",
-   "rollback": "Undo it, or nothing to undo.",
-   "standing": "suspected",
-   "target": "incident",
-   "verify": "",
-   "visible": false,
-   "wave": 0
   },
   {
    "action": "verify-absent",
@@ -1170,6 +1419,101 @@
    "verify": "",
    "visible": false,
    "wave": 5
+  },
+  {
+   "action": "lift-isolation",
+   "after": [
+    "confirm-record@incident",
+    "group:containment:done",
+    "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
+    "verify-clean-host@device:ws-0142"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f1"
+   ],
+   "breaks": "Whoever depends on it.",
+   "do": "Lift isolation.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "gate": "approve",
+   "group": null,
+   "how": null,
+   "id": "lift-isolation@device:ws-0142",
+   "needs": [],
+   "phase": "restore",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "device:ws-0142",
+   "verify": "It is seen to hold.",
+   "visible": false,
+   "wave": 6
+  },
+  {
+   "action": "return-to-service",
+   "after": [
+    "confirm-record@incident",
+    "rebuild-host@device:ws-0142",
+    "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
+    "restore-data@device:ws-0142",
+    "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
+    "verify-clean-host@device:ws-0142"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "f1"
+   ],
+   "breaks": "Whoever depends on it.",
+   "do": "Return.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "changes",
+   "gate": "approve",
+   "group": null,
+   "how": null,
+   "id": "return-to-service@device:ws-0142",
+   "needs": [],
+   "phase": "restore",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "device:ws-0142",
+   "verify": "It is seen to hold.",
+   "visible": false,
+   "wave": 6
+  },
+  {
+   "action": "monitor-entity",
+   "after": [
+    "return-to-service@device:ws-0142"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "f1"
+   ],
+   "breaks": "",
+   "do": "Monitor.",
+   "domain": "endpoint",
+   "done": null,
+   "effect": "read-only",
+   "gate": "none",
+   "group": null,
+   "how": null,
+   "id": "monitor-entity@device:ws-0142",
+   "needs": [],
+   "phase": "monitor",
+   "restore_before": null,
+   "reversible": "yes",
+   "rollback": "Undo it, or nothing to undo.",
+   "standing": "confirmed",
+   "target": "device:ws-0142",
+   "verify": "",
+   "visible": false,
+   "wave": 7
   },
   {
    "action": "verify-credential-dead",

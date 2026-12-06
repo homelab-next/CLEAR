@@ -278,6 +278,36 @@ how = "Follow the example runbook for: verify the changed secrets."
 approver = "example forensics team"
 automated = false
 
+[action.approve-procedure]
+how = "Follow the example runbook for: approve the researched procedure."
+approver = "example incident leads"
+automated = false
+
+[action.establish-product]
+how = "Follow the example runbook for: read what the device runs."
+approver = "example platform team"
+automated = false
+
+[action.establish-product-of-account]
+how = "Follow the example runbook for: read which identity system holds the account."
+approver = "example identity team"
+automated = false
+
+[action.establish-product-of-incident]
+how = "Follow the example runbook for: name the identity system."
+approver = "example identity team"
+automated = false
+
+[action.establish-product-of-resource]
+how = "Follow the example runbook for: read what the resource is."
+approver = "example cloud team"
+automated = false
+
+[action.research-procedure]
+how = "Follow the example runbook for: research a procedure from the request."
+approver = "example incident leads"
+automated = false
+
 [[protected]]
 kind = "user"
 name = "breakglass.one"

@@ -147,9 +147,9 @@ class MissingIsNotThrownAway(Built):
         real = lint.problems
         calls = []
 
-        def again(found, *rest):
+        def again(found, *rest, **more):
             calls.append(None)
-            return real(found, *rest) if len(calls) == 1 else ["I01 invented"]
+            return real(found, *rest, **more) if len(calls) == 1 else ["I01 invented"]
 
         with mock.patch.object(lint, "problems", again), self.assertRaises(PlanRejected):
             plan.build(record.Record(with_key()), self.library)

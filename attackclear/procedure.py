@@ -7,7 +7,7 @@ guessed.
 import hashlib
 import re
 
-from .model import ENTITY_KINDS, IDENTITY_ROLES
+from .model import IDENTITY_ROLES
 
 # what a step does that has to be looked up: removing, rebuilding, resetting or rotating, restoring. Lifting a measure,
 # enabling an account and returning to service are not: the binding says how a measure is undone (owner's default)
@@ -57,14 +57,15 @@ def facts(record, target):
             other = {name: system.get(name) for name in other}
         kind, establish = "incident", "incident"
     else:
-        entities = {row["id"]: (kind, row) for kind in ENTITY_KINDS for _, row in record.entities(kind)}
-        eid = next(e for e in sorted(entities) if record.step_target(e) == target)
-        own, row = entities[eid]
+        eid = record.eid_of(target)
+        if eid is None:
+            return None
+        own, row = record.entity(eid)
         holder = eid
-        while holder is not None and entities[holder][0] not in HOLDERS:
-            held = entities[holder][1]
-            holder = next((held[k] for k in ("device", "on", "held_on") if held.get(k) in entities), None)
-        kind = None if holder is None else entities[holder][0]
+        while holder is not None and record.entity(holder)[0] not in HOLDERS:
+            held = record.entity(holder)[1]
+            holder = next((held[k] for k in ("device", "on", "held_on") if held.get(k)), None)
+        kind = None if holder is None else record.entity(holder)[0]
         establish = None if holder is None else record.step_target(holder)
         found = {name: value for name, value in record.platform_of(eid).items() if name != "build"}
         roles = ("operating-system",) + (IDENTITY_ROLES if own == "user" else ())
@@ -84,7 +85,7 @@ def facts(record, target):
     if str(found["platform"]).casefold() == "unknown":
         found["platform"] = None
     missing = [name for name in MISSING[kind] if not found[name]]
-    planted = entities[eid][1].get("kind") if target != "incident" and own == "persistence" else None
+    planted = row.get("kind") if target != "incident" and own == "persistence" else None
     return {**found, **other, "kind": kind, "establish": establish, "of": of, "also": also, "missing": missing,
             "persistence": planted}
 

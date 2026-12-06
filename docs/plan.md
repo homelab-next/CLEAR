@@ -1081,7 +1081,7 @@ def standing(research, approvals: list[dict], action: Action, checks: dict) -> s
 `reversible` are the strictest of the action's and the procedure's (`harsher_than_action: bool`), and `gate` is
 computed from them. `render.procedure(plan, research, key) -> str`: the approver's view (statement, excerpt, host,
 level, retrieval time, danger, check, side by side; conflicts; gaps); everything from a capture escaped and capped.
-Lint I34 to I38 and I41. The linter re-reads the folder through `answer`, `trust`, `danger` and `approval` and never
+Lint I34 to I38 and I42. The linter re-reads the folder through `answer`, `trust`, `danger` and `approval` and never
 through `procedure.Store` (an `ast` test, as for `order`).
 - [ ] Tests: with the fixture approved by two people, the example plan has **the same step ids as before**, both
   added steps done, the removal no longer waiting, its `effect` `destructive` and its gate `two-person`, `values`
@@ -1092,7 +1092,7 @@ through `procedure.Store` (an `ast` test, as for `order`).
 - [ ] Lint, one fault each: the approval step marked done with no approval (I34); the second approver equal to the
   researcher (I34); a locator shifted by one line (I35); a level raised in the plan (I36); an effect lowered (I37);
   `automated = true` (I37); a value of another entity in `values` (I38); the verify step removed because the procedure
-  has its own (I41).
+  has its own (I42).
 
 ### Task 38: Command line, research side, and `docs/research.md`
 **Files:** `cli.py`, `tests/test_cli_research.py`, `docs/research.md`.
@@ -1198,14 +1198,14 @@ STEP --by NAME`, which makes the step `unverified`); `not-checkable` and `no-ref
 `needed(...)["acknowledge"]` and make `two` true. In the plan, each procedure step's `check` is `{"<product>/
 <version>": result}` **for every distinct OS product and version among the waiting steps' targets**; a target whose
 version has no index is `no-reference` for that target alone. The reference effect enters `danger.floor`. The plan's
-`reference_sha256`. Lint I40. `check --binding B --reference DIR` reports the same for a binding's `how` entries and
+`reference_sha256`. Lint I41. `check --binding B --reference DIR` reports the same for a binding's `how` entries and
 never fails on them. A command not found is appended, by the command line only, to `DIR/misses.toml` of the private
 cache (`command, shell, product, version`; nothing else).
 - [ ] Tests: the fixture's command is `validated` for `12.4`; adding a target on `11.2` to the same step shows
   `unknown-option` for that target and blocks only it; a target on `ExampleBSD 9` shows `no-reference`, needs the
   acknowledgement and the second approver, and is never `automated`; an invented option is refused at `research
   check`; an override records the name and yields `unverified`; `misses.toml` holds the command and no host; lint
-  refuses a plan whose check result was altered to `validated` (I40); two runs identical.
+  refuses a plan whose check result was altered to `validated` (I41); two runs identical.
 
 **Ship 3.**
 

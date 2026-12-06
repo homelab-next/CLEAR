@@ -532,6 +532,7 @@ class Record:
         self._data = copy.deepcopy(data)
         self.id, self.author = data["id"], data["author"]
         self.strategy = data.get("strategy", "contain-first")
+        self._targets = None
         self._entities = {row["id"]: (kind, row) for kind in ENTITY_KINDS for row in self._data.get(kind, [])}
 
     @property
@@ -543,6 +544,12 @@ class Record:
 
     def _key(self, eid):
         return key(*self._entities[eid], self._entities)
+
+    def eid_of(self, target):
+        """The id of the entity a step target names, or None."""
+        if self._targets is None:
+            self._targets = {self.step_target(eid): eid for eid in self._entities}
+        return self._targets.get(target)
 
     def entities(self, kind=None):
         chosen = [eid for eid, (found, _) in self._entities.items() if kind in (None, found)]

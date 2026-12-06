@@ -11,7 +11,7 @@ and goes through the linter once more. Nothing is taken out and no edge is dropp
 import hashlib
 import json
 
-from . import derive, lint, order, rules, select, status
+from . import derive, lint, order, procedure, request, rules, select, status
 from . import record as records
 from .model import PHASES, PlanRejected, same
 
@@ -37,6 +37,8 @@ STOP = tuple({"when": when, "halts": halts, "then": then} for when, halts, then 
     ("The attacker is active after containment.", "Eradication and restore.", AGAIN),
     ("A step breaks more than it said it would.", "That step and what waits for it.", AGAIN),
     ("A protected entity turns out to be compromised.", "Every step that depends on it.", AGAIN),
+    ("A researched procedure fails, its source changes or it is withdrawn.",
+     "Every step that waits for its approval.", "Research it again, then plan again."),
 ))
 
 
@@ -91,7 +93,8 @@ def _hold(ordered, library, record, minimum):
     """A decision in front of each step that rests on content below the minimum. Returns the ids held."""
     held = []
     for step in ordered.steps:
-        if step.done is not None:
+        # research waits for nothing but the naming of what is researched (design 7.9)
+        if step.done is not None or {order.RESEARCH, order.ESTABLISH} & set(library.actions[step.action].classes):
             continue
         responses = _statuses(library, record, step.because).values()
         if RANK[status.of_action(library, step.action)] < RANK[minimum] \
@@ -204,12 +207,59 @@ def _untouched(record, library, implied, steps):
     return sorted(out, key=lambda r: r["target"])
 
 
-def _step(step, library, record, implied, binding, ordered, waves, held, group_of, earliest):
+def _techniques(library, record, implied, steps):
+    """The techniques the waiting steps rest on, with MITRE's names: a closed vocabulary."""
+    named = {f["id"]: f.get("technique") for f in (*record.data.get("finding", []), *implied)}
+    found = {number for step in steps for why in step.because
+             for number in (why, named.get(why)) if number in library.skeletons}
+    return [{"id": number, "name": library.name_of(number)} for number in sorted(found)]
+
+
+def _research(library, record, implied, ordered, store, bundle):
+    """One entry for each key that is researched. A request that would carry something of the incident is not written:
+    the entry says why, and the steps go on waiting. The rest of the plan is never held up by it."""
+    found, rules_ = [], request.load_rules(library.data_dir)
+    steps = {s.id: s for s in ordered.steps}
+    for key, waiting in sorted(ordered.procedures.items()):
+        facts = [procedure.facts(record, steps[sid].target) for sid in waiting]
+        asked, refused = None, ["there are no research rules"]
+        if rules_ is not None:
+            first = dict(facts[0], persistence=sorted({f["persistence"] for f in facts if f["persistence"]}))
+            if len({f["platform"] for f in facts}) > 1:
+                first["platform"] = None
+            made = request.build(key, library.actions[steps[waiting[0]].action], first,
+                                 _techniques(library, record, implied, [steps[sid] for sid in waiting]), rules_,
+                                 store.versions())
+            refused = request.leak_problems(made, record, bundle)
+            asked = None if refused else made
+        found.append({
+            "key": key, "steps": waiting, "state": store.state(key),
+            "request": None if asked is None else asked["id"],
+            "request_sha256": None if asked is None else asked["sha256"],
+            "missing": sorted({name for f in facts for name in f["missing"]}), "refused": refused})
+    return found
+
+
+def _approver(step, library):
+    """Whoever may approve the steps a procedure is for approves it (design 7.8)."""
+    action = library.actions[step.action]
+    if order.APPROVAL in action.classes and step.target.startswith(order.PROCEDURE):
+        keyed = library.actions.get(step.target.removeprefix(order.PROCEDURE).partition("/")[0])
+        if keyed is not None:
+            return keyed.approver
+    return action.approver
+
+
+def _step(step, library, record, implied, binding, ordered, waves, held, group_of, earliest, store):
     action = library.actions[step.action]
     bound = (binding or {}).get("action", {}).get(step.action)
     return {
         "id": step.id, "action": step.action, "target": step.target, "title": action.title,
         **{name: getattr(action, name) for name in LABELS},
+        "approver": _approver(step, library),
+        # how it is done, where something is trusted to say: so far only the binding's own runbook
+        "procedure": {"runbook": store.runbook(step.action)}
+        if procedure.procedural(action) and store.runbook(step.action) else None,
         "wave": waves[step.id], "gate": gate(action, step.id in ordered.protected), "group": group_of.get(step.id),
         "after": ordered.graph.before(step.id), "how": dict(bound) if bound else None, "because": step.because,
         "evidence": _evidence(record, implied, step.because), "standing": step.standing,
@@ -244,11 +294,12 @@ def _assumptions(record, implied, loaded, consulted):
     return out
 
 
-def build(record, library, binding_name=None, confirmed=None, min_status=None):
+def build(record, library, binding_name=None, confirmed=None, min_status=None, store=None, bundle=None):
     """The plan of a checked record. confirmed: the confirmation of exactly this record, or None.
 
     Raises PlanConflict for rules that cannot be kept, PlanRejected for a plan the linter refuses, ModuleRejected for
-    content that fails its checks.
+    content that fails its checks. store: where a trusted procedure comes from (None: the binding's runbooks only).
+    bundle: the record's sources, so that nothing in them goes into a research request.
     """
     if min_status is not None and min_status not in MINIMUM:
         raise ValueError(f"unknown status {min_status!r}; valid: {', '.join(MINIMUM)}")
@@ -258,23 +309,25 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
         raise PlanRejected("the confirmation is of another record")
     loaded = library.ruleset()
     binding = None if binding_name is None else library.binding(binding_name)
+    store = procedure.Store(binding=binding) if store is None else store
     implied = derive.implied(record, library)
     contradictions = derive.contradictions(record, implied)
     steps, not_planned = select.steps(record, library, loaded, implied)
     protected = [{"kind": row["kind"], "name": row["name"]}
                  for row in (*data.get("protected", []), *(binding or {}).get("protected", []))]
     ordered = order.apply(steps, record, library, loaded, implied, contradictions, protected,
-                          confirmed=None if confirmed is None else {"by": str(confirmed.get("by", ""))})
+                          confirmed=None if confirmed is None else {"by": str(confirmed.get("by", ""))}, store=store)
     held = set() if min_status is None else _hold(ordered, library, record, min_status)
 
     # of the whole record, so once for the plan
     earliest = derive.earliest(record)
+    research = _research(library, record, implied, ordered, store, bundle)
 
     def assemble(incomplete):
         _blocks(ordered)
         waves = ordered.graph.waves()
         group_of = {member: g["id"] for g in ordered.groups for member in g["members"]}
-        made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of, earliest)
+        made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of, earliest, store)
                 for s in ordered.steps]
         made.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
         gates = {s["id"]: s["gate"] for s in made}
@@ -307,6 +360,11 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
             "done_unmatched": sorted({key for key, _ in select.done_rows(select.View(record, implied))} - planned),
             "not_planned": not_planned,
             "untouched": _untouched(record, library, implied, ordered.steps),
+            "research": research,
+            "procedures_sha256": store.sha256(),
+            # no command reference yet (task 43)
+            "reference_sha256": None,
+            "as_of": store.as_of,
             "missing_here": [] if binding is None else library.missing(binding, [s["action"] for s in made]),
             "steps": made,
             "decisions": [{**d, "wave": waves[d["id"]]} for d in ordered.decisions],
@@ -320,10 +378,10 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
         return found
 
     found = assemble([])
-    problems = lint.problems(found, record, library)
+    problems = lint.problems(found, record, library, bundle=bundle)
     if problems and all(isinstance(line, lint.Missing) for line in problems):
         found = assemble(_leave_to_a_person(ordered, problems, library, confirmed))
-        problems = lint.problems(found, record, library)
+        problems = lint.problems(found, record, library, bundle=bundle)
     if problems:
         raise PlanRejected("\n".join(problems))
     return found

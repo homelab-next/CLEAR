@@ -32,7 +32,8 @@ ACTION_NAME = re.compile(r"[a-z][a-z0-9-]{2,39}")
 ACTION_KEYS = ("author", "title", "phase", "domain", "target", "classes", "effect", "reversible", "rollback",
                "approver", "needs", "do", "breaks", "verify", "visible", "visible_how", "platforms")
 # an action applies to an entity, to the incident as a whole or (a hunt) to a technique
-ACTION_TARGETS = (*ENTITY_KINDS, "incident", "technique")
+# "procedure": a procedure by its key (design 7.9), which only research and its approval apply to
+ACTION_TARGETS = (*ENTITY_KINDS, "incident", "technique", "procedure")
 ACTION_CAPS = {"author": 100, "title": 80, "do": 600, "breaks": 400, "verify": 400, "rollback": 400,
                "visible_how": 300, "needs": 200}
 NEEDS = 6
@@ -502,7 +503,8 @@ EFFECT_LEVELS = ("read-only", "changes", "irreversible")
 LIMITS = ("max_age_days", "advisory_age_days", "span_lines", "span_chars", "excerpt_public", "per_source_public")
 _PLACEHOLDER = re.compile(r"[a-z][a-z_]{1,39}")
 RULE_KINDS = ("before", "together", "gate")
-RELATE = ("same", "incident", *FINDING_RELATIONS)
+# procedure: the first step is on the procedure the then step needs
+RELATE = ("same", "incident", "procedure", *FINDING_RELATIONS)
 # (required, optional) keys of a rule of each kind, besides the ones every rule has
 _RULE_SHARED = ("id", "kind", "why", "risk"), ("where", "when")
 _RULE_KEYS = {"before": (("first", "then", "relate"), ("ensure",)),
@@ -514,7 +516,7 @@ _WHEN = re.compile(r"answer:([a-z_]+)(=|!=)(yes|no)")
 _TECHNIQUE = re.compile(r"T\d{4}(\.\d{3})?")
 # then: filters; "eradication" is every action of the eradicate phase
 WHERE = (*(f"then:{f}" for f in (*FINDING_STATES, "protected", "weak-identity", "unconfirmed", "irreversible",
-                                 "changing", "contradicted", "eradication")),)
+                                 "changing", "contradicted", "eradication", "procedural")),)
 # first:identity-plane: the first step acts in the identity plane (its action's domain is identity, or its target, or
 # what that lives on, is a directory)
 FIRST_WHERE = (*(f"first:{f}" for f in FINDING_STATES), "first:identity-plane")

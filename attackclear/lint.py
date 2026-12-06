@@ -7,7 +7,7 @@ module or a plan changed afterwards cannot be served. A plan with any line retur
 I18, I19 and I20 are the owner's changes of R07, R04 and R12 (docs/decisions.md); I21 is that a contradiction is
 decided before anything is changed on what it touches; I22 is R10, I23 is R15, I24 R09, I25 R11, I26 R14, I27 R16,
 I28 R17, I29 R20, I30 R21 and I31 R23; I40 is that a plan with something missing says so and waits for a person; I44
-that what no step acts on is listed. docs/notes.md has the table of rules and invariants, and what is only partly
+that what no step acts on is listed. I32, I33 and I39, of research, are in lint_research.py. docs/notes.md has the table of rules and invariants, and what is only partly
 restated.
 """
 
@@ -15,7 +15,7 @@ import ast
 import datetime
 import re
 
-from . import derive
+from . import derive, lint_research
 from . import record as records
 from .model import GATES, ROLES, ModuleRejected
 
@@ -318,6 +318,8 @@ class _Plan:
                 kind = "incident"
             elif target.startswith("technique:") and technique in self.library.skeletons:
                 kind = "technique"
+            elif target.startswith("procedure:"):
+                kind = "procedure"          # which procedures there may be: I32
             else:
                 kind = self.kind(self.targets.get(target))
             if kind is None:
@@ -1461,7 +1463,7 @@ class _Plan:
         return out
 
 
-def problems(plan, record, library):
+def problems(plan, record, library, store=None, bundle=None):
     """What is wrong with a plan, each line starting with its invariant; an empty list is clean."""
     if out := _shape(plan):
         return out
@@ -1474,4 +1476,4 @@ def problems(plan, record, library):
         return out          # nothing can be said to precede anything
     for name in sorted(n for n in dir(made) if n[:1] == "i" and n[1:3].isdigit() and n[1:3] != "01"):
         out += getattr(made, name)()
-    return out
+    return out + lint_research.problems(made, bundle)

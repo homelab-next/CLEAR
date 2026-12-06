@@ -15,7 +15,9 @@ CLASSES = ("coordinate", "confirm-record", "responder-access", "preserve-volatil
            "attacker-visible", "destroys-volatile", "destroys-disk", "locate", "credential-reset", "clean-path",
            "remove", "rebuild", "restore-point", "restore", "return", "lift", "verify", "monitor", "temporary",
            "data-loss", "lockout-check", "handover",
-           "preserve-logs", "revoke-sessions", "second-reset")
+           "preserve-logs", "revoke-sessions", "second-reset",
+           # design 7.9: looking a procedure up, a person approving it, and reading a product that is missing
+           "research", "procedure-approval", "establish")
 # what a product named in a record is to the incident (design 7.2)
 PRODUCT_ROLES = ("operating-system", "identity-provider", "directory", "mail", "hypervisor", "backup", "application",
                  "network-device", "malware-family", "other")

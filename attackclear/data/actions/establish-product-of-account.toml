@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Establish which identity system holds the account"
+phase = "locate"
+domain = "identity"
+target = "user"
+classes = ["establish"]
+effect = "read-only"
+reversible = "yes"
+approver = "incident-lead"
+do = "Read the product name and version from the system itself or from its inventory, add them to the record with where they were read, and plan again."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

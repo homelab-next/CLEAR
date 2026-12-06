@@ -861,8 +861,8 @@ Written in `lint.py` from this section, without the planner's research code, re-
 | I37 | labels: each procedure step is at least as strict as the danger screen and the command reference say; the plan step at least as strict as its action and its procedure; the gate follows (I11); `automated` is false without a verified use |
 | I38 | no step carries a refused danger class; no `command` holds an instance value; `values` hold only values of the step's own target |
 | I39 | every request named in `research[]` equals the request computed from the record, and no identity value or candidate of the incident occurs in it |
-| I40 | each command's check (8.5) is stated per target OS family and version; none is `unknown-command` or `unknown-option`; an `unverified` one is acknowledged |
-| I41 | R15 is untouched by a procedure: the verification step of I23 exists and is not a procedure step |
+| I41 | each command's check (8.5) is stated per target OS family and version; none is `unknown-command` or `unknown-option`; an `unverified` one is acknowledged |
+| I42 | R15 is untouched by a procedure: the verification step of I23 exists and is not a procedure step |
 
 Mutations the scenarios must refuse: the edge from approval dropped (I32); an approval forged for another hash (I34);
 the researcher approving (I34); an excerpt's line range shifted (I35); a host's level raised in the answer (I36); an
