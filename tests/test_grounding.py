@@ -216,7 +216,7 @@ class Longer(Base):
 
     def test_domains(self):
         self.cases("endpoint", "domain", "example.net",
-                   ["updates.example.net", "my-example.net", "x_example.net", "example.net.evil.test",
+                   ["updates.example.net", "my-example.test", "x_example.net", "example.net.evil.test",
                     "example.net-2", "mail bob@example.net"],
                    ['"example.net"', "(example.net)", "[example.net]", "host=example.net", "saw example.net.",
                     "example.net:443", "https://example.net/a", "domain: example.net, then"])

@@ -1,4 +1,4 @@
 Thu 19 Mar about 11:00. The web team found a file, thumb.php, in the uploads folder of web server WEB-07. They did not put it there.
 WEB-07 runs ExampleLinux 9.1 with Examplehttp 2.4.
-The folder customer-exports on WEB-07 holds exported customer records. The network team saw about 4 GB leave WEB-07 for files.storage-example.net in the night.
+The folder customer-exports on WEB-07 holds exported customer records. The network team saw about 4 GB leave WEB-07 for files.storage.example.net in the night.
 Nobody else is known to be affected.

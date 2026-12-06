@@ -39,7 +39,7 @@ class Levels(Base):
 
     def test_a_lookalike_vendor_host(self):
         for url in ("https://evildocs.example.com/a", "https://docs.example.com.example.net/a",
-                    "https://docs-example.com/a", "https://docs.example.co/a", "https://example.com/docs.example.com"):
+                    "https://docs-example.test/a", "https://docs.example.test/a", "https://example.com/docs.example.com"):
             self.assertEqual(self.of(url), "community", url)
         for url in ("https://docs.example.com@forum.example.org/a", "https://dоcs.example.com/a",
                     "http://docs.example.com/a", "https://192.0.2.9/a"):

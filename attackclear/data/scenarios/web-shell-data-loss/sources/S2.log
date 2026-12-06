@@ -1,4 +1,4 @@
 2026-03-19T01:12:40Z WEB-07 POST /uploads/thumb.php 200 from 198.51.100.61
 2026-03-19T01:13:02Z WEB-07 file created /var/www/uploads/thumb.php by www-data
-2026-03-19T02:20:15Z WEB-07 connect files.storage-example.net 198.51.100.88:443 bytes_out=4012345678
+2026-03-19T02:20:15Z WEB-07 connect files.storage.example.net 198.51.100.88:443 bytes_out=4012345678
 2026-03-19T02:21:00Z WEB-07 read /srv/exports/customer-exports/ by www-data count=18200

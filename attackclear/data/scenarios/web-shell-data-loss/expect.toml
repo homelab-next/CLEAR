@@ -9,7 +9,7 @@ waits = [
     ["rotate-exposed-secrets@incident", "rotate-exposed-secrets/unknown/unknown"],
 ]
 include = [
-    "isolate-host@device:web-07", "block-endpoint@endpoint:198.51.100.61", "block-endpoint@endpoint:files.storage-example.net",
+    "isolate-host@device:web-07", "block-endpoint@endpoint:198.51.100.61", "block-endpoint@endpoint:files.storage.example.net",
     "capture-volatile@device:web-07", "preserve-logs@device:web-07",
     "preserve-artefact@persistence:web-shell/thumb.php@web-07",
     "remove-web-shell@persistence:web-shell/thumb.php@web-07", "verify-absent@persistence:web-shell/thumb.php@web-07",
@@ -33,7 +33,7 @@ unordered = [
     ["preserve-artefact@persistence:web-shell/thumb.php@web-07", "isolate-host@device:web-07"],
     ["research-procedure@procedure:remove-web-shell/examplelinux/9.1/examplehttp/2.4", "isolate-host@device:web-07"],
 ]
-together = [["isolate-host@device:web-07", "block-endpoint@endpoint:198.51.100.61", "block-endpoint@endpoint:files.storage-example.net"]]
+together = [["isolate-host@device:web-07", "block-endpoint@endpoint:198.51.100.61", "block-endpoint@endpoint:files.storage.example.net"]]
 decisions = ["notification", "scope-settled"]
 gates = { "remove-web-shell@persistence:web-shell/thumb.php@web-07" = "two-person", "rotate-exposed-secrets@incident" = "two-person", "isolate-host@device:web-07" = "approve" }
 harden = ["M1018", "M1021", "M1042"]

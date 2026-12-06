@@ -21,7 +21,7 @@ at = ["S2:L2"]
 
 [[endpoint]]
 id = "e1"
-domain = "files.storage-example.net"
+domain = "files.storage.example.net"
 ip = "198.51.100.88"
 at = ["S1:L3", "S2:L3"]
 
