@@ -110,7 +110,8 @@ class Fuzz(unittest.TestCase):
                         if role == "incident-lead" and not wanted["two"] and action.approver != role:
                             continue
                         approval.approve(out.parent, research, by, role, "2026-03-05", version, [],
-                                         wanted["acknowledge"], [], (), action, checked)
+                                         wanted["acknowledge"], [], (), action, checked,
+                                         sha256=answer.sha256(research))
                 try:
                     after = plan.build(made, self.library, confirmed=confirmation,
                                        store=procedure.Store(incident=folder), bundle=None)

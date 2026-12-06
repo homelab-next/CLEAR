@@ -49,6 +49,7 @@ class Base(unittest.TestCase):
         return self.research
 
     def approve(self, row, models=()):
+        row = {"sha256": answer.sha256(self.research), **row}
         approval.approve(self.root, self.research, models=models, action=self.action, checked=self.checked, **row)
 
     def standing(self, models=()):

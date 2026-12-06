@@ -30,7 +30,7 @@ def person(name):
 def checks_of(research, asked, library, record=None, bundle=None, table=None, models=()):
     """What this answer passes against this request: {"problems", "levels", "flagged", "floors": {step n: (effect,
     reversible)}, "classes": {step n: [danger]}, "unverified", "gaps", "danger", "local", "asserted": {step n: name},
-    "conflicts": {id: the position followed}, "versions", "request_sha256", "notes"}. table: the trust table (None:
+    "conflicts": {id: the position followed}, "versions", "request_sha256", "procedure_sha256", "notes"}. table: the trust table (None:
     the shipped one); models: names that are a model's."""
     rules = request.load_rules(library.data_dir)
     if rules is None:
@@ -39,10 +39,11 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     screen = danger.load_table(library.data_dir)
     out = {"problems": [], "levels": {}, "flagged": [], "floors": {}, "classes": {}, "unverified": [], "gaps": [],
            "danger": [], "local": [], "asserted": {}, "conflicts": {}, "versions": [], "notes": [],
-           "request_sha256": asked["sha256"]}
+           "request_sha256": asked["sha256"], "procedure_sha256": None}
     if research.answer is None:
         out["problems"] = ["there is no answer"]
         return out
+    out["procedure_sha256"] = answer.sha256(research)
     out["problems"] = answer.grounding_problems(research, asked, record, bundle, rules["limits"])
     if answer.format_problems(research.answer, asked) or answer.provenance_problems(research):
         return out          # what is not well formed is not read further
@@ -193,9 +194,15 @@ def standing(research, approvals, action, checked, models=()):
     return "approved" if counted(research, approvals, action, checked, models)["approved"] else "checked"
 
 
-def approve(folder, research, by, role, date, version, chose, acknowledged, cleared, models, action, checked):
-    """Append one person's approval to folder/approvals.toml. Anything that would approve nothing raises
-    ProcedureRejected and writes nothing."""
+def approve(folder, research, by, role, date, version, chose, acknowledged, cleared, models, action, checked, *,
+            sha256):
+    """Append one person's approval to folder/approvals.toml. sha256: the hash of the procedure that the approver was
+    shown; the folder as it is now must hash to it. Anything that would approve nothing raises ProcedureRejected and
+    writes nothing."""
+    if research.answer is None or sha256 != answer.sha256(research):
+        raise ProcedureRejected("the procedure is not the one that was shown: its hash is "
+                                f"{answer.sha256(research) if research.answer is not None else 'none'}, not "
+                                f"{str(sha256)[:64]!r}; show it again and read it again")
     if checked["problems"]:
         raise ProcedureRejected("the answer fails its checks, so it is not approved: "
                                 + "; ".join(checked["problems"][:10]))

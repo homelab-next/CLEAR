@@ -579,9 +579,9 @@ def research_approve(args):
     (_, _, research, checked, _), = _judge(args, found, root, [args.id])
     models = [*_models(args), *found[2]["record"].data.get("proposed_by", [])]
     approving.approve(root, research, args.by, args.role, args.date, args.version, args.choose or [], args.ack or [],
-                     args.clear or [], models, action, checked)
+                     args.clear or [], models, action, checked, sha256=args.sha256)
     state = approving.standing(research, approving.read(root), action, checked, models)
-    _say(f"approved {args.id} ({key}) by {args.by.strip()} on {args.date}: now {state}")
+    _say(f"approved {args.id} ({key}) procedure_sha256 {args.sha256} by {args.by.strip()} on {args.date}: now {state}")
     return 0
 
 
@@ -830,6 +830,7 @@ def parser():
             one_.add_argument("--role", required=True)
             one_.add_argument("--date", required=True, help="YYYY-MM-DD")
             one_.add_argument("--version", required=True)
+            one_.add_argument("--sha256", required=True, help="the procedure_sha256 that show printed")
             one_.add_argument("--choose", action="append", metavar="CONFLICT=POSITION")
             one_.add_argument("--ack", action="append", metavar="WHAT")
             one_.add_argument("--clear", action="append", metavar="SOURCE")

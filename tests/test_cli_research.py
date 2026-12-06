@@ -56,6 +56,12 @@ class Base(unittest.TestCase):
                 "--title", row["title"])
             self.assertEqual(code, 0, out + err)
 
+    def shown(self):
+        """The procedure_sha256 that show prints, as an approver reads it."""
+        code, out, err = self.research("show", self.rid, "--binding", "synthetic-stack")
+        self.assertEqual(code, 0, out + err)
+        return next(line.split(": ")[1] for line in out.splitlines() if "procedure_sha256: " in line)
+
     def written(self):
         text = (researching.FOLDER / "answer.toml").read_text(encoding="utf-8")
         text = text.replace("@REQUEST@", self.rid).replace("@SHA256@", self.asked["sha256"])
@@ -63,7 +69,7 @@ class Base(unittest.TestCase):
 
     def approve(self, by, role, *more):
         return self.research("approve", self.rid, "--by", by, "--role", role, "--date", "2026-03-05",
-                             "--version", "12.4", "--choose", "disable-first=at-once", "--ack", "gap:rollback",
+                             "--version", "12.4", "--sha256", self.shown(), "--choose", "disable-first=at-once", "--ack", "gap:rollback",
                              "--ack", "unverified:step-1", "--ack", "unverified:step-2",
                              "--ack", "unverified:verification-1", "--binding", "synthetic-stack", *more)
 
@@ -116,7 +122,8 @@ class WholePath(Base):
         self.assertEqual(self.approve("model-x", "system-owner", "--model", "model-x")[0], 1)
         self.assertEqual(self.approve("j.doe", "network-admin")[0], 1)
         code, _, err = self.research("approve", self.rid, "--by", "j.doe", "--role", "system-owner", "--date",
-                                     "2026-03-05", "--version", "12.4", "--binding", "synthetic-stack")
+                                     "2026-03-05", "--version", "12.4", "--sha256", self.shown(), "--binding",
+                                     "synthetic-stack")
         self.assertEqual(code, 1)
         self.assertIn("disable-first", err)
         self.assertFalse((self.folder / "research" / "approvals.toml").exists())
@@ -180,3 +187,41 @@ class WholePath(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApprovalBindsWhatWasShown(Base):
+    def ready(self):
+        self.captured()
+        self.research("new-answer", self.rid, "--binding", "synthetic-stack")
+        self.written()
+
+    def test_show_prints_both_hashes(self):
+        self.ready()
+        _, out, _ = self.research("show", self.rid, "--binding", "synthetic-stack")
+        self.assertRegex(out, r"procedure_sha256: [0-9a-f]{64}")
+        self.assertIn(f"request_sha256: {self.asked['sha256']}", out)
+
+    def test_a_folder_changed_after_show_is_not_approved(self):
+        self.ready()
+        shown = self.shown()
+        path = self.folder / "research" / self.rid / "answer.toml"
+        path.write_text(path.read_text().replace("Delete", "Remove", 1))
+        code, _, err = self.research("approve", self.rid, "--by", "j.doe", "--role", "system-owner", "--date",
+                                     "2026-03-05", "--version", "12.4", "--sha256", shown,
+                                     "--choose", "disable-first=at-once", "--binding", "synthetic-stack")
+        self.assertEqual(code, 1)
+        self.assertIn("not the one that was shown", err)
+        self.assertFalse((self.folder / "research" / "approvals.toml").exists())
+
+    def test_approve_without_a_hash_is_a_usage_error(self):
+        self.ready()
+        with self.assertRaises(SystemExit) as found:
+            self.research("approve", self.rid, "--by", "j.doe", "--role", "system-owner", "--date", "2026-03-05",
+                          "--version", "12.4", "--binding", "synthetic-stack")
+        self.assertEqual(found.exception.code, 2)
+
+    def test_a_matching_hash_approves(self):
+        self.ready()
+        code, out, err = self.approve("j.doe", "system-owner")
+        self.assertEqual(code, 0, out + err)
+        self.assertIn(self.shown(), out)

@@ -263,6 +263,8 @@ def procedure(plan, research, key, checked):
         return out
 
     out = [f"# Procedure for {ident(key)}", "",
+           f"- procedure_sha256: {checked.get('procedure_sha256') or 'none'}",
+           f"- request_sha256: {checked['request_sha256']}",
            f"- steps that wait for it: {_listed(waiting)}",
            f"- researcher: {inert(found.get('researcher', 'not said'))}; result: {inert(found.get('result', ''))}",
            "- Open each address yourself: nothing here has fetched it. Whether a statement means what its source "

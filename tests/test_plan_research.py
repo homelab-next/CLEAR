@@ -67,7 +67,8 @@ class Base(unittest.TestCase):
                  "acknowledged": wanted["acknowledge"], "cleared": wanted["clear"], "date": "2026-03-05",
                  "version": "12.4", **more}
         approval.approve(self.out.parent, research, by, role, models=(),
-                         action=self.library.actions[researching.ACTION], checked=checked, **given)
+                         action=self.library.actions[researching.ACTION], checked=checked,
+                         sha256=answer.sha256(research), **given)
 
     def both(self, **more):
         self.approve(**more)
