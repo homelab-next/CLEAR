@@ -1,0 +1,50 @@
+# The executor's contract
+
+CLEAR plans. It never takes an action, contacts nothing and writes no ledger. An executor (CASE, any other agent, or a
+person) does the work under these rules.
+
+## What an executor may do
+1. Execute only what `next` returns, from a plan whose hash the ledger names.
+2. Obtain each gate's approval from a person, showing CLEAR's text for the step (`approval PLAN NODE`): what, on what,
+   effect, what breaks, how to roll back, why now, on what evidence. A group is one request covering its members.
+3. Put each decision to the role that decides it. No answer means "do not proceed".
+4. Record every step in a ledger.
+5. Treat a refused, skipped or failed step as never having happened: nothing that waits for it starts.
+6. Halt on a failed verification or any stop condition of the plan, add what happened to the record, plan again.
+
+## What an executor never does
+- An agent **never runs `record confirm`** and **never writes `confirmations.toml`**. Confirming a record is a
+  person's act, and the file that holds it is writable by anyone who can write the incident folder. CASE must gate
+  both: the command and the file are outside what any of its agents may do.
+- It never edits a plan, a record's confirmation or a procedure approval, and never answers a decision itself.
+- A ledger line never confirms a record or approves a procedure: only the next plan says either is done.
+
+## The ledger (`clear-ledger/1`)
+One JSON object a line. The first names the plan:
+
+    {"schema": "clear-ledger/1", "plan_sha256": "<the plan's sha256>"}
+
+Each other says what became of one node; the latest line of a node counts:
+
+    {"node": "isolate-host@device:ws-0142", "state": "verified", "by": "j.doe", "at": "2026-03-03T11:02:00Z",
+     "evidence": "the console shows it isolated"}
+
+- States: `approved`, `running`, `done`, `verified`, `failed`, `skipped`, `rolled-back`, and for a decision only
+  `answered`, with `"answer"`: `proceed`, `plan again`, `do not proceed` or `stop`.
+- A step that only reads counts when `done`; any other when `verified`.
+- A research step's `evidence` names the folder it returned (its request id).
+- `failed`, `rolled-back`, `plan again` and `stop` halt everything. So does a line saying a step ran before what it
+  waits for was done.
+
+A new plan needs a new ledger. What was done goes into the record as `[[done]]`, by a person, so that the new plan says
+so; what was done out of order is planned again.
+
+## One walk through
+    clearplan plan DIR --format json --out plan.json      # exit 3: served, and incomplete
+    printf '{"schema":"clear-ledger/1","plan_sha256":"%s"}\n' "<sha256 of plan.json>" > ledger.jsonl
+    clearplan next plan.json --ledger ledger.jsonl        # the responder channel, the captures, the hunts, research
+    clearplan approval plan.json group:containment        # what the approver of the one move is shown
+    ...append a line for each step run and each decision answered, and ask `next` again...
+    clearplan diff plan.json new-plan.json                # after the record changed
+
+`next` is a pure function of the plan and the ledger. `lint PLAN --record DIR` checks a plan again before it is used.

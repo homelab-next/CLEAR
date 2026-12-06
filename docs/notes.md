@@ -560,3 +560,12 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
 - `undetected` needs the sources' kinds, so it is null where `plan.build` is given no bundle (the command gives it one).
 - The monitoring period is the binding's `monitor_days`, else 30. Accounts and blocked addresses have no monitoring
   step; `monitor.also_watch` names them.
+
+## Task 30: ledger, next, diff
+- Stricter than the plan's words: a ledger line never satisfies `confirm-record` or `approve-procedure`; without a
+  confirmed record nothing that changes is offered; a node recorded as run (or answered proceed) before what it waits
+  for halts everything. "A decision answered stop" is read as `plan again` or `stop`; `do not proceed` blocks what waits
+  for it and nothing else, so that one refusal does not stop containment elsewhere.
+- `diff` also gives `changed_groups` and `unblocked`.
+- A confirmation is a file anyone with the folder can write; `executor.md` says an agent never runs `record confirm`
+  or writes `confirmations.toml`, and that CASE gates both (review L8).
