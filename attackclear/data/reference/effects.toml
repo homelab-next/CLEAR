@@ -84,6 +84,62 @@ shell = "powershell"
 verb = "Uninstall"
 effect = "destructive"
 
+# cloud operations: by the leading word of the operation, when the HTTP method does not say (POST is not one that does)
+[[verb]]
+shell = "aws"
+verb = "Describe"
+effect = "read-only"
+
+[[verb]]
+shell = "aws"
+verb = "List"
+effect = "read-only"
+
+[[verb]]
+shell = "aws"
+verb = "Get"
+effect = "read-only"
+
+[[verb]]
+shell = "aws"
+verb = "Delete"
+effect = "destructive"
+
+[[verb]]
+shell = "aws"
+verb = "Terminate"
+effect = "destructive"
+
+[[verb]]
+shell = "aws"
+verb = "Purge"
+effect = "destructive"
+
+[[verb]]
+shell = "other"
+verb = "list"
+effect = "read-only"
+
+[[verb]]
+shell = "other"
+verb = "get"
+effect = "read-only"
+
+[[verb]]
+shell = "other"
+verb = "search"
+effect = "read-only"
+
+[[verb]]
+shell = "other"
+verb = "delete"
+effect = "destructive"
+
+[[verb]]
+shell = "other"
+verb = "purge"
+effect = "destructive"
+
 # cloud operations: by the HTTP method, where a model gives one
 [[method]]
 method = "GET"

@@ -1,0 +1,7 @@
+{
+ "pagination": {
+  "DescribeThings": {
+   "input_token": "NextToken"
+  }
+ }
+}

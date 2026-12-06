@@ -1,0 +1,47 @@
+{
+ "description": "PROSE",
+ "name": "exsvc",
+ "resources": {
+  "things": {
+   "methods": {
+    "delete": {
+     "httpMethod": "DELETE",
+     "id": "exsvc.things.delete",
+     "parameters": {
+      "force": {
+       "location": "query",
+       "type": "boolean"
+      },
+      "name": {
+       "location": "path",
+       "type": "string"
+      }
+     }
+    },
+    "search": {
+     "httpMethod": "POST",
+     "id": "exsvc.things.search",
+     "parameters": {}
+    }
+   },
+   "resources": {
+    "parts": {
+     "methods": {
+      "get": {
+       "httpMethod": "GET",
+       "id": "exsvc.things.parts.get",
+       "parameters": {
+        "name": {
+         "description": "PROSE",
+         "location": "path",
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "version": "v1"
+}

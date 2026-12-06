@@ -2,3 +2,6 @@ __pycache__/
 .cache/
 build/
 *.egg-info/
+reference-cache/
+_sources/
+refcache-out/

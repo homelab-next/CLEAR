@@ -1,0 +1,10 @@
+{
+ "paths": {
+  "/o": {
+   "get": {
+    "operationId": "O_List"
+   }
+  }
+ },
+ "swagger": "2.0"
+}

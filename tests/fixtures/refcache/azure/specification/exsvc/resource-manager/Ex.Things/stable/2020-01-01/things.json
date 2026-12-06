@@ -1,0 +1,59 @@
+{
+ "info": {
+  "title": "x",
+  "version": "2020-01-01"
+ },
+ "parameters": {
+  "ApiVersion": {
+   "description": "PROSE",
+   "in": "query",
+   "name": "api-version",
+   "required": true,
+   "type": "string"
+  }
+ },
+ "paths": {
+  "/things": {
+   "get": {
+    "description": "PROSE",
+    "operationId": "Things_List",
+    "parameters": [
+     {
+      "$ref": "#/parameters/ApiVersion"
+     },
+     {
+      "in": "query",
+      "name": "filter",
+      "type": "string"
+     }
+    ]
+   }
+  },
+  "/things/{name}": {
+   "delete": {
+    "operationId": "Things_Delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "type": "string"
+     }
+    ]
+   },
+   "put": {
+    "operationId": "Things_Create",
+    "parameters": [
+     {
+      "in": "body",
+      "name": "parameters",
+      "schema": {
+       "type": "object"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "swagger": "2.0"
+}

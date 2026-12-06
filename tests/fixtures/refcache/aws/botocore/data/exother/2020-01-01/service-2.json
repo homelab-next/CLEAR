@@ -1,0 +1,83 @@
+{
+ "metadata": {
+  "apiVersion": "2020-01-01",
+  "endpointPrefix": "exsvc",
+  "serviceId": "Other"
+ },
+ "operations": {
+  "DeleteThing": {
+   "documentation": "SOME PROSE THAT MUST NOT BE COPIED",
+   "http": {
+    "method": "POST",
+    "requestUri": "/"
+   },
+   "input": {
+    "shape": "DeleteThingRequest"
+   },
+   "name": "DeleteThing"
+  },
+  "DescribeThings": {
+   "documentation": "SOME PROSE THAT MUST NOT BE COPIED",
+   "http": {
+    "method": "POST",
+    "requestUri": "/"
+   },
+   "input": {
+    "shape": "DescribeThingsRequest"
+   },
+   "name": "DescribeThings"
+  },
+  "PutThingTag": {
+   "documentation": "SOME PROSE THAT MUST NOT BE COPIED",
+   "http": {
+    "method": "POST",
+    "requestUri": "/"
+   },
+   "input": {
+    "shape": "PutThingTagRequest"
+   },
+   "name": "PutThingTag"
+  }
+ },
+ "shapes": {
+  "DeleteThingRequest": {
+   "members": {
+    "ThingId": {
+     "shape": "S"
+    }
+   },
+   "type": "structure"
+  },
+  "DescribeThingsRequest": {
+   "members": {
+    "DryRun": {
+     "shape": "Flag"
+    },
+    "ThingIds": {
+     "shape": "Ids"
+    }
+   },
+   "type": "structure"
+  },
+  "Flag": {
+   "type": "boolean"
+  },
+  "Ids": {
+   "type": "list"
+  },
+  "PutThingTagRequest": {
+   "members": {
+    "TagKey": {
+     "shape": "S"
+    },
+    "ThingId": {
+     "shape": "S"
+    }
+   },
+   "type": "structure"
+  },
+  "S": {
+   "type": "string"
+  }
+ }
+}

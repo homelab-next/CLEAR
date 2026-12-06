@@ -1,6 +1,7 @@
 # What the command reference indexes (design 8.1): packages, modules and services whose commands touch processes,
 # services, scheduled jobs, files and permissions, accounts and groups, network rules, cloud identities and cloud
-# resources. Everything in a listed one is indexed. Names only; no reference text is kept here.
+# resources. Everything in a listed one is indexed. A name is what the source calls it: the folder of a botocore
+# service or of an Azure specification, a discovery document's name, a PowerShell module. Names only; no reference text is kept here.
 author = "claude-sonnet-5-5"
 
 [[platform]]
@@ -149,28 +150,33 @@ kinds = ["organisation"]
 
 [[package]]
 platform = "azure"
-name = "Microsoft.Authorization"
+name = "authorization"
 kinds = ["identity"]
 
 [[package]]
 platform = "azure"
-name = "Microsoft.Compute"
+name = "compute"
 kinds = ["compute"]
 
 [[package]]
 platform = "azure"
-name = "Microsoft.Network"
+name = "network"
 kinds = ["network-rule"]
 
 [[package]]
 platform = "azure"
-name = "Microsoft.KeyVault"
+name = "keyvault"
 kinds = ["key", "secret"]
 
 [[package]]
 platform = "azure"
-name = "Microsoft.Storage"
+name = "storage"
 kinds = ["storage"]
+
+[[package]]
+platform = "azure"
+name = "resources"
+kinds = ["resource", "network-rule"]
 
 [[package]]
 platform = "gcp"

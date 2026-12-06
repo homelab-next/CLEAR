@@ -1,0 +1,53 @@
+# What the command reference is built from (design 8.1, 8.2), pinned by commit. The owner decides the pins (plan
+# question 16); this file is the one place that says which. Licences were read from each repository's own licence
+# file on 2026-12-06 (see README.md and docs/notes.md).
+#
+# sha256 is the hash of the archive that codeload serves for the commit. It is empty until someone has fetched the
+# archive once with `fetch.py --record`, read the hash it prints and pinned it here; a source with no hash is refused
+# without --record, and a hash that does not match is always refused.
+
+[[source]]
+name = "powershell-docs"
+repo = "MicrosoftDocs/PowerShell-Docs"
+commit = "c142a568eefad9841eb4beb39b0265ffff9a182c"
+licence = "CC-BY-4.0 (documentation), MIT (code)"
+licence_file = "LICENSE.md"
+keep = ["reference/5.1/", "reference/7.4/"]
+sha256 = ""
+
+[[source]]
+name = "windowsserverdocs"
+repo = "MicrosoftDocs/windowsserverdocs"
+commit = "cadbfed605b566125b8a41402e7e375e37238ed1"
+licence = "CC-BY-4.0 (documentation), MIT (code)"
+licence_file = "LICENSE"
+keep = ["WindowsServerDocs/administration/windows-commands/"]
+sha256 = ""
+
+[[source]]
+name = "botocore"
+repo = "boto/botocore"
+commit = "eafc5e206d781347b74210db3059608ca0e8a284"
+licence = "Apache-2.0"
+licence_file = "LICENSE.txt"
+keep = ["botocore/data/"]
+sha256 = ""
+
+[[source]]
+name = "azure-rest-api-specs"
+repo = "Azure/azure-rest-api-specs"
+commit = "8e8e976d905118afc4132737d6ffcadf000a1b3f"
+licence = "MIT"
+licence_file = "LICENSE"
+keep = ["specification/"]
+max_bytes = 1500000000
+sha256 = ""
+
+[[source]]
+name = "google-api-python-client"
+repo = "googleapis/google-api-python-client"
+commit = "9c50dc5c752016852b836e5f0805acce37a1ab6f"
+licence = "Apache-2.0"
+licence_file = "LICENSE"
+keep = ["googleapiclient/discovery_cache/documents/"]
+sha256 = ""

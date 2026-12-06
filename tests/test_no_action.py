@@ -65,6 +65,13 @@ class NoAction(unittest.TestCase):
             path.write_text(source, encoding="utf-8")
             return faults(path)
 
+    def test_the_package_imports_nothing_from_tools(self):
+        for path in sorted(PACKAGE.rglob("*.py")):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
+                    [node.module or ""] if isinstance(node, ast.ImportFrom) and node.level == 0 else []
+                self.assertEqual([n for n in names if n.split(".")[0] in ("tools", "refcache", "fetch")], [], path)
+
     def test_the_package_cannot_act(self):
         self.assertTrue(list(PACKAGE.glob("*.py")))
         self.assertEqual(package_faults(PACKAGE), [])
