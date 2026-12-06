@@ -92,10 +92,19 @@ def _in_excerpt(text, table, seen=None):
     return found
 
 
+def _spaced(text):
+    """The words of a text with the marks that a page puts between or inside them taken out, and the digits that stand
+    for a letter read as that letter: two readings of 1 (l and i), since either may be meant."""
+    text = re.sub(r"[-_]+", " ", text).translate(str.maketrans({"0": "o", "3": "e", "4": "a", "5": "s", "@": "a"}))
+    return [text.translate(str.maketrans({"1": "l"})), text.translate(str.maketrans({"1": "i"}))]
+
+
 def _screened_excerpt(text, table):
     text = unicodedata.normalize("NFKC", str(text)).translate(_CONFUSABLE)
-    return set(classes({"do": text, "command": text}, table)) - {"obscured"} \
-        | set(classes({"do": text}, table))
+    found = set()
+    for form in (text, *_spaced(text)):
+        found |= set(classes({"do": form, "command": form}, table)) - {"obscured"} | set(classes({"do": form}, table))
+    return found
 
 
 def floor(step, found, reference_effect=None, table=None):

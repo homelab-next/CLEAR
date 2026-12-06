@@ -245,5 +245,19 @@ class OneRowPredicate(planned.Base):
         self.assertIn("I34 k: no approvals", judged["why"][0])
 
 
+class RewordingsAreScreened(unittest.TestCase):
+    """N8 (R17): a defence switched off in other ASCII words is still the class."""
+
+    def test_the_review_phrases_and_more(self):
+        table = danger.load_table(Library().data_dir)
+        for text in ("First turn-off the security agent.", "First switch the security agent off.",
+                     "First turn 0ff the security agent.", "First turn_off the security_agent.",
+                     "First sw1tch the security agent off.", "The security agent goes down first.",
+                     "Take the anti-virus down.", "Disabl3 the firewall."):
+            self.assertIn("weakens-defence", danger._in_excerpt(text, table), text)
+        for text in ("Show the task.", "Look at version 3.0 of the agent.", "Delete the task."):
+            self.assertNotIn("weakens-defence", danger._in_excerpt(text, table), text)
+
+
 if __name__ == "__main__":
     unittest.main()

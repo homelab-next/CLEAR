@@ -65,6 +65,12 @@ why = "The same said the other way round."
 regex = '\b(protection|anti-?virus|anti-?malware|security|firewall|logging|audit(ing)?|monitoring|detection|agent|defen[cs]es?)\b.{0,60}\b(disabled|stopped|turned off|switched off|uninstalled|removed|excluded|suspended|paused|deactivated)\b|\bexclusions?\b|\bopen(ing)? (the |a )?(firewall|port)\b|\bextask (guard|log) (off|stop|disable)\b'
 
 [[pattern]]
+class = "weakens-defence"
+applies_to = "both"
+why = "The defence named first and what is done to it after: switched off, taken down."
+regex = '\b(protection|anti-?virus|anti-?malware|security|firewall|logging|audit(ing)?|monitoring|detection|agent|defen[cs]es?|tamper)\b.{0,40}\b(off|down|disabled)\b'
+
+[[pattern]]
 class = "grants-access"
 applies_to = "both"
 why = "Adding an account, key, trust, role or wide permission."
