@@ -90,6 +90,13 @@ def lay(fit, item, relaxes):
     adopted, unmapped, not_planned, reordered, ordered, refused = [], [], [], [], [], []
     sequence = []
     new_edges = []
+    numbers = [row.get("n", number) for number, row in enumerate(item["steps"], 1)]
+    conflicts = [{"n": n, "rows": [i for i, m in enumerate(numbers, 1) if m == n]}
+                 for n in sorted({n for n in numbers if numbers.count(n) > 1})]
+    if conflicts:
+        fit.notes.append("the supplied plan numbers more than one step the same ("
+                         + ", ".join(f"{c['n']}: rows {', '.join(map(str, c['rows']))}" for c in conflicts[:10])
+                         + "): every step is kept, by its place in the plan")
     for number, row in enumerate(item["steps"], 1):
         n, text = row.get("n", number), row.get("text", "")
         where = f"{item['id']}#{n}"
@@ -116,10 +123,10 @@ def lay(fit, item, relaxes):
                               for t in targets):
             why = "the words say something changes, and the step they were mapped to only looks or is not gated"
         if why:
-            unmapped.append({"n": n, "text": text, "item": item["id"], "why": why})
+            unmapped.append({"n": n, "pos": number, "text": text, "item": item["id"], "why": why})
             continue
         if not action or action not in fit.actions:
-            unmapped.append({"n": n, "text": text, "item": item["id"]})
+            unmapped.append({"n": n, "pos": number, "text": text, "item": item["id"]})
             continue
         if not targets:
             not_planned.append({"n": n, "action": action, "text": text})
@@ -164,7 +171,7 @@ def lay(fit, item, relaxes):
     loose = [s["id"] for s in fit.steps if s["phase"] == "contain" and not s["group"]]
     rows = []
     for row in unmapped:
-        target = f"{UNMAPPED}:{row['n']}"
+        target = f"{UNMAPPED}:{row['pos']}"       # its place in the plan: what the author numbered may repeat
         sid = f"{UNMAPPED}@{target}"
         fit.steps.append({
             "id": sid, "action": UNMAPPED, "target": target, "title": "A step of the supplied plan",
@@ -180,10 +187,10 @@ def lay(fit, item, relaxes):
             fit.edges.append({"from": first, "to": sid, "kind": "gate", "rule": "C-supplied",
                               "why": "A step the plan cannot place waits for the record to be confirmed and for "
                                      "containment, and is gated as destructive."})
-        rows.append({**row, "step": sid})
+        rows.append({k: v for k, v in row.items() if k != "pos"} | {"step": sid})
     plan["steps"] = fit.steps
     mapped = set(adopted)
     return {"source_item": item["id"], "state": item["state"], "adopted": sorted(mapped),
             "added_by_rule": sorted(s["id"] for s in fit.steps if s["id"] not in mapped and s["action"] != UNMAPPED),
             "reordered": reordered, "ordered": ordered, "unmapped": rows, "not_planned": not_planned,
-            "refused": refused}
+            "refused": refused, "conflicts": conflicts}

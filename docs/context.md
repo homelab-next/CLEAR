@@ -161,7 +161,9 @@ listed in `adoption.reordered` with the rule's ID and CLEAR's order stands; amon
 order is adopted when the item is accepted. A step the rules need and the supplied plan lacks stays (`added_by_rule`);
 one the record does not show is `not_planned`. A supplied step that maps to nothing is kept as a step of its own, with no
 `action_effect` (every reader treats that as destructive), the two-person gate and a place after the record's
-confirmation and all containment (I53). A supplied line that says a check is not needed is refused.
+confirmation and all containment (I53). A supplied line that says a check is not needed is refused. A step's id comes from its place in the plan, never from the
+number its author gave it: a repeated or missing number refuses nothing, keeps every step, and is listed in
+`adoption.conflicts` and in `context.notes`.
 
 Every supplied line, accepted, proposed or written by a model, passes the same danger screen as a research command, for its
 wording and its tool: a class refused whoever says it (`fetch-and-run`, `obscured`, `outside-subject`) refuses the line; any

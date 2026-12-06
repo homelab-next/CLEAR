@@ -153,3 +153,28 @@ class RemoteModels(unittest.TestCase):
     def test_a_pack_that_allows_them_is_laid_over_the_plan(self):
         said = self.texts(self.serve(allow=True))
         self.assertIn("Jane Realname", said)
+
+
+class NumbersOfSteps(unittest.TestCase):
+    """F2: a repeated or an implied step number never refuses a plan."""
+
+    def made(self, rows, accept=()):
+        return adopt(self, item("pl-1", rows), accept)
+
+    def test_two_steps_with_the_same_number_are_two_steps_and_the_conflict_is_said(self):
+        made = self.made([{"n": 1, "text": "Call the vendor"}, {"n": 1, "text": "Wipe the NAS"}])
+        mine = [s for s in made["steps"] if s["action"] == "supplied"]
+        self.assertEqual(len({s["id"] for s in mine}), 2)
+        self.assertEqual(sorted(s["supplied"]["text"] for s in mine), ["Call the vendor", "Wipe the NAS"])
+        self.assertTrue(made["adoption"]["conflicts"])
+        self.assertTrue(any("number" in n for n in made["context"]["notes"]))
+
+    def test_a_row_without_a_number_next_to_one_with_its_position_number(self):
+        made = self.made([{"text": "A"}, {"n": 1, "text": "B"}])
+        self.assertEqual(len([s for s in made["steps"] if s["action"] == "supplied"]), 2)
+
+    def test_the_ids_do_not_depend_on_what_the_author_numbered(self):
+        one = self.made([{"n": 7, "text": "A"}, {"n": 9, "text": "B"}])
+        two = self.made([{"n": 1, "text": "A"}, {"n": 2, "text": "B"}])
+        ids = lambda m: [s["id"] for s in m["steps"] if s["action"] == "supplied"]
+        self.assertEqual(sorted(ids(one)), sorted(ids(two)))

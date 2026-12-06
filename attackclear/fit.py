@@ -122,7 +122,7 @@ class _Fit:
         self.plan = copy.deepcopy(plain)
         self.pack, self.steps = pack, self.plan["steps"]
         self.used, self.suggested, self.refused, self.missing, self.questions, self.defaults = [], [], [], [], [], []
-        self.decisions, self.edges = [], []
+        self.decisions, self.edges, self.notes = [], [], []
 
     # ---- what a part holds
 
@@ -365,7 +365,7 @@ def apply(plain, pack, library=None, *, adopt=False):
         item, others = adopting.chosen(pack.items("plan"))
         if item is None:
             adoption = {"source_item": None, "state": None, "adopted": [], "added_by_rule": [], "reordered": [],
-                        "ordered": [], "unmapped": [], "not_planned": [], "refused": []}
+                        "ordered": [], "unmapped": [], "not_planned": [], "refused": [], "conflicts": []}
         else:
             adoption = adopting.lay(fit, item, relaxes)
             fit.used.append(_row("plan", item, f"{len(adoption['adopted'])} steps carry the supplied wording"))
@@ -386,7 +386,7 @@ def apply(plain, pack, library=None, *, adopt=False):
     refused = [*fit.refused, *({"part": d["part"], "item": d["item"], "why": d["why"]} for d in pack.dropped)]
     block = context.block(pack, fit.used, fit.suggested, fit.defaults, fit.missing, refused, fit.questions,
                           parts_read=parts_read)
-    block["notes"] = [*pack.problems, *pack.notes][:50]
+    block["notes"] = [*pack.problems, *pack.notes, *fit.notes][:50]
     out = fit.plan
     out["context"] = block
     if adoption is not None:

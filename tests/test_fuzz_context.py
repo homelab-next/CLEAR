@@ -60,7 +60,7 @@ def items(rng, found, library):
         data["guidance"] = [one("guidance", title="Policy", rules=[{"text": pick(rng, ("Record who approved", *HOSTILE)),
                                                                     "applies_to": pick(rng, actions)}])]
     if rng.random() < 0.6:
-        rows = [{"n": k, "text": pick(rng, ("Do the thing", "Say it to the board", *HOSTILE)),
+        rows = [{**({"n": rng.choice((k, k, 1, 2))} if rng.random() < 0.85 else {}), "text": pick(rng, ("Do the thing", "Say it to the board", *HOSTILE)),
                  **({"maps_to": pick(rng, actions + sorted(library.actions)[:20])} if rng.random() < 0.8 else {}),
                  **({"role": pick(rng, list(ROLES))} if rng.random() < 0.3 else {}),
                  **({"tool": pick(rng, TOOLS)} if rng.random() < 0.3 else {})} for k in range(1, rng.randint(1, 9))]
