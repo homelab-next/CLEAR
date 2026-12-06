@@ -5,7 +5,6 @@ The address itself is the researcher's word: nothing here fetches it. An approve
 
 import re
 from pathlib import Path
-from urllib.parse import unquote
 
 from . import answer, checks, sources
 from .model import TRUST, ModuleRejected
@@ -61,6 +60,11 @@ def _carries(rest):
 def _under(host, suffix):
     """Whether a host is the name or under it, by whole labels: how a deny row reads."""
     return host == suffix.lower() or host.endswith("." + suffix.lower())
+
+
+def unquote(text):
+    """Each %XX escape read once as the character of that byte (the package imports nothing that reaches a network)."""
+    return re.sub(r"%([0-9a-fA-F]{2})", lambda found: chr(int(found[1], 16)), text)
 
 
 def _path_of(url):
