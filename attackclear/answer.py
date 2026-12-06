@@ -172,7 +172,8 @@ class _NoSources:
 class Research:
     """One DIR/research/<request id>/, read once. A folder that cannot be taken raises ProcedureRejected."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, answer=None):
+        """answer: the answer's rows where they are kept beside the folder (a library file), not in it."""
         folder = Path(folder)
         self.folder = folder
         try:
@@ -185,7 +186,7 @@ class Research:
                 _capture_bytes(sources.read_regular(path, MAX_CAPTURE), entry["id"])
             self.bundle = sources.Bundle(folder) if self.entries else _NoSources()
             self.provenance = _rows_of(_toml(folder / "provenance.toml", MAX_PROVENANCE))
-            self.answer = _toml(folder / "answer.toml", MAX_ANSWER)
+            self.answer = _toml(folder / "answer.toml", MAX_ANSWER) if answer is None else answer
         except (ValueError, OSError, LookupError, TypeError) as error:
             raise ProcedureRejected(f"{folder.name}: {str(error)[:300]}") from None
 

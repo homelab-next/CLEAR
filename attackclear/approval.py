@@ -167,9 +167,10 @@ def needed(research, action, checked):
             "clear": sorted(checked["flagged"])}
 
 
-def read(folder):
-    """The rows of folder/approvals.toml; [] for no file. A file that is not one raises ProcedureRejected."""
-    path = Path(folder, "approvals.toml")
+def read(folder, name="approvals.toml", also=()):
+    """The rows of folder/approvals.toml; [] for no file. A file that is not one raises ProcedureRejected. also: the
+    other tables a file of this name may hold (a library's records), which are not read here."""
+    path = Path(folder, name)
     if not (path.exists() or path.is_symlink()):
         return []
     try:
@@ -178,7 +179,7 @@ def read(folder):
         # a row written before a person could assert a step says no step
         rows = [{"asserted": [], "overridden": [], **row} if isinstance(row, dict) else row for row in rows] \
             if isinstance(rows, list) else rows
-        if set(data) - {"approval"} or not isinstance(rows, list) or not all(
+        if set(data) - {"approval", *also} or not isinstance(rows, list) or not all(
                 isinstance(row, dict) and all(isinstance(row.get(k), str) for k in ROW_TEXT)
                 and all(isinstance(row.get(k), list) and all(isinstance(v, str) for v in row[k]) for k in ROW_LISTS)
                 for row in rows):

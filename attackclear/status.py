@@ -6,9 +6,9 @@ through, by name and hash. An author's review of their own work does not count.
 """
 
 from .checks import as_date, load
-from .model import STATUSES, ModuleRejected, UnknownBinding, same
+from .model import PROCEDURE_STATES, STATUSES, ModuleRejected, UnknownBinding, same
 
-__all__ = ["STATUSES", "of", "of_action", "of_rules"]
+__all__ = ["PROCEDURE_STATES", "STATUSES", "of", "of_action", "of_procedure", "of_rules"]
 
 
 def _latest(entries):
@@ -72,3 +72,11 @@ def words_of(technique, platform=None):
     list that one). What every answer and the catalogue say."""
     return {name.lower(): of(technique, name) for name in technique.platforms
             if platform is None or same(name, platform)}
+
+
+def of_procedure(entry, rows, as_of, library, models=()):
+    """A library procedure's state, computed from its records and the date given (one of PROCEDURE_STATES): proposed
+    where it is only a lead, refused, checked, approved, stale, proven (a verified use and no failure since) or
+    tested (a lab's run)."""
+    from . import proclib
+    return proclib.judge(entry, rows, library, as_of, models)["state"]

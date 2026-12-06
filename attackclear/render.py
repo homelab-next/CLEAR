@@ -161,6 +161,9 @@ def _to_research(plan):
         out.append(f"  - {'approved for' if entry['state'] == 'approved' else 'waits on it'}: "
                    f"{_listed(entry['steps'])}")
         out += [f"  - why not approved: {inert(why)}" for why in entry.get("why", [])[:10]]
+        if entry.get("lead"):
+            out.append(f"  - a lead in the public library, never a procedure: revision r{int(entry['lead']['rev'])}, "
+                       f"{ident(entry['lead']['sha256'])}")
         if entry["missing"]:
             out.append(f"  - not known and to be established: {', '.join(plain(m) for m in entry['missing'])}")
     return [*out, ""]
@@ -220,7 +223,9 @@ def _procedure(taken):
     applies = taken["applies"]
     out = [f"procedure: approved {ident(taken['sha256'])} by {inert(', '.join(taken['approved']['by']))} on "
            f"{inert(taken['approved']['date'])} for {inert(applies['product'])} {inert(taken['approved']['version'])}"
-           f"{'; harsher than its action' if taken['harsher_than_action'] else ''}; never automated"]
+           f"{'; harsher than its action' if taken['harsher_than_action'] else ''}"
+           f"{'; from the library, revision r' + str(int(taken['rev'])) if taken.get('origin') == 'library' else ''}"
+           f"; never automated"]
     out += [f"pass as data, never inside a command line: {{{name}}} = {inert(v['value'], None)}"
             + (" (holds characters a command line would read as its own)" if v["hazardous"] else "")
             for name, v in sorted(taken["values"].items())]

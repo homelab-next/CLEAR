@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from . import answer, approval, danger, reference as command_reference, trust
+from . import answer, approval, danger, proclib, reference as command_reference, trust
 from .model import EFFECTS, IDENTITY_ROLES, REVERSIBLE
 
 # what a step does that has to be looked up: removing, rebuilding, resetting or rotating, restoring. Lifting a measure,
@@ -285,7 +285,7 @@ class Store:
                 name = path.relative_to(folder.parent).as_posix()
                 self._read.add((name, hashlib.sha256(path.read_bytes()).hexdigest()))
 
-    def judge(self, key, asked, action, record, bundle, library, found):
+    def _incident(self, key, asked, action, record, bundle, library, found):
         """{"state", "why": [...], "procedure": the view or None, "floors"} of a key, by the folder of the request this
         incident would write now. found: the facts of each step that waits."""
         out = {"state": "needed", "why": [], "procedure": None, "floors": [], "blocked": []}
@@ -326,21 +326,67 @@ class Store:
             if old or short:
                 out["state"], out["why"] = "stale" if old else "checked", [old] if old else sorted(set(short))
                 return out
-            checks = check_targets(research, found, reference, effects)
-            self._used.update(tuple(e) for results in checks.values() for r in results.values() for e in r["entries"])
-            out["blocked"] = sorted(name for name, results in checks.items()
-                                    if any(r["result"] in ("unknown-command", "unknown-option")
-                                           for label, r in results.items() if label not in checked["overridden"]))
-            if out["blocked"]:
-                # the plan carries what it can show to be right for the system: nothing of it for these
-                out.update(state="checked", why=[
-                    f"the command reference has no such command or option for {name}: a person may override it "
-                    f"with --override" for name in out["blocked"]])
-                return out
-            out["procedure"] = view(research, checked, got, key, checks)
-            out["floors"] = [checked["floors"][n] for n in sorted(checked["floors"])]
+            self._finish(out, research, checked, got, key, found, reference, effects)
         except (ValueError, OSError, LookupError, TypeError, AttributeError, RecursionError) as error:
             out.update(state="refused", why=[str(error)[:300]], procedure=None, floors=[], blocked=[])
+        return out
+
+    def _finish(self, out, research, checked, got, key, found, reference, effects, origin="incident", rev=None):
+        """What a plan carries of an approved answer: the check of each command for each system, and the procedure."""
+        checks = check_targets(research, found, reference, effects)
+        self._used.update(tuple(e) for results in checks.values() for r in results.values() for e in r["entries"])
+        out["blocked"] = sorted(name for name, results in checks.items()
+                                if any(r["result"] in ("unknown-command", "unknown-option")
+                                       for label, r in results.items() if label not in checked["overridden"]))
+        if out["blocked"]:
+            # the plan carries what it can show to be right for the system: nothing of it for these
+            out.update(state="checked", why=[
+                f"the command reference has no such command or option for {name}: a person may override it "
+                f"with --override" for name in out["blocked"]])
+            return
+        out["procedure"] = view(research, checked, got, key, checks)
+        if origin != "incident":
+            out["procedure"].update(origin=origin, rev=rev)
+        out["floors"] = [checked["floors"][n] for n in sorted(checked["floors"])]
+
+    def judge(self, key, asked, action, record, bundle, library, found):
+        """{"state", "why": [...], "procedure": the view or None, "floors"} of a key: the incident folder's own
+        procedure first, then the private library's, which a revision that is approved, unstale and covers the
+        version enters as. found: the facts of each step that waits."""
+        out = self._incident(key, asked, action, record, bundle, library, found)
+        if out["state"] == "approved" or asked is None:
+            return out
+        lead = proclib.leads(library.data_dir, key)
+        if lead:
+            out["lead"] = lead
+        if self.library is None:
+            return out
+        try:
+            table = trust.load_table(library.data_dir, self.sources)
+            effects = self.effects or command_reference.load_effects()
+            reference = self.reference or command_reference.Reference(None)
+            entry, judged, notes = proclib.best(key, [self.library], library, self.as_of, found, self.models, table,
+                                                reference, effects)
+        except (ValueError, OSError, LookupError, TypeError, AttributeError, RecursionError) as error:
+            out["why"] = [*out["why"], f"the library could not be read: {str(error)[:200]}"]
+            return out
+        if entry is not None:
+            for path in (entry.file, *sorted((entry.file.with_suffix("") / "sources").glob("*"))):
+                self._read.add((f"library/{entry.name}/{path.name}", hashlib.sha256(path.read_bytes()).hexdigest()))
+            try:
+                self._finish(out, entry.research, judged["checked"], judged["got"], key, found, reference, effects, "library",
+                             entry.rev)
+                if out["procedure"] is not None:
+                    out["state"], out["why"] = "approved", []
+                return out
+            except (ValueError, OSError, LookupError, TypeError, AttributeError, RecursionError) as error:
+                out.update(state="refused", why=[str(error)[:300]], procedure=None, floors=[], blocked=[])
+                return out
+        if judged is not None and out["state"] in ("needed", "proposed"):
+            out["state"] = judged["state"] if judged["state"] in ("stale", "checked", "refused") else "checked"
+            out["why"] = [f"the library's: {line[:240]}" for line in judged["why"][:5]] + notes[:2]
+        elif notes:
+            out["why"] = [*out["why"], *notes[:2]]
         return out
 
     def trusted(self, key, action_name):

@@ -15,11 +15,13 @@ the values are worked out again.
 """
 
 import datetime
+import json
 import re
+import tomllib
 import unicodedata
 from pathlib import Path
 
-from . import answer, approval, danger, procedure, reference as command_reference, request, trust
+from . import answer, approval, danger, procedure, reference as command_reference, request, sources, trust
 from .model import EFFECTS, ENTITY_KINDS, REVERSIBLE, ModuleRejected
 
 NEEDS = {"remove", "rebuild", "credential-reset", "second-reset", "restore"}
@@ -299,7 +301,7 @@ def _foreign(research):
     return sorted(out)
 
 
-def _approved_by(made, research, rows, action, checked, models, unverified=None):
+def _approved_by(made, research, rows, action, checked, models, unverified=None, record_id=None):
     """I34, stated here again: (the version, the names, the rows that approve it) of the rows that approve this procedure
     for this request; (None, set(), []) where they do not."""
     digest, found = answer.sha256(research), research.answer
@@ -320,7 +322,7 @@ def _approved_by(made, research, rows, action, checked, models, unverified=None)
               if c in danger.DEFENCE)}
     good = [row for row in rows
             if row["procedure_sha256"] == digest and row["request_sha256"] == checked["request_sha256"]
-            and row["record_id"] == made.data["id"]
+            and row["record_id"] == (made.data["id"] if record_id is None else record_id)
             and _name(row["by"]) not in never and row["role"] in (action.approver, "incident-lead")
             and row["version"] in checked["versions"] and said <= set(row["acknowledged"])
             and set(checked["flagged"]) <= set(row["cleared"])
@@ -346,6 +348,73 @@ def _approved_by(made, research, rows, action, checked, models, unverified=None)
         if enough:
             return version, names, sorted(these, key=lambda r: (r["date"], r["by"], r["role"]))
     return None, set(), []
+
+
+# --- a library revision, read here again ---
+
+def _in(version, spec):
+    """Whether a version is one of a list of exact versions, "12.*" and closed ranges "12.0..12.9", by parts as
+    numbers. Written here again, beside the library's own."""
+    def parts(text):
+        return [int(p) if p.isdigit() else p for p in re.split(r"[.-]", text)] if re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z._-]*", text or "") else None
+    have = parts(version) if isinstance(version, str) else None
+    if have is None or not isinstance(spec, list):
+        return False
+    for item in spec:
+        if not isinstance(item, str):
+            continue
+        if ".." in item:
+            low, high = (parts(x) for x in item.split("..", 1))
+            if low and high and all(isinstance(a, int) for a in low + high + have) and low <= have <= high:
+                return True
+        elif item.endswith(".*"):
+            head = parts(item[:-2])
+            if head and have[:len(head)] == head and len(have) > len(head):
+                return True
+        elif parts(item) == have:
+            return True
+    return False
+
+
+def _revision(where, digest):
+    """(research, request, key, rev, records dir, records file name) of the library revision that is exactly this
+    answer, or None."""
+    root = where.get("library")
+    folder = Path(root, "procedures") if root is not None else None
+    if folder is None or folder.is_symlink() or not folder.is_dir():
+        return None
+    for file in sorted(folder.glob("*.toml"))[:200]:
+        if file.is_symlink() or not file.is_file():
+            continue
+        try:
+            data = tomllib.loads(sources.read_regular(file, 400_000).decode("utf-8"))
+            key, rev = data.pop("key", None), data.pop("rev", None)
+            data.pop("supersedes", None)
+            if not isinstance(key, str) or not isinstance(rev, int) or file.stem != f"{key.replace('/', '--')}--r{rev}" \
+                    or data.get("schema") != answer.SCHEMA:
+                continue
+            research = answer.Research(file.with_suffix(""), answer=data)
+            if answer.sha256(research) != digest:
+                continue
+            asked = json.loads(sources.read_regular(file.with_suffix("") / "request.json", 400_000).decode("utf-8"))
+            if asked.get("sha256") != data.get("request_sha256") or asked.get("id") != data.get("request"):
+                continue
+            return research, asked, key, rev, Path(root, "records", "procedures"), f"{key.replace('/', '-')}.toml"
+        except (ValueError, OSError, LookupError, TypeError, tomllib.TOMLDecodeError):
+            continue
+    return None
+
+
+def _renewed(directory, name, digest):
+    """The latest day a re-reading of the sources found nothing changed, from the records file, or None."""
+    path = Path(directory, name)
+    try:
+        rows = tomllib.loads(sources.read_regular(path, 400_000).decode("utf-8")).get("recheck", [])
+    except (ValueError, OSError, tomllib.TOMLDecodeError):
+        return None
+    days = [r["date"][:10] for r in rows if isinstance(r, dict) and r.get("sha256") == digest and r.get("changed") == []
+            and isinstance(r.get("date"), str)]
+    return max(days) if days else None
 
 
 def _carried(made, sid, taken, research, checked):
@@ -417,7 +486,7 @@ def _systems(research, found_, where):
     return out
 
 
-def _expected(research, checked, key, digest, version, used, systems=None):
+def _expected(research, checked, key, digest, version, used, systems=None, origin="incident", rev=None):
     """What a plan carries of this approved answer, written out from the folder alone: the parts that I35 to I38 do not
     each look at are all in it."""
     found = research.answer
@@ -442,7 +511,8 @@ def _expected(research, checked, key, digest, version, used, systems=None):
                       "danger": checked["classes"].get(row["n"], []),
                       "check": procedure.worst_check(by_system) if by_system else None, "check_by_system": by_system})
     return {
-        "key": key, "sha256": digest, "state": "approved", "origin": "incident",
+        "key": key, "sha256": digest, "state": "approved", "origin": origin,
+        **({"rev": rev} if origin != "incident" else {}),
         "applies": {k: found["applies"].get(k, []) for k in ("product", "versions", "not_for")},
         "approved": {"by": sorted(r["by"] for r in names.values()), "date": max((r["date"] for r in names.values()),
                                                                                    default=None),
@@ -525,20 +595,34 @@ def _prepare(made, bundle, where):
         if asked is None or request.leak_problems(asked, made.record, bundle):
             out.append(f"I34 {key}: the request it answers cannot be made from this record")
             continue
-        root = Path(where["incident"], "research")
-        if root.is_symlink():
-            raise ValueError("the research folder is a link")
-        research = answer.Research(root / asked["id"])
-        checked = approval.checks_of(research, asked, made.library, made.record, bundle, table,
-                                     where.get("models", ()), reference=where.get("reference"),
-                                     effects=where.get("effects"))
+        origin = (made.steps[sids[0]].get("procedure") or {}).get("origin")
+        models = where.get("models", ())
+        if origin == "library":
+            held = _revision(where, made.steps[sids[0]]["procedure"].get("sha256"))
+            if held is None:
+                out.append(f"I34 {key}: no revision in the library is the procedure the plan carries")
+                continue
+            research, asked_for, rkey, rev, directory, recfile = held
+            checked = approval.checks_of(research, asked_for, made.library, None, None, table, models,
+                                         reference=where.get("reference"), effects=where.get("effects"))
+            checked["record_id"] = "library"
+            root_rows = lambda: approval.read(directory, recfile, also=("recheck", "use", "test"))
+        else:
+            root = Path(where["incident"], "research")
+            if root.is_symlink():
+                raise ValueError("the research folder is a link")
+            research = answer.Research(root / asked["id"])
+            checked = approval.checks_of(research, asked, made.library, made.record, bundle, table,
+                                         where.get("models", ()), reference=where.get("reference"),
+                                         effects=where.get("effects"))
+            rev, asked_for = None, asked
+            root_rows = lambda: approval.read(root)
         if checked["problems"]:
             levels = [p for p in checked["problems"] if "level" in p or "refused source" in p]
             out.append(f"{'I36' if levels else 'I35'} {key}: the answer does not pass now: {checked['problems'][0][:200]}")
             continue
-        models = where.get("models", ())
-        rows = approval.read(root)
-        product = asked.get("product") or {}
+        rows = root_rows()
+        product = asked_for.get("product") or {}
         reference = where.get("reference") or command_reference.Reference(None)
         own_checks = {label: command_reference.check(
             row["command"], row.get("shell", "other"), product.get("name") or "unknown",
@@ -546,7 +630,8 @@ def _prepare(made, bundle, where):
             for label, row in command_reference.labels(research.answer)}
         unverified = {label for label, got in own_checks.items()
                       if got["result"] != "validated" or label in checked["overridden"]}
-        version, names, used = _approved_by(made, research, rows, action, checked, models, unverified)
+        version, names, used = _approved_by(made, research, rows, action, checked, models, unverified,
+                                            "library" if origin == "library" else None)
         if version is None or approval.standing(research, rows, action, checked,
                                                 (*models, *made.data.get("proposed_by", []))) != "approved":
             out.append(f"I34 {key}: no approvals of exactly this answer by the people it needs")
@@ -561,7 +646,14 @@ def _prepare(made, bundle, where):
             if why := _holds_all(made, sid, key):
                 out.append(f"I32 {sid}: the record does not say {why}, so no version covers it")
             facts = procedure.facts(made.record, made.steps[sid]["target"])
-            if procedure.covers(facts, version, applies, versions):
+            if origin == "library":
+                of = facts["of"]
+                wanted = of.get("version") if of and str(applies).casefold() == of["name"].casefold() else facts["version"]
+                held_ = research.answer["applies"]
+                if facts["missing"] or (of and not of.get("version")) or (wanted is not None and (
+                        not _in(wanted, held_.get("versions", [])) or _in(wanted, held_.get("not_for", [])))):
+                    out.append(f"I32 {sid}: the library's procedure does not cover what the record says of it")
+            elif procedure.covers(facts, version, applies, versions):
                 out.append(f"I32 {sid}: the procedure is not approved for what the record says of it")
         systems = _systems(research, [procedure.facts(made.record, made.steps[s]["target"]) for s in sids], where)
         overridden = set(checked["overridden"])
@@ -573,13 +665,16 @@ def _prepare(made, bundle, where):
                     out.append(f"I41 {key}: {label} is {result} for {name} and is not acknowledged")
         made.approved[key] = sids
         as_of = made.plan.get("as_of")
+        if as_of is None and origin == "library":
+            out.append(f"I32 {key}: a procedure of the library is carried only for a date, and the plan has none")
         if as_of is not None:
             limits = rules["limits"]
+            again = _renewed(directory, recfile, digest) if origin == "library" else None
             for _, _, row in answer.rows(research.answer):
                 for place in {at.partition(":")[0] for at in row.get("at", [])}:
                     source = research.provenance[place]
-                    age = (datetime.date.fromisoformat(as_of)
-                           - datetime.date.fromisoformat(source.get("retrieved", as_of)[:10])).days
+                    seen = max(source.get("retrieved", as_of)[:10], again or "")
+                    age = (datetime.date.fromisoformat(as_of) - datetime.date.fromisoformat(seen)).days
                     if age > limits["advisory_age_days" if source.get("advisory") else "max_age_days"]:
                         out.append(f"I32 {key}: the source {place} is stale on {as_of}")
         for sid in sids:
@@ -598,7 +693,8 @@ def _prepare(made, bundle, where):
                     or any(v.get("hazardous") != danger.hazardous(v.get("value")) for v in taken["values"].values()):
                 out.append(f"I38 {sid}: its values are not those of its own target")
             out += _carried(made, sid, taken, research, checked)
-            out += _whole(sid, taken, _expected(research, checked, key, digest, version, used, systems),
+            out += _whole(sid, taken, _expected(research, checked, key, digest, version, used, systems,
+                                                origin or "incident", rev),
                           (own_action.effect, own_action.reversible) != strict)
     return out
 

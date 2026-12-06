@@ -244,7 +244,8 @@ def _research(library, record, implied, ordered, store, bundle, requests):
             "sha256": judged["procedure"]["sha256"] if judged["procedure"] else None,
             "request": None if asked is None else asked["id"],
             "request_sha256": None if asked is None else asked["sha256"],
-            "missing": sorted({name for f in facts for name in f["missing"]}), "refused": refused})
+            "missing": sorted({name for f in facts for name in f["missing"]}), "refused": refused,
+            **({"lead": judged["lead"]} if judged.get("lead") else {})})
     return found
 
 
@@ -392,7 +393,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
     # of the whole record, so once for the plan
     earliest = derive.earliest(record)
     where = {"incident": store.incident, "sources": store.sources, "models": store.models,
-             "reference": store.reference, "effects": store.effects}
+             "reference": store.reference, "effects": store.effects, "library": store.library}
 
     def assemble(incomplete):
         _blocks(ordered)

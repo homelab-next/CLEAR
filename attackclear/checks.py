@@ -493,6 +493,7 @@ def check(data_dir):
         *reference_problems(data_dir),
         *_folder(data_dir, "intake", ("ocsf",), "not the intake table", lambda _, data: intake_problems(data)),
         *_folder(data_dir, "bindings", None, "not a TOML file", lambda _, data: binding_problems(data, actions)),
+        *procedure_problems(data_dir),
     ]
 
 
@@ -901,4 +902,26 @@ def rules_problems(data_dir, actions):
         listed = (data or {}).get("question", {})
         out += [f"rules/questions.toml: no entry for {q}" for q in QUESTIONS
                 if not isinstance(listed, dict) or q not in listed]
+    return out
+
+
+def procedure_problems(data_dir):
+    """"procedures/<file>: <problem>" for every fault in the public library: a lead, never a procedure. It holds no
+    command and no capture, excerpts of at most the limits' length, a name that is its key and rev, no word of the
+    denied list and invented products only."""
+    from . import proclib
+    out, folder = [], Path(data_dir, "procedures")
+    if not folder.is_dir():
+        return out
+    limits = {"excerpt": 300, "source": 2000}
+    for path in sorted(folder.iterdir()):
+        label = f"procedures/{path.name}"
+        if path.suffix != ".toml" or not path.is_file() or path.is_symlink():
+            out.append(f"{label}: not a lead file")
+            continue
+        entry = proclib.Entry(data_dir, path)
+        out += [f"{label}: {p}" for p in entry.problems]
+        if entry.problems:
+            continue
+        out += [f"{label}: {p}" for p in proclib.lead_problems(entry, limits)]
     return out
