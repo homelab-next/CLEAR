@@ -15,12 +15,13 @@ import json
 import sys
 from pathlib import Path
 
-from . import adapters, candidates, checks, derive, grounding, ledger, lint, procedure, record, render, request
-from . import scenarios, sources, status, tomlout
+from . import adapters, answer, candidates, checks, derive, grounding, ledger, lint, procedure, record
+from . import approval as approving
+from . import render, request, scenarios, sources, status, tomlout, trust
 from . import plan as planner
 from .library import DATA, Library
 from .model import (QUESTIONS, SECTIONS, SOURCE_KINDS, STATUSES, ModuleRejected, PlanConflict, PlanRejected,
-                    RecordRejected, UnknownAction, UnknownBinding, UnknownPlatform, UnknownSection, UnknownTechnique)
+                    ProcedureRejected, RecordRejected, UnknownAction, UnknownBinding, UnknownPlatform, UnknownSection, UnknownTechnique)
 
 # the sections of a whole response, in order; MITRE's mitigations are shown only when asked for
 WHOLE = ("residue", "uses", "implies", "locate", "harden", "assess", "blind", "sources")
@@ -328,8 +329,14 @@ def show(args):
 INCOMPLETE = 3
 
 
-def _planned(args, requests=None):
-    """(the plan of the folder's record or None where the record fails its check, the problems' exit code)."""
+def _models(args):
+    """The names that are a model's: --model-author and each --model."""
+    return [*([args.model_author] if getattr(args, "model_author", None) else []), *(getattr(args, "model", None) or [])]
+
+
+def _planned(args, requests=None, parts=None):
+    """The plan of the folder's record, or None where the record fails its check. parts: a dict that is filled with the
+    library, the record and the sources it was made from."""
     library = Library(args.data)
     data, found, notes = _check(library, args.folder, args.model_author, args.person_authored)
     if found:
@@ -342,11 +349,14 @@ def _planned(args, requests=None):
     if as_of is not None and checks.as_date(as_of) is None:
         raise ValueError("--as-of is a real calendar date, YYYY-MM-DD")
     # the sources too: nothing in them goes into a research request
-    return planner.build(record.Record(data), library, args.binding, record.confirmed(args.folder),
+    bundle, made = _bundle(args.folder), record.Record(data)
+    if parts is not None:
+        parts.update(library=library, record=made, bundle=bundle, binding=binding)
+    return planner.build(made, library, args.binding, record.confirmed(args.folder),
                          getattr(args, "min_status", None),
                          store=procedure.Store(incident=args.folder, binding=binding, as_of=as_of,
-                                               models=[args.model_author] if args.model_author else []),
-                         bundle=_bundle(args.folder), requests=requests)
+                                               sources=getattr(args, "sources", None), models=_models(args)),
+                         bundle=bundle, requests=requests)
 
 
 def planned(args):
@@ -397,6 +407,195 @@ def research_request(args):
     for name, text in sorted(texts.items()):
         _write(out / name, text)
         _say(f"wrote {out / name}")
+    return 0
+
+
+# --- research: the folder a researcher returns, and what is done with it ---
+
+def _rid(text):
+    if not answer.REQUEST_ID.fullmatch(text):
+        raise ValueError("a request id is rq- and twelve hex digits")
+    return text
+
+
+def _research_folder(args, must_exist=True):
+    root = Path(args.folder, "research")
+    if root.is_symlink():
+        raise ValueError("research is a link")
+    folder = root / _rid(args.id)
+    if must_exist and not folder.is_dir():
+        raise ValueError(f"no folder {folder.name} in {root.name}")
+    return root, folder
+
+
+def _asked(args):
+    """(plan, {request id: (key, request)}, parts) of the incident folder."""
+    asked, parts = {}, {}
+    made = _planned(args, asked, parts)
+    if made is None:
+        return None
+    return made, {r["id"]: (key, r) for key, r in asked.items()}, parts
+
+
+def _one(args, found):
+    made, asked, parts = found
+    if args.id not in asked:
+        raise ValueError(f"the plan asks no request {args.id}; it asks: {', '.join(sorted(asked)) or 'none'}")
+    key, request_ = asked[args.id]
+    entry = next(r for r in made["research"] if r["key"] == key)
+    step = next(s for s in made["steps"] if s["id"] == entry["steps"][0])
+    return key, request_, parts["library"].actions[step["action"]]
+
+
+def _judge(args, found, root, ids=None):
+    """[(request id, key, research, checked, action)] for the folders that hold an answer."""
+    made, asked, parts = found
+    table = trust.load_table(parts["library"].data_dir, getattr(args, "sources", None))
+    out = []
+    for rid in sorted(ids or asked):
+        if rid not in asked or not (root / rid).is_dir():
+            continue
+        key, request_ = asked[rid]
+        args.id = rid
+        _, _, action = _one(args, found)
+        research = answer.Research(root / rid)
+        checked = approving.checks_of(research, request_, parts["library"], parts["record"], parts["bundle"], table,
+                                     [*_models(args), *parts["record"].data.get("proposed_by", [])])
+        out.append((rid, key, research, checked, action))
+    return out
+
+
+def research_capture(args):
+    root, folder = _research_folder(args, must_exist=False)
+    if "://" in str(args.file):
+        raise ValueError("capture takes a local file: nothing here fetches anything")
+    if args.local == bool(args.url):
+        raise ValueError("a capture has --url, or --local and no url")
+    folder.mkdir(parents=True, exist_ok=True)
+    sid = answer.capture(folder, args.file, args.url, args.retrieved, args.by, args.publisher or "",
+                         args.title or "", "local" if args.local else "web")
+    _say(f"{sid} captured into {folder.name}")
+    return 0
+
+
+def research_new_answer(args):
+    found = _asked(args)
+    if found is None:
+        return 1
+    _, request_, _ = _one(args, found)
+    root, folder = _research_folder(args, must_exist=False)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "answer.toml"
+    if path.exists() or path.is_symlink():
+        raise ValueError("there is an answer already; it is not overwritten")
+    with open(path, "x", encoding="utf-8", newline="\n") as handle:
+        handle.write(answer.template(request_))
+    _say(f"wrote {path}")
+    return 0
+
+
+def research_locate(args):
+    _, folder = _research_folder(args)
+    for found in answer.locate(answer.Research(folder), args.text) or ["nothing holds that text"]:
+        _say(found)
+    return 0
+
+
+def research_check(args):
+    found = _asked(args)
+    if found is None:
+        return 1
+    root = Path(args.folder, "research")
+    judged = _judge(args, found, root, [args.id] if args.id else None)
+    if args.id and not judged:
+        raise ValueError(f"no folder {args.id} in research")
+    failed = 0
+    for rid, key, research, checked, action in judged:
+        _say(f"{rid} {key}")
+        _problems(checked["problems"])
+        failed += bool(checked["problems"])
+        if research.answer is not None and not checked["problems"]:
+            wanted = approving.needed(research, action, checked)
+            for note in checked["notes"]:
+                _say(f"note: {note}")
+            for sid in checked["flagged"]:
+                _say(f"note: source {sid} holds text addressed to a model; it grounds nothing until cleared by name")
+            _say(f"note: roles: {', '.join(wanted['roles'])}; to choose: {', '.join(wanted['choose']) or 'none'}; to "
+                 f"acknowledge: {', '.join(wanted['acknowledge']) or 'nothing'}")
+            _say(f"{rid}: {approving.standing(research, approving.read(root), action, checked, _models(args))}")
+    if not judged:
+        _say("nothing to check")
+    return 1 if failed else 0
+
+
+def research_show(args):
+    found = _asked(args)
+    if found is None:
+        return 1
+    key, request_, action = _one(args, found)
+    root, folder = _research_folder(args)
+    (_, _, research, checked, _), = _judge(args, found, root, [args.id])
+    for line in render.procedure(found[0], research, key, checked).splitlines():
+        _say(line)
+    return 0
+
+
+def research_compare(args):
+    root, folder = _research_folder(args)
+    first = answer.Research(folder).answer or {}
+    other = answer._toml(Path(args.other), answer.MAX_ANSWER)
+    if other is None:
+        raise ValueError("there is no answer to compare with")
+    rows, positions = [], []
+    keep = lambda text: str(text)[:200]                                                 # noqa: E731
+    checks_ = (("steps", lambda a: [s.get("n") for s in a.get("step", [])]),
+               ("commands", lambda a: [s.get("command") for s in a.get("step", [])]),
+               ("effects", lambda a: [(s.get("effect"), s.get("reversible")) for s in a.get("step", [])]),
+               ("versions", lambda a: a.get("applies", {}).get("versions", [])),
+               ("not_for", lambda a: a.get("applies", {}).get("not_for", [])),
+               ("rollbacks", lambda a: [(r.get("of"), r.get("command")) for r in a.get("rollback", [])]))
+    for name, take in checks_:
+        one, two = take(first), take(other)
+        if one != two:
+            rows.append({"id": f"differs-{name}", "about": f"The two answers differ in their {name}.",
+                         "followed": "a"})
+            positions += [{"id": "a", "conflict": f"differs-{name}", "says": keep(one)},
+                          {"id": "b", "conflict": f"differs-{name}", "says": keep(two)}]
+    if not rows:
+        _say("no difference in steps, commands, effects, versions or rollbacks")
+        return 0
+    print("# paste into the answer, give each position the places it cites, and set followed to the position the "
+          "steps follow")
+    print(_safe(tomlout.dumps({"conflict": rows, "position": positions})), end="")
+    return 0
+
+
+def research_approve(args):
+    found = _asked(args)
+    if found is None:
+        return 1
+    key, request_, action = _one(args, found)
+    root, folder = _research_folder(args)
+    (_, _, research, checked, _), = _judge(args, found, root, [args.id])
+    models = [*_models(args), *found[2]["record"].data.get("proposed_by", [])]
+    approving.approve(root, research, args.by, args.role, args.date, args.version, args.choose or [], args.ack or [],
+                     args.clear or [], models, action, checked)
+    state = approving.standing(research, approving.read(root), action, checked, models)
+    _say(f"approved {args.id} ({key}) by {args.by.strip()} on {args.date}: now {state}")
+    return 0
+
+
+def research_status(args):
+    found = _asked(args)
+    if found is None:
+        return 1
+    for entry in found[0]["research"]:
+        _say(f"{entry['key']}  {entry['request'] or 'no request'}  {entry['state']}  waits: "
+             f"{len(entry['steps'])} step(s)")
+        for why in entry["why"][:5]:
+            _say(f"  {why}")
+        for why in entry["refused"]:
+            _say(f"  no request: {why}")
     return 0
 
 
@@ -574,6 +773,8 @@ def parser():
     of_plan.add_argument("--min-status", help="hold steps resting on content below this status")
     of_plan.add_argument("--out", help="write the plan to this file instead of standard output")
     of_plan.add_argument("--as-of", help="the date the plan is made for, YYYY-MM-DD; no clock is read")
+    of_plan.add_argument("--sources", help="a private table of trusted hosts, read after the shipped one")
+    of_plan.add_argument("--model", action="append", metavar="NAME", help="a name that is a model's")
     of_lint = command("lint", help="check a plan file against its record")
     of_lint.add_argument("plan")
     of_lint.add_argument("--record", required=True, help="the incident folder")
@@ -599,6 +800,47 @@ def parser():
     asked.add_argument("--format", choices=("json", "md"), default="json")
     asked.add_argument("--show", action="store_true", help="print the exact bytes and write nothing")
     asked.add_argument("--binding", help="an environment: its runbooks need no research")
+    asked.add_argument("--sources", help=argparse.SUPPRESS)
+    for name, text in (("capture", "take one saved page into the folder of a request"),
+                       ("new-answer", "write a commented template for the answer"),
+                       ("locate", "the locators of a pasted excerpt"),
+                       ("check", "the checks of an answer: form, grounding, levels, danger, tripwire"),
+                       ("show", "what an approver is shown"),
+                       ("compare", "the differences of two answers to one request, as conflicts to paste"),
+                       ("approve", "a person approves an answer, as it is now"),
+                       ("status", "what has become of each request of the plan")):
+        one_ = asks.add_parser(name, parents=[shared], help=text)
+        one_.add_argument("folder")
+        if name not in ("status",):
+            one_.add_argument("id", nargs="?" if name == "check" else None)
+        if name == "capture":
+            one_.add_argument("file")
+            one_.add_argument("--url")
+            one_.add_argument("--local", action="store_true", help="a document of this environment: no url")
+            one_.add_argument("--retrieved", required=True, help="UTC, YYYY-MM-DDTHH:MM:SSZ")
+            one_.add_argument("--by", required=True)
+            one_.add_argument("--publisher")
+            one_.add_argument("--title")
+        if name == "locate":
+            one_.add_argument("text")
+        if name == "compare":
+            one_.add_argument("other", help="the other answer.toml")
+        if name == "approve":
+            one_.add_argument("--by", required=True)
+            one_.add_argument("--role", required=True)
+            one_.add_argument("--date", required=True, help="YYYY-MM-DD")
+            one_.add_argument("--version", required=True)
+            one_.add_argument("--choose", action="append", metavar="CONFLICT=POSITION")
+            one_.add_argument("--ack", action="append", metavar="WHAT")
+            one_.add_argument("--clear", action="append", metavar="SOURCE")
+        if name in ("check", "show", "approve", "status", "new-answer"):
+            one_.add_argument("--sources", help="a private table of trusted hosts, read after the shipped one")
+            one_.add_argument("--binding", help="an environment")
+            one_.add_argument("--person-authored", action="store_true")
+            one_.add_argument("--model-author")
+            one_.add_argument("--as-of", help="YYYY-MM-DD")
+        if name in ("check", "approve"):
+            one_.add_argument("--model", action="append", metavar="NAME", help="a name that is a model's")
     of_record = command("record", help="the incident record")
     steps = of_record.add_subparsers(dest="step", required=True)
 
@@ -640,7 +882,10 @@ def main(argv=None):
         if args.command == "plan":
             return planned(args)
         if args.command == "research":
-            return research_request(args)
+            return {"request": research_request, "capture": research_capture, "new-answer": research_new_answer,
+                    "locate": research_locate, "check": research_check, "show": research_show,
+                    "compare": research_compare, "approve": research_approve,
+                    "status": research_status}[args.step](args)
         others = {"lint": linted, "next": next_steps, "diff": differences, "approval": approval,
                   "handover": handed_over, "scenarios": run_scenarios}
         if args.command in others:
@@ -651,7 +896,7 @@ def main(argv=None):
         run = {"get": get, "action": action, "list": listing, "hash": hashes}[args.command]
         return run(Library(args.data), args)
     # a rejected file or record is a ValueError too, so these are caught first
-    except (ModuleRejected, RecordRejected, PlanRejected, PlanConflict) as error:
+    except (ModuleRejected, RecordRejected, PlanRejected, PlanConflict, ProcedureRejected) as error:
         for line in str(error).splitlines():
             print(f"clearplan: {_safe(line)}", file=sys.stderr)
         return 1

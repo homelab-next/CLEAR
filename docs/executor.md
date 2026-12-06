@@ -61,5 +61,15 @@ What comes back is a folder `DIR/research/<request id>/`:
 - `answer.toml` (`schema = "clear-answer/1"`): statements, each citing lines of a capture; where the sources do not
   say, a gap.
 
-Nothing reads an answer yet (design 7.4 to 7.8 are the next stage): until then a step that waits for research is
-unblocked only by a binding's runbook, and a person who has another way records what was done.
+`clearplan research check` judges what comes back (form, captures, citations, commands, trust of each host, the danger
+screen), a person approves it with `research approve`, and the next `plan` carries the procedure on the same step ids:
+`research-procedure` and `approve-procedure` of its key are then done, and the step's labels are the strictest of its
+action's and its procedure's. `docs/research.md` is the contract for whoever researches and what an approver looks at.
+
+- An agent **never runs `research approve`** and never writes `approvals.toml`: like `confirmations.toml` it is
+  writable by anyone who can write the incident folder, so CASE gates both the command and the file. A ledger line
+  never approves a procedure; only the next plan says it is approved.
+- Approving a method is not approving its use: the step's own gate is asked when it is executed. A procedure is never
+  automated until a use of it is on record.
+- A procedure that changes after approval (the answer, a capture, the provenance) is no longer approved; a failed
+  verification or a withdrawn procedure is a stop condition, and both steps are open again in the next plan.

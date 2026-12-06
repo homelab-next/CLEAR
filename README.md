@@ -6,7 +6,7 @@ Turns an incident into an ordered response plan. It takes no action: a person, C
 
 ## Use
 `python3 -m attackclear <command>`: `intake`, `record`, `plan`, `lint`, `next`, `diff`, `approval`, `handover`,
-`research request`, `scenarios`, `check`, `get`, `action`, `list`. `--help` says what each takes. `docs/executor.md`
+`research` (`request`, `capture`, `new-answer`, `locate`, `check`, `show`, `compare`, `approve`, `status`), `scenarios`, `check`, `get`, `action`, `list`. `--help` says what each takes. `docs/executor.md`
 is the contract with whoever does the work.
 
 ## What is trusted
