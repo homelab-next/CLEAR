@@ -212,6 +212,7 @@ class ApprovalBindsWhatWasShown(Base):
                                      "--choose", "disable-first=at-once", "--binding", "synthetic-stack")
         self.assertEqual(code, 1)
         self.assertIn("not the one that was shown", err)
+        self.assertNotRegex(err, r"[0-9a-f]{20}")        # the new hash is not handed out to be pasted
         self.assertFalse((self.folder / "research" / "approvals.toml").exists())
 
     def test_approve_without_a_hash_is_a_usage_error(self):

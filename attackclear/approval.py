@@ -246,9 +246,9 @@ def approve(folder, research, by, role, date, version, chose, acknowledged, clea
     shown; the folder as it is now must hash to it. Anything that would approve nothing raises ProcedureRejected and
     writes nothing."""
     if research.answer is None or sha256 != answer.sha256(research):
-        raise ProcedureRejected("the procedure is not the one that was shown: its hash is "
-                                f"{answer.sha256(research) if research.answer is not None else 'none'}, not "
-                                f"{str(sha256)[:64]!r}; show it again and read it again")
+        # no hash is printed: what is printed can be pasted back by someone who has not read the folder
+        raise ProcedureRejected("the procedure is not the one that was shown: the folder changed since show; run "
+                                "show again and read it again")
     if checked["problems"]:
         raise ProcedureRejected("the answer fails its checks, so it is not approved: "
                                 + "; ".join(checked["problems"][:10]))

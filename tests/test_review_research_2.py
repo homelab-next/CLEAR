@@ -259,5 +259,20 @@ class RewordingsAreScreened(unittest.TestCase):
             self.assertNotIn("weakens-defence", danger._in_excerpt(text, table), text)
 
 
+class NoHashIsHandedOut(test_approval.Base):
+    """N9 (R1): the refusal of a changed folder does not print the hash that could be pasted back."""
+
+    def test_the_refusal_says_to_show_again_and_holds_no_hash(self):
+        self.made()
+        now = answer.sha256(self.research)
+        with self.assertRaises(ValueError) as found:
+            self.approve(dict(test_approval.FIRST, sha256="0" * 64))
+        text = str(found.exception)
+        self.assertNotIn(now, text)
+        self.assertNotRegex(text, r"[0-9a-f]{16}")
+        self.assertIn("run show again", text)
+        self.assertEqual(approval.read(self.root), [])
+
+
 if __name__ == "__main__":
     unittest.main()
