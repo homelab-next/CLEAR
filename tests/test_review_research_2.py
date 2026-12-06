@@ -194,5 +194,32 @@ class ShowPrintsTheShell(test_approval.Base):
         self.assertNotIn("- command: ", text)
 
 
+class RedirectsAreRefused(unittest.TestCase):
+    """N6 (R15): an address that looks as if it carries a target is refused, however the target is written."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.table = trust.load_table(Library().data_dir)
+
+    def level(self, url):
+        return trust.level({"url": url}, self.table, "examplesoft")
+
+    def test_the_five_the_review_wrote(self):
+        for url in ("https://docs.example.com/link/evil.example/x",
+                    "https://docs.example.com/out?l=https%253A%252F%252Fevil.example",
+                    "https://docs.example.com/x?ref=evil.example",
+                    "https://docs.example.com/external/https/evil.example/x",
+                    "https://docs.example.com/r/aHR0cHM6Ly9ldmlsLmV4YW1wbGU="):
+            self.assertEqual(self.level(url), "refused", url)
+
+    def test_more_spellings_and_the_plain_page_stays_the_vendors(self):
+        for url in ("https://docs.example.com/x?u=https%25253A%25252F%25252Fevil.example",
+                    "https://docs.example.com/exit/x", "https://docs.example.com/a/http/b",
+                    "https://docs.example.com/x#to=evil.example/a", "https://docs.example.com/x?next=aHR0cHM6Ly9l"):
+            self.assertEqual(self.level(url), "refused", url)
+        self.assertEqual(self.level("https://docs.example.com/exampleos-server/tasks"), "vendor")
+        self.assertEqual(self.level("https://docs.example.com/exampleos-server/tasks?page=2"), "vendor")
+
+
 if __name__ == "__main__":
     unittest.main()

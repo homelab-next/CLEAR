@@ -38,7 +38,24 @@ def load_table(data_dir, private=None):
 
 # an address that carries another address, or says where to go next: what it shows is not what the page holds
 _REDIRECT = re.compile(r"(?i)[?&#;/](?:url|uri|to|u|redirect\w*|redir|goto|next|dest\w*|target|return\w*|continue|link)=|"
-                       r"=\s*(?:https?|ftps?)(?::|%3a)|=(?:%2f|/){2}|(?:%2f){2}|/redirect|/redir/|/goto/")
+                       r"=\s*(?:https?|ftps?)(?::|%3a)|=(?:%2f|/){2}|(?:%2f){2}|/redirect|/redir/|/goto/|"
+                       r"/(?:link|out|external|exit|away|leave|r|l)/|/https?(?:[/?#]|$)|"
+                       # a query value that is a host name with a dot and a top-level domain
+                       r"[?&#][^=&#]*=[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:[/:&#]|$)")
+# the base64 of "http", in any place
+_BASE64 = re.compile(r"aHR0c")
+
+
+def _carries(rest):
+    """Whether what follows the host holds another address: as written and decoded again, up to three times."""
+    for _ in range(4):
+        if _REDIRECT.search(rest) or _BASE64.search(rest):
+            return True
+        decoded = unquote(rest)
+        if decoded == rest:
+            return False
+        rest = decoded
+    return True
 
 
 def _under(host, suffix):
@@ -80,7 +97,7 @@ def level(row, table, product_vendor):
     name = host(row)
     if name is None or any(_under(name, d["host"]) for d in table["deny"]) or _SEARCH.search(row["url"]) \
             or _path_of(row["url"]) is None \
-            or _REDIRECT.search("/" + row["url"].partition("://")[2].partition("/")[2]):
+            or _carries("/" + row["url"].partition("://")[2].partition("/")[2]):
         return "refused"
     found = [h for h in table["host"] if _covers(h, name, row["url"])]
     if not found:
