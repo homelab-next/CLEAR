@@ -40,14 +40,14 @@ def researched(folder, asked, rng):
     arg = " --target <name>" if holder else ""
     flag = f" --target {{{holder[0]}}}" if holder else ""
     page = PAGE.format(name=of["name"], version=of["version"], source=f"extask act{arg} --yes",
-                       check=f"extask act --check{arg}")
+                       check=f"extask show{arg}")
     out = Path(folder) / asked["id"]
     out.mkdir(parents=True)
     (Path(folder) / "page.txt").write_text(page)
     answer.capture(out, Path(folder) / "page.txt", "https://cert.example.org/advisories/act",
                    "2026-03-04T08:00:00Z", "researcher-one", "Example response team", "Acting")
     effect, reversible = rng.choice(LABELS)
-    steps = [{"n": 1, "do": "Look first.", "command": f"extask act --check{flag}", "shell": "posix",
+    steps = [{"n": 1, "do": "Look first.", "command": f"extask show{flag}", "shell": "posix",
               "effect": "read-only", "reversible": "yes", "breaks": "Nothing.", "visible": False, "at": ["S1:L7"]},
              {"n": 2, "do": "Act.", "command": f"extask act{flag} --yes", "shell": "posix", "effect": effect,
               "reversible": reversible, "breaks": "Whoever relies on it.", "visible": True, "at": ["S1:L4-5"]}]
@@ -55,7 +55,7 @@ def researched(folder, asked, rng):
              "researcher": "researcher-one", "result": "found",
              "applies": {"product": of["name"], "versions": [of["version"]], "at": ["S1:L2"]},
              "prerequisite": [{"text": "Administrator access.", "at": ["S1:L3"]}], "step": steps,
-             "verification": [{"text": "Nothing is listed.", "command": f"extask act --check{flag}", "shell": "posix",
+             "verification": [{"text": "Nothing is listed.", "command": f"extask show{flag}", "shell": "posix",
                                "at": ["S1:L7"]}],
              "breaks": [{"text": "Whoever relies on it.", "at": ["S1:L6"]}],
              "gap": [{"item": "blind", "searched": "Nothing says."}, {"item": "conflicts", "searched": "Nothing says."}]}

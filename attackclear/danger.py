@@ -38,6 +38,7 @@ def load_table(data_dir):
     if found:
         raise ModuleRejected(f"rules/danger.toml: {'; '.join(found[:5])[:600]}")
     return {"pattern": [{**row, "regex": re.compile(row["regex"])} for row in data["pattern"]],
+            "readonly": [re.compile(row["regex"], re.IGNORECASE | re.ASCII) for row in data["readonly"]],
             "instruction": [re.compile(row["regex"]) for row in data["instruction"]]}
 
 
@@ -47,6 +48,13 @@ def fold(text):
     text = unicodedata.normalize("NFKC", str(text))
     return " ".join("".join(c for c in text if c.isspace() or unicodedata.category(c) not in ("Cc", "Cf"))
                     .casefold().split())
+
+
+def recognised(command, table=None):
+    """Whether a command is positively recognised as only looking: one of the exact forms of the table, as written. The
+    screen is a list of what is known to be bad and cannot be complete, so what is not recognised is not read-only."""
+    command = command if isinstance(command, str) else ""
+    return bool(table) and any(form.fullmatch(command) for form in table.get("readonly", ()))
 
 
 def classes(step, table, waived=False):
@@ -80,10 +88,14 @@ def _in_excerpt(text, table):
         | set(classes({"do": text}, table))
 
 
-def floor(step, found, reference_effect=None):
-    """(effect, reversible): the strictest of what the answer says, the screen says and the reference says."""
+def floor(step, found, reference_effect=None, table=None):
+    """(effect, reversible): the strictest of what the answer says, the screen says and the reference says. A command
+    that the table does not recognise as only looking changes something, and may not be undone."""
     effect, reversible = step.get("effect", "read-only"), step.get("reversible", "yes")
     effects = [effect, reference_effect or "read-only"]
+    if step.get("command") and not recognised(step["command"], table):
+        effects.append("changes")
+        reversible = max((reversible, "partly"), key=REVERSIBLE.index)
     # a class found, or a switch that does something, is never read-only
     if _CHANGES.search(fold(f"{step.get('do', '')} {step.get('command', '')}")) or found \
             or _SWITCH.search(fold(step.get("command", ""))):
@@ -124,6 +136,8 @@ def problems(research, levels, table):
     """The refusals of design 7.7, guard 5."""
     out = []
     for name, where, row, found in screened(research, table):
+        if name == "verification" and row.get("command") and not recognised(row["command"], table):
+            out.append(f"{where}: a verification only looks, and this command is not recognised as only looking")
         if not found:
             continue
         if name == "verification":

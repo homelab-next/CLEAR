@@ -39,7 +39,7 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
         raise ProcedureRejected("there are no research rules")
     table = table or trust.load_table(library.data_dir)
     screen = danger.load_table(library.data_dir)
-    out = {"problems": [], "levels": {}, "flagged": [], "floors": {}, "classes": {}, "unverified": [], "gaps": [],
+    out = {"problems": [], "levels": {}, "flagged": [], "floors": {}, "classes": {}, "unverified": [], "unrecognised": [], "gaps": [],
            "danger": [], "local": [], "opened": [], "foreign": [], "asserted": {}, "asserted_items": [], "conflicts": {}, "versions": [], "notes": [],
            "request_sha256": asked["sha256"], "procedure_sha256": None,
            "record_id": record.id if record is not None else None}
@@ -58,7 +58,7 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     for row in found.get("step", []):
         classes = out["classes"].get(row["n"], [])
         # with no command reference, nothing says what a command does
-        out["floors"][row["n"]] = danger.floor(row, classes)
+        out["floors"][row["n"]] = danger.floor(row, classes, table=screen)
         if row.get("basis") == "asserted":
             out["asserted"][row["n"]] = row["by"]
     if out["asserted"] and person(found["researcher"]) in {person(m) for m in models}:
@@ -73,6 +73,9 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     for name in _COMMANDS:
         out["unverified"] += [f"{name}-{row.get('n', number)}"
                               for number, row in enumerate(found.get(name, []), 1) if "command" in row]
+    out["unrecognised"] = [f"{name}-{row.get('n', number)}" for name in _COMMANDS
+                           for number, row in enumerate(found.get(name, []), 1)
+                           if "command" in row and not danger.recognised(row["command"], screen)]
     out["gaps"] = sorted({row["item"] for row in found.get("gap", [])})
     out["danger"] = danger.acknowledge(research, screen)
     out["conflicts"] = {row["id"]: row["followed"] for row in found.get("conflict", [])}

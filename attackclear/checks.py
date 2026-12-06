@@ -799,8 +799,9 @@ def sources_problems(data):
 
 def danger_problems(data):
     out = []
-    _unknown(data, ("author", "pattern", "instruction"), "", out)
+    _unknown(data, ("author", "pattern", "instruction", "readonly"), "", out)
     for name, required, optional in (("pattern", ("class", "regex", "why", "applies_to"), ("obtain",)),
+                                     ("readonly", ("regex", "why"), ()),
                                      ("instruction", ("regex",), ())):
         rows = data.get(name)
         if not isinstance(rows, list) or not rows or not all(isinstance(row, dict) for row in rows):
