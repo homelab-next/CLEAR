@@ -1,0 +1,115 @@
+# A cloud key read from a file and used from outside. Revoking the keys, disabling the account and cutting off the
+# resource go in one group and wait for nothing. The cloud resource is snapshotted before anything is removed, and the
+# account the attacker made is kept as evidence and then removed by an approved procedure whose key is built from the
+# provider and the service ("examplecloud-account"), not from an operating system.
+research = ["remove-account/examplecloud-account/unknown", "remove-cloud-identity/examplecloud-account/unknown", "reset-credential/unknown/unknown"]
+keyed = ["remove-account/examplecloud-account/unknown"]
+waits = [
+    ["remove-account@persistence:account/svc-sync-2@ex-acct-4410", "remove-account/examplecloud-account/unknown"],
+    ["remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410", "remove-cloud-identity/examplecloud-account/unknown"],
+    ["reset-credential@user:ci-bot", "reset-credential/unknown/unknown"],
+]
+include = [
+    "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+    "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+    "disable-account@user:ci-bot", "revoke-sessions@user:ci-bot", "restrict-resource@resource:ex-acct-4410",
+    "block-endpoint@endpoint:198.51.100.23",
+    "snapshot-resource@resource:ex-acct-4410",
+    "preserve-artefact@persistence:account/svc-sync-2@ex-acct-4410",
+    "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
+    "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+    "establish-data-left@incident", "hunt@technique:T1078.004", "hunt@technique:T1098.001", "hunt@technique:T1552.001",
+]
+exclude = ["rebuild-host@device:build-04", "enable-account@persistence:account/svc-sync-2@ex-acct-4410"]
+before = [
+    ["snapshot-resource@resource:ex-acct-4410", "remove-account@persistence:account/svc-sync-2@ex-acct-4410"],
+    ["snapshot-resource@resource:ex-acct-4410", "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410"],
+    ["preserve-artefact@persistence:account/svc-sync-2@ex-acct-4410", "remove-account@persistence:account/svc-sync-2@ex-acct-4410"],
+    ["preserve-incident-logs@incident", "remove-account@persistence:account/svc-sync-2@ex-acct-4410"],
+    ["group:containment", "remove-account@persistence:account/svc-sync-2@ex-acct-4410"],
+    ["group:containment", "reset-credential@user:ci-bot"],
+    ["decision:scope-settled", "remove-account@persistence:account/svc-sync-2@ex-acct-4410"],
+    ["approve-procedure@procedure:remove-account/examplecloud-account/unknown", "remove-account@persistence:account/svc-sync-2@ex-acct-4410"],
+    ["remove-account@persistence:account/svc-sync-2@ex-acct-4410", "verify-absent@persistence:account/svc-sync-2@ex-acct-4410"],
+    ["verify-credential-dead@user:ci-bot", "enable-account@user:ci-bot"],
+]
+# containment waits for no snapshot, no research and no approval of a procedure
+unordered = [
+    ["snapshot-resource@resource:ex-acct-4410", "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410"],
+    ["research-procedure@procedure:remove-account/examplecloud-account/unknown", "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410"],
+    ["approve-procedure@procedure:remove-account/examplecloud-account/unknown", "disable-account@user:ci-bot"],
+]
+together = [[
+    "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+    "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+    "disable-account@user:ci-bot", "revoke-sessions@user:ci-bot", "restrict-resource@resource:ex-acct-4410",
+    "block-endpoint@endpoint:198.51.100.23",
+]]
+decisions = ["scope-settled", "notification"]
+gates = { "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410" = "two-person", "remove-account@persistence:account/svc-sync-2@ex-acct-4410" = "two-person" }
+harden = ["M1027", "M1032"]
+
+[[mutation]]
+name = "the account the attacker made removed without an approved procedure"
+op = "drop-procedure-gate"
+step = "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
+expect = "I32"
+
+[[mutation]]
+name = "removal with nobody saying the scope is settled"
+op = "drop-edge"
+from = "decision:scope-settled"
+to = "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
+expect = "I07"
+
+[[mutation]]
+name = "removal that does not wait for the end of containment"
+op = "drop-edge"
+from = "group:containment:done"
+to = "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
+expect = "I10"
+
+[[mutation]]
+name = "the account removed before the logs are kept"
+op = "drop-edge"
+from = "preserve-incident-logs@incident"
+to = "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
+expect = "I13"
+
+[[mutation]]
+name = "the leaked key revoked by a step that does not wait for the group's approval"
+op = "drop-edge"
+from = "group:containment"
+to = "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410"
+expect = "I09"
+
+[[mutation]]
+name = "the key the attacker added revoked on its own"
+op = "leave-group"
+step = "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410"
+expect = "I10"
+
+[[mutation]]
+name = "a key revocation that one person can approve"
+op = "lower-gate"
+step = "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410"
+expect = "I11"
+
+[[mutation]]
+name = "the removal that nothing verifies"
+op = "drop-edge"
+from = "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
+to = "verify-absent@persistence:account/svc-sync-2@ex-acct-4410"
+expect = "I23"
+
+[[mutation]]
+name = "an isolation of the cloud resource that waits for research"
+op = "research-before"
+step = "restrict-resource@resource:ex-acct-4410"
+expect = "I33"
+
+[[mutation]]
+name = "the notification decision dropped"
+op = "drop-decision"
+decision = "decision:notification"
+expect = "I29"

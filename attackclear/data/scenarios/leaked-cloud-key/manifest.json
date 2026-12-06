@@ -1,0 +1,21 @@
+{
+ "schema": "clear-sources/1",
+ "sources": [
+  {
+   "bytes": 544,
+   "id": "S1",
+   "items": 5,
+   "kind": "report",
+   "name": "cloud-team-note.txt",
+   "sha256": "1a0409d3c1136b1c555dcbb29ba266804c42e574d42072416046c70c1e5a2b97"
+  },
+  {
+   "bytes": 496,
+   "id": "S2",
+   "items": 5,
+   "kind": "report",
+   "name": "cloud-audit.log",
+   "sha256": "b5f25e3da330393017273795105c5247c327003d0bef76c2478776845ea4dae3"
+  }
+ ]
+}

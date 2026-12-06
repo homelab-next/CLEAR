@@ -1,0 +1,5 @@
+2026-03-16T13:41:19Z ex-acct-4410 SignIn user=ci-bot key=exkey-7f3a91 src=198.51.100.23
+2026-03-16T13:44:50Z ex-acct-4410 CreateUser user=svc-sync-2 by=ci-bot key=exkey-7f3a91 src=198.51.100.23
+2026-03-16T13:45:31Z ex-acct-4410 CreateKey user=ci-bot key=exkey-c41d02 by=ci-bot src=198.51.100.23
+2026-03-16T13:52:07Z ex-acct-4410 ReadObjects resource=ex-billing-archive user=svc-sync-2 count=2210 src=198.51.100.23
+2026-03-16T13:58:40Z ex-acct-4410 ListResources user=svc-sync-2 src=198.51.100.23

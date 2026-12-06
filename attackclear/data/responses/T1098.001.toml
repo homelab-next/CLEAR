@@ -1,0 +1,91 @@
+author = "claude-sonnet-5-5"
+residue = "Credentials, keys and roles added to an account, and what was done with them."
+blind = "A credential added and used once and removed leaves only the record of the change."
+locate = ["T1078.004", "T1556.006"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "Identity Provider"
+why = "A role or identity the attacker made keeps working after the account is reset."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Identity Provider"
+why = "A key added to an account keeps working after the account is reset."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:cloud-role"
+platform = "Identity Provider"
+why = "What was added is kept before it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:cloud-role"
+platform = "Identity Provider"
+why = "What was added is shown to be gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "IaaS"
+why = "A role or identity the attacker made keeps working after the account is reset."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "IaaS"
+why = "A key added to an account keeps working after the account is reset."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:key-or-token"
+platform = "IaaS"
+why = "What was added is kept before it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:key-or-token"
+platform = "IaaS"
+why = "What was added is shown to be gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[harden]]
+mitigation = "M1018"
+weakness = "An account could add credentials to itself."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Accounts with the right to add credentials were used for daily work."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "Nothing separated the place accounts are managed from the rest."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "A password alone allowed a new credential to be added."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Methods of adding credentials nobody needs were left on."
+
+[[assess]]
+claim = "Adding a credential to an account raises an alert to someone other than its holder."

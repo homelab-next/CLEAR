@@ -1,0 +1,105 @@
+author = "claude-sonnet-5-5"
+residue = "Sessions, tokens and sign-ins of the account, and whatever was created or changed with it."
+blind = "What the account read cannot be told from the sign-in record alone."
+locate = ["T1098.001", "T1556.006", "T1528"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Identity Provider"
+why = "The account is the way in for whoever holds it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Identity Provider"
+why = "Sessions and tokens stay valid after a password changes until they are ended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Identity Provider"
+why = "The password was known to whoever used the account."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Identity Provider"
+why = "The old credential is shown to no longer work."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "Identity Provider"
+why = "The account is enabled again once what was added to it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "IaaS"
+why = "The account is the way in for whoever holds it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "IaaS"
+why = "Sessions and tokens stay valid after a key is revoked until they are ended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "IaaS"
+why = "The secret was known to whoever used the account."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "IaaS"
+why = "The old secret is shown to no longer work."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "IaaS"
+why = "The account is enabled again once what was added to it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "user"
+given = "standing:observed"
+why = "The account was used by someone other than its holder."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "A password alone opened the account."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "The account could do more than its holder needed."
+
+[[harden]]
+mitigation = "M1015"
+weakness = "The account was not watched for sign-ins from new places."
+
+[[assess]]
+claim = "The account cannot sign in from an address outside the organisation without a second factor."

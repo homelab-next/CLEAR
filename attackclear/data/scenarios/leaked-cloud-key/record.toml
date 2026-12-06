@@ -1,0 +1,171 @@
+# a cloud access key read from a file and used from outside; all of it is invented. The attacker made an account and
+# a second key of their own, and read a storage bucket.
+schema = "clear-record/1"
+id = "INC-0047"
+author = "responder-one"
+strategy = "contain-first"
+
+[[device]]
+id = "d1"
+hostname = "BUILD-04"
+function = "server"
+os_type = "Linux"
+os_name = "ExampleLinux"
+os_version = "9.1"
+at = ["S1:L3"]
+
+[[file]]
+id = "x1"
+path = "/srv/build/deploy.env"
+device = "d1"
+at = ["S1:L3"]
+
+[[user]]
+id = "u1"
+name = "ci-bot"
+type = "service"
+at = ["S1:L2", "S2:L1"]
+
+[[resource]]
+id = "r1"
+uid = "ex-acct-4410"
+type = "account"
+provider = "ExampleCloud"
+at = ["S1:L1", "S2:L1"]
+
+[[resource]]
+id = "r2"
+uid = "ex-billing-archive"
+type = "bucket"
+provider = "ExampleCloud"
+account = "ex-acct-4410"
+at = ["S1:L4", "S2:L4"]
+
+[[endpoint]]
+id = "e1"
+ip = "198.51.100.23"
+at = ["S1:L1", "S2:L1"]
+
+# the key that was read from the file
+[[persistence]]
+id = "p1"
+kind = "key-or-token"
+name = "exkey-7f3a91"
+on = "r1"
+at = ["S1:L2", "S2:L1"]
+
+# the account the attacker made
+[[persistence]]
+id = "p3"
+kind = "account"
+name = "svc-sync-2"
+on = "r1"
+at = ["S1:L4", "S2:L2"]
+
+# the key the attacker added
+[[persistence]]
+id = "p2"
+kind = "key-or-token"
+name = "exkey-c41d02"
+on = "r1"
+at = ["S1:L4", "S2:L3"]
+
+[[ignored]]
+value = "ExampleLinux"
+at = ["S1:L3"]
+why = "the build server's system, said with its version"
+
+[[finding]]
+id = "f1"
+kind = "credential-exposed"
+about = ["u1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L2", "S1:L3"]
+technique = "T1552.001"
+
+[[finding]]
+id = "f7"
+kind = "persistence-present"
+about = ["p1", "r1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L2", "S2:L1"]
+time = "2026-03-16T13:41:19Z"
+
+[[finding]]
+id = "f2"
+kind = "compromised"
+about = ["u1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L2", "S2:L1"]
+time = "2026-03-16T13:41:19Z"
+technique = "T1078.004"
+
+[[finding]]
+id = "f3"
+kind = "persistence-present"
+about = ["p3", "r1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L4", "S2:L2"]
+time = "2026-03-16T13:44:50Z"
+
+[[finding]]
+id = "f4"
+kind = "persistence-present"
+about = ["p2", "r1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L4", "S2:L3"]
+time = "2026-03-16T13:45:31Z"
+technique = "T1098.001"
+
+[[finding]]
+id = "f5"
+kind = "data-accessed"
+about = ["r2"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L4", "S2:L4"]
+time = "2026-03-16T13:52:07Z"
+
+[[finding]]
+id = "f6"
+kind = "malicious"
+about = ["e1"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L1", "S2:L1"]
+time = "2026-03-16T13:41:19Z"
+
+[[technique]]
+id = "T1552.001"
+standing = "observed"
+platform = "IaaS"
+on = ["x1", "p1"]
+findings = ["f1", "f7"]
+at = ["S1:L3"]
+
+[[technique]]
+id = "T1078.004"
+standing = "observed"
+platform = "IaaS"
+on = ["u1", "r2"]
+findings = ["f2"]
+at = ["S2:L1"]
+
+[[technique]]
+id = "T1098.001"
+standing = "observed"
+platform = "IaaS"
+on = ["p2", "p3", "u1"]
+findings = ["f4", "f3"]
+at = ["S2:L3"]
+
+[answers]
+active_harm = "unknown"
+data_left = "unknown"
+identity_plane_compromised = "no"
+identity_plane_compromised_by = "responder-one"

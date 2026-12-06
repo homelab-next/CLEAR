@@ -1,0 +1,5 @@
+Mon 16 Mar about 14:05. The cloud team rang: the account ex-acct-4410 shows calls from 198.51.100.23, an address the organisation does not use.
+The calls were made with the key exkey-7f3a91 of the service account ci-bot.
+The key was kept in the file /srv/build/deploy.env on the build server BUILD-04, which runs ExampleLinux 9.1.
+The same calls created a new service account, svc-sync-2, and added a second key, exkey-c41d02, to ci-bot. They also read the storage bucket ex-billing-archive.
+The cloud team has not stopped or deleted anything.

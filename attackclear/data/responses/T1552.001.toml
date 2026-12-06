@@ -1,0 +1,64 @@
+author = "claude-sonnet-5-5"
+residue = "The file that held the key, every copy of it, and everything the key was used to do from outside the organisation."
+blind = "Copies of the key that were taken cannot be recalled, only ending the key ends their use. Where else the file was copied cannot be listed completely."
+locate = ["T1078.004", "T1098.001"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "IaaS"
+why = "The key stays valid for whoever holds it until it is revoked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "snapshot-resource"
+target = "resource"
+platform = "IaaS"
+why = "What the key could reach is preserved before anything is stopped or deleted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "IaaS"
+why = "What the key opened is cut off from outside while it is looked at."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:key-or-token"
+platform = "IaaS"
+why = "The key is shown to no longer work."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "credential-exposed"
+about = "device"
+given = "standing:observed"
+why = "The key sat in a file that was read."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "One long-lived key opened more than it needed."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "The file holding the key could be read by anyone with access to the machine."
+
+[[harden]]
+mitigation = "M1017"
+weakness = "Nobody had been told not to keep keys in files."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nothing audited where keys were kept."
+
+[[assess]]
+claim = "No long-lived key sits in a file on any machine."
+
+[[assess]]
+claim = "A key that is used from an address that is not the organisation's raises an alert."
