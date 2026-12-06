@@ -163,6 +163,13 @@ one the record does not show is `not_planned`. A supplied step that maps to noth
 `action_effect` (every reader treats that as destructive), the two-person gate and a place after the record's
 confirmation and all containment (I53). A supplied line that says a check is not needed is refused.
 
+Every supplied line, accepted, proposed or written by a model, passes the same danger screen as a research command, for its
+wording and its tool: a class refused whoever says it (`fetch-and-run`, `obscured`, `outside-subject`) refuses the line; any
+other class, or wording that says something changes where the step it maps to only looks or is not gated, keeps the line as
+a step of its own, as strict as an unmapped one, with the reason. A tool the table does not know only looks is a tool that
+changes something, so a step that only looks does not carry it. Guidance rule text, a tool's name and a window's text are
+screened for the refused classes too (I54, written apart from the fitting).
+
 `clearplan context promote DIR ITEM --to LIBDIR --product P --version V --by NAME --date D` offers a runbook (a `plan` item
 that maps to one action and cites lines of one source) to the procedure library: it goes through the checks of `research
 check` (the cited lines must say the product and the version, the danger screen, the command reference) and lands as a

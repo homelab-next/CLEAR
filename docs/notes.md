@@ -684,11 +684,14 @@ record, the rules and the binding without the planner's help.
 - I51: `recovery_order` is the order of wave and stated business priority of the steps that restore or return, or a gap note where the record states no priority.
 Nothing here adds an edge or a decision to the plan, so no order rule, gate or invariant is changed by a declaration.
 
-## A plan made with a context (I52 and I53)
+## A plan made with a context (I52 to I54)
 - I52: a plan with a `context` block is held to the plan of the same record without one, which `lint --record` builds again
   and never takes from the plan: every step, edge, decision, group member and stop condition of the plain plan is in it, no
   gate (of a step or a group) is weaker (an unknown word is the strictest), and no `action_effect`, `effect` or
   `reversible` differs. `clearplan scenarios --context DIR` runs it for every scenario.
 - I53: a step of a supplied plan that maps to nothing has `action` `supplied`, no `action_effect`, the `destructive`
   effect, the two-person gate, and waits for the record's confirmation and for all containment.
-Neither adds a rule of order: they hold true of what a pack may add.
+- I54: what a pack or a supplied plan says is screened as a command is, again and apart from the fitting: a class refused
+  whoever says it is in no step's `supplied`, `guidance`, `window`, `approval` or tool; no danger class, no wording that says
+  something changes and no tool unknown to only look sits on a step of an action that only looks or has no gate.
+None adds a rule of order: they hold true of what a pack may add.

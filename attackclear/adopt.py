@@ -10,6 +10,8 @@ and a place after the record is confirmed and everything that contains. A suppli
 refused. Nothing here removes a step or an edge, changes a gate, an action_effect or a person's act.
 """
 
+from . import danger
+
 UNMAPPED = "supplied"
 CAP_EDGES = 300
 # what contains, keeps or looks waits for nothing a person's supplied order could add: no order is adopted into a step
@@ -67,6 +69,16 @@ def _classes(fit, step):
     return set(found.classes) if found is not None else set()
 
 
+def screen(table, text, tool):
+    """(the danger classes of a supplied line's words and of its tool, whether its words say something changes). The
+    screen is the one of research commands: a line of a supplied plan is a command whoever wrote it."""
+    if table is None:
+        return [], [], False
+    said = danger.classes({"do": text}, table)
+    tooled = danger.classes({"command": tool}, table) if tool else []
+    return said, tooled, danger.floor({"do": text}, said, None, table)[0] != "read-only"
+
+
 def lay(fit, item, relaxes):
     """Lay the supplied plan `item` over the fitting; returns the `adoption` block. fit: the working copy of the plan
     (its steps, edges and decisions are added to, never taken from). relaxes: whether a text would relax a check."""
@@ -87,22 +99,42 @@ def lay(fit, item, relaxes):
             refused.append(where)
             continue
         action = row.get("maps_to")
+        tool = row.get("tool") if isinstance(row.get("tool"), str) else ""
+        said, tooled, changing = screen(fit.table, text, tool)
+        if always := sorted({c for c in (*said, *tooled) if c in danger.ALWAYS}, key=danger.DANGER.index):
+            fit.refused.append({"part": "plan", "item": where, "why": f"{', '.join(always)} is refused, whoever says "
+                                "it: a line of a supplied plan is screened as a command is"})
+            refused.append(where)
+            continue
+        targets = by_action.get(action, []) if action in fit.actions else []
+        # a line that says what is dangerous, or that changes something, is not laid on a step that only looks or is
+        # not gated: it stays a step of its own, as strict as can be
+        why = ""
+        if said or tooled:
+            why = f"the words or the tool are screened as {', '.join(sorted({*said, *tooled}, key=danger.DANGER.index))}"
+        elif changing and any(t.get("action_effect", "read-only") == "read-only" or t["gate"] == "none"
+                              for t in targets):
+            why = "the words say something changes, and the step they were mapped to only looks or is not gated"
+        if why:
+            unmapped.append({"n": n, "text": text, "item": item["id"], "why": why})
+            continue
         if not action or action not in fit.actions:
             unmapped.append({"n": n, "text": text, "item": item["id"]})
             continue
-        targets = by_action.get(action, [])
         if not targets:
             not_planned.append({"n": n, "action": action, "text": text})
             continue
         for step in targets:
-            said = {"text": text, "cites": list(item.get("cites", [])), "item": item["id"], "state": item["state"]}
-            if row.get("role"):
-                said["role"] = row["role"]
-            if row.get("tool") and accepted:
-                said["tool"] = row["tool"]
+            own = {"text": text, "cites": list(item.get("cites", [])), "item": item["id"], "state": item["state"]}
+            if row.get("role") and isinstance(row["role"], str):
+                own["role"] = row["role"]
+            # a tool the table does not know only looks is a tool that changes something: a step that only looks has none
+            if tool and accepted and (step.get("action_effect", "read-only") != "read-only"
+                                      or danger.recognised(tool, fit.table)):
+                own["tool"] = tool
             if "supplied" in step:
-                said["text"] = f"{step['supplied']['text']} / {text}"
-            step["supplied"] = said
+                own["text"] = f"{step['supplied']['text']} / {text}"
+            step["supplied"] = own
             adopted.append(step["id"])
         if action not in sequence:
             sequence.append(action)
@@ -142,7 +174,8 @@ def lay(fit, item, relaxes):
             "after": [], "how": None, "because": [], "evidence": {}, "standing": "suspected", "status": "skeleton",
             "responses": {}, "done": None, "held": False, "restore_before": None,
             "supplied": {"text": row["text"], "cites": list(item.get("cites", [])), "item": item["id"],
-                         "state": item["state"], "unmapped": True}})
+                         "state": item["state"], "unmapped": True,
+                         **({"why": row["why"]} if row.get("why") else {})}})
         for first in sorted({*confirm, *loose, *first_ends}):
             fit.edges.append({"from": first, "to": sid, "kind": "gate", "rule": "C-supplied",
                               "why": "A step the plan cannot place waits for the record to be confirmed and for "

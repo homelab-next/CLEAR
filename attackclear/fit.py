@@ -13,7 +13,7 @@ import copy
 import re
 
 from . import adopt as adopting
-from . import context, order
+from . import context, danger, order
 from . import plan as planner
 from .model import PHASES
 
@@ -115,8 +115,9 @@ def _node(did, targets, question, why, kind, unblocks):
 
 
 class _Fit:
-    def __init__(self, plain, pack, actions=None):
+    def __init__(self, plain, pack, actions=None, table=None):
         self.library = dict(actions or {})
+        self.table = table
         self.actions = set(self.library)
         self.plan = copy.deepcopy(plain)
         self.pack, self.steps = pack, self.plan["steps"]
@@ -130,7 +131,10 @@ class _Fit:
         out = []
         for item in self.pack.items(part):
             texts = [item.get(f) for f in text_fields] + [r.get("text") for r in item.get("rules", [])]
-            if any(relaxes(t) for t in texts):
+            if always := self.always(texts, item.get("name") if part == "tools" else None):
+                self.refused.append({"part": part, "item": item["id"], "why": f"{', '.join(always)} is refused, "
+                                     "whoever says it: a pack's text is screened as a command is"})
+            elif any(relaxes(t) for t in texts):
                 self.refused.append({"part": part, "item": item["id"], "why": "would relax an approval, a check or a "
                                      "gate; the gate rule holds, and nothing in a pack lowers one"})
             elif part == "constraints" and item.get("kind") == "approval" and item.get("to") not in (None, *GATES[1:]):
@@ -142,6 +146,15 @@ class _Fit:
             else:
                 out.append(item)
         return out
+
+    def always(self, texts, tool=None):
+        """The classes refused whoever says it that any of the texts or the tool has, as a command is screened."""
+        if self.table is None:
+            return []
+        found = {c for t in texts if isinstance(t, str) and t for c in danger.classes({"do": t}, self.table)}
+        if isinstance(tool, str) and tool:
+            found.update(danger.classes({"command": tool}, self.table))
+        return sorted(found & set(danger.ALWAYS), key=danger.DANGER.index)
 
     def gathers(self, step):
         """Whether a step only gathers what is needed to say how (research, its approval's naming): nobody approves it,
@@ -340,7 +353,8 @@ def apply(plain, pack, library=None, *, adopt=False):
     """The plan fitted to the pack: a new document, with `context` and a new hash. adopt: a supplied plan of the pack is
     laid over the plan too (`adoption`). library: the actions the supplied plan may map to."""
     parts_read = ADOPTING if adopt else READ
-    fit = _Fit(plain, pack, None if library is None else library.actions)
+    fit = _Fit(plain, pack, None if library is None else library.actions,
+               None if library is None else danger.load_table(library.data_dir))
     fit.people()
     fit.constraints()
     fit.tools()

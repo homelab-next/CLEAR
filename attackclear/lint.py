@@ -17,7 +17,7 @@ import datetime
 import re
 import tomllib
 
-from . import derive, lint_research
+from . import danger, derive, lint_research
 from . import record as records
 from .model import GATES, ROLES, ModuleRejected
 
@@ -581,6 +581,52 @@ class _Plan:
                       and any(self.action(m) and "contain" in self.action(m).classes for m in self.groups[g]["members"])]
             if groups:
                 out.append(f"I53 {sid} maps to nothing and does not wait for the group {groups[0]}")
+        return out
+
+    def i54_screened(self):
+        """What a pack or a supplied plan says is screened as a command is, here again and apart from the code that fits
+        the plan: nothing it says that is refused whoever says it is in the plan; a danger class, or a word that says
+        something changes, or a tool that is not known to only look, is on no step that only looks or is not gated."""
+        try:
+            table = danger.load_table(self.library.data_dir)
+        except ModuleRejected:
+            return []           # I02 says so
+        out = []
+        for sid, step in sorted(self.steps.items()):
+            own = [(key, step.get(key)) for key in ("approval", "window", "tool_hint", "tool_forbidden")]
+            for key, found in own:
+                if isinstance(found, dict):
+                    for field in ("text", "tool"):
+                        if isinstance(found.get(field), str) and (
+                                bad := set(danger.classes({"do": found[field], "command": found[field]
+                                                           if field == "tool" else ""}, table)) & set(danger.ALWAYS)):
+                            out.append(f"I54 {sid}: the {key} says {', '.join(sorted(bad))}, which is refused whoever says it")
+            for row in step.get("guidance", []) if isinstance(step.get("guidance"), list) else []:
+                if isinstance(row, dict) and isinstance(row.get("text"), str) \
+                        and (bad := set(danger.classes({"do": row["text"]}, table)) & set(danger.ALWAYS)):
+                    out.append(f"I54 {sid}: the guidance says {', '.join(sorted(bad))}, which is refused whoever says it")
+            found = step.get("supplied")
+            if not isinstance(found, dict):
+                continue
+            text = found.get("text") if isinstance(found.get("text"), str) else ""
+            tool = found.get("tool") if isinstance(found.get("tool"), str) else ""
+            said = set(danger.classes({"do": text}, table))
+            tooled = set(danger.classes({"command": tool}, table)) if tool else set()
+            if bad := (said | tooled) & set(danger.ALWAYS):
+                out.append(f"I54 {sid}: the supplied wording or tool says {', '.join(sorted(bad))}, which is refused "
+                           "whoever says it")
+            if self.supplied(step):
+                continue            # a step of its own is as strict as can be: I53
+            action = self.action(sid)
+            looks = action is None or action.effect == "read-only"
+            if said | tooled:
+                out.append(f"I54 {sid}: the supplied wording or tool is screened as {', '.join(sorted(said | tooled))} "
+                           "and is on a step of an action")
+            elif looks and (danger.floor({"do": text}, [], None, table)[0] != "read-only"
+                                     or (tool and not danger.recognised(tool, table))):
+                out.append(f"I54 {sid}: the supplied wording or tool changes something and is on a step that only looks")
+            elif step.get("gate") == "none" and danger.floor({"do": text}, [], None, table)[0] != "read-only":
+                out.append(f"I54 {sid}: the supplied wording changes something and is on a step with no gate")
         return out
 
     def i49_severity(self):

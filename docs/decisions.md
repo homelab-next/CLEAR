@@ -45,6 +45,9 @@ Dated 2026-12-05.
 - **A supplied plan** is mapped onto CLEAR's own actions and laid over the generated plan: wording, people, tools and free
   order are adopted (tool and order when a person accepted the mapping); rule-held order, gates and `action_effect` are
   not. A step that maps to nothing is kept and gated as destructive, after the confirmation and all containment (I53).
+- **Supplied words are screened as commands are** (I54): wording and tool of every supplied line, accepted or not, and
+  the text of guidance, a tool name and a window, pass the danger screen; a refused class refuses the line, and any danger
+  never sits on a step that only looks.
 - **A supplied runbook** enters the procedure library as an unapproved revision, through the checks of research; approving
   it is the existing approval, by hash.
 - Cautious proposed items apply at once, labelled; items that choose wait for a person's acceptance, by hash, at a
