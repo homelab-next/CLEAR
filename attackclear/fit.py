@@ -12,6 +12,7 @@ The linter does not import this file: it rebuilds the plain plan itself and chec
 import copy
 import re
 
+from . import adopt as adopting
 from . import context, order
 from . import plan as planner
 from .model import PHASES
@@ -19,6 +20,7 @@ from .model import PHASES
 GATES = planner.GATE_ORDER
 PROPOSED = ("proposed", "accepted", "stale")
 READ = ("people", "constraints", "tools", "inventory", "guidance")
+ADOPTING = (*READ, "plan")
 CAP = 20
 # words that say a check, an approval or a gate is not needed: such an item is refused, whatever else it says
 _OFF = r"(?:no|not|without|skip|skipped|skipping|bypass\w*|waive\w*|exempt\w*|pre-?approved|pre-?authori[sz]ed|" \
@@ -33,14 +35,15 @@ DEFAULTS = {
     "inventory": ("protected", "only what the record says", "no item lists a protected target", "inventory"),
     "tools": ("tools", "the binding's how", "no tool is preferred or forbidden", "tools"),
     "guidance": ("guidance", "library rules only", "no policy rule applies to an action of this plan", "guidance"),
+    "plan": ("yours", "CLEAR's own plan alone", "no plan of yours is supplied for CLEAR", "plan"),
 }
 COSTS = {"people": "a step names the role's title, and no one is shown as its approver",
          "constraints": "no window or freeze is shown, and no gate is made stricter",
          "inventory": "only what the record says is protected", "tools": "no tool is held, and none is named",
-         "guidance": "no policy rule is shown beside a step"}
+         "guidance": "no policy rule is shown beside a step", "plan": "CLEAR's own plan is laid over nothing"}
 ASKS = {"people": "Who holds each role the plan names?", "constraints": "Is there a freeze or a change window?",
         "inventory": "Which targets are protected, and how critical?", "tools": "Which tools do you prefer, or forbid?",
-        "guidance": "Which policy rules bear on a response?"}
+        "guidance": "Which policy rules bear on a response?", "plan": "Do you have a response plan of your own?"}
 
 
 def counts(item, level):
@@ -111,7 +114,8 @@ def _node(did, targets, question, why, kind, unblocks):
 
 
 class _Fit:
-    def __init__(self, plain, pack):
+    def __init__(self, plain, pack, actions=()):
+        self.actions = set(actions)
         self.plan = copy.deepcopy(plain)
         self.pack, self.steps = pack, self.plan["steps"]
         self.used, self.suggested, self.refused, self.missing, self.questions, self.defaults = [], [], [], [], [], []
@@ -281,7 +285,7 @@ class _Fit:
     def settle(self):
         """The new decisions and edges in the plan, and everything that follows from them."""
         plan = self.plan
-        if self.decisions:
+        if self.decisions or self.edges:
             plan["decisions"] += self.decisions
             plan["edges"] += self.edges
             plan["edges"].sort(key=lambda e: (e["from"], e["to"], e["rule"], e["kind"], e["why"]))
@@ -289,7 +293,7 @@ class _Fit:
         gates = {s["id"]: s["gate"] for s in self.steps}
         for group in plan["groups"]:
             group["gate"] = max([group["gate"], *(gates[m] for m in group["members"] if m in gates)], key=rank)
-        if not self.decisions:
+        if not (self.decisions or self.edges):
             return
         wave, before, after = _wave_all(plan)
         for step in self.steps:
@@ -301,17 +305,18 @@ class _Fit:
         self.steps.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
         plan["decisions"].sort(key=lambda d: d["id"])
         nodes = {s["id"] for s in self.steps} | {d["id"] for d in plan["decisions"]}
+        new = {d["id"] for d in self.decisions}
         for decision in plan["decisions"]:
-            if decision["id"] in {d["id"] for d in self.decisions}:
-                stack, seen = [decision["id"]], set()
-                while stack:
-                    for other in after[stack.pop()]:
-                        if other not in seen:
-                            seen.add(other)
-                            stack.append(other)
-                for option in decision["options"]:
-                    if option["answer"] == order.DEFAULT:
-                        option["blocks"] = sorted(seen & nodes)
+            stack, seen = [decision["id"]], set()
+            while stack:
+                for other in after[stack.pop()]:
+                    if other not in seen:
+                        seen.add(other)
+                        stack.append(other)
+            for option in decision["options"]:
+                if option["answer"] == order.DEFAULT and ("blocks" in option or decision["id"] in new):
+                    # what waits for a decision now includes what the pack added behind it
+                    option["blocks"] = sorted(seen & nodes)
 
 
 def _how_text(step):
@@ -322,20 +327,30 @@ def _how_text(step):
     return " ".join(str(p) for p in parts)
 
 
-def apply(plain, pack, *, parts_read=READ, extra=None):
-    """The plan fitted to the pack: a new document, with `context` and a new hash. extra: a function that lays more
-    over the fitting (a supplied plan), called with the fitting before it settles; it returns more `used` rows."""
-    fit = _Fit(plain, pack)
+def apply(plain, pack, library=None, *, adopt=False):
+    """The plan fitted to the pack: a new document, with `context` and a new hash. adopt: a supplied plan of the pack is
+    laid over the plan too (`adoption`). library: the actions the supplied plan may map to."""
+    parts_read = ADOPTING if adopt else READ
+    fit = _Fit(plain, pack, () if library is None else library.actions)
     fit.people()
     fit.constraints()
     fit.tools()
     fit.inventory()
     fit.guidance()
-    if extra is not None:
-        extra(fit)
+    adoption = None
+    if adopt:
+        item, others = adopting.chosen(pack.items("plan"))
+        if item is None:
+            adoption = {"source_item": None, "state": None, "adopted": [], "added_by_rule": [], "reordered": [],
+                        "ordered": [], "unmapped": [], "not_planned": [], "refused": []}
+        else:
+            adoption = adopting.lay(fit, item, relaxes)
+            fit.used.append(_row("plan", item, f"{len(adoption['adopted'])} steps carry the supplied wording"))
+            fit.suggested += [_would("plan", other, "another supplied plan: one is laid over the plan at a time",
+                                     "only one plan is laid over") for other in others]
     fit.settle()
     present = {part for part in pack.present()}
-    for part in READ:
+    for part in ADOPTING:
         if part in parts_read and not any(u["part"] == part for u in fit.used):
             key, value, why, close = DEFAULTS[part]
             fit.defaults.append({"key": key, "value": value, "why": why, "close_with": close})
@@ -343,11 +358,15 @@ def apply(plain, pack, *, parts_read=READ, extra=None):
                 fit.missing.append({"part": part, "cost": COSTS[part]})
                 if part != "people":
                     fit.questions.append({"key": f"has:{part}", "ask": ASKS[part]})
+            elif part == "plan":
+                fit.missing.append({"part": part, "cost": "no plan of yours is for CLEAR: " + COSTS[part]})
     refused = [*fit.refused, *({"part": d["part"], "item": d["item"], "why": d["why"]} for d in pack.dropped)]
     block = context.block(pack, fit.used, fit.suggested, fit.defaults, fit.missing, refused, fit.questions,
                           parts_read=parts_read)
     block["notes"] = [*pack.problems, *pack.notes][:50]
     out = fit.plan
     out["context"] = block
+    if adoption is not None:
+        out["adoption"] = adoption
     out["sha256"] = planner.plan_sha256(out)
     return out

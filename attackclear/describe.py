@@ -108,7 +108,7 @@ COMMANDS = (
      "example": ["improvement", "check", IMPROVEMENT, "--json"]},
     {"name": "plan", "emits": "clear-plan/1",
      "arguments": ["folder", "binding", "min-status", "as-of", "sources", "model", "person-authored", "model-author",
-                   "context"],
+                   "context", "adopt"],
      "example": ["plan", PLANNED, "--json", "--person-authored"]},
     {"name": "context new", "emits": contract.ANSWER, "arguments": ["mode"], "example": ["context", "new", "--json"]},
     {"name": "context candidates", "emits": contract.ANSWER, "arguments": ["dir"],

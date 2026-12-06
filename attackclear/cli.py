@@ -466,13 +466,14 @@ def _planned(args, requests=None, parts=None):
                             models=_models(args), reference=_reference(args))
     plain = planner.build(made, library, args.binding, record.confirmed(args.folder),
                           getattr(args, "min_status", None), store=store, bundle=bundle, requests=requests)
-    return plain if family is None else _fitted(plain, family, library, made, bundle, store)
+    return plain if family is None else _fitted(plain, family, library, made, bundle, store,
+                                                getattr(args, "adopt", None) == "plan")
 
 
-def _fitted(plain, family, library, made, bundle, store):
+def _fitted(plain, family, library, made, bundle, store, adopt=False):
     """The plan laid over with the pack of the private folder. A fitted plan the linter refuses is not returned."""
     pack = context_cli.load_pack(family, context_cli.vocab_of(library))
-    fitted = fit.apply(plain, pack)
+    fitted = fit.apply(plain, pack, library, adopt=adopt)
     where = {"incident": store.incident, "sources": store.sources, "models": store.models,
              "reference": store.reference, "effects": store.effects, "library": store.library}
     if problems := lint.problems(fitted, made, library, bundle=bundle, where=where):
@@ -1277,6 +1278,8 @@ def parser(kind=argparse.ArgumentParser):
     of_plan = command("plan", help="the plan of an incident folder's record; exit 3 if it is incomplete")
     of_plan.add_argument("folder")
     of_plan.add_argument("--binding", help="an environment")
+    of_plan.add_argument("--adopt", choices=("plan",), help="with --context: lay the pack's supplied response plan over "
+                         "the plan; its wording, people, tools and free order are adopted, and no gate, effect or rule")
     of_plan.add_argument("--format", choices=("md", "json"), default="md")
     of_plan.add_argument("--json", action="store_true", help="the plan as JSON, as --format json")
     of_plan.add_argument("--min-status", help="hold steps resting on content below this status")

@@ -93,6 +93,13 @@ def _context(plan):
     out += [f"  - not used, {plain(r['item'])}: {plain(r['why'])}" for r in block.get("refused", [])]
     out += [f"  - suggested, {plain(r['item'])} ({r['state']}): {plain(r['would_change'])}; {plain(r['why_not'])}"
             for r in block.get("suggested", [])]
+    said = plan.get("adoption")
+    if isinstance(said, dict):
+        out.append(f"  - your plan {inert(said['source_item'] or 'none')} ({plain(str(said['state']))}): "
+                   f"{len(said['adopted'])} steps carry its wording, {len(said['ordered'])} orders adopted, "
+                   f"{len(said['reordered'])} orders kept as the rules hold them, {len(said['unmapped'])} steps kept "
+                   f"and gated as destructive, {len(said['not_planned'])} not planned, {len(said['added_by_rule'])} "
+                   "steps added by the rules")
     return out
 
 
@@ -122,6 +129,14 @@ def _fitted(step):
     if "criticality" in step:
         lines.append(f"criticality: {inert(step['criticality']['value'])} ({said(step['criticality'])})")
     lines += [f"policy: {inert(row['text'])} ({said(row)})" for row in step.get("guidance", [])]
+    if "supplied" in step:
+        row = step["supplied"]
+        lines.append(f"your plan says: {inert(row['text'])} ({said(row)})"
+                     + (f"; for: {plain(row['role'])}" if row.get("role") else "")
+                     + (f"; with: {inert(row['tool'])}" if row.get("tool") else ""))
+        if row.get("unmapped"):
+            lines.append("this step maps to no action of the library: it is gated as destructive and waits for "
+                         "the record's confirmation and for all containment")
     return lines
 
 

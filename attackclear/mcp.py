@@ -378,7 +378,7 @@ class Tools:
         made, _ = self.made()
         weakest = made["standing"]["weakest"]
         head = f"status: {weakest} (the weakest content the plan rests on)"
-        steps = [{"id": s["id"], "action": s["action"], "target": s["target"], "action_effect": s["action_effect"],
+        steps = [{"id": s["id"], "action": s["action"], "target": s["target"], "action_effect": s.get("action_effect"),
                   "gate": s["gate"], "approver": s["approver"], "wave": s["wave"], "status": s["status"],
                   "done": s["done"], "held": s["held"]} for s in made["steps"]]
         more = max(len(steps) - limit, 0)
@@ -477,7 +477,7 @@ class Tools:
         decisions = {d["id"]: d for d in made["decisions"]}
         ready = [] if halted else [
             {"id": node, "kind": "step", "gate": found[node]["gate"], "approver": found[node]["approver"],
-             "action_effect": found[node]["action_effect"], "decider": None} if node in found else
+             "action_effect": found[node].get("action_effect"), "decider": None} if node in found else
             {"id": node, "kind": "decision", "gate": None, "approver": None, "action_effect": None,
              "decider": decisions[node]["decider"]} for node in ledger.ready(made, state)]
         lines = ["HALTED: nothing more starts", *halted] if halted else [

@@ -305,7 +305,7 @@ def run(folder, library):
     return out
 
 
-def with_pack(folder, library, pack):
+def with_pack(folder, library, pack, adopt=False):
     """The problems of the scenario's plan fitted to a context pack: the fitted plan passes every invariant, and the
     linter, which builds the plain plan again, finds it at least as strict. An empty list is a pass."""
     data, bundle, expect = read(folder)
@@ -315,7 +315,7 @@ def with_pack(folder, library, pack):
     store = procedure.Store(incident=Path(folder), binding=None if binding is None else library.binding(binding))
     try:
         plain = plan.build(made_record, library, binding, bundle=bundle, store=store)
-        fitted = fit.apply(plain, pack)
+        fitted = fit.apply(plain, pack, library, adopt=adopt)
     except (PlanRejected, PlanConflict, ValueError) as error:
         return [f"no fitted plan: {error}"]
     out = lint.problems(fitted, made_record, library, bundle=bundle, where=where)

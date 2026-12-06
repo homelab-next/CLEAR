@@ -203,6 +203,12 @@ class _Plan:
 
     # --- what the steps are ---
 
+    @staticmethod
+    def supplied(step):
+        """Whether a step is one of a supplied plan that maps to no action: it says so, and has none."""
+        found = step.get("supplied")
+        return step.get("action") == "supplied" and isinstance(found, dict) and found.get("unmapped") is True
+
     def action(self, sid):
         """A step's action, with the labels that the folder's approved procedure raises (lint_research works them
         out), so that every invariant holds the step to them."""
@@ -319,6 +325,8 @@ class _Plan:
             name, target, action = step["action"], step["target"], self.action(sid)
             if sid != f"{name}@{target}":
                 out.append(f"I02 {sid}: the id is not its action and target")
+            if action is None and self.supplied(step):
+                continue            # a step of a supplied plan that maps to nothing: I53 holds it to what it is
             if action is None:
                 out.append(f"I02 {sid}: there is no action {name}")
                 continue
@@ -551,6 +559,29 @@ class _Plan:
                 if score >= band["from"] and names.index(band["word"]) > names.index(word):
                     word = band["word"]
         return table, word
+
+    def i53_supplied(self):
+        """A step of a supplied plan that maps to no action has no action_effect, which every reader treats as
+        destructive: it has the strictest gate and waits for the record's confirmation and for all containment."""
+        out = []
+        confirm, contain = set(self.of_class("confirm-record")), set(self.of_class("contain"))
+        for sid, step in sorted(self.steps.items()):
+            if step.get("action") != "supplied":
+                continue
+            if not self.supplied(step):
+                out.append(f"I53 {sid} says it is a supplied step and does not say so as one that maps to nothing")
+                continue
+            if "action_effect" in step or step.get("effect") != "destructive":
+                out.append(f"I53 {sid} maps to nothing, so it has no action_effect and is destructive")
+            if step.get("gate") != "two-person":
+                out.append(f"I53 {sid} maps to nothing, so its gate is two-person, not {step.get('gate')}")
+            if missing := sorted((confirm | contain) - self.above(sid)):
+                out.append(f"I53 {sid} maps to nothing and does not wait for {', '.join(missing[:5])}")
+            groups = [g for g in self.groups if f"group:{g}:done" not in self.above(sid)
+                      and any(self.action(m) and "contain" in self.action(m).classes for m in self.groups[g]["members"])]
+            if groups:
+                out.append(f"I53 {sid} maps to nothing and does not wait for the group {groups[0]}")
+        return out
 
     def i49_severity(self):
         """Severity only adds caution: the plan states the severity the record's factors give, and no step that changes
