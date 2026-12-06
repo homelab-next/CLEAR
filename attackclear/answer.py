@@ -306,6 +306,19 @@ def _row_form(where, row, required, optional):
     return out
 
 
+_VALUE_CHARS = re.compile(r"""[^\s"'<>|;&]*""")
+
+
+def _placeholder_problems(where, command):
+    """A command that cannot be matched in a line at a cost that is its own: too many placeholders, or two with nothing
+    between them that a value could not also be."""
+    found = list(PLACEHOLDER.finditer(command))
+    out = [f"{where}: a command holds at most {MAX_PLACEHOLDERS} placeholders"] if len(found) > MAX_PLACEHOLDERS else []
+    if any(_VALUE_CHARS.fullmatch(command[a.end():b.start()]) for a, b in zip(found, found[1:])):
+        out.append(f"{where}: two placeholders need something between them that a value is not (a space)")
+    return out
+
+
 def _vocabulary(where, row, key, values):
     return [f"{where}: {key} is one of: {', '.join(values)}"] if key in row and row[key] not in values else []
 
@@ -350,6 +363,8 @@ def format_problems(answer, request):
                     out.append(f"{where}: a command names its shell")
                 if isinstance(row["command"], str) and not row["command"].isascii():
                     out.append(f"{where}: command is ASCII")
+                if isinstance(row["command"], str):
+                    out += _placeholder_problems(where, row["command"])
             if table == "step" and ("by" in row) != (row.get("basis") == "asserted"):
                 out.append(f"{where}: an asserted step has basis and by, and no other step has either")
     if out:
@@ -467,7 +482,14 @@ TECHNICAL = tuple(re.compile(pattern) for pattern in (
     r"(?<![\w.])\d+(?:\.\d+)+(?![\w])",
 ))
 # the value a source shows where a placeholder stands: one word, one quoted name or one <name>
-_VALUE = r"""(?:"[^"]{1,100}"|'[^']{1,100}'|<[^<>]{1,60}>|\{[a-z_]{1,40}\}|[^\s"'<>|;&]{1,100})"""
+_BARE = re.compile(r"""[^\s"'<>|;&]""")
+_QUOTED = {'"': ('"', 100), "'": ("'", 100), "<": (">", 60)}
+_TAIL = re.compile(r"""(?=$|[\s`'")]|[.,:;](?:\s|$))(?![ \t]+(?:-|/|\||>|<|;|&))""")
+_HEAD = r"""(?<![^\s`'"(:])"""
+# a command holds at most this many placeholders, and no two of them with nothing but value characters between
+MAX_PLACEHOLDERS = 6
+# the steps one match may take before it is given up as no match: a line cannot make this program wait
+_WORK = 200_000
 
 
 def _norm(text):
@@ -529,14 +551,54 @@ def holds_word(text, word):
     return re.search(rf"(?<![\w-]){re.escape(_norm(word))}(?![\w]|\.\w)", _norm(text)) is not None
 
 
+def _value_ends(line, at):
+    """Where a value that starts at `at` may end: one word of up to 100 characters, a quoted name or a <name>."""
+    if at >= len(line):
+        return []
+    first = line[at]
+    if first in _QUOTED:
+        close, longest = _QUOTED[first]
+        stop = line.find(close, at + 1, at + 2 + longest)
+        return [stop + 1] if stop > at + 1 and not (first == "<" and "<" in line[at + 1:stop]) else []
+    ends = []
+    for end in range(at, min(len(line), at + 100)):
+        if _BARE.fullmatch(line[end]) is None:
+            break
+        ends.append(end + 1)
+    return ends
+
+
+def _holds(line, pieces, budget):
+    """Whether one line holds the pieces in order with a value between each; the positions reached are kept as a set,
+    so that the work is that of the line's length times the pieces, and never of the ways to divide it."""
+    reached = set()
+    for start in range(len(line)):
+        if (found := pieces[0].match(line, start)) is not None:
+            reached.add(found.end())
+    for piece in pieces[1:]:
+        following = set()
+        for at in reached:
+            for end in _value_ends(line, at):
+                budget[0] -= 1
+                if budget[0] < 0:
+                    return False
+                if (found := piece.match(line, end)) is not None:
+                    following.add(found.end())
+        reached = following
+        if not reached:
+            return False
+    return any(_TAIL.match(line, end) for end in reached)
+
+
 def command_in(command, lines):
     """Whether one line holds this command: every piece in order, each placeholder standing for one value, nothing of a
-    longer word cut away, and no option, redirect or further command left off its end."""
+    longer word cut away, and no option, redirect or further command left off its end. The work is bounded: a line that
+    would take longer is no match."""
     pieces = PLACEHOLDER.split(command.strip())[::2]
-    parts = [r"[ \t]+".join(re.escape(word) for word in re.split(r"[ \t]+", piece)) for piece in pieces]
-    pattern = re.compile(r"(?<![^\s`'\"(:])" + _VALUE.join(parts)
-                         + r"""(?=$|[\s`'")]|[.,:;](?:\s|$))(?![ \t]+(?:-|/|\||>|<|;|&))""")
-    return any(pattern.search(line) for line in lines)
+    parts = [re.compile(r"[ \t]+".join(re.escape(word) for word in re.split(r"[ \t]+", piece))) for piece in pieces]
+    parts[0] = re.compile(_HEAD + parts[0].pattern)
+    budget = [_WORK]
+    return any(_holds(line, parts, budget) for line in lines)
 
 
 def rows(answer):
