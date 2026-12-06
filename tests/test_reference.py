@@ -1,4 +1,5 @@
 """The command reference: the index, the lexers and the check (design 8.3, 8.5)."""
+import json
 import random
 import tempfile
 import unittest
@@ -163,6 +164,101 @@ class Check(unittest.TestCase):
             ref = reference.Reference(Path(tmp))
             self.assertFalse(ref.has(PRODUCT, VERSION))
             self.assertTrue(ref.problems)
+
+
+VENDOR_PAGE = """EXTOOL(1)
+
+NAME
+       extool - the invented tool
+
+OPTIONS
+       -v, --verbose
+              say more
+
+       --target=NAME
+              the target
+
+       -n NUM
+              a number
+"""
+
+
+class OnDemand(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def research(self, url, text=VENDOR_PAGE, kind="reference"):
+        import tomllib
+        from attackclear import answer, tomlout
+        folder = self.root / "research"
+        folder.mkdir(exist_ok=True)
+        page = self.root / "page.txt"
+        page.write_text(text, encoding="utf-8")
+        sid = answer.capture(folder, page, url, "2026-03-04T08:00:00Z", "researcher-one", "Examplesoft", "extool")
+        rows = tomllib.loads((folder / "provenance.toml").read_text())["source"]
+        for row in rows:
+            if kind:
+                row["kind"] = kind
+        (folder / "provenance.toml").write_text(tomlout.dumps({"source": rows}), encoding="utf-8")
+        return answer.Research(folder), sid
+
+    def test_an_on_demand_index_from_a_vendor_page_validates_and_names_its_capture(self):
+        research, sid = self.research("https://docs.example.com/extool")
+        index = reference.from_capture(research, sid, "ExampleOS Server", "12.4", vendor="Examplesoft")
+        self.assertEqual(reference.index_problems(index), [])
+        self.assertEqual((index["level"], index["trust"]), ("on-demand", "vendor"))
+        self.assertEqual(index["source"]["url"], "https://docs.example.com/extool")
+        self.assertEqual(index["source"]["sha256"], research.entries[0]["sha256"])
+        path = reference.Reference(None).adopt(index, self.root / "private")
+        ref = reference.Reference(self.root / "private")
+        got = reference.check("extool -v --target {name} -n 3", "posix", "ExampleOS Server", "12.4", ref, EFFECTS)
+        self.assertEqual((got["result"], got["level"]), ("validated", "on-demand"))
+        self.assertEqual(reference.check("extool --nope", "posix", "ExampleOS Server", "12.4", ref,
+                                         EFFECTS)["result"], "unknown-option")
+        self.assertEqual(got["effect"], "unknown")
+        self.assertTrue(path.is_file())
+
+    def test_one_from_the_forum_host_is_refused(self):
+        research, sid = self.research("https://forum.example.org/t/1")
+        with self.assertRaises(ValueError) as caught:
+            reference.from_capture(research, sid, "ExampleOS Server", "12.4", vendor="Examplesoft")
+        self.assertIn("community", str(caught.exception))
+
+    def test_a_capture_not_marked_as_a_reference_is_refused(self):
+        research, sid = self.research("https://docs.example.com/extool", kind=None)
+        with self.assertRaises(ValueError):
+            reference.from_capture(research, sid, "ExampleOS Server", "12.4", vendor="Examplesoft")
+
+    def test_a_page_that_says_no_command_is_refused(self):
+        research, sid = self.research("https://docs.example.com/extool", text="-a  all\n")
+        with self.assertRaises(ValueError):
+            reference.from_capture(research, sid, "ExampleOS Server", "12.4", vendor="Examplesoft")
+
+    def test_adopting_writes_one_file_and_a_second_adoption_changes_nothing(self):
+        research, sid = self.research("https://docs.example.com/extool")
+        index = reference.from_capture(research, sid, "ExampleOS Server", "12.4", vendor="Examplesoft")
+        private = self.root / "private"
+        ref = reference.Reference(None)
+        path = ref.adopt(index, private)
+        before = path.read_bytes()
+        mtime = path.stat().st_mtime_ns
+        self.assertEqual(ref.adopt(index, private), path)
+        self.assertEqual((path.read_bytes(), path.stat().st_mtime_ns), (before, mtime))
+        self.assertEqual([p for p in private.rglob("*") if p.is_file()], [path])
+
+    def test_adopting_keeps_the_other_commands_of_the_file(self):
+        research, sid = self.research("https://docs.example.com/extool")
+        index = reference.from_capture(research, sid, "ExampleOS Server", "12.4", vendor="Examplesoft")
+        private = self.root / "private"
+        (private / "exampleos-server").mkdir(parents=True)
+        core = json.loads((FIXTURES / "exampleos-server" / "12.4.json").read_text())
+        (private / "exampleos-server" / "12.4.json").write_text(json.dumps(core))
+        reference.Reference(None).adopt(index, private)
+        ref = reference.Reference(private)
+        self.assertEqual(reference.check("extask list", "posix", PRODUCT, VERSION, ref, EFFECTS)["level"], "core")
+        self.assertEqual(reference.check("extool -v", "posix", PRODUCT, VERSION, ref, EFFECTS)["level"], "on-demand")
 
 
 class Effects(unittest.TestCase):

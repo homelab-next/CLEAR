@@ -53,7 +53,7 @@ NUMBERS, FLAGS, LISTS = ("n", "of"), ("visible",), ("at", "versions", "not_for")
 PROSE = ("do", "breaks", "text", "about", "says", "searched")
 _SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 PROVENANCE = ("id", "url", "retrieved", "retrieved_by", "publisher", "title", "version", "changed", "origin", "by",
-              "advisory")
+              "advisory", "kind")
 # https, a host name of at least two labels ending in letters, no user, no port; nothing but printable ASCII after it
 _URL = re.compile(r"(?i:https)://((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.){1,20}[A-Za-z]{2,24})"
                   r"(?:[/?#][!-\[\]-~]*)?")
@@ -237,6 +237,8 @@ def _row_problems(row):
         elif key in PROVENANCE and (not isinstance(value, str) or not value or len(value) > TEXT or hidden(value)
                                     or "\n" in value):
             out.append(f"{where}: {key} is one line of at most {TEXT} characters, with nothing hidden in it")
+    if "kind" in row and row["kind"] != "reference":
+        out.append(f"{where}: kind is reference, for a page of command documentation, or not there")
     origin = row.get("origin", "web")
     if origin not in ORIGINS:
         out.append(f"{where}: origin is one of: {', '.join(ORIGINS)}")

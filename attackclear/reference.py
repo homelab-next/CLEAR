@@ -11,6 +11,8 @@ import re
 import tomllib
 from pathlib import Path
 
+from . import trust
+
 SCHEMA = "clear-reference/1"
 COMMAND_CHECKS = ("validated", "unknown-command", "unknown-option", "not-checkable", "no-reference")
 SHELLS = ("posix", "cmd", "powershell", "aws", "az", "gcloud", "other")
@@ -159,6 +161,8 @@ def _entry_problems(entry, where, depth, count):
     for key in ("wrapper", "options_known", "runnable"):
         if key in entry and not isinstance(entry[key], bool):
             out.append(f"{where}: {key} is true or false")
+    if entry.get("level", "core") not in LEVELS:
+        out.append(f"{where}: level")
     if not isinstance(entry.get("aliases", []), list) or not all(_plain(a) for a in entry.get("aliases", [])):
         out.append(f"{where}: aliases")
     options = entry.get("options", [])
@@ -262,6 +266,36 @@ class Reference:
                 return None
             pool = found.get("sub", [])
         return found
+
+    def adopt(self, index, private_dir):
+        """Keep an on-demand index in the private cache: one file per product and version, in which a command of the same
+        name is replaced and the others are kept. The same capture adopted twice changes nothing. Returns the file."""
+        if found := index_problems(index):
+            raise ValueError("; ".join(found))
+        path = Path(private_dir) / slug(index["product"]) / f"{slug(index['version'])}.json"
+        if path.is_symlink() or path.parent.is_symlink():
+            raise ValueError("the private cache holds a link where an index belongs")
+        old = None
+        if path.is_file():
+            try:
+                old = json.loads(path.read_bytes().decode("utf-8"))
+            except (ValueError, RecursionError):
+                raise ValueError(f"{path.name} in the private cache is not an index") from None
+            if index_problems(old):
+                raise ValueError(f"{path.name} in the private cache is not an index")
+        merged = dict(old or index)
+        by = {(e["shell"], e["name"].casefold()): e for e in merged["commands"]}
+        for entry in index["commands"]:
+            by[(entry["shell"], entry["name"].casefold())] = {"level": "on-demand", **entry}
+        merged["commands"] = [by[k] for k in sorted(by)]
+        merged["source_sha256"] = hashlib.sha256(_canonical(sorted(
+            (e["name"], e.get("source_at", "")) for e in merged["commands"]))).hexdigest()
+        data = json.dumps(merged, sort_keys=True, indent=1).encode("utf-8") + b"\n"
+        if not path.is_file() or path.read_bytes() != data:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        self._seen.clear()
+        return path
 
     def sha256(self, used):
         """Over the entries named: (product, version, shell, name, sub...) tuples, in any order."""
@@ -569,7 +603,7 @@ def check(command, shell, product, version, reference, effects):
     index = reference.get(product, version)
     limits = [LIMITS["always"]]
     out = {"result": "no-reference", "effect": "unknown", "effect_by": "unknown", "unknown": [], "parts": [],
-           "entries": [], "limits": limits, "why": lexed["why"], "notes": []}
+           "entries": [], "limits": limits, "why": lexed["why"], "notes": [], "level": "none"}
     if index is None:
         limits.append(LIMITS["none"])
         out["parts"] = [{"command": p["command"], "result": "no-reference"} for p in lexed["parts"]]
@@ -578,6 +612,9 @@ def check(command, shell, product, version, reference, effects):
     out["parts"] = [{k: r[k] for k in ("command", "sub", "options", "args", "result", "effect", "effect_by",
                                         "unknown")} for r in resolved]
     out["entries"] = [r["entry"] for r in resolved if r["entry"]]
+    out["level"] = "on-demand" if any(
+        (reference.entry(*e[:2], e[2], e[3:]) or {}).get("level", index["level"]) == "on-demand"
+        for e in out["entries"]) else index["level"]
     out["notes"] = [n for r in resolved for n in r["notes"]]
     out["unknown"] = [u for r in resolved for u in r["unknown"]]
     worst, by = "read-only", "table"
@@ -606,3 +643,84 @@ def check(command, shell, product, version, reference, effects):
     if worst == "unknown":
         limits.append(LIMITS["unknown"])
     return out
+
+
+# ----------------------------------------------------------------------------------------------- on-demand entries
+
+_OPTION = r"(?:--?[A-Za-z0-9?][\w-]*|/[A-Za-z0-9?][\w-]*)"
+_TAG = re.compile(rf"^\s{{0,16}}({_OPTION}(?:\s*,\s*{_OPTION})*)"
+                  r"(\s*(?:=|\s)\s*(<[\w .|-]+>|\{[\w .|-]+\}|[A-Z][A-Z_0-9]+|\[[=\w .<>|-]+\]))?(\s{2,}.*)?\s*$")
+_NAME = re.compile(r"^\s*([A-Za-z][\w.+-]{0,60})(?:\(\d[a-z]?\))?\s+(?:-|\u2013|\u2014)\s+\S")
+_HEADING = re.compile(r"^#{1,2}\s+([A-Za-z][\w.+-]{0,60})\s*$")
+MAX_PAGE_LINES = 20_000
+
+
+def parse_page(lines, shell=None):
+    """(command entry, why) of the lines of a captured page of command documentation: the command's name and its
+    options, read by their conventional layout (a tag line such as `-a, --all`, `--name=NAME` or `/s <computer>`).
+    The entry has options_known = false where no option was found. Nothing but names and flags is kept. A page
+    that does not say which command it is about raises ValueError."""
+    lines = [str(line) for line in lines[:MAX_PAGE_LINES]]
+    name, aliases = None, []
+    for number, line in enumerate(lines):
+        if line.strip().upper() == "NAME":
+            later = next((x for x in lines[number + 1:number + 4] if x.strip()), "")
+            head = re.split(r"\s+(?:-|\u2013|\u2014)\s+", later.strip(), maxsplit=1)[0]
+            names = [n for n in re.split(r"[\s,]+", head) if re.fullmatch(r"[A-Za-z][\w.+-]{0,60}", n)]
+            if names:
+                name, aliases = names[0], names[1:]
+            break
+        if heading := _HEADING.match(line):
+            name = heading.group(1)
+            break
+        if found := _NAME.match(line):
+            name = found.group(1)
+            break
+    if name is None:
+        raise ValueError("the page does not say which command it is about")
+    options, seen = [], set()
+    for line in lines:
+        tag = _TAG.match(line)
+        if not tag:
+            continue
+        names = [n.strip() for n in tag.group(1).split(",")]
+        if names[0].casefold() in seen:
+            continue
+        value = tag.group(3) or ""
+        takes = bool(value) and not value.startswith("[")
+        seen.add(names[0].casefold())
+        options.append({"name": names[0], "aliases": sorted(set(names[1:])), "takes_value": takes})
+    slashed = sum(o["name"].startswith("/") for o in options)
+    found_shell = shell or ("cmd" if options and slashed * 2 > len(options) else "posix")
+    entry = {"name": name, "shell": found_shell, "aliases": sorted(set(aliases)), "effect": "unknown",
+             "effect_by": "unknown", "options": sorted(options, key=lambda o: o["name"]), "sub": []}
+    if not options:
+        entry["options_known"] = False
+    return entry, []
+
+
+def from_capture(research, source_id, product, version, vendor=None, table=None, shell=None):
+    """An on-demand index from one captured source of kind reference (a manual page or a vendor's command page, as the
+    executor captured it): level on-demand, the capture's URL, retrieval time and hash as its source. Its trust level
+    must be vendor, authority or local; anything else raises ValueError and nothing is built."""
+    row = research.provenance.get(source_id)
+    entry = next((e for e in research.entries if e["id"] == source_id), None)
+    if row is None or entry is None:
+        raise ValueError(f"there is no captured source {str(source_id)[:20]}")
+    if row.get("kind") != "reference":
+        raise ValueError(f"{source_id} is not marked kind = reference in the provenance")
+    table = table or trust.load_table(DATA.parent)
+    level = trust.level(row, table, vendor)
+    if level not in ("vendor", "authority", "local"):
+        raise ValueError(f"{source_id} is of level {level}: a reference comes from the vendor, an authority or "
+                         f"this environment's own documentation")
+    page, _ = parse_page(research.lines(source_id), shell)
+    where = {"url": row.get("url"), "retrieved": row.get("retrieved"), "sha256": entry["sha256"]}
+    page["level"] = "on-demand"
+    page["source_at"] = " ".join(str(v) for v in (where["url"] or f"local:{row.get('by')}", where["retrieved"],
+                                                  where["sha256"]))[:600]
+    return {"schema": SCHEMA, "platform": slug(product), "product": product, "version": str(version),
+            "source": where, "source_sha256": entry["sha256"], "level": "on-demand",
+            "built_with": "clear/on-demand", "trust": level, "commands": [page]}
+
+

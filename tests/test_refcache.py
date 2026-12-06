@@ -138,6 +138,53 @@ class Indexers(unittest.TestCase):
             FIXTURES / "powershell", "7.4", core=CORE, effects=EFFECTS)))
 
 
+class ManualPages(unittest.TestCase):
+    def test_a_conventional_page_yields_its_options_and_a_free_form_one_is_unparsed(self):
+        index = tool("index_man").build(FIXTURES / "man", "ExampleOS Server", "12.4", ["exutils", "absent"])
+        self.assertEqual(reference.index_problems(index), [])
+        by = {c["name"]: c for c in index["commands"]}
+        self.assertEqual(index["unparsed"], ["exfree"])
+        self.assertEqual(index["missing"], ["absent"])
+        ls = by["exls"]
+        self.assertEqual(ls["aliases"], ["exdir"])
+        names = {o["name"] for o in ls["options"]}
+        self.assertEqual(names, {"-a", "--color", "-w", "--sort"})
+        self.assertFalse(next(o for o in ls["options"] if o["name"] == "--color")["takes_value"])
+        self.assertTrue(next(o for o in ls["options"] if o["name"] == "-w")["takes_value"])
+        self.assertTrue(next(o for o in ls["options"] if o["name"] == "--sort")["takes_value"])
+        self.assertFalse(by["exfree"].get("options_known", True))
+        self.assertNotIn("PROSE", json.dumps(index))
+
+    def test_a_command_from_an_unparsed_page_is_not_checkable_never_unknown_option(self):
+        index = tool("index_man").build(FIXTURES / "man", "ExampleOS Server", "12.4", ["exutils"])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp, "exampleos-server")
+            folder.mkdir()
+            (folder / "12.4.json").write_text(json.dumps(index))
+            ref = reference.Reference(tmp)
+            got = reference.check("exfree --yes", "posix", "ExampleOS Server", "12.4", ref, EFFECTS)
+            self.assertEqual(got["result"], "not-checkable")
+            self.assertEqual(reference.check("exls -a --sort name", "posix", "ExampleOS Server", "12.4", ref,
+                                             EFFECTS)["result"], "validated")
+            self.assertEqual(reference.check("exls --bogus", "posix", "ExampleOS Server", "12.4", ref,
+                                             EFFECTS)["result"], "unknown-option")
+
+
+class WindowsCommands(unittest.TestCase):
+    def test_command_pages_give_commands_subcommands_and_switches(self):
+        index = tool("index_wincmd").build(FIXTURES / "wincmd")
+        self.assertEqual(reference.index_problems(index), [])
+        by = {c["name"]: c for c in index["commands"]}
+        self.assertEqual(sorted(by), ["exhelp", "exkill"])
+        kill = by["exkill"]
+        self.assertEqual({o["name"]: o["takes_value"] for o in kill["options"]},
+                         {"/f": False, "/pid": True, "/s": True})
+        self.assertEqual([(s["name"], [o["name"] for o in s["options"]]) for s in kill["sub"]], [("all", ["/q"])])
+        self.assertFalse(by["exhelp"].get("options_known", True))
+        self.assertEqual(index["unparsed"], ["exhelp"])
+        self.assertNotIn("PROSE", json.dumps(index))
+
+
 class Fetch(unittest.TestCase):
     def setUp(self):
         self.fetch = tool("fetch")
