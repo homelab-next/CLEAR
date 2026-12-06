@@ -1,0 +1,48 @@
+{
+ "built_with": "fixture",
+ "commands": [
+  {
+   "aliases": [],
+   "effect": "unknown",
+   "effect_by": "unknown",
+   "name": "extask",
+   "options": [
+    {
+     "aliases": [],
+     "name": "--verbose",
+     "takes_value": false
+    }
+   ],
+   "shell": "posix",
+   "source_at": "fixture:extask",
+   "sub": [
+    {
+     "aliases": [],
+     "effect": "read-only",
+     "effect_by": "table",
+     "name": "list",
+     "options": [
+      {
+       "aliases": [],
+       "name": "--name",
+       "takes_value": true
+      }
+     ],
+     "shell": "posix",
+     "source_at": "fixture:list",
+     "sub": []
+    }
+   ]
+  }
+ ],
+ "level": "core",
+ "platform": "exampleos",
+ "product": "ExampleOS",
+ "schema": "clear-reference/1",
+ "source": {
+  "commit": "0000000000000000000000000000000000000000",
+  "repository": "invented"
+ },
+ "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+ "version": "11.2"
+}

@@ -1,0 +1,208 @@
+# What the command reference indexes (design 8.1): packages, modules and services whose commands touch processes,
+# services, scheduled jobs, files and permissions, accounts and groups, network rules, cloud identities and cloud
+# resources. Everything in a listed one is indexed. Names only; no reference text is kept here.
+author = "claude-sonnet-5-5"
+
+[[platform]]
+name = "windows"
+shells = ["cmd", "powershell"]
+
+[[platform]]
+name = "linux"
+shells = ["posix"]
+
+[[platform]]
+name = "macos"
+shells = ["posix"]
+
+[[platform]]
+name = "aws"
+shells = ["aws"]
+
+[[platform]]
+name = "azure"
+shells = ["az"]
+
+[[platform]]
+name = "gcp"
+shells = ["gcloud"]
+
+[[package]]
+platform = "windows"
+name = "Microsoft.PowerShell.Management"
+kinds = ["process", "service", "file", "account"]
+
+[[package]]
+platform = "windows"
+name = "Microsoft.PowerShell.Security"
+kinds = ["file", "permission"]
+
+[[package]]
+platform = "windows"
+name = "ScheduledTasks"
+kinds = ["scheduled-job"]
+
+[[package]]
+platform = "windows"
+name = "Microsoft.PowerShell.LocalAccounts"
+kinds = ["account", "group"]
+
+[[package]]
+platform = "windows"
+name = "NetSecurity"
+kinds = ["network-rule"]
+
+[[package]]
+platform = "windows"
+name = "ActiveDirectory"
+kinds = ["account", "group", "directory"]
+
+[[package]]
+platform = "linux"
+name = "coreutils"
+kinds = ["file", "permission", "process"]
+
+[[package]]
+platform = "linux"
+name = "procps"
+kinds = ["process"]
+
+[[package]]
+platform = "linux"
+name = "systemd"
+kinds = ["service", "scheduled-job"]
+
+[[package]]
+platform = "linux"
+name = "cron"
+kinds = ["scheduled-job"]
+
+[[package]]
+platform = "linux"
+name = "passwd"
+kinds = ["account", "group"]
+
+[[package]]
+platform = "linux"
+name = "iptables"
+kinds = ["network-rule"]
+
+[[package]]
+platform = "linux"
+name = "openssh-client"
+kinds = ["remote-shell"]
+
+[[package]]
+platform = "linux"
+name = "dpkg"
+kinds = ["package"]
+
+[[package]]
+platform = "macos"
+name = "launchd"
+kinds = ["service", "scheduled-job"]
+
+[[package]]
+platform = "macos"
+name = "dscl"
+kinds = ["account", "group"]
+
+[[package]]
+platform = "aws"
+name = "iam"
+kinds = ["identity", "key", "token"]
+
+[[package]]
+platform = "aws"
+name = "sts"
+kinds = ["token"]
+
+[[package]]
+platform = "aws"
+name = "ec2"
+kinds = ["compute", "network-rule", "storage"]
+
+[[package]]
+platform = "aws"
+name = "s3api"
+kinds = ["storage"]
+
+[[package]]
+platform = "aws"
+name = "kms"
+kinds = ["key"]
+
+[[package]]
+platform = "aws"
+name = "secretsmanager"
+kinds = ["secret"]
+
+[[package]]
+platform = "aws"
+name = "cloudtrail"
+kinds = ["audit-log"]
+
+[[package]]
+platform = "aws"
+name = "organizations"
+kinds = ["organisation"]
+
+[[package]]
+platform = "azure"
+name = "Microsoft.Authorization"
+kinds = ["identity"]
+
+[[package]]
+platform = "azure"
+name = "Microsoft.Compute"
+kinds = ["compute"]
+
+[[package]]
+platform = "azure"
+name = "Microsoft.Network"
+kinds = ["network-rule"]
+
+[[package]]
+platform = "azure"
+name = "Microsoft.KeyVault"
+kinds = ["key", "secret"]
+
+[[package]]
+platform = "azure"
+name = "Microsoft.Storage"
+kinds = ["storage"]
+
+[[package]]
+platform = "gcp"
+name = "iam"
+kinds = ["identity", "key"]
+
+[[package]]
+platform = "gcp"
+name = "compute"
+kinds = ["compute", "network-rule"]
+
+[[package]]
+platform = "gcp"
+name = "storage"
+kinds = ["storage"]
+
+[[package]]
+platform = "gcp"
+name = "cloudkms"
+kinds = ["key"]
+
+[[package]]
+platform = "gcp"
+name = "secretmanager"
+kinds = ["secret"]
+
+[[package]]
+platform = "gcp"
+name = "logging"
+kinds = ["audit-log"]
+
+[[package]]
+platform = "gcp"
+name = "cloudresourcemanager"
+kinds = ["organisation"]

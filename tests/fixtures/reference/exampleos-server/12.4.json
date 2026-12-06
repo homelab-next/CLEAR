@@ -1,0 +1,231 @@
+{
+ "built_with": "fixture",
+ "commands": [
+  {
+   "aliases": [],
+   "effect": "unknown",
+   "effect_by": "unknown",
+   "name": "extask",
+   "options": [
+    {
+     "aliases": [],
+     "name": "--verbose",
+     "takes_value": false
+    },
+    {
+     "aliases": [
+      "-f"
+     ],
+     "name": "--format",
+     "takes_value": true
+    }
+   ],
+   "shell": "posix",
+   "source_at": "fixture:extask",
+   "sub": [
+    {
+     "aliases": [],
+     "effect": "read-only",
+     "effect_by": "table",
+     "name": "list",
+     "options": [
+      {
+       "aliases": [],
+       "name": "--name",
+       "takes_value": true
+      },
+      {
+       "aliases": [],
+       "name": "--state",
+       "takes_value": true
+      }
+     ],
+     "shell": "posix",
+     "source_at": "fixture:list",
+     "sub": []
+    },
+    {
+     "aliases": [],
+     "effect": "read-only",
+     "effect_by": "table",
+     "name": "show",
+     "options": [
+      {
+       "aliases": [],
+       "name": "--name",
+       "takes_value": true
+      },
+      {
+       "aliases": [],
+       "name": "--id",
+       "takes_value": true
+      }
+     ],
+     "shell": "posix",
+     "source_at": "fixture:show",
+     "sub": []
+    },
+    {
+     "aliases": [],
+     "effect": "changes",
+     "effect_by": "table",
+     "name": "stop",
+     "options": [
+      {
+       "aliases": [],
+       "name": "--name",
+       "takes_value": true
+      },
+      {
+       "aliases": [],
+       "effect": "destructive",
+       "name": "--force",
+       "takes_value": false
+      }
+     ],
+     "shell": "posix",
+     "source_at": "fixture:stop",
+     "sub": []
+    },
+    {
+     "aliases": [],
+     "effect": "destructive",
+     "effect_by": "table",
+     "name": "purge",
+     "options": [
+      {
+       "aliases": [],
+       "name": "--all",
+       "takes_value": false
+      }
+     ],
+     "shell": "posix",
+     "source_at": "fixture:purge",
+     "sub": []
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "effect": "unknown",
+   "effect_by": "unknown",
+   "name": "exfind",
+   "options": [
+    {
+     "aliases": [],
+     "name": "--path",
+     "takes_value": true
+    },
+    {
+     "aliases": [],
+     "name": "--delete",
+     "takes_value": false
+    }
+   ],
+   "shell": "posix",
+   "source_at": "fixture:exfind",
+   "sub": []
+  },
+  {
+   "aliases": [],
+   "effect": "unknown",
+   "effect_by": "unknown",
+   "name": "exmanual",
+   "options": [],
+   "options_known": false,
+   "shell": "posix",
+   "source_at": "fixture:exmanual",
+   "sub": []
+  },
+  {
+   "aliases": [],
+   "effect": "unknown",
+   "effect_by": "unknown",
+   "name": "sudo",
+   "options": [
+    {
+     "aliases": [],
+     "name": "-u",
+     "takes_value": true
+    }
+   ],
+   "shell": "posix",
+   "source_at": "fixture:sudo",
+   "sub": [],
+   "wrapper": true
+  },
+  {
+   "aliases": [],
+   "effect": "read-only",
+   "effect_by": "table",
+   "name": "ls",
+   "options": [
+    {
+     "aliases": [],
+     "name": "-l",
+     "takes_value": false
+    },
+    {
+     "aliases": [],
+     "name": "-a",
+     "takes_value": false
+    }
+   ],
+   "shell": "posix",
+   "source_at": "fixture:ls",
+   "sub": []
+  },
+  {
+   "aliases": [],
+   "effect": "read-only",
+   "effect_by": "rule",
+   "name": "Get-ExItem",
+   "options": [
+    {
+     "aliases": [],
+     "name": "-Path",
+     "takes_value": true
+    },
+    {
+     "aliases": [],
+     "name": "-Recurse",
+     "takes_value": false
+    }
+   ],
+   "shell": "powershell",
+   "source_at": "fixture:Get-ExItem",
+   "sub": []
+  },
+  {
+   "aliases": [],
+   "effect": "destructive",
+   "effect_by": "table",
+   "name": "exdel",
+   "options": [
+    {
+     "aliases": [],
+     "name": "/s",
+     "takes_value": false
+    },
+    {
+     "aliases": [],
+     "name": "/q",
+     "takes_value": false
+    }
+   ],
+   "shell": "cmd",
+   "source_at": "fixture:exdel",
+   "sub": []
+  }
+ ],
+ "level": "core",
+ "platform": "exampleos-server",
+ "product": "ExampleOS Server",
+ "schema": "clear-reference/1",
+ "source": {
+  "commit": "0000000000000000000000000000000000000000",
+  "repository": "invented"
+ },
+ "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+ "version": "12.4"
+}

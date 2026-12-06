@@ -1,0 +1,303 @@
+# Effect labels the documentation does not give in a form code can read (design 8.4). A label is a floor: it can be
+# raised, never lowered, except by changing this reviewed table. Drafted by a model; it counts as drafted until a
+# person other than its author adds a [[review]] row.
+author = "claude-sonnet-5-5"
+
+# PowerShell: by the verb of the cmdlet
+[[verb]]
+shell = "powershell"
+verb = "Get"
+effect = "read-only"
+
+[[verb]]
+shell = "powershell"
+verb = "Test"
+effect = "read-only"
+
+[[verb]]
+shell = "powershell"
+verb = "Find"
+effect = "read-only"
+
+[[verb]]
+shell = "powershell"
+verb = "Select"
+effect = "read-only"
+
+[[verb]]
+shell = "powershell"
+verb = "Set"
+effect = "changes"
+
+[[verb]]
+shell = "powershell"
+verb = "New"
+effect = "changes"
+
+[[verb]]
+shell = "powershell"
+verb = "Add"
+effect = "changes"
+
+[[verb]]
+shell = "powershell"
+verb = "Enable"
+effect = "changes"
+
+[[verb]]
+shell = "powershell"
+verb = "Disable"
+effect = "changes"
+
+[[verb]]
+shell = "powershell"
+verb = "Stop"
+effect = "changes"
+
+[[verb]]
+shell = "powershell"
+verb = "Start"
+effect = "changes"
+
+[[verb]]
+shell = "powershell"
+verb = "Restart"
+effect = "changes"
+
+[[verb]]
+shell = "powershell"
+verb = "Remove"
+effect = "destructive"
+
+[[verb]]
+shell = "powershell"
+verb = "Clear"
+effect = "destructive"
+
+[[verb]]
+shell = "powershell"
+verb = "Reset"
+effect = "destructive"
+
+[[verb]]
+shell = "powershell"
+verb = "Uninstall"
+effect = "destructive"
+
+# cloud operations: by the HTTP method, where a model gives one
+[[method]]
+method = "GET"
+effect = "read-only"
+
+[[method]]
+method = "HEAD"
+effect = "read-only"
+
+[[method]]
+method = "POST"
+effect = "changes"
+
+[[method]]
+method = "PUT"
+effect = "changes"
+
+[[method]]
+method = "PATCH"
+effect = "changes"
+
+[[method]]
+method = "DELETE"
+effect = "destructive"
+
+# operating-system commands
+[[command]]
+shell = "posix"
+name = "ls"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "posix"
+name = "cat"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "posix"
+name = "ps"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "posix"
+name = "id"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "posix"
+name = "who"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "posix"
+name = "stat"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "posix"
+name = "sha256sum"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "posix"
+name = "kill"
+sub = ""
+effect = "changes"
+
+[[command]]
+shell = "posix"
+name = "chmod"
+sub = ""
+effect = "changes"
+
+[[command]]
+shell = "posix"
+name = "chown"
+sub = ""
+effect = "changes"
+
+[[command]]
+shell = "posix"
+name = "mv"
+sub = ""
+effect = "changes"
+
+[[command]]
+shell = "posix"
+name = "rm"
+sub = ""
+effect = "destructive"
+
+[[command]]
+shell = "posix"
+name = "shred"
+sub = ""
+effect = "destructive"
+
+[[command]]
+shell = "posix"
+name = "userdel"
+sub = ""
+effect = "destructive"
+
+[[command]]
+shell = "posix"
+name = "systemctl"
+sub = "status"
+effect = "read-only"
+
+[[command]]
+shell = "posix"
+name = "systemctl"
+sub = "list-units"
+effect = "read-only"
+
+[[command]]
+shell = "posix"
+name = "systemctl"
+sub = "stop"
+effect = "changes"
+
+[[command]]
+shell = "posix"
+name = "systemctl"
+sub = "disable"
+effect = "changes"
+
+[[command]]
+shell = "posix"
+name = "systemctl"
+sub = "mask"
+effect = "changes"
+
+[[command]]
+shell = "cmd"
+name = "dir"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "cmd"
+name = "type"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "cmd"
+name = "tasklist"
+sub = ""
+effect = "read-only"
+
+[[command]]
+shell = "cmd"
+name = "taskkill"
+sub = ""
+effect = "changes"
+
+[[command]]
+shell = "cmd"
+name = "del"
+sub = ""
+effect = "destructive"
+
+[[command]]
+shell = "cmd"
+name = "rd"
+sub = ""
+effect = "destructive"
+
+[[command]]
+shell = "cmd"
+name = "format"
+sub = ""
+effect = "destructive"
+
+# options that turn a harmless command into a harmful one
+[[option]]
+shell = "posix"
+name = "find"
+sub = ""
+option = "-delete"
+effect = "destructive"
+
+[[option]]
+shell = "posix"
+name = "find"
+sub = ""
+option = "-exec"
+effect = "destructive"
+
+[[option]]
+shell = "posix"
+name = "tar"
+sub = ""
+option = "--remove-files"
+effect = "destructive"
+
+[[option]]
+shell = "posix"
+name = "sed"
+sub = ""
+option = "-i"
+effect = "changes"
+
+# the invented tool of the test fixtures
+[[command]]
+shell = "posix"
+name = "extask"
+sub = "list"
+effect = "read-only"

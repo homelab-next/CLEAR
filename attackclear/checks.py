@@ -490,9 +490,57 @@ def check(data_dir):
                  lambda number, data: response_problems(number, data, skeletons, actions)),
         *_record_files(data_dir, skeletons),
         *rules_problems(data_dir, actions),
+        *reference_problems(data_dir),
         *_folder(data_dir, "intake", ("ocsf",), "not the intake table", lambda _, data: intake_problems(data)),
         *_folder(data_dir, "bindings", None, "not a TOML file", lambda _, data: binding_problems(data, actions)),
     ]
+
+
+REFERENCE_SHELLS = ("posix", "cmd", "powershell", "aws", "az", "gcloud", "other")
+REFERENCE_ROWS = {"verb": ("shell", "verb", "effect"), "method": ("method", "effect"),
+                  "command": ("shell", "name", "sub", "effect"), "option": ("shell", "name", "sub", "option", "effect"),
+                  "review": ("reviewer", "date", "verdict")}
+
+
+def reference_problems(data_dir):
+    """"reference/<file>: <problem>" for data/reference/core.toml and effects.toml, read here and not by the engine's
+    own reader; a folder that is not there has none."""
+    out = []
+    for name in ("core", "effects"):
+        path = Path(data_dir, "reference", f"{name}.toml")
+        if not path.is_file():
+            continue
+        data, broken = load(path)
+        found = [broken] if broken else []
+        if data is not None:
+            keys = ("author", "platform", "package") if name == "core" else ("author", *REFERENCE_ROWS)
+            _unknown(data, keys, "", found)
+            _text(data, "author", found, cap=100)
+            if name == "effects":
+                for table, needs in REFERENCE_ROWS.items():
+                    rows = data.get(table, [])
+                    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+                        found.append(f"{table} is a list of tables")
+                        continue
+                    for number, row in enumerate(rows, 1):
+                        found += [f"{table} {number}: {k} is needed" for k in needs if not isinstance(row.get(k), str)
+                                  or (k != "sub" and not row[k])]
+                        found += [f"{table} {number}: unknown key {k!r}" for k in row if k not in needs]
+                        if "effect" in row and row["effect"] not in EFFECTS:
+                            found.append(f"{table} {number}: effect must be one of: {', '.join(EFFECTS)}")
+                        if "shell" in row and row["shell"] not in REFERENCE_SHELLS:
+                            found.append(f"{table} {number}: shell is none of them")
+            else:
+                listed = {r.get("name") for r in data.get("platform", []) if isinstance(r, dict)}
+                if not listed:
+                    found.append("no platform")
+                for number, row in enumerate(data.get("package", []), 1):
+                    if not isinstance(row, dict) or row.get("platform") not in listed or not isinstance(
+                            row.get("name"), str) or not isinstance(row.get("kinds"), list):
+                        found.append(f"package {number}: needs a listed platform, a name and kinds")
+            found += _denied(data)
+        out += [f"reference/{name}.toml: {p}" for p in found]
+    return out
 
 
 RULE_FILES = ("order", "select", "roles", "questions")
