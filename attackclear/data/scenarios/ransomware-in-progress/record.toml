@@ -1,0 +1,197 @@
+# files being encrypted on a file server while the person watches; all of it is invented. One address that nobody can
+# name sends traffic to the server: it is known by address only, so its isolation is held for a person's decision and
+# everything certain is contained at once.
+schema = "clear-record/1"
+id = "INC-0046"
+author = "responder-one"
+strategy = "contain-first"
+
+[[device]]
+id = "d1"
+hostname = "WS-0310"
+ip = ["192.0.2.31"]
+function = "workstation"
+os_type = "Windows"
+os_name = "ExampleOS"
+os_version = "11.2"
+at = ["S1:L3", "S3:R1#/device/hostname", "S3:R1#/device/ip", "S3:R1#/device/os/name", "S3:R1#/device/os/version"]
+
+[[device]]
+id = "d2"
+hostname = "FS-11"
+function = "server"
+os_type = "Windows"
+os_name = "ExampleOS Server"
+os_version = "12.4"
+at = ["S1:L1", "S1:L2", "S2:L1"]
+
+[[device]]
+id = "d3"
+hostname = "BK-03"
+function = "server"
+os_type = "Windows"
+os_name = "ExampleOS Server"
+os_version = "12.4"
+at = ["S1:L2", "S2:L5"]
+
+# known by its address only: a weak identity
+[[device]]
+id = "d4"
+ip = ["192.0.2.77"]
+at = ["S1:L4", "S2:L4"]
+
+[[user]]
+id = "u1"
+name = "adm.vega"
+at = ["S1:L3", "S2:L1", "S3:R1#/actor/user/name"]
+
+[[process]]
+id = "pr1"
+name = "exsync.exe"
+device = "d2"
+at = ["S2:L3"]
+
+[[file]]
+id = "x1"
+path = 'C:\ProgramData\exsync\exsync.exe'
+device = "d2"
+at = ["S2:L3"]
+
+[[dataset]]
+id = "ds1"
+name = "Finance"
+held_on = "d2"
+at = ["S2:L2"]
+
+[[dataset]]
+id = "ds2"
+name = "recovery copies"
+held_on = "d3"
+at = ["S1:L5", "S2:L5"]
+
+[[finding]]
+id = "f1"
+kind = "data-impacted"
+about = ["ds1", "d2"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L1", "S2:L2", "S2:L3"]
+time = "2026-03-13T02:36:05Z"
+technique = "T1486"
+
+[[finding]]
+id = "f2"
+kind = "compromised"
+about = ["d2"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L1", "S2:L3"]
+time = "2026-03-13T02:36:05Z"
+technique = "T1486"
+
+[[finding]]
+id = "f3"
+kind = "logged-on"
+about = ["u1", "d2"]
+standing = "probable"
+basis = "cited"
+at = ["S2:L1"]
+time = "2026-03-13T02:31:10Z"
+technique = "T1021.002"
+
+[[finding]]
+id = "f4"
+kind = "logged-on"
+about = ["u1", "d1"]
+standing = "probable"
+basis = "cited"
+at = ["S3:R1#/actor/user/name", "S3:R1#/device/hostname"]
+time = "2026-03-13T02:30:55Z"
+
+[[finding]]
+id = "f5"
+kind = "executed"
+about = ["pr1", "d2"]
+standing = "probable"
+basis = "cited"
+at = ["S2:L3"]
+time = "2026-03-13T02:36:05Z"
+
+[[finding]]
+id = "f6"
+kind = "compromised"
+about = ["d1"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L3", "S3:R1#/device/hostname", "S3:R1#/attacks/0/technique/uid"]
+time = "2026-03-13T02:30:55Z"
+
+[[finding]]
+id = "f7"
+kind = "compromised"
+about = ["d4"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L4", "S2:L4"]
+time = "2026-03-13T02:36:50Z"
+
+[[finding]]
+id = "f8"
+kind = "data-impacted"
+about = ["ds2", "d3"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L5", "S2:L5"]
+time = "2026-03-13T02:38:14Z"
+technique = "T1490"
+
+[[finding]]
+id = "f9"
+kind = "compromised"
+about = ["d3"]
+standing = "probable"
+basis = "cited"
+at = ["S2:L5"]
+time = "2026-03-13T02:38:14Z"
+
+[[technique]]
+id = "T1486"
+standing = "observed"
+platform = "Windows"
+on = ["d2", "ds1"]
+findings = ["f1", "f2"]
+at = ["S1:L1", "S2:L3"]
+
+[[technique]]
+id = "T1021.002"
+standing = "observed"
+platform = "Windows"
+on = ["u1", "d2"]
+findings = ["f3"]
+at = ["S2:L2"]
+
+[[technique]]
+id = "T1490"
+standing = "observed"
+platform = "Windows"
+on = ["d3", "ds2"]
+findings = ["f8"]
+at = ["S2:L5"]
+
+[answers]
+active_harm = "yes"
+active_harm_at = ["S1:L1", "S2:L3"]
+data_left = "unknown"
+identity_plane_compromised = "unknown"
+backups_clean = "unknown"
+
+# one file of the many that were renamed: the dataset stands for them
+[[ignored]]
+value = 'D:\Finance\budget.xlsx'
+at = ["S2:L3"]
+why = "one of the files that were renamed: the dataset Finance stands for them"
+
+[[ignored]]
+value = "budget.xlsx.exlocked"
+at = ["S2:L3"]
+why = "the same file after it was renamed"

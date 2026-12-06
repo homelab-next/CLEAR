@@ -1,0 +1,9 @@
+{
+ "class_uid": 2004,
+ "activity_id": 1,
+ "time": "2026-03-13T02:30:55Z",
+ "device": {"hostname": "WS-0310", "ip": "192.0.2.31", "os": {"name": "ExampleOS", "version": "11.2"}},
+ "actor": {"user": {"name": "adm.vega"}},
+ "evidences": [{"dst_endpoint": {"hostname": "FS-11"}}],
+ "attacks": [{"technique": {"uid": "T1021.002"}}]
+}

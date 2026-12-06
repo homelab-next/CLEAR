@@ -1,0 +1,29 @@
+{
+ "schema": "clear-sources/1",
+ "sources": [
+  {
+   "bytes": 628,
+   "id": "S1",
+   "items": 5,
+   "kind": "report",
+   "name": "responder-note.txt",
+   "sha256": "585cb93142182bb35c4afbcb602096df3abcdd885a895d2f7ca510aa181399be"
+  },
+  {
+   "bytes": 487,
+   "id": "S2",
+   "items": 5,
+   "kind": "report",
+   "name": "fs11-security.log",
+   "sha256": "eae4cf9c059dc997e0d754e2cb5fdef344ac3a1ccff10a97b29b2f0a51cdaa91"
+  },
+  {
+   "bytes": 329,
+   "id": "S3",
+   "items": 1,
+   "kind": "ocsf",
+   "name": "alert.json",
+   "sha256": "f42087305143d6cfb18cdfb8bbca028f083282bd4debaea0c0f6227b323ba12a"
+  }
+ ]
+}

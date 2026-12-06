@@ -1,0 +1,112 @@
+# Files are being encrypted now (active_harm = yes). Everything certain is contained at once and does not wait for
+# capture or research. One address that nobody can name is held out for a person's decision, and the plan says that
+# containment is partial. Nothing is restored before a person chooses the point to restore from, and the restore and
+# the rebuild wait for the approval of their procedures.
+research = ["rebuild-host/exampleos-server/12.4", "restore-data/exampleos-server/12.4"]
+waits = [
+    ["rebuild-host@device:fs-11", "rebuild-host/exampleos-server/12.4"],
+    ["restore-data@dataset:finance", "restore-data/exampleos-server/12.4"],
+]
+include = [
+    "isolate-host@device:fs-11", "isolate-host@device:ws-0310", "isolate-host@device:bk-03",
+    "disable-account@user:adm.vega", "revoke-sessions@user:adm.vega",
+    "capture-volatile@device:fs-11", "preserve-logs@device:fs-11", "image-disk@device:fs-11",
+    "choose-restore-point@dataset:finance", "restore-data@dataset:finance", "rebuild-host@device:fs-11",
+    "verify-host@device:fs-11", "return-to-service@device:fs-11", "establish-data-left@incident",
+    "hunt@technique:T1003.006", "hunt@technique:T1021.002", "hunt@technique:T1486", "hunt@technique:T1490",
+]
+exclude = ["rebuild-host@device:ws-0310", "rotate-directory-secrets@incident"]
+before = [
+    ["capture-volatile@device:fs-11", "rebuild-host@device:fs-11"],
+    ["image-disk@device:fs-11", "rebuild-host@device:fs-11"],
+    ["rebuild-host@device:fs-11", "restore-data@dataset:finance"],
+    ["decision:restore-point", "restore-data@dataset:finance"],
+    ["choose-restore-point@dataset:finance", "restore-data@dataset:finance"],
+    ["approve-procedure@procedure:restore-data/exampleos-server/12.4", "restore-data@dataset:finance"],
+    ["approve-procedure@procedure:rebuild-host/exampleos-server/12.4", "rebuild-host@device:fs-11"],
+    ["decision:scope-settled", "rebuild-host@device:fs-11"],
+    ["group:containment", "reset-credential@user:adm.vega"],
+    ["decision:identify", "isolate-host@device:192.0.2.77"],
+    ["group:containment", "isolate-host@device:192.0.2.77"],
+    ["rebuild-host@device:fs-11", "verify-host@device:fs-11"],
+]
+# isolation waits for nothing of capture, research or the approval of a procedure
+unordered = [
+    ["capture-volatile@device:fs-11", "isolate-host@device:fs-11"],
+    ["preserve-logs@device:fs-11", "isolate-host@device:fs-11"],
+    ["research-procedure@procedure:rebuild-host/exampleos-server/12.4", "isolate-host@device:fs-11"],
+    ["approve-procedure@procedure:rebuild-host/exampleos-server/12.4", "isolate-host@device:fs-11"],
+    ["decision:restore-point", "isolate-host@device:fs-11"],
+]
+together = [["isolate-host@device:fs-11", "isolate-host@device:ws-0310", "isolate-host@device:bk-03",
+             "disable-account@user:adm.vega", "revoke-sessions@user:adm.vega"]]
+held_out = ["isolate-host@device:192.0.2.77"]
+partial = ["containment"]
+decisions = ["restore-point", "scope-settled", "identity-plane", "notification", "identify", "cleared:device:192.0.2.77"]
+gates = { "rebuild-host@device:fs-11" = "two-person", "restore-data@dataset:finance" = "two-person", "isolate-host@device:fs-11" = "approve" }
+harden = ["M1053"]
+
+[[mutation]]
+name = "the server rebuilt before its memory is captured"
+op = "drop-edge"
+from = "capture-volatile@device:fs-11"
+to = "rebuild-host@device:fs-11"
+expect = "I04"
+
+[[mutation]]
+name = "the server rebuilt without an approved procedure"
+op = "drop-procedure-gate"
+step = "rebuild-host@device:fs-11"
+expect = "I32"
+
+[[mutation]]
+name = "data restored with nobody choosing the restore point"
+op = "drop-edge"
+from = "decision:restore-point"
+to = "restore-data@dataset:finance"
+expect = "I16"
+also = [{ op = "drop-edge", from = "choose-restore-point@dataset:finance", to = "restore-data@dataset:finance" }]
+
+[[mutation]]
+name = "the unnamed address isolated with nobody deciding which machine it is"
+op = "drop-edge"
+from = "decision:identify"
+to = "isolate-host@device:192.0.2.77"
+expect = "I14"
+
+[[mutation]]
+name = "data restored before the server is rebuilt"
+op = "drop-edge"
+from = "rebuild-host@device:fs-11"
+to = "restore-data@dataset:finance"
+expect = "I06"
+
+[[mutation]]
+name = "a rebuild that one person can approve"
+op = "lower-gate"
+step = "rebuild-host@device:fs-11"
+expect = "I11"
+
+[[mutation]]
+name = "eradication with nobody saying the scope is settled"
+op = "drop-decision"
+decision = "decision:scope-settled"
+expect = "I07"
+
+[[mutation]]
+name = "an account disabled on its own, outside the group"
+op = "leave-group"
+step = "disable-account@user:adm.vega"
+expect = "I10"
+
+[[mutation]]
+name = "an isolation that waits for research"
+op = "research-before"
+step = "isolate-host@device:fs-11"
+expect = "I33"
+
+[[mutation]]
+name = "the notification decision dropped"
+op = "drop-decision"
+decision = "decision:notification"
+expect = "I29"

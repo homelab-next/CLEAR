@@ -10,8 +10,9 @@ from pathlib import Path
 from . import grounding, lint, plan, procedure, record, sources
 from .model import PlanConflict, PlanRejected
 
-KEYS = ("include", "exclude", "before", "together", "decisions", "gates", "repeated", "harden", "not_planned",
-        "held_out", "mutation", "binding", "research", "waits", "runbook")
+KEYS = ("include", "exclude", "before", "unordered", "together", "decisions", "gates", "repeated", "harden",
+        "not_planned", "held_out", "partial", "mutation", "binding", "research", "no_research", "waits", "runbook",
+        "return_to_hunt", "behind_decision", "keyed")
 OPS = ("drop-edge", "reverse-edge", "drop-step", "leave-group", "drop-approver", "drop-rollback", "lower-gate",
        "drop-decision", "skip-end", "drop-procedure-gate", "research-before", "alter-request", "forge-approval",
        "shift-excerpt", "raise-level", "lower-effect", "automate", "foreign-value")
@@ -194,6 +195,12 @@ def _expectations(made, data, expect, library):
     out += [f"include: {sid} is not there" for sid in expect.get("include", []) if sid not in steps]
     out += [f"exclude: {sid} is there" for sid in expect.get("exclude", []) if sid in steps]
     out += [f"before: {a} does not precede {b}" for a, b in expect.get("before", []) if not reaches(made, a, b)]
+    nodes = {*steps, *decisions, *(f"group:{g['id']}" for g in made["groups"])}
+    for a, b in expect.get("unordered", []):
+        if a not in nodes or b not in nodes:
+            out.append(f"unordered: {a if a not in nodes else b} is not in the plan")
+        elif reaches(made, a, b):
+            out.append(f"unordered: {b} waits for {a}, which it must not")
     for wanted in expect.get("together", []):
         if not any(set(wanted) <= set(g["members"]) for g in made["groups"]):
             out.append(f"together: no one group holds {', '.join(wanted)}")
@@ -209,6 +216,18 @@ def _expectations(made, data, expect, library):
     held = {row["step"] for group in made["groups"] for row in group.get("held_out", [])}
     if "held_out" in expect and held != set(expect["held_out"]):
         out.append(f"held_out: it is {', '.join(sorted(held)) or 'nothing'}")
+    partial = {g["id"] for g in made["groups"] if g.get("partial")}
+    out += [f"partial: the group {name} is not partial" for name in expect.get("partial", []) if name not in partial]
+    if "return_to_hunt" in expect and made.get("return_to_hunt") is not expect["return_to_hunt"]:
+        out.append(f"return_to_hunt: it is {made.get('return_to_hunt')}")
+    if expect.get("no_research") and made.get("research"):
+        out.append("no_research: the plan researches " + ", ".join(r["key"] for r in made["research"]))
+    if expect.get("behind_decision"):
+        out += [f"behind_decision: {s['id']} changes something and no decision stands before it"
+                for s in made["steps"] if s["effect"] != "read-only" and not s.get("done")
+                and not any(reaches(made, d, s["id"]) for d in decisions)]
+    out += [f"keyed: {key} is not the key of the research" for key in expect.get("keyed", [])
+            if key not in {r["key"] for r in made.get("research", [])}]
     researched = {r["key"] for r in made.get("research", [])}
     out += [f"research: {key} is not researched" for key in expect.get("research", []) if key not in researched]
     out += [f"waits: {sid} does not wait for the approval of {key}" for sid, key in expect.get("waits", [])

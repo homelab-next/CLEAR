@@ -1,0 +1,106 @@
+author = "claude-sonnet-5-5"
+residue = "Encrypted files with a new ending, a ransom note in each folder, the program that encrypted them and what started it, and the recovery copies that were deleted before it ran."
+blind = "Which files were encrypted cannot be listed completely afterwards, and whether the data can be had back without the attacker's key depends on a copy that was out of reach."
+locate = ["T1490", "T1021.002", "T1078"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Whoever is on the machine can still reach others until it is cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "What was running and connected is gone after the first change."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The machine's own record of what happened can roll over or be cleared."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "What is on the disk is evidence that a rebuild destroys."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "Privileged code ran on the machine: cleaning cannot be shown to be complete."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "Windows"
+why = "A person chooses the point to restore from, and it is earlier than the first sign."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "Windows"
+why = "What was encrypted is brought back from a copy that is known to be clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The machine is checked before it is used again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "The isolation is temporary and is lifted once the machine is verified."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The service is restored once nothing of this is left."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "A foothold that was missed shows itself in use."
+basis = "writer"
+when = ["standing:observed"]
+
+[[harden]]
+mitigation = "M1053"
+weakness = "The copies of the data could be reached and deleted by the account that was taken."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "The program that encrypts was not stopped as it ran."
+
+[[assess]]
+claim = "A recovery copy of the shared files exists that no account used for administration can delete."
+
+[[assess]]
+claim = "A restore of the shared files from that copy has been done and the files read."

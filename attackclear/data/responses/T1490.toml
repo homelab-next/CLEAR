@@ -1,0 +1,43 @@
+author = "claude-sonnet-5-5"
+residue = "Deleted recovery copies, changed recovery settings and the account and program that did it."
+blind = "Recovery copies that were deleted cannot be listed from the machine afterwards, only the backup system's own record says what was there."
+locate = ["T1486", "T1078"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The record of who deleted the copies is on the machine and can be cleared."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "What was running when the copies were deleted is gone after the first change."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "Windows"
+why = "The recovery copies are in doubt, so a person chooses the point to restore from."
+basis = "writer"
+when = ["standing:observed"]
+
+[[harden]]
+mitigation = "M1053"
+weakness = "Recovery copies were reachable by the account that was taken."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "The tool that deletes recovery copies could be run by anyone with administrator rights."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "The account that was taken could delete recovery copies."
+
+[[assess]]
+claim = "No single account can delete every recovery copy."

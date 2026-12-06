@@ -1,0 +1,5 @@
+2026-03-13T02:31:10Z FS-11 4624 LogonType=3 TargetUserName=adm.vega IpAddress=192.0.2.31
+2026-03-13T02:33:42Z FS-11 5145 ShareName=Finance SubjectUserName=adm.vega IpAddress=192.0.2.31
+2026-03-13T02:36:05Z FS-11 4663 ObjectName=D:\Finance\budget.xlsx NewName=budget.xlsx.exlocked ProcessName=C:\ProgramData\exsync\exsync.exe
+2026-03-13T02:36:50Z FS-11 5145 ShareName=Finance IpAddress=192.0.2.77
+2026-03-13T02:38:14Z BK-03 1102 Message="recovery copies deleted" SubjectUserName=adm.vega

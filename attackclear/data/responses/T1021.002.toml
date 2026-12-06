@@ -1,0 +1,72 @@
+author = "claude-sonnet-5-5"
+residue = "Sign-in records at both ends, sessions still open, and what was copied to or run from the share on the destination."
+blind = "What was done inside the session by hand may leave no record beyond the sign-in."
+locate = ["T1486", "T1003.006", "T1078"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The sign-in records at both ends show where else the account went."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "The account is the way in for whoever holds it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "Sessions opened with the account stay open until they are ended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The password was known to whoever used the account."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "The old password is shown to no longer work."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "user"
+given = "standing:observed"
+why = "The account was used to open a share by someone other than its holder."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "An administrative account opened a share from a workstation."
+
+[[harden]]
+mitigation = "M1035"
+weakness = "File sharing was reachable from machines that never need it."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "One password opened administrative shares on several machines."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "The network let a workstation reach the file server's shares."
+
+[[assess]]
+claim = "A workstation cannot open the administrative shares of a file server."
+
+[[assess]]
+claim = "The account used for administration cannot sign in to a workstation."

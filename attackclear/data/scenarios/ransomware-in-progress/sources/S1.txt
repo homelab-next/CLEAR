@@ -1,0 +1,5 @@
+Fri 13 Mar about 02:40. The on-call team rang: files on file server FS-11 are being renamed with the ending .exlocked, and a note named README-RESTORE.txt appears in every folder.
+FS-11 runs ExampleOS Server 12.4, and so does the backup server BK-03. The nightly backup job on BK-03 was last seen at 01:10.
+The workstation WS-0310, which runs ExampleOS 11.2, is where the account adm.vega was last used before the renaming began.
+Network monitoring also shows file-share traffic from 192.0.2.77 to FS-11. Nobody knows what that address is.
+Someone says the recovery copies on BK-03 may have been deleted. That is not confirmed.
