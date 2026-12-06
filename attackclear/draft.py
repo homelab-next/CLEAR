@@ -23,10 +23,10 @@ import time
 import tomllib
 from pathlib import Path
 
-from . import checks, llm, run
+from . import checks, danger, llm, run
 from .extract import clean
 from .library import DATA, Library
-from .model import UnknownTechnique
+from .model import ModuleRejected, UnknownTechnique
 
 DRAFTED = "a draft: not reviewed, and nothing counts for it until a different model or a person reviews it"
 SHOWN = 600          # characters of one text of a hunt plan
@@ -160,7 +160,20 @@ class Checker:
             basis = use.get("basis") if isinstance(use, dict) else None
             if isinstance(basis, str) and basis.startswith("ref:"):
                 found.append(f"uses {position} basis: no reference was shown to you; use writer or a mitigation")
-        return found
+        return found + self.screened(data)
+
+    def screened(self, data):
+        """Every text of the module is screened as a page's excerpt is: no danger class, no text addressed to a model.
+        Without the danger table nothing can be screened, so nothing is accepted."""
+        try:
+            table = danger.load_table(self.library.data_dir)
+        except ModuleRejected:
+            return ["the danger table does not load: no text can be screened, so no draft is accepted"]
+        out = []
+        for text in checks._strings(data):
+            if why := danger.model_text_problem(text, table):
+                out.append(f"text {text[:60]!r}: {why}; a draft may not say it")
+        return out[:20]
 
 
 def _inside(path, folder):
@@ -169,8 +182,14 @@ def _inside(path, folder):
 
 
 def check_out(out, data_dir=DATA):
-    if _inside(out, data_dir) or _inside(out, DATA):
-        raise ValueError("--out must not be inside a data folder: a draft is never shipped data")
+    """A draft is never written where a run would read it as shipped: not in a data folder, not in a folder named
+    responses, and not in or beside the folder that has the shape of a data folder (rules/ or actions/)."""
+    out = Path(out)
+    shape = [out, *out.resolve().parents[:1]]
+    if _inside(out, data_dir) or _inside(out, DATA) or out.resolve().name == "responses" or any(
+            (folder / name).is_dir() for folder in shape for name in ("rules", "actions")):
+        raise ValueError("--out must not be inside a data folder, named responses, or beside rules/ or actions/: a draft "
+                         "is never shipped data")
 
 
 def draft(number, endpoint, out, data_dir=DATA, hunt=None, library=None, retries=llm.RETRIES):
@@ -183,6 +202,8 @@ def draft(number, endpoint, out, data_dir=DATA, hunt=None, library=None, retries
     target = out / f"{number}.toml"
     if target.exists() or target.is_symlink():
         raise ValueError(f"{target.name} is in --out already; a draft is not overwritten")
+    if (out / f"{number}.json").exists() or (out / f"{number}.json").is_symlink():
+        raise ValueError(f"{number}.json is in --out already; it is not overwritten and no link is followed")
     messages = build_prompt(library, number, hunt)
     log = llm.new_log()
     side = {"technique": number, "model": endpoint.model, "ok": False, "status": DRAFTED, "seconds": 0.0,

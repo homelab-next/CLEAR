@@ -3,8 +3,10 @@
 import datetime
 import re
 import tomllib
+import unicodedata
 from pathlib import Path
 
+from .principal import CONFUSABLE
 from .model import (ANSWERS, CLASSES, DANGER, DEVICE_FUNCTIONS, DOMAINS, EFFECTS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS,
                     PHASES, PROTECTED_KINDS, QUESTIONS, REVERSIBLE,
                     ROLES, STRATEGIES, TRUST, USER_TYPES, is_external, load_attack, same)
@@ -24,9 +26,23 @@ DENIED = (
 )
 _DENIED = [(term, re.compile(r"(?<![a-z0-9])" + re.escape(term) + (r"(?![a-z0-9])" if term[-1].isalnum() else "")))
            for term in DENIED]
+# the same terms with the letters apart: "Crowd Strike", "c-r-o-w-d-s-t-r-i-k-e"
+_APART = [(term, "".join(term.split()), re.compile(r"(?<![a-z0-9])" + r"[\s\-_.]*".join(re.escape(c) for c in term if not c.isspace())
+                            + (r"(?![a-z0-9])" if term[-1].isalnum() else ""))) for term in DENIED]
+
+
+def _folded(text):
+    """Lower case, with letters of other scripts that look like ours turned into ours and invisible characters gone."""
+    text = unicodedata.normalize("NFKC", text).casefold().translate(CONFUSABLE)
+    return "".join(c for c in text if unicodedata.category(c) not in ("Cc", "Cf") or c.isspace())
+
 
 # written text says what is done; the commands of one environment belong to its private binding
-COMMAND = re.compile(r"(?m)(^\s*[$#>] )|(\s-{1,2}[A-Za-z][\w-]*[ =]\S)|(\|\s*\w)|(;\s*\w+ )|`")
+# (a Windows switch, /s or /q, beside another or beside a drive or share path)
+_SWITCH = r"(?<![^\s(])/[A-Za-z]{1,2}(?![\w/])"
+_PATH = r"(?:[A-Za-z]:\\|\\\\)"
+COMMAND = re.compile(r"(?m)(^\s*[$#>] )|(\s-{1,2}[A-Za-z][\w-]*[ =]\S)|(\|\s*\w)|(;\s*\w+ )|`"
+                     rf"|({_SWITCH}\s+(?:{_SWITCH}|{_PATH}))|({_PATH}\S*\s+{_SWITCH})")
 
 ACTION_NAME = re.compile(r"[a-z][a-z0-9-]{2,39}")
 ACTION_KEYS = ("author", "title", "phase", "domain", "target", "classes", "effect", "reversible", "rollback",
@@ -73,7 +89,13 @@ def _strings(value):
 
 
 def _denied(data):
-    found = {term for text in _strings(data) for term, pattern in _DENIED if pattern.search(text.lower())}
+    found = set()
+    for text in _strings(data):
+        folded = _folded(text)
+        found |= {term for term, pattern in _DENIED if pattern.search(text.lower()) or pattern.search(folded)}
+        squeezed = re.sub(r"[\s\-_.]+", "", folded)
+        found |= {term for term, bare, pattern in _APART
+                  if re.sub(r"[\s\-_.]+", "", bare) in squeezed and pattern.search(folded)}
     return [f"denied term {term!r}" for term in sorted(found)]
 
 

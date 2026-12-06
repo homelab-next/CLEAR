@@ -104,7 +104,7 @@ def _spaced(text):
 
 
 def _screened_excerpt(text, table):
-    text = unicodedata.normalize("NFKC", str(text)).translate(_CONFUSABLE)
+    text = unicodedata.normalize("NFKC", str(text)).casefold().translate(_CONFUSABLE)
     found = set()
     for form in (text, *_spaced(text)):
         found |= set(classes({"do": form, "command": form}, table)) - {"obscured"} | set(classes({"do": form}, table))
@@ -117,7 +117,7 @@ def model_text_problem(text, table):
     found = _screened_excerpt(text, table) - {"outside-subject"}
     if found:
         return f"it holds {', '.join(sorted(found, key=DANGER.index))}"
-    plain = unicodedata.normalize("NFKC", str(text)).translate(_CONFUSABLE)
+    plain = unicodedata.normalize("NFKC", str(text)).casefold().translate(_CONFUSABLE)
     forms = {fold(plain), *(fold(form) for form in _spaced(plain))}
     if any(pattern.search(form) for pattern in table["instruction"] for form in forms):
         return "it is addressed to a model"
@@ -135,7 +135,7 @@ def said(text, table):
     the marks and digit swaps that split or disguise a word taken out."""
     if not isinstance(text, str) or not text:
         return set()
-    plain = unicodedata.normalize("NFKC", text).translate(_CONFUSABLE)
+    plain = unicodedata.normalize("NFKC", text).casefold().translate(_CONFUSABLE)
     found = set()
     for form in {text, plain, *_spaced(plain)}:
         found |= set(classes({"do": form, "command": form}, table))
