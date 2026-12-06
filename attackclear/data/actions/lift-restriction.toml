@@ -1,0 +1,15 @@
+author = "claude-sonnet-5-5"
+title = "Lift the restriction on the resource"
+phase = "restore"
+domain = "cloud"
+target = "resource"
+classes = ["lift"]
+effect = "changes"
+reversible = "yes"
+approver = "cloud-admin"
+do = "Restore the network and access rules the resource had, less whatever the incident showed to be wrong in them."
+breaks = "Nothing, unless the resource is not yet clean."
+verify = "Those who use the resource reach it, and nobody else does."
+rollback = "Restrict it again."
+visible = false
+platforms = ["IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

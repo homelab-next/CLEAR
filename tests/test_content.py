@@ -25,7 +25,7 @@ establish-data-left rotate-exposed-secrets decide-sub-technique hand-over""".spl
 # what the invariants and the traps need beyond the list (docs/notes.md says why each is there)
 ADDED = """check-network preserve-incident-logs preserve-file restrict-resource remove-implant
 rotate-directory-secrets-again verify-host verify-resource verify-file-removed verify-rotation
-quarantine-mail""".split()
+quarantine-mail lift-restriction""".split()
 UNPLACED = "changes the secret of this directory service account, for which no procedure is written"
 BY = {"basis": "asserted", "by": "a"}
 
@@ -278,6 +278,24 @@ class TheTraps(Shipped):
         self.assertIn("by other means", decision["options"][0]["means"])
         self.assertIn("plan again", decision["options"][1]["means"])
         self.assertIn("by other means", render.markdown(found))
+
+    def test_a_resource_comes_back_only_after_a_person_and_a_verification(self):
+        data = incident(resource=[{"id": "r1", "uid": "res-1", **BY}], finding=[finding("f1", "compromised", ["r1"])])
+        found = self.of(data)
+        name = "resource:res-1"
+        chain = [f"restrict-resource@{name}", f"decision:cleared:{name}", f"verify-resource@{name}",
+                 f"lift-restriction@{name}"]
+        for first, then in zip(chain, chain[1:]):
+            self.assertIn(first, ancestors(found, then), (first, then))
+        self.assertEqual(found["incomplete"], [])
+        # and the linter holds it on its own
+        found["edges"] = [e for e in found["edges"] if e["from"] != chain[1]]
+        found["decisions"] = [d for d in found["decisions"] if d["id"] != chain[1]]
+        found["edges"] = [e for e in found["edges"] if e["to"] != chain[1]]
+        for step in found["steps"]:
+            step["after"] = sorted({e["from"] for e in found["edges"] if e["to"] == step["id"]})
+        lines = lint.problems(found, record.Record(data), self.library)
+        self.assertTrue([p for p in lines if p.startswith("I23 ") and name in p], lines)
 
     def without_rule(self, rid, data):
         """What is refused where one rule is taken out of a copy of the shipped data."""

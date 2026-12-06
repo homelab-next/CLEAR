@@ -522,3 +522,6 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   `done_wave`. No predecessor-member or member-follower pair is written, except a decision directly before a member and
   what a rule drew before a step the record says is done (I31 judges by those). I09 holds the shape: nothing follows one
   member only. 80 hosts with their accounts: 970 steps, about 3 100 edges, 1.5 s (before: 150 000 edges, 25 s).
+- **A resource's way back** is held as a device's (engine and I23, each on its own): `lift-restriction` and
+  `verify-resource` are defaults of a compromised resource, behind `decision:cleared:resource:<uid>` where nothing
+  cleans it. A resource whose credential is only exposed stays restricted until a person adds to the record.

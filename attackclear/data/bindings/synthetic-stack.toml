@@ -83,6 +83,11 @@ how = "Follow the example runbook for: lift the isolation."
 approver = "example platform team"
 automated = false
 
+[action.lift-restriction]
+how = "Follow the example runbook for: lift the restriction on the resource."
+approver = "example cloud team"
+automated = false
+
 [action.lockout-check]
 how = "Follow the example runbook for: check that responders will not be locked out."
 approver = "example incident leads"

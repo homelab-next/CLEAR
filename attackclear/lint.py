@@ -1148,14 +1148,24 @@ class _Plan:
                 out.append(f"I23 {sid} comes back before these have verified: {', '.join(late)}")
         return out + self.uncleaned()
 
+    def compromised_resources(self):
+        """The ids of the resources that anything not refuted says are compromised, or something living on them."""
+        return {e for finding in self.standing if finding["kind"] in ON_A_COMPROMISED_DEVICE
+                for about in finding["about"] for e in self.with_host(about) if self.kind(e) == "resource"}
+
     def uncleaned(self):
-        """A device that is compromised, however weakly suspected, or that the plan isolates comes back, or a measure
-        on it is lifted, only after it is contained, something has cleaned it (or a person has decided about it), and a
-        verification of it has followed both. Where nothing isolates it, that is something missing."""
-        out, compromised = [], set(self.compromised_devices("suspected"))
+        """A device or resource that is compromised, however weakly suspected, or that the plan isolates or restricts
+        comes back, or a measure on it is lifted, only after it is contained, something has cleaned it (or a person has
+        decided about it), and a verification of it has followed both. Where nothing contains it, that is something
+        missing."""
+        out, compromised = [], set(self.compromised_devices("suspected")) | self.compromised_resources()
         isolations = self.isolations()
+        for sid in self.of_class("contain"):
+            if self.kind(self.entity(sid)) == "resource":
+                isolations.setdefault(self.entity(sid), set()).add(sid)
         for sid in self.of_class("return", "lift"):
-            device = next((e for e in self.with_host(self.entity(sid)) if self.kind(e) == "device"), None)
+            device = next((e for e in self.with_host(self.entity(sid)) if self.kind(e) in ("device", "resource")),
+                          None)
             if device not in compromised and device not in isolations:
                 continue
             name, before = self.record.step_target(device), self.above(sid)

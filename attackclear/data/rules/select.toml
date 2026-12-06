@@ -107,6 +107,17 @@ finding = ["compromised", "credential-exposed"]
 target = "resource"
 action = "snapshot-resource"
 
+# a compromised resource has its way back, behind a person where nothing cleans it
+[[default]]
+finding = "compromised"
+target = "resource"
+action = "verify-resource"
+
+[[default]]
+finding = "compromised"
+target = "resource"
+action = "lift-restriction"
+
 [[default]]
 finding = "malicious"
 target = "endpoint"

@@ -14,15 +14,16 @@ from . import derive
 from . import rules as rule_book
 from .graph import Graph
 from .model import PlanConflict
-from .select import RANK, Step, View, done_rows, strongest
+from .select import HOSTILE, RANK, Step, View, done_rows, strongest
 
 SCOPE = "scope-settled"
 DEFAULT = "do not proceed"
 # a step of one of these loses what lives on its target
 DESTROYING = ("rebuild", "destroys-disk", "destroys-volatile")
-# a device brought back (R13, R15): its containment, its cleaning, a verification of both, then the way back
+# a device or resource brought back (R13, R15): its containment, its cleaning, a verification of both, then the way
+# back
 BACK = ("return", "lift")
-CLEARED = ("Nothing in this plan removes anything from this device or rebuilds it. Which is it: it was cleaned or "
+CLEARED = ("Nothing in this plan removes anything from this or rebuilds it. Which is it: it was cleaned or "
            "rebuilt by other means, what was found is to be added to the record and the plan made again, or neither?")
 # what each answer means for its question: (proceed, plan again or None where there is nothing to correct)
 MEANS = {
@@ -51,7 +52,7 @@ def options(about, unblocks=()):
     return [{"answer": "proceed", "means": proceed, "unblocks": list(unblocks)},
             *([{"answer": "plan again", "means": again, "unblocks": []}] if again else []),
             {"answer": DEFAULT, "means": KEPT_BLOCKED, "unblocks": []}]
-CLEARED_WHY = "A compromised device comes back only once something has cleaned it and that has been verified."
+CLEARED_WHY = "What was compromised comes back only once something has cleaned it and that has been verified."
 # the decision that nothing holding the attacker's foothold has been found yet, and the hunts that look for it when
 # the record names none: dumped credentials, valid accounts, account changes, changed authentication, changed trust and
 # policy, forged or stolen tickets
@@ -564,38 +565,48 @@ class _Order:
     def device_of(self, step):
         return next((e for e in self._with_host(self.entity(step)) if self.view.kind(e) == "device"), None)
 
-    def on_device(self, device, chosen):
-        """The ids of the chosen steps on a device or on anything living on it."""
-        return [key for key, step in sorted(self.steps.items()) if self.device_of(step) == device and chosen(step)]
+    def place_of(self, step):
+        """The device or resource a step is on, or what it is on lives on."""
+        return next((e for e in self._with_host(self.entity(step))
+                     if self.view.kind(e) in ("device", "resource")), None)
 
-    def isolated(self, device):
-        """Whether a step of the plan contains the device itself."""
-        return any("contain" in self.action(step).classes and self.entity(step) == device
+    def on_place(self, place, chosen):
+        """The ids of the chosen steps on a device or resource or on anything living on it."""
+        return [key for key, step in sorted(self.steps.items()) if self.place_of(step) == place and chosen(step)]
+
+    def isolated(self, place):
+        """Whether a step of the plan contains the device or resource itself."""
+        return any("contain" in self.action(step).classes and self.entity(step) == place
                    for step in self.steps.values())
 
+    def taken(self, place):
+        """Whether anything, however weakly, says the device or resource, or something living on it, is compromised."""
+        return any(f["kind"] in HOSTILE and any(e == place or self.view.host(e) == place for e in f["about"])
+                   for f in self.view.findings)
+
     def coming_back(self):
-        """(step id, device) of each return or lift on a device that is isolated, or suspected, or more, of being
-        compromised."""
-        return [(key, device) for key, step in sorted(self.steps.items())
-                if set(BACK) & set(self.action(step).classes) and (device := self.device_of(step))
-                and (self.isolated(device) or self.view.compromise(device))]
+        """(step id, device or resource) of each return or lift on one that is isolated or restricted, or suspected,
+        or more, of being compromised."""
+        return [(key, place) for key, step in sorted(self.steps.items())
+                if set(BACK) & set(self.action(step).classes) and (place := self.place_of(step))
+                and (self.isolated(place) or self.taken(place))]
 
     def drop_unverifiable(self):
-        """An isolated or suspected device that nothing verifies is not brought back and nothing on it is
+        """An isolated or suspected device or resource that nothing verifies is not brought back and nothing on it is
         lifted; what was left out is said."""
-        for key, device in self.coming_back():
-            if not self.on_device(device, lambda s: "verify" in self.action(s).classes):
-                self.unmet.add(("R15", key, f"no step verifies {self.view.targets[device]}, so nothing brings it "
+        for key, place in self.coming_back():
+            if not self.on_place(place, lambda s: "verify" in self.action(s).classes):
+                self.unmet.add(("R15", key, f"no step verifies {self.view.targets[place]}, so nothing brings it "
                                             f"back or lifts a measure on it"))
                 del self.steps[key]
 
     def come_back(self, graph):
-        """The edges to each return and lift, and a decision where nothing in the plan cleans the device."""
+        """The edges to each return and lift, and a decision where nothing in the plan cleans what comes back."""
         found = {}
         for key, device in self.coming_back():
-            contains = self.on_device(device, lambda s: "contain" in self.action(s).classes)
-            cleaned = self.on_device(device, lambda s: self.action(s).phase == "eradicate")
-            checks = self.on_device(device, lambda s: "verify" in self.action(s).classes)
+            contains = self.on_place(device, lambda s: "contain" in self.action(s).classes)
+            cleaned = self.on_place(device, lambda s: self.action(s).phase == "eradicate")
+            checks = self.on_place(device, lambda s: "verify" in self.action(s).classes)
             if not cleaned:
                 node = f"decision:cleared:{self.view.targets[device]}"
                 cleaned = [node]
