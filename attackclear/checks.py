@@ -151,12 +151,15 @@ def record_problems(data, tests=True):
     return out + _denied(data)
 
 
-BINDING_KEYS = ("action", "protected", "defaults")
-BOUND_KEYS = ("how", "approver", "automated", "window")
+BINDING_KEYS = ("action", "protected", "defaults", "research")
+BOUND_KEYS = ("how", "approver", "automated", "window", "runbook", "runbook_owner")
+# how much of a product's version a research request may say
+VERSIONS = ("exact", "major", "none")
 PROTECTED_KEYS = ("kind", "name", "why")
 DEFAULTS_KEYS = ("monitor_days",)
 # a binding is private: "how" may hold commands and product names, so neither is looked for here
-BINDING_CAPS = {"how": 2000, "approver": 100, "window": 200, "name": 200, "why": 600}
+BINDING_CAPS = {"how": 2000, "approver": 100, "window": 200, "name": 200, "why": 600, "runbook": 200,
+                "runbook_owner": 100}
 
 
 def binding_problems(data, actions):
@@ -178,10 +181,22 @@ def binding_problems(data, actions):
             _text(entry, key, out, f"action {name} {key}", BINDING_CAPS[key], required=key != "window")
         if not isinstance(entry.get("automated"), bool):
             out.append(f"action {name} automated must be true or false")
+        if ("runbook" in entry) != ("runbook_owner" in entry):
+            out.append(f"action {name}: runbook and runbook_owner go together")
+        for key in ("runbook", "runbook_owner"):
+            if key in entry:
+                _text(entry, key, out, f"action {name} {key}", BINDING_CAPS[key])
     for where, row in _rows(data, "protected", PROTECTED_KEYS, out):
         _one_of(row, "kind", PROTECTED_KINDS, out, f"{where} kind")
         for key in ("name", "why"):
             _text(row, key, out, f"{where} {key}", BINDING_CAPS[key])
+    research = data.get("research", {})
+    if not isinstance(research, dict):
+        out.append("research must be a table")
+    else:
+        _unknown(research, ("versions",), " in research", out)
+        if "versions" in research:
+            _one_of(research, "versions", VERSIONS, out, "research versions")
     defaults = data.get("defaults", {})
     if not isinstance(defaults, dict):
         return [*out, "defaults must be a table"]
