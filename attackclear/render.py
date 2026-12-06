@@ -285,6 +285,8 @@ def procedure(plan, research, key, checked):
             out += ["", f"## {inert(title)}", "", f"- statement: {inert(said, EXCERPT)}"]
             if "command" in row:
                 out.append(f"- command: {inert(row['command'], EXCERPT)}; check: no-reference (unverified)")
+            if name == "step" and row.get("basis") == "asserted":
+                out.append(f"- ASSERTED by {inert(row.get('by'))}: no source")
             if name == "step":
                 floor = checked["floors"].get(row.get("n"), ("not judged", "not judged"))
                 out.append(f"- effect: {floor[0]}; reversible: {floor[1]}; danger: "
@@ -300,7 +302,7 @@ def procedure(plan, research, key, checked):
     out += [f"- {inert(item)}" for item in sorted({
         *(f"unverified:{n}" for n in checked["unverified"]), *(f"gap:{g}" for g in checked["gaps"]),
         *checked["danger"], *(f"local:{s}" for s in checked["local"]),
-        *(f"asserted:step-{n}" for n in checked["asserted"])})] or ["- nothing"]
+        *checked["asserted_items"]})] or ["- nothing"]
     return "\n".join(out) + "\n"
 
 

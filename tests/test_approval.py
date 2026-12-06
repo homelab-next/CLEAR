@@ -179,7 +179,7 @@ class Asserted(Base):
     def test_a_persons_step_stands_only_if_that_person_approves(self):
         self.made(lambda a: a["step"].append(dict(self.STEP, do="Look at the accounts of the task.")))
         found = approval.needed(self.research, self.action, self.checked)
-        self.assertIn("asserted:step-3", found["acknowledge"])
+        self.assertIn("asserted:step-3:jdoe", found["acknowledge"])
         self.assertTrue(found["two"])
         ack = found["acknowledge"]
         self.approve(dict(FIRST, by="someone.else", acknowledged=ack))

@@ -38,7 +38,7 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     table = table or trust.load_table(library.data_dir)
     screen = danger.load_table(library.data_dir)
     out = {"problems": [], "levels": {}, "flagged": [], "floors": {}, "classes": {}, "unverified": [], "gaps": [],
-           "danger": [], "local": [], "asserted": {}, "conflicts": {}, "versions": [], "notes": [],
+           "danger": [], "local": [], "asserted": {}, "asserted_items": [], "conflicts": {}, "versions": [], "notes": [],
            "request_sha256": asked["sha256"], "procedure_sha256": None}
     if research.answer is None:
         out["problems"] = ["there is no answer"]
@@ -74,7 +74,16 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     out["versions"] = [v for v in found.get("applies", {}).get("versions", [])
                        if v not in found.get("applies", {}).get("not_for", [])]
     out["notes"] = answer.notes(research)
+    out["asserted_items"] = asserted_items(out)
     return out
+
+
+def asserted_items(checked):
+    """What each approver says of a step that a person asserts: whose it is, and by name every defence class it is
+    screened for."""
+    return [*(f"asserted:step-{n}:{person(by)}" for n, by in checked["asserted"].items()),
+            *(f"danger:{c}:step-{n}" for n in checked["asserted"] for c in checked["classes"].get(n, [])
+              if c in danger.DEFENCE)]
 
 
 def needed(research, action, checked):
@@ -84,7 +93,7 @@ def needed(research, action, checked):
         *(f"gap:{item}" for item in checked["gaps"]),
         *checked["danger"],
         *(f"local:{sid}" for sid in checked["local"]),
-        *(f"asserted:step-{n}" for n in checked["asserted"]),
+        *asserted_items(checked),
     })
     two = (action.effect == "destructive" or action.reversible != "yes"
            or any(effect == "destructive" or reversible != "yes" for effect, reversible in checked["floors"].values())
@@ -165,11 +174,15 @@ def counted(research, approvals, action, checked, models=()):
             good.append(row)
     wanted = needed(research, action, checked)
     asserters = {person(name) for name in checked["asserted"].values()}
+    defended = {n for n in checked["asserted"] if set(checked["classes"].get(n, [])) & set(danger.DEFENCE)}
     for version in sorted({row["version"] for row in good}):
         rows = sorted((r for r in good if r["version"] == version), key=lambda r: (r["date"], r["by"], r["role"]))
-        # a person's own step stands only where that person is among those who approve
-        if not asserters <= {person(r["by"]) for r in rows}:
-            out["why"].append("whoever asserted a step is not among those who approve it")
+        # a person's own step stands only where that person approves it as the action's approver, the first of two
+        if not asserters <= {person(r["by"]) for r in rows if r["role"] == action.approver}:
+            out["why"].append("whoever asserted a step approves it as the " + action.approver)
+            continue
+        if defended and action.approver == LEAD:
+            out["why"].append("a step asserted against a defence is not the incident lead's own")
             continue
         firsts = [r for r in rows if r["role"] == action.approver]
         pairs = [(a, b) for a in firsts for b in rows

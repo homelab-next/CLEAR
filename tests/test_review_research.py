@@ -6,8 +6,11 @@ import time
 import tomllib
 import unittest
 
+import researching
+import test_approval
+import test_plan_research
 import test_scenario_unknown_removal as scenario
-from attackclear import answer, tomlout
+from attackclear import answer, approval, render, tomlout
 
 
 class Bounded(scenario.Base):
@@ -79,3 +82,58 @@ class Bounded(scenario.Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AssertedByAPerson(test_approval.Base):
+    """Finding 3: an asserted step is the explicit act of the person named, as the action's approver."""
+
+    def guard_off(self, by):
+        def change(found):
+            found["step"].append({"n": 3, "do": "Turn the guard off for the host.", "command": "extask guard off",
+                                  "shell": "posix", "effect": "changes", "reversible": "no", "basis": "asserted",
+                                  "by": by})
+        self.made(change)
+        self.assertEqual(self.checked["problems"], [])
+        return approval.needed(self.research, self.action, self.checked)["acknowledge"]
+
+    def both(self, ack):
+        for who in (test_approval.FIRST, test_approval.SECOND):
+            self.approve(dict(who, acknowledged=ack))
+
+    def test_the_lead_named_as_asserter_and_the_system_owner_are_not_enough(self):
+        ack = self.guard_off("a.chief")
+        self.assertIn("asserted:step-3:achief", ack)
+        self.assertIn("danger:weakens-defence:step-3", ack)
+        self.both(ack)
+        self.assertEqual(self.standing(), "checked")
+        got = approval.counted(self.research, approval.read(self.root), self.action, self.checked)
+        self.assertIn("whoever asserted a step approves it as the system-owner", got["why"])
+
+    def test_the_action_approver_as_asserter_with_both_approvals_passes(self):
+        self.both(self.guard_off("j.doe"))
+        self.assertEqual(self.standing(), "approved")
+
+    def test_show_says_who_asserted(self):
+        self.guard_off("a.chief")
+        text = render.procedure({}, self.research, researching.KEY, self.checked)
+        self.assertIn("ASSERTED by `a.chief`: no source", text)
+        self.assertIn("asserted:step-3:achief", text)
+
+
+class AssertedByAPersonInThePlan(test_plan_research.Base):
+    def guard_off(self, found):
+        found["step"].append({"n": 3, "do": "Turn the guard off for the host.", "command": "extask guard off",
+                              "shell": "posix", "effect": "changes", "reversible": "no", "basis": "asserted",
+                              "by": "j.doe"})
+
+    def test_the_linter_counts_the_asserter_as_the_first_approver_on_its_own(self):
+        self.put(self.guard_off)
+        self.both()
+        approved = self.build()
+        self.assertEqual(self.entry(approved)["state"], "approved")
+        self.assertEqual(self.lint(approved), [])
+        path = self.incident / "research" / "approvals.toml"
+        text = path.read_text()
+        path.write_text(text.replace('role = "system-owner"', 'role = "TMP"').replace(
+            'role = "incident-lead"', 'role = "system-owner"').replace('role = "TMP"', 'role = "incident-lead"'))
+        self.assertTrue(any(line.startswith("I34") for line in self.lint(approved)), self.lint(approved))

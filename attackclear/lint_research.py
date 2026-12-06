@@ -295,13 +295,17 @@ def _approved_by(made, research, rows, action, checked, models):
                 for number, row in enumerate(found.get(table, []), 1) if "command" in row]
     asserted = {row["n"]: row["by"] for row in found.get("step", []) if row.get("basis") == "asserted"}
     said = {*(f"unverified:{n}" for n in commands), *(f"gap:{g['item']}" for g in found.get("gap", [])),
-            *checked["danger"], *(f"local:{s}" for s in checked["local"]), *(f"asserted:step-{n}" for n in asserted)}
+            *checked["danger"], *(f"local:{s}" for s in checked["local"]),
+            *(f"asserted:step-{n}:{_name(by)}" for n, by in asserted.items()),
+            *(f"danger:{c}:step-{n}" for n in asserted for c in checked["classes"].get(n, [])
+              if c in danger.DEFENCE)}
     good = [row for row in rows
             if row["procedure_sha256"] == digest and row["request_sha256"] == checked["request_sha256"]
             and _name(row["by"]) not in never and row["role"] in (action.approver, "incident-lead")
             and row["version"] in checked["versions"] and said <= set(row["acknowledged"])
             and set(checked["flagged"]) <= set(row["cleared"])
             and all(f"{c}={p}" in row["chose"] for c, p in followed.items())]
+    asserted_against = any(set(checked["classes"].get(n, [])) & set(danger.DEFENCE) for n in asserted)
     two = bool(said or followed) or action.effect == "destructive" or action.reversible != "yes" \
         or any(e == "destructive" or r != "yes" for e, r in checked["floors"].values())
     for version in sorted({row["version"] for row in good}):
@@ -310,7 +314,8 @@ def _approved_by(made, research, rows, action, checked, models):
         firsts = {_name(row["by"]) for row in these if row["role"] == action.approver}
         leads = {_name(row["by"]) for row in these if row["role"] == "incident-lead"}
         enough = any(a != b for a in firsts for b in leads) if two else bool(firsts)
-        if enough and {_name(n) for n in asserted.values()} <= names:
+        own = {_name(n) for n in asserted.values()}
+        if enough and own <= firsts and not (asserted_against and action.approver == "incident-lead"):
             return version, names
     return None, set()
 
