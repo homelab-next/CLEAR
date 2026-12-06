@@ -256,7 +256,7 @@ spread over eighty files and never reviewed as a whole).
 | R19 | A device with weak identity gets read-only steps until identified | isolating the wrong machine |
 | R20 | While `data_left` is not `no`: preserve the transfer evidence, establish what left, and put the notification decision to the named role before handover; secrets inside that data are rotated | unmanaged data loss |
 | R21 | Strategy `scope-first` (a person's explicit choice, refused when `active_harm = yes`): locate precedes the containment group | a wide intrusion answered piecemeal |
-| R22 | A contradiction is decided before any changing step on the entities it touches, and on what lives on them. One exception (2.6): two uids for one hostname, as intake derived it | acting on the wrong version |
+| R22 | A contradiction is decided before any changing step on the entities it touches, and on what lives on them. Two exceptions (2.6), for wholly reversible containment while harm may be active: a contradiction of a detail only, and two uids for one hostname as intake derived it | acting on the wrong version |
 | R23 | A `[[done]]` action that the rules would have ordered later is planned again | false comfort |
 | R24 | A step that removes, resets, rebuilds or restores has an **approved procedure** for its product and version before it; where none is trusted, the research that looks one up and a person's approval of what came back precede it. Research waits for nothing, and nothing in containment, preservation or locating waits for research (7.9) | an improvised removal; a wrong or hostile instruction carried out |
 
@@ -352,6 +352,23 @@ predecessor, so nothing is held out for them. A held-out step keeps its own such
 |---|---|
 | `yes`, or unknown (taken as yes, R04) | The certain members form the group and go at once. Each doubtful step is **held out**: it keeps its step id, is not a member, and follows both its own decision and the group. The group carries `partial = true`, `held_out = [step ids, each with the doubt]` and the warning "containment is partial; the attacker may notice". |
 | `no` | As before: one group, and all of it waits for the doubt to be settled. |
+
+**Which contradictions hold containment (the owner's decision).** Only those about **which** machine or account this
+is, or **whether** the activity happened. A contradiction about a **detail** (a time, a time zone, a size) is still put
+to a person, and what removes, resets, rebuilds, restores or cannot wholly be undone still waits for its answer; but
+containment-phase steps that are wholly reversible and not destructive go ahead while harm may be active. With
+`active_harm = no` it holds everything, as before.
+
+A contradiction is a detail only where all of this holds; anything else holds everything:
+- the record lists it, and **every** row of it says `kind = "detail"`; no kind, any other word, and every derived
+  contradiction (`standing`, `time`, `attribute`, `answer`: code proves none of them to be about a detail alone) holds;
+- a person has **confirmed** exactly this record, so that a mark a model proposed releases nothing by itself;
+- it does not name two entities of one kind; no member finding is refuted; no two member findings of one kind differ in
+  what they are about, their standing or their technique; no account it concerns shares its name with another account;
+  and it is not intake's "hostname", "uid" or "domain" seen two ways.
+
+Where several contradictions touch one step, one that is no detail holds it. A detail that would stand before nothing is
+asked before the hand-over.
 
 The owner approved **one exception** to R22. Where all that is disputed of a device is that intake derived two uids for
 its one hostname (the `[[contradiction]]` it writes for a second `uid`, with a place in a source and no person's name),

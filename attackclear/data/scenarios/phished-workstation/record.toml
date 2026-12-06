@@ -182,7 +182,10 @@ time = "10:20"
 time_precision = "local time, zone not stated"
 at = ["S1:L1", "S1:L2"]
 
+# the note gives a local time and names no zone: a difference of detail, which releases reversible containment once a
+# person has confirmed the record
 [[contradiction]]
+kind = "detail"
 between = ["d1", "f5"]
 why = "The note has WS-0142 off the network by 10:30; the log has a logon from its address at 10:41 UTC."
 at = ["S1:L3", "S3:L1"]

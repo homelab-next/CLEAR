@@ -579,3 +579,19 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
 - The scenario harness moved into the package (`attackclear/scenarios.py`) so that the command runs what the tests run.
 - A candidate is printed to 300 characters, the rest counted (review L6); the README says `--data` is trusted like code
   (L7).
+
+## Which contradictions hold containment (decisions.md)
+- The mark is `kind = "detail"` on a `[[contradiction]]` row. Other words are accepted by `record check` and mean
+  nothing, so that a misspelt kind holds containment and does not refuse the record.
+- It counts only on a confirmed record, whoever wrote it: nothing that changes may run before confirmation anyway, so
+  this costs nothing and no mark is judged by who is said to have written it.
+- No derived contradiction is a detail: for each, code cannot rule out another machine, another account or that it did
+  not happen. None is added.
+- "Fully reversible" is the action's `reversible = "yes"`: disabling, ending sessions, isolating, blocking and
+  quarantining go ahead; `revoke-cloud-key` (partly) waits.
+- Engine (`order.is_detail`) and linter (`lint.a_detail`) judge it separately; `clearplan lint` also refuses a plan
+  that says it is confirmed where the folder holds no confirmation.
+- **The sample scenario's time-zone note is marked a detail.** Unconfirmed, its plan is as before: both isolations and
+  adm.kline's disabling and session ending are held out. Confirmed, containment is one group of all of it, nothing held
+  out and no longer "partial"; `decision:c:listed:d1+f5` still stands before the rebuild, the task's removal and the
+  resets.

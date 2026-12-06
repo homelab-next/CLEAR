@@ -64,7 +64,8 @@ TABLES = {
     "technique": _spec("id", "standing", "platform", "basis", "by", "note", lists=("on", "findings", "at", "from")),
     "done": _spec("action", "target", "time", "time_precision", "by", lists=("at",)),
     "unknown": _spec("what", "matters_for", lists=("resolve",)),
-    "contradiction": _spec("why", "by", lists=("between", "at")),
+    # kind: only "detail" means anything, and only that releases reversible containment (docs/decisions.md)
+    "contradiction": _spec("why", "by", "kind", lists=("between", "at")),
     "protected": _spec("kind", "name", "why", "by", lists=("at",)),
     "ignored": _spec("value", "why", lists=("at",)),
 }
@@ -517,6 +518,8 @@ author = "your name"
 # [[done]]                        # action, target, time, at or by
 # [[unknown]]                     # what, matters_for, resolve
 # [[contradiction]]               # between, why
+#                                 # kind = "detail": only for a time, a size or the like, never for which machine or
+#                                 # account, or whether it happened; counts once a person confirms the record
 # [[protected]]                   # kind ({", ".join(PROTECTED_KINDS)}), name, why, at or by
 # [[ignored]]                     # value, why, at: something in a source that is not part of the incident
 

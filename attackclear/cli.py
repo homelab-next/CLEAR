@@ -430,6 +430,9 @@ def linted(args):
             if not isinstance(made, dict) or made.get("sha256") != planner.plan_sha256(made):
                 found = ["the plan's sha256 is not that of its content: it was changed"]
             found += lint.problems(made, record.Record(data), library, bundle=_bundle(args.record))
+            # what a confirmation releases is released only where the folder holds one
+            if made.get("record_confirmed") is True and record.confirmed(args.record) is None:
+                found.append("I08 the plan says the record is confirmed and the folder holds no confirmation of it")
         except (TypeError, KeyError, AttributeError) as error:
             found += [f"I01 not a plan: {type(error).__name__}"]
     _problems(found)

@@ -8,7 +8,9 @@ a rule asks for that cannot exist is returned in `unmet`. Nothing here depends o
 Owner changes (docs/decisions.md): R04 is in rules.holds; R07 is the group's "if_not_at_once"; R12 is small().
 """
 
+import itertools
 import re
+from collections import Counter
 from dataclasses import dataclass, field, replace
 
 from . import derive, procedure
@@ -21,6 +23,10 @@ SCOPE = "scope-settled"
 # what follows the first uid where intake writes that one device was seen with two (adapters: a quoted string, whole)
 _SECOND_UID = re.compile(r"""'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*\"""")
 DEFAULT = "do not proceed"
+# how intake's "one thing seen under two names" begins: always about which thing it is
+_TWO_NAMES = ("hostname: ", "uid: ", "domain: ")
+DETAIL_ASK = (" It is marked as a difference of detail: containment that can wholly be undone does not wait for the "
+              "answer.")
 # a step of one of these loses what lives on its target
 DESTROYING = ("rebuild", "destroys-disk", "destroys-volatile")
 # a device or resource brought back (R13, R15): its containment, its cleaning, a verification of both, then the way
@@ -109,6 +115,7 @@ class Ordered:
     protected: set = field(default_factory=set)         # step ids on a protected entity
     said_done: set = field(default_factory=set)         # step ids the record says are done
     procedures: dict = field(default_factory=dict)      # {key: the ids of the steps that wait for its approval}
+    details: set = field(default_factory=set)           # ids of the contradictions that are of a detail only
 
 
 def small(record, findings, library):
@@ -137,6 +144,7 @@ class _Order:
     def __init__(self, steps, record, library, rules, implied, contradictions, protected, store=None):
         self.store = procedure.Store() if store is None else store
         self.facts, self.establishing = {}, set()
+        self.confirmed_by = None        # set by apply: a person's confirmation of exactly this record
         self.view = View(record, implied)
         self.record, self.library = record, library
         self.implied = implied
@@ -225,12 +233,44 @@ class _Order:
                       for said in self.record.data.get("contradiction", []) if set(said["between"]) == {eid})
         return self.view.targets[eid] if derived else None
 
+    def is_detail(self, contradiction):
+        """Whether a contradiction is about a detail only (a time, a size), by the owner's decision: every row of it
+        says kind = "detail", a person confirmed this record, and nothing here shows it to be about which machine or
+        account it is, or whether something happened. Anything else holds everything."""
+        if self.confirmed_by is None or contradiction["kind"] != "listed":
+            return False
+        between = contradiction["between"]
+        rows = [r for r in self.record.data.get("contradiction", []) if sorted(set(r["between"])) == between]
+        if not rows or any(r.get("kind") != "detail" or r["why"].startswith(_TWO_NAMES) for r in rows):
+            return False
+        # two machines, two accounts: which one
+        direct = [self.view.kind(e) for e in between if e in self.view.entities]
+        if len(direct) != len(set(direct)):
+            return False
+        members = [f for f in self.view.recorded if f["id"] in between]
+        if any(f["standing"] == "refuted" for f in members):
+            return False
+        # two findings of one kind that differ in what they are about, how sure they are or how it was done
+        for a, b in itertools.combinations(members, 2):
+            if a["kind"] == b["kind"] and (set(a["about"]) != set(b["about"]) or a["standing"] != b["standing"]
+                                           or a.get("technique") != b.get("technique")):
+                return False
+        # an account whose name another account also has
+        names = {eid: str(row.get("name", "")).rpartition("\\")[2].casefold()
+                 for eid, (kind, row) in self.view.entities.items() if kind == "user" and row.get("name")}
+        shared = Counter(names.values())
+        return not any(shared[names[eid]] > 1 for target in contradiction["entities"]
+                       if (eid := self.view.ids.get(target)) in names)
+
     def goes_at_once(self, contradiction, step):
-        """The one exception to R22 the owner approved (design 2.6): a device intake saw under two uids for one
-        hostname is isolated at once while harm may be active. Only its own containment, wholly reversible."""
+        """What of R22 does not wait (design 2.6), while harm may be active and only for containment that is wholly
+        reversible: where the contradiction is of a detail only, any containment-phase step; and a device intake saw
+        under two uids for one hostname is isolated."""
         action = self.action(step)
-        if "contain" not in action.classes or action.reversible != "yes" or action.effect == "destructive" \
-                or step.target != self.two_uids(contradiction):
+        if "contain" not in action.classes or action.reversible != "yes" or action.effect == "destructive":
+            return False
+        if not ((action.phase == "contain" and self.is_detail(contradiction))
+                or step.target == self.two_uids(contradiction)):
             return False
         for rule in self.rules:
             if rule["kind"] == "together" and "partial_when" in rule and "then:contradicted" in rule["doubtful"] \
@@ -378,6 +418,21 @@ class _Order:
                     added = True
         return added
 
+    def details_to_ask(self):
+        """The contradictions of a detail that stand before nothing a rule gates, and so would be asked of nobody
+        though something is changed on what they touch."""
+        changing = [s for s in self.steps.values() if self.action(s).effect != "read-only"]
+        return [c for c in self.contradictions if self.is_detail(c) and any(self.touches(c, s) for s in changing)
+                and not any(self.waits_for(c, s) for s in changing)]
+
+    def asked_of(self, rule):
+        """The steps a gate is asked for: those it stands before; for contradictions of a detail alone, the
+        hand-over."""
+        gated = self.then_steps(rule)
+        if "then:contradicted" in rule.get("where", []) and self.details_to_ask():
+            return [*gated, *(self.steps[sid] for sid in self.of_class("handover"))]
+        return gated
+
     def informants(self, rule, gated):
         """(action, target) of each step that informs a gate's decision; what can be no step is noted as unmet."""
         found = []
@@ -391,7 +446,8 @@ class _Order:
                 found.append((name, "incident"))
                 continue
             if "then:contradicted" in rule.get("where", []):
-                wanted = {t for c in self.contradictions if any(self.waits_for(c, s) for s in gated)
+                wanted = {t for c in self.contradictions if any(self.touches(c, s) for s in self.steps.values())
+                          and (c in self.details_to_ask() or any(self.waits_for(c, s) for s in gated))
                           for t in c["entities"]}
             else:
                 wanted = {s.target for s in gated}
@@ -418,7 +474,7 @@ class _Order:
             for rule in self.rules:
                 if rule["kind"] == "before" and rule.get("ensure"):
                     added |= self._ensure(rule)
-                elif rule["kind"] == "gate" and (gated := self.then_steps(rule)):
+                elif rule["kind"] == "gate" and (gated := self.asked_of(rule)):
                     for name, target in self.informants(rule, gated):
                         added |= self._add(name, target, [], "suspected")
             added |= self._establish()
@@ -855,22 +911,28 @@ class _Order:
         if "then:contradicted" not in rule.get("where", []):
             yield f"decision:{rule['first']}", None, gated, [f"{a}@{t}" for a, t in informants]
             return
+        alone = self.details_to_ask()
         for contradiction in self.contradictions:
             entities = contradiction["entities"]
-            steps = [s for s in gated if self.waits_for(contradiction, s)]
-            if steps:
+            if contradiction in alone:
+                # asked before the hand-over, so that it is not closed over in silence
+                steps = [self.steps[sid] for sid in self.of_class("handover")]
+            else:
+                steps = [s for s in gated if self.waits_for(contradiction, s)]
+            if steps or contradiction in alone:
                 yield (f"decision:{contradiction['id']}", contradiction, steps,
                        [f"{a}@{t}" for a, t in informants if a == "hunt" or t in (*entities, "incident")])
 
     def decisions(self, graph):
         found = {}
         for rule in (r for r in self.rules if r["kind"] == "gate"):
-            gated = self.then_steps(rule)
+            gated = self.asked_of(rule)
             if not gated:
                 continue
             for node, contradiction, steps, informed in self._places(rule, gated, self.informants(rule, gated)):
                 question = rule["question"] if contradiction is None else \
-                    f"The record contradicts itself. {rule['question']}"
+                    f"The record contradicts itself. {rule['question']}" \
+                    f"{DETAIL_ASK if self.is_detail(contradiction) else ''}"
                 if contradiction is None and node.startswith(f"decision:{rule['first']}:"):
                     self.asked_each.add(node)
                     question += f" It rests on: {self._rests_on(steps)}."
@@ -900,8 +962,11 @@ class _Order:
             if not one_step:
                 for informant in sorted(decision["informed_by"]):
                     graph.edge(informant, node, "gate", min(decision["rules"]), decision["why"])
+            about = {self.steps[sid].target for sid in decision["unblocks"]}
+            if decision["contradiction"] in self.details_to_ask():
+                about = set(decision["contradiction"]["entities"])
             shown = {"id": node, "question": decision["question"], "decider": decision["decider"],
-                     "about": sorted({self.steps[sid].target for sid in decision["unblocks"]}),
+                     "about": sorted(about),
                      "why": decision["why"], "rules": sorted(decision["rules"]), "default": DEFAULT,
                      "informed_by": sorted(decision["informed_by"]),
                      "options": options("contradiction" if decision["contradiction"] else decision["first"],
@@ -1013,6 +1078,7 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
     """Ordered. The steps handed in are not changed. A circle raises PlanConflict. confirmed: what is said of the
     record's confirmation, or None. store: where a trusted procedure comes from (None: nowhere)."""
     work = _Order(steps, record, library, rules, implied, contradictions, protected, store)
+    work.confirmed_by = confirmed
     work.add_all()
     work.drop_unverifiable()
     work.research_reasons()
@@ -1047,4 +1113,5 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
                    repeated=repeated, said_done=set(work.done),
                    unmet=[{"rule": r, "step": s, "why": w} for r, s, w in sorted(work.unmet)],
                    protected={key for key, step in work.steps.items() if work._is_protected(work.entity(step))},
-                   procedures={key: [s.id for s in found] for key, found in work.waiting().items()})
+                   procedures={key: [s.id for s in found] for key, found in work.waiting().items()},
+                   details={c["id"] for c in work.contradictions if work.is_detail(c)})

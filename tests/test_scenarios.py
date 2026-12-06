@@ -96,6 +96,27 @@ class Phished(Base):
                                        self.library)
         self.assertEqual([line.split(":")[0] for line in said], ["research", "waits", "runbook"], said)
 
+    def confirmed(self):
+        data = self.data()
+        return plan.build(record.Record(data), self.library, "synthetic-stack",
+                          confirmed={"record_sha256": record.sha256(data), "by": "responder-one"})
+
+    def test_the_notes_time_zone_is_a_detail_and_holds_no_containment_once_confirmed(self):
+        self.assertEqual([row.get("kind") for row in self.data()["contradiction"]], ["detail"])
+        found = self.confirmed()
+        group = next(g for g in found["groups"] if g["id"] == "containment")
+        self.assertEqual((group["partial"], group["held_out"]), (False, []))
+        for sid in (*CONTAIN, f"revoke-sessions@{KLINE}", f"revoke-sessions@{ORTIZ}", "quarantine-mail@incident"):
+            self.assertIn(sid, group["members"])
+        node = "decision:c:listed:d1+f5"
+        self.assertFalse(scenarios.reaches(found, node, f"isolate-host@{WS}"))
+        for sid in (REBUILD, REMOVE, RESET):
+            self.assertTrue(scenarios.reaches(found, node, sid), sid)
+
+    def test_before_it_is_confirmed_the_mark_releases_nothing(self):
+        found = self.built()
+        self.assertTrue(scenarios.reaches(found, "decision:c:listed:d1+f5", f"isolate-host@{WS}"))
+
     def test_the_resets_do_not_wait_for_the_laptops_rebuild(self):
         found = self.built()
         self.assertFalse(scenarios.reaches(found, REBUILD, f"reset-credential@{ORTIZ}"))

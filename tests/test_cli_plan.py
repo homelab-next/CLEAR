@@ -122,6 +122,16 @@ class Command(Base):
         self.assertIn("I32", out)
         self.assertIn("sha256", out)
 
+    def test_lint_refuses_a_confirmation_the_folder_does_not_hold(self):
+        path = self.plan_file()
+        made = json.loads(path.read_text())
+        made["record_confirmed"] = True
+        made["sha256"] = plan.plan_sha256(made)
+        path.write_text(json.dumps(made))
+        code, out, _ = self.command("lint", str(path), "--record", str(self.folder))
+        self.assertEqual(code, 1)
+        self.assertIn("holds no confirmation", out)
+
     def test_next_diff_approval_and_handover(self):
         path = self.plan_file()
         made = json.loads(path.read_text())

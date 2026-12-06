@@ -421,18 +421,21 @@ class RandomRecords(Shipped):
 
     def test_none_refused_none_incomplete_but_the_named_case(self):
         self.loaded()
-        planned, wrong, named, researched = 0, [], 0, 0
+        planned, wrong, named, researched, released = 0, [], 0, 0, 0
         for seed in range(self.COUNT):
             data = randomrecords.valid(seed, self.library)
             if data is None:
                 continue
             made = record.Record(data)
+            confirmation = {"record_sha256": record.sha256(data), "by": "p"} if seed % 2 else None
             try:
-                found = plan.build(made, self.library)
+                found = plan.build(made, self.library, confirmed=confirmation)
             except (PlanRejected, PlanConflict) as error:
                 wrong.append((seed, str(error).splitlines()[:2]))
                 continue
             planned += 1
+            released += any(c["detail"] for c in found["contradictions"])
+            wrong += [(seed, line) for line in self.contradiction_order(data, found)]
             researched += bool(found["research"])
             wrong += [(seed, line) for line in self.research_order(found)]
             expected = self.unplaced(made)
@@ -447,6 +450,41 @@ class RandomRecords(Shipped):
         self.assertGreater(planned, self.COUNT * 0.9)
         self.assertGreater(named, 0)
         self.assertGreater(researched, self.COUNT * 0.3)
+        self.assertGreater(released, 20)
+
+    def contradiction_order(self, data, found):
+        """The owner's decision, judged from the edges and the record alone: what changes something a listed
+        contradiction names waits for it, unless every row of it says detail, the record is confirmed, harm may be
+        active and the step is wholly reversible containment."""
+        before = {}
+        for edge in found["edges"]:
+            before.setdefault(edge["to"], []).append(edge["from"])
+        made = record.Record(data)
+        out = []
+        for contradiction in found["contradictions"]:
+            if contradiction["kind"] == "answer":
+                continue
+            node = f"decision:{contradiction['id']}"
+            rows = [r for r in data.get("contradiction", []) if sorted(set(r["between"])) == contradiction["between"]]
+            marked = contradiction["kind"] == "listed" and rows and all(r.get("kind") == "detail" for r in rows)
+            for step in found["steps"]:
+                if step["effect"] == "read-only" or step["target"] not in contradiction["entities"]:
+                    continue
+                reversible = step["phase"] == "contain" and step["reversible"] == "yes" \
+                    and step["effect"] != "destructive" and made.answer("active_harm") != "no"
+                # the one older exception: intake's two uids of one hostname
+                if reversible and (marked and found["record_confirmed"]
+                                   or any(r["why"].startswith("uid: ") for r in rows)):
+                    continue
+                seen, waiting = set(), [step["id"]]
+                while waiting:
+                    for other in before.get(waiting.pop(), ()):
+                        if other not in seen:
+                            seen.add(other)
+                            waiting.append(other)
+                if node not in seen:
+                    out.append(f"{step['id']} does not wait for {node}")
+        return out
 
     def research_order(self, found):
         """R24 and design 7.9, judged from the edges alone: every removal, rebuild, reset and restore has an approval

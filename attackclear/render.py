@@ -112,6 +112,8 @@ def _before_you_start(plan):
                                               for r in holder["held_out"])])
     part("Unknowns", [f"{inert(u['what'])} (matters for {inert(u['matters_for'])})" for u in plan["unknowns"]])
     part("Contradictions", [f"{ident(c['id'])}: {inert(c['why'])}; about {_listed(c['entities'])}"
+                            + ("; marked a detail: wholly reversible containment does not wait for it"
+                               if c.get("detail") else "")
                             for c in plan["contradictions"]])
     lines = []
     for a in plan["assumptions"]:

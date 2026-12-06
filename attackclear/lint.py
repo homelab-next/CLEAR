@@ -695,13 +695,47 @@ class _Plan:
         near = {self.steps[sid]["target"], *(self.record.step_target(e) for e in self.with_host(self.entity(sid)))}
         return bool(near & set(found["entities"])) or self.loses(sid, found["entities"])
 
+    def a_detail(self, found):
+        """The owner's decision on which contradictions hold containment, written here on its own: one the record
+        lists, every row of it marked a detail, the record confirmed, and nothing code can see makes it about which
+        machine or account this is, or whether something happened."""
+        if found["kind"] != "listed" or self.plan.get("record_confirmed") is not True:
+            return False
+        members = set(found["between"])
+        said = [row for row in self.data.get("contradiction", []) if set(row["between"]) == members]
+        if not said:
+            return False
+        for row in said:
+            if row.get("kind") != "detail" or row["why"].partition(": ")[0] in ("hostname", "uid", "domain"):
+                return False
+        kinds = [self.entities[m][0] for m in members if m in self.entities]
+        if any(kinds.count(kind) > 1 for kind in kinds):
+            return False
+        claims = {}
+        for finding in self.data.get("finding", []):
+            if finding["id"] not in members:
+                continue
+            if finding["standing"] == "refuted":
+                return False
+            claims.setdefault(finding["kind"], set()).add(
+                (frozenset(finding["about"]), finding["standing"], finding.get("technique")))
+        if any(len(versions) > 1 for versions in claims.values()):
+            return False
+        accounts = {eid: row["name"].rpartition("\\")[2].casefold()
+                    for eid, (kind, row) in self.entities.items() if kind == "user" and row.get("name")}
+        concerned = {accounts[e] for t in found["entities"] if (e := self.targets.get(t)) in accounts}
+        return all(list(accounts.values()).count(name) == 1 for name in concerned)
+
     def at_once(self, sid, found):
-        """The one exception to R22 (design 2.6): harm not known to be off, the wholly reversible containment of a
-        device itself, and all that is disputed of it is that intake saw two uids for its one hostname."""
+        """What of R22 does not wait (design 2.6): harm not known to be off and wholly reversible containment, where
+        the contradiction is of a detail only, or all that is disputed of a device is that intake saw two uids for its
+        one hostname."""
         action, eid = self.action(sid), self.entity(sid)
         if action is None or "contain" not in action.classes or action.reversible != "yes" \
                 or action.effect == "destructive" or self.record.answer("active_harm") == "no":
             return False
+        if action.phase == "contain" and self.a_detail(found):
+            return True
         if self.kind(eid) != "device" or found["kind"] != "listed" or found["between"] != [eid]:
             return False
         row = self.entities[eid][1]
@@ -932,7 +966,7 @@ class _Plan:
 
     def i21_contradictions(self):
         out = []
-        listed = {c["id"] for c in self.plan["contradictions"]}
+        listed = {c["id"]: c for c in self.plan["contradictions"]}
         for found in derive.contradictions(self.record, list(self.implied.values())):
             if found["kind"] == "answer":
                 continue        # judged below, from the record alone
@@ -942,6 +976,12 @@ class _Plan:
             if late := [sid for sid in self.changing() if node not in self.above(sid)
                         and self.disputes(sid, found) and not self.at_once(sid, found)]:
                 out.append(f"I21 changed before {node} is decided: {', '.join(late)}")
+            row = listed.get(found["id"])
+            if row is not None and row.get("detail", False) is not self.a_detail(found):
+                out.append(f"I21 the plan says wrongly whether {found['id']} is of a detail only")
+            # where nothing waits for it (a detail), it is still asked
+            if not late and node not in self.decisions and any(self.disputes(sid, found) for sid in self.changing()):
+                out.append(f"I21 {found['id']} touches what is changed and nobody is asked: there is no {node}")
         return out + self.disputed()
 
     def loses(self, sid, targets):

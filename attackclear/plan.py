@@ -361,7 +361,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
             "return_to_hunt": any(d["id"] == order.FOOTHOLD for d in ordered.decisions),
             "assumptions": _assumptions(record, implied, loaded, consulted),
             "unknowns": derive.unknowns(record, consulted),
-            "contradictions": contradictions,
+            "contradictions": [{**c, "detail": c["id"] in ordered.details} for c in contradictions],
             "repeated": ordered.repeated,
             "unmet": ordered.unmet,
             "done_unmatched": sorted({key for key, _ in select.done_rows(select.View(record, implied))} - planned),

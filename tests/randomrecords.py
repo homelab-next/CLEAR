@@ -108,6 +108,8 @@ def made(seed, techniques=TECHNIQUES, actions=()):
 
     _facts(random.Random(seed + 1_000_003), data, devices, ids(devices + users + persistence + files + resources))
 
+    _marks(random.Random(seed + 2_000_003), data, everything + ids(findings))
+
     kinds = {eid: name for name, rows_ in tables.items() for eid in ids(rows_)}
     done = []
     for name, target in (rng.sample(list(actions), min(len(actions), 4)) if rng.random() < 0.15 else ()):
@@ -138,6 +140,18 @@ def _facts(rng, data, devices, about):
         products.append(row)
     if products:
         data["product"] = products
+
+
+def _marks(rng, data, named):
+    """Contradictions marked as of a detail, as something else or not at all, by a chance of its own."""
+    if named and rng.random() < 0.15:
+        rows = data.setdefault("contradiction", [])
+        rows.append({"between": rng.sample(named, min(len(named), rng.choice((1, 2)))), "why": "Another time.",
+                     "by": "a"})
+    for row in data.get("contradiction", []):
+        kind = rng.choice(("detail", "detail", "identity", None))
+        if kind:
+            row["kind"] = kind
 
 
 def valid(seed, library, **more):
