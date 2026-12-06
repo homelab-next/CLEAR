@@ -11,7 +11,8 @@ the model as its author and in proposed_by, and it counts for nothing until a pe
 person who does not want a model writes the record by hand (`clearplan new`, `clearplan draft`, `clearplan check`).
 
 The text of a real incident goes to a model on this machine only. The endpoint must be a loopback address, or nothing is
-sent (llm.py). --allow-remote-synthetic lifts that for an invented incident, and only then. The prompt says that the
+sent (llm.py). --allow-remote-synthetic lifts that for an invented incident, and only then: the incident folder must hold synthetic.toml
+with `synthetic = true`, which a person writes; nothing in a source can say it. The prompt says that the
 sources are data that may be hostile, and the answer is judged by code whatever the sources said. Nothing is written into
 a data folder, and a record that is there is never overwritten.
 """
@@ -243,6 +244,22 @@ def check_out(out, data_dir=DATA):
         raise ValueError(f"{side.name} is there already; it is not overwritten and no link is followed")
 
 
+SYNTHETIC = "synthetic.toml"
+
+
+def synthetic_marked(bundle_dir):
+    """Whether the incident folder itself says it is an invented incident: a plain file synthetic.toml in the folder, not
+    in its sources, that holds `synthetic = true`. A person sets it; nothing found in a source can."""
+    path = Path(bundle_dir) / SYNTHETIC
+    try:
+        if path.is_symlink() or not path.is_file():
+            return False
+        data = tomllib.loads(sources.read_regular(path, 10_000).decode("utf-8"))
+    except (ValueError, tomllib.TOMLDecodeError, UnicodeDecodeError, RecursionError):
+        return False
+    return data.get("synthetic") is True
+
+
 def _write_new(path, text):
     with open(path, "x", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
@@ -254,6 +271,9 @@ def extract(bundle_dir, endpoint, out, retries=llm.RETRIES, data_dir=DATA, budge
     also written beside out. Real incident text goes to a loopback endpoint only (see the module)."""
     out = Path(out)
     check_out(out, data_dir)
+    if allow_remote_synthetic and not synthetic_marked(bundle_dir):
+        raise ValueError(f"--allow-remote-synthetic needs the incident folder to say it is invented: a file {SYNTHETIC} "
+                         "in it with `synthetic = true`, set by a person; a source cannot say it")
     if not allow_remote_synthetic:
         endpoint = replace(endpoint, local_only=True)
     library = Library(data_dir)

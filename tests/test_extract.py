@@ -401,6 +401,7 @@ class Endpoints(Base):
             seen.append(endpoint.local_only)
             raise llm.ModelError("stop")
 
+        (self.bundle / extract.SYNTHETIC).write_text("synthetic = true\n", encoding="utf-8")
         with mock.patch.object(llm, "chat", chat):
             extract.extract(self.bundle, llm.Endpoint("http://192.0.2.7:9/v1", MODEL), self.tmp / "out" / "a.toml",
                             allow_remote_synthetic=True)
@@ -431,6 +432,28 @@ class Endpoints(Base):
             self.assertFalse(llm.is_loopback("http://mixed.test:1/v1"))
         for url in ("http://a@127.0.0.1:1/v1", "http://x\\@127.0.0.1:1/v1"):
             self.assertFalse(llm.is_loopback(url), url)
+
+    def test_the_flag_needs_a_marker_a_person_set_in_the_incident_folder(self):
+        url = "http://192.0.2.7:9/v1"
+        marker = self.bundle / extract.SYNTHETIC
+        with mock.patch.object(llm, "chat", side_effect=AssertionError("sent")) as sent:
+            for case in ("none", "false", "text", "link", "in a source"):
+                with self.subTest(case=case):
+                    marker.unlink(missing_ok=True)
+                    if case == "false":
+                        marker.write_text("synthetic = false\n", encoding="utf-8")
+                    elif case == "text":
+                        marker.write_text('synthetic = "true"\n', encoding="utf-8")
+                    elif case == "link":
+                        other = self.tmp / "elsewhere.toml"
+                        other.write_text("synthetic = true\n", encoding="utf-8")
+                        marker.symlink_to(other)
+                    elif case == "in a source":
+                        (self.bundle / "sources" / extract.SYNTHETIC).write_text("synthetic = true\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "synthetic.toml"):
+                        extract.extract(self.bundle, llm.Endpoint(url, MODEL), self.tmp / "out" / f"{abs(hash(case))}.toml",
+                                        allow_remote_synthetic=True)
+            sent.assert_not_called()
 
     def test_loopback_addresses(self):
         for url in ("http://127.0.0.1:1/v1", "http://localhost:1/v1", "http://[::1]:1/v1"):
