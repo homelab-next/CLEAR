@@ -683,3 +683,12 @@ record, the rules and the binding without the planner's help.
 - I50: `comms[]` holds the decision points the rules list for the declaration, each for its role and answers, with the deadline the declaration, the private obligations table and the severity give, and nothing but the decision (no wording of a message).
 - I51: `recovery_order` is the order of wave and stated business priority of the steps that restore or return, or a gap note where the record states no priority.
 Nothing here adds an edge or a decision to the plan, so no order rule, gate or invariant is changed by a declaration.
+
+## A plan made with a context (I52 and I53)
+- I52: a plan with a `context` block is held to the plan of the same record without one, which `lint --record` builds again
+  and never takes from the plan: every step, edge, decision, group member and stop condition of the plain plan is in it, no
+  gate (of a step or a group) is weaker (an unknown word is the strictest), and no `action_effect`, `effect` or
+  `reversible` differs. `clearplan scenarios --context DIR` runs it for every scenario.
+- I53: a step of a supplied plan that maps to nothing has `action` `supplied`, no `action_effect`, the `destructive`
+  effect, the two-person gate, and waits for the record's confirmation and for all containment.
+Neither adds a rule of order: they hold true of what a pack may add.

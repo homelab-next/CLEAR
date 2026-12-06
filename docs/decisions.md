@@ -31,3 +31,22 @@ Dated 2026-12-05.
 - **Severity words** LOW, MODERATE, HIGH, CRITICAL, tweakable in `rules/severity.toml`. Severity only adds caution: more approvers, tighter communications deadlines. It never relaxes an ordering rule or a gate.
 - **Three roles** beside the eight, in `rules/roles.toml`: `public-affairs`, `hr`, `provider`.
 - Everything about a declaration, a communications obligation, an after-action report or an improvement is optional input: nothing is required or refused for lack of it, and the plan states the default it used.
+
+## Added 2026-12-06: the one private folder
+- **One private folder for the family**, named by `--context DIR` or `FAMILY_PRIVATE_DIR`. CLEAR reads its top level (the
+  context pack) and its own `clear/` subfolder (its environment binding, obligations table, runbooks, trusted hosts and
+  own items). A flag, or `CLEAR_SOURCES` of the MCP server, that names the same thing wins over the folder. The incident
+  folder, the ledger and the research folder stay apart, named as before.
+- **A pack only adds caution or annotates.** It never lowers a status, relaxes an ordering rule, a gate or a person-only
+  rule, changes an `action_effect` or skips the danger screen; an item that would is refused. Without a context, every
+  output is byte for byte what it was.
+- **The linter holds it** (I52): it builds the plain plan again and checks the fitted plan has every step, edge, decision,
+  group member and stop condition and no weaker gate. It is written without the code that fits.
+- **A supplied plan** is mapped onto CLEAR's own actions and laid over the generated plan: wording, people, tools and free
+  order are adopted (tool and order when a person accepted the mapping); rule-held order, gates and `action_effect` are
+  not. A step that maps to nothing is kept and gated as destructive, after the confirmation and all containment (I53).
+- **A supplied runbook** enters the procedure library as an unapproved revision, through the checks of research; approving
+  it is the existing approval, by hash.
+- Cautious proposed items apply at once, labelled; items that choose wait for a person's acceptance, by hash, at a
+  terminal. Remote models are forbidden unless the pack says `forbid_remote_models = false`.
+- `improvement/1` has an optional `phase` (`hunt`, `clear`, `harden`, `assess`, `other`), for a lessons repository.
