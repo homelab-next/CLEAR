@@ -71,9 +71,7 @@ def own_folder(folder):
 ENVIRONMENT = "environment"        # what a plan calls the binding that clear/binding.toml of the folder gives
 
 
-def regular(path):
-    """Whether the path is a file of its own: a link is never read through."""
-    return path.is_file() and not path.is_symlink()
+regular = context.regular          # a link is never read through
 
 
 def attach(library, folder):
@@ -217,7 +215,7 @@ def intake(args, vocab):
         except OSError:
             skipped.append({"file": label, "why": "cannot be read"})
             continue
-        lines = [context.line_of(line, 2000)[0] for line in text.splitlines()[:5000]]
+        lines = [context.redacted(context.line_of(line, 2000)[0]) for line in text.splitlines()[:5000]]
         body = "\n".join(lines) + "\n"
         digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
         same = [row for row in manifest if row["sha256"] == digest]

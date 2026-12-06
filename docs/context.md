@@ -126,6 +126,10 @@ Every output made with `--context` carries `context`: `pack_sha256`, `fit`, `use
 
 ## 6. Privacy
 
+A link in a pack is never read through (`context.toml`, `acceptances.toml`, `proposals/`, `sources/` and the files in
+them), as in `clear/`. A line of a source shaped like a password, a key or a token is replaced in a brief and at `intake`;
+a hash is kept, since it is an indicator.
+
 A pack is private by its schema, and so is everything made with one. A pack says `forbid_remote_models = false` to allow
 a remote model to see a brief; absent, a remote model is not allowed, because a pack names real people, assets and
 incidents. A holder's name appears only inside a private document, beside the role. Shipped examples use invented data.

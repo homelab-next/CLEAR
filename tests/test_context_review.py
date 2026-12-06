@@ -411,3 +411,52 @@ class BrokenFolders(unittest.TestCase):
         deep = HEAD + "[[notes]]\nid = 'n-1'\ntext = 'x'\nextra = " + "[" * 400 + "]" * 400 + "\n"
         made = self.made({"context.toml": deep})
         self.assertIn("context", made)
+
+
+class Links(unittest.TestCase):
+    """F9: a link in a pack is never read through; a secret in a source line is redacted in a brief and at intake."""
+
+    def test_links_in_the_pack_are_not_read(self):
+        outside = Path(tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None))
+        self.addCleanup(shutil.rmtree, outside)
+        (outside / "S1.txt").write_text("the outside file\n", encoding="utf-8")
+        (outside / "context.toml").write_text(HEAD + '[[notes]]\nid = "n-1"\ntext = "outside"\n', encoding="utf-8")
+        (outside / "m.toml").write_text('schema = "library-proposal/1"\nmode = "notes"\nby = "model:h"\n'
+                                        '[[item]]\nid = "n-2"\ntext = "outside"\n', encoding="utf-8")
+        root = folder(self, {"sources/manifest.json": '{"sources": [{"id": "S1", "title": "t"}]}', "proposals/x": ""})
+        os.symlink(outside / "S1.txt", root / "sources" / "S1.txt")
+        os.symlink(outside / "context.toml", root / "context.toml")
+        os.symlink(outside / "m.toml", root / "proposals" / "m.toml")
+        pack = context.load(root)
+        self.assertEqual((pack.sources, pack.items("notes")), ({}, []))
+        self.assertTrue(any("S1" in p for p in pack.problems), pack.problems)
+
+    def test_a_linked_folder_of_the_pack_is_not_entered(self):
+        outside = Path(tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None))
+        self.addCleanup(shutil.rmtree, outside)
+        (outside / "m.toml").write_text('schema = "library-proposal/1"\nmode = "notes"\nby = "model:h"\n'
+                                        '[[item]]\nid = "n-2"\ntext = "outside"\n', encoding="utf-8")
+        root = folder(self, {"context.toml": HEAD})
+        os.symlink(outside, root / "proposals")
+        self.assertEqual(context.load(root).items("notes"), [])
+
+    def test_a_secret_in_a_source_line_is_not_in_the_brief_and_not_taken_in(self):
+        from attackclear import context_cli
+        lines = "admin password: Hunter2Secret!\nkey AKIAABCDEFGHIJKLMNOP here\nthe sha256 " + "ab12" * 16 + "\nplain\n"
+        root = folder(self, {"context.toml": HEAD})
+        source = root.parent / (root.name + ".txt")
+        source.write_text(lines, encoding="utf-8")
+        self.addCleanup(source.unlink)
+        import argparse
+        context_cli.intake(argparse.Namespace(dir=str(root), files=[str(source)]), {})
+        stored = (root / "sources" / "S1.txt").read_text(encoding="utf-8")
+        self.assertNotIn("Hunter2Secret", stored)
+        self.assertNotIn("AKIAABCDEFGHIJKLMNOP", stored)
+        self.assertIn("ab12" * 16, stored)          # an indicator is not a secret
+        (root / "sources" / "S1.txt").write_text(lines, encoding="utf-8")      # one taken in before this rule
+        (root / "sources" / "manifest.json").write_text('{"sources": [{"id": "S1", "title": "t"}]}', encoding="utf-8")
+        pack = context.load(root)
+        brief = context_cli.make_brief({"technique": set(), "platform": set(), "evidence": set(), "role": set(),
+                                        "action": set()}, pack, "people")
+        self.assertNotIn("Hunter2Secret", str(brief))
+        self.assertNotIn("AKIAABCDEFGHIJKLMNOP", str(brief))
