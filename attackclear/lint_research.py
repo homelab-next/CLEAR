@@ -291,7 +291,8 @@ def _opened(found, checked):
 
 
 def _approved_by(made, research, rows, action, checked, models):
-    """I34, stated here again: why the rows do not approve this procedure for this request; [] with the names."""
+    """I34, stated here again: (the version, the names, the rows that approve it) of the rows that approve this procedure
+    for this request; (None, set(), []) where they do not."""
     digest, found = answer.sha256(research), research.answer
     never = {_name(found.get("researcher", "")), *(_name(p.get("retrieved_by", "")) for p in
                                                     research.provenance.values()),
@@ -323,8 +324,8 @@ def _approved_by(made, research, rows, action, checked, models):
         enough = any(a != b for a in firsts for b in leads) if two else bool(firsts)
         own = {_name(n) for n in asserted.values()}
         if enough and own <= firsts and not (asserted_against and action.approver == "incident-lead"):
-            return version, names
-    return None, set()
+            return version, names, sorted(these, key=lambda r: (r["date"], r["by"], r["role"]))
+    return None, set(), []
 
 
 def _carried(made, sid, taken, research, checked):
@@ -369,6 +370,85 @@ def _carried(made, sid, taken, research, checked):
         said = f" {' '.join(re.findall(r'[a-z0-9]+', re.sub(r'[{][a-z_]+[}]', ' ', command).casefold()))} "
         out += [f"I38 {sid}: a command holds {value!r:.80}, which is a value of the incident"
                 for value, found_ in words if len(found_) > 4 and found_ in said]
+    return out
+
+
+def _excerpts(research, checked, row):
+    out = []
+    for at in row.get("at", []):
+        place = at.partition(":")[0]
+        source = research.provenance.get(place, {})
+        out.append({"at": at, "text": answer.excerpt(research, at), "level": checked["levels"].get(place),
+                    "host": trust.host(source), "url": source.get("url"), "retrieved": source.get("retrieved")})
+    return out
+
+
+def _expected(research, checked, key, digest, version, used):
+    """What a plan carries of this approved answer, written out from the folder alone: the parts that I35 to I38 do not
+    each look at are all in it."""
+    found = research.answer
+    names = {}
+    for row in used:
+        names[_name(row["by"])] = row
+    chose = dict(item.partition("=")[::2] for item in used[0]["chose"]) if used else {}
+
+    def table(name, *keys):
+        return [{**{k: row.get(k) for k in keys}, "excerpt": _excerpts(research, checked, row)}
+                for row in found.get(name, [])]
+
+    steps = []
+    for row in found.get("step", []):
+        effect, reversible = checked["floors"][row["n"]]
+        steps.append({"n": row["n"], "do": row["do"], "command": row.get("command"), "shell": row.get("shell"),
+                      "effect": effect, "reversible": reversible, "breaks": row.get("breaks"),
+                      "visible": row.get("visible", False), "basis": row.get("basis"), "by": row.get("by"),
+                      "at": row.get("at", []), "excerpt": _excerpts(research, checked, row),
+                      "danger": checked["classes"].get(row["n"], []),
+                      "check": "no-reference" if "command" in row else None})
+    return {
+        "key": key, "sha256": digest, "state": "approved", "origin": "incident",
+        "applies": {k: found["applies"].get(k, []) for k in ("product", "versions", "not_for")},
+        "approved": {"by": sorted(r["by"] for r in names.values()), "date": max((r["date"] for r in names.values()),
+                                                                                   default=None),
+                     "version": version},
+        "prerequisites": table("prerequisite", "text", "tool", "hash"), "steps": steps,
+        "verification": table("verification", "text", "command", "shell"),
+        "rollback": table("rollback", "of", "text", "command", "shell"),
+        "breaks": table("breaks", "text"), "blind": table("blind", "text"),
+        "conflicts": [{"id": c["id"], "about": c["about"], "chosen": chose.get(c["id"]),
+                       "positions": [{"id": p["id"], "says": p["says"], "excerpt": _excerpts(research, checked, p)}
+                                     for p in found.get("position", []) if p["conflict"] == c["id"]]}
+                      for c in found.get("conflict", [])],
+        "gaps": [{"item": g["item"], "searched": g["searched"]} for g in found.get("gap", [])],
+        "automated": False}
+
+
+_CODES = {"level": "I36", "host": "I36", "url": "I36", "retrieved": "I36", "effect": "I37", "reversible": "I37",
+          "danger": "I37", "check": "I37", "automated": "I37", "approved": "I34", "sha256": "I34", "state": "I34",
+          "origin": "I34"}
+
+
+def _whole(sid, taken, wanted, harsher):
+    """I34 to I37: every part of what a plan carries against what the folder gives, key by key, down to the fields of
+    each row and each excerpt. What a plan adds beside it is the values of its target and whether it is harsher than
+    its action, which are judged by themselves."""
+    out = []
+
+    def differ(path, got, want, key=None):
+        if isinstance(want, dict) and isinstance(got, dict):
+            for name in sorted({*want, *got}):
+                differ(f"{path} {name}", got.get(name, "(missing)"), want.get(name, "(missing)"), name)
+        elif isinstance(want, list) and isinstance(got, list) and len(want) == len(got) \
+                and all(isinstance(w, dict) for w in want):
+            for number, (g, w) in enumerate(zip(got, want), 1):
+                differ(f"{path} {number}", g, w, key)
+        elif got != want:
+            out.append(f"{_CODES.get(key, 'I35')} {sid}: {path} is not what the folder gives")
+
+    extra = {"values", "harsher_than_action"}
+    differ("procedure", {k: v for k, v in taken.items() if k not in extra}, wanted)
+    if taken.get("harsher_than_action") is not harsher:
+        out.append(f"I37 {sid}: whether the procedure is harsher than its action is not what it is")
     return out
 
 
@@ -421,7 +501,7 @@ def _prepare(made, bundle, where):
             continue
         models = where.get("models", ())
         rows = approval.read(root)
-        version, names = _approved_by(made, research, rows, action, checked, models)
+        version, names, used = _approved_by(made, research, rows, action, checked, models)
         if version is None or approval.standing(research, rows, action, checked,
                                                 (*models, *made.data.get("proposed_by", []))) != "approved":
             out.append(f"I34 {key}: no approvals of exactly this answer by the people it needs")
@@ -465,6 +545,8 @@ def _prepare(made, bundle, where):
                     or any(v.get("hazardous") != danger.hazardous(v.get("value")) for v in taken["values"].values()):
                 out.append(f"I38 {sid}: its values are not those of its own target")
             out += _carried(made, sid, taken, research, checked)
+            out += _whole(sid, taken, _expected(research, checked, key, digest, version, used),
+                          (own_action.effect, own_action.reversible) != strict)
     return out
 
 

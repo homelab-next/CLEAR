@@ -1,5 +1,6 @@
 """The fixes of the adversarial review of research: each one begins with the review's own reproduction, shrunk."""
 
+import copy
 import random
 import re
 import time
@@ -10,7 +11,7 @@ import researching
 import test_approval
 import test_plan_research
 import test_scenario_unknown_removal as scenario
-from attackclear import answer, approval, danger, render, tomlout, trust
+from attackclear import answer, approval, danger, lint, record, render, sources, tomlout, trust
 from attackclear.library import Library
 
 
@@ -229,3 +230,64 @@ class OpenedIsSaid(test_approval.Base):
         self.assertEqual(self.checked["opened"], ["S1", "S2"])
         ack = [a for a in test_approval.ACK if not a.startswith("opened:S1")]
         self.refused(dict(test_approval.FIRST, acknowledged=ack), "not acknowledged: opened:S1")
+
+
+class LintCompares(test_plan_research.Linted):
+    """Finding 6: every part of a carried procedure is compared with the folder, one field at a time."""
+
+    def procedure(self, found):
+        return test_plan_research.by_id(found)[test_plan_research.REMOVE]["procedure"]
+
+    def mutated(self, change):
+        found = copy.deepcopy(self.found)
+        change(self.procedure(found))
+        return found
+
+    def test_each_field_the_review_changed(self):
+        cases = {
+            "prerequisite tool": lambda p: p["prerequisites"][0].update(tool="evilcleaner.exe"),
+            "prerequisite hash": lambda p: p["prerequisites"][0].update(hash="0" * 64),
+            "step danger": lambda p: p["steps"][0].update(danger=["wipe"]),
+            "step check": lambda p: p["steps"][1].update(check="validated"),
+            "step breaks": lambda p: p["steps"][1].update(breaks="Nothing."),
+            "step visible": lambda p: p["steps"][1].update(visible=not p["steps"][1]["visible"]),
+            "excerpt url": lambda p: p["steps"][1]["excerpt"][0].update(url="https://docs.example.com.attacker.example/x"),
+            "excerpt retrieved": lambda p: p["steps"][1]["excerpt"][0].update(retrieved="2026-03-12T00:00:00Z"),
+            "verification shell": lambda p: p["verification"][0].update(shell="powershell"),
+            "gaps": lambda p: p.update(gaps=p["gaps"][:-1]),
+            "conflict chosen": lambda p: p["conflicts"][0].update(chosen="offline"),
+            "applies versions": lambda p: p["applies"].update(versions=["1", "2", "12.4"]),
+            "approved by": lambda p: p["approved"].update(by=["someone-else"]),
+            "approved date": lambda p: p["approved"].update(date="2025-01-01"),
+            "harsher": lambda p: p.update(harsher_than_action=not p["harsher_than_action"]),
+            "a key added": lambda p: p.update(extra="x"),
+        }
+        for name, change in cases.items():
+            lines = self.lint(self.mutated(change))
+            self.assertTrue([p for p in lines if p[:4] in ("I34 ", "I35 ", "I36 ", "I37 ")], (name, lines[:4]))
+
+    def test_the_untouched_plan_is_clean(self):
+        self.assertEqual(self.lint(self.found), [])
+
+
+class LintComparesTheScenario(scenario.Base):
+    """The fields the fixture of the example has no row for: a rollback, a conflict chosen, the version it applies to."""
+
+    def lint(self, found):
+        data, _ = record.load(self.folder / "record.toml")
+        return lint.problems(found, record.Record(data), self.library, bundle=sources.Bundle(self.folder),
+                             where={"incident": self.folder})
+
+    def test_a_rollback_pointing_elsewhere_and_a_chosen_conflict_changed(self):
+        found = self.planned()
+        self.assertEqual(self.lint(found), [])
+        step = next(s for s in found["steps"] if s.get("procedure") and "steps" in s["procedure"])
+        for name, change in {"rollback of": lambda p: p["rollback"][0].update(of=p["rollback"][0]["of"] + 1),
+                             "rollback shell": lambda p: p["rollback"][0].update(shell="cmd"),
+                             "blind": lambda p: p["blind"].append({"text": "x", "excerpt": []}),
+                             "conflict": lambda p: p["conflicts"][0].update(chosen="offline-first"),
+                             "versions": lambda p: p["applies"].update(versions=["1"])}.items():
+            tampered = copy.deepcopy(found)
+            change(next(s for s in tampered["steps"] if s["id"] == step["id"])["procedure"])
+            lines = self.lint(tampered)
+            self.assertTrue([p for p in lines if p[:4] in ("I34 ", "I35 ", "I36 ", "I37 ")], (name, lines[:4]))
