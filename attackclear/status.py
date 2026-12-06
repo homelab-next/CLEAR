@@ -65,3 +65,10 @@ def of_rules(library):
     authors = [data["author"] for data, broken in map(load, files)
                if not broken and isinstance(data.get("author"), str)]
     return "reviewed" if _reviewed(library.records("rules", tests=False), library.rules_hash(), authors) else "drafted"
+
+
+def words_of(technique, platform=None):
+    """{platform in lower case: status} of the technique's platforms, or of the one asked for (nothing when it does not
+    list that one). What every answer and the catalogue say."""
+    return {name.lower(): of(technique, name) for name in technique.platforms
+            if platform is None or same(name, platform)}

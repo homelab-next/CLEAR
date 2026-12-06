@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import adapters, answer, candidates, checks, derive, grounding, ledger, lint, procedure, record
+from . import adapters, answer, candidates, catalogue, checks, derive, grounding, ledger, lint, procedure, record
 from . import approval as approving
 from . import render, request, scenarios, sources, status, tomlout, trust
 from . import plan as planner
@@ -614,6 +614,15 @@ def _plan_file(path):
     return made
 
 
+def write_catalogue(args):
+    found, rejected = catalogue.build(Library(args.data), args.date)
+    print(catalogue.dumps(found))
+    if rejected:
+        print(f"clearplan: parts rejected and not listed, run clearplan check: {', '.join(rejected)}", file=sys.stderr)
+        return INCOMPLETE   # served, with something left out
+    return 0
+
+
 def _json(value):
     # ASCII: nothing of a source reaches a terminal as it was written
     print(json.dumps(value, sort_keys=True, indent=1))
@@ -756,6 +765,9 @@ def parser():
     many.add_argument("--status", help=", ".join(STATUSES))
     many.add_argument("--action", help="whose response uses this action")
     command("check", help="check the written files")
+    shot = command("catalogue", help="every response and action, for another library to match against")
+    shot.add_argument("--json", action="store_true", required=True, help="as library-catalogue/1")
+    shot.add_argument("--date", help="the day the snapshot is taken, YYYY-MM-DD; without it none is written")
     of = command("hash", help="the hashes a review or test record names")
     of.add_argument("id", nargs="?")
     of.add_argument("--binding", help="also the hash of the binding a test run went through")
@@ -880,6 +892,8 @@ def main(argv=None):
             problems = checks.check(args.data or DATA)
             print("\n".join(problems) or "clean")
             return 1 if problems else 0
+        if args.command == "catalogue":
+            return write_catalogue(args)
         if args.command == "intake":
             return intake(args)
         if args.command == "candidates":
