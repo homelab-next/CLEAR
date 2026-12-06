@@ -130,8 +130,16 @@ WITHHELD = "withheld: these words were screened and refused, whoever says them"
 
 
 def said(text, table):
-    """The danger classes of free text that may hold a command or a sentence, as a command and a sentence are screened."""
-    return set(classes({"do": text, "command": text}, table)) if isinstance(text, str) and text else set()
+    """The danger classes of free text that may hold a command or a sentence, as a command and a sentence are screened,
+    and read as an excerpt is: as written, with letters of other scripts that look like ours turned into ours, and with
+    the marks and digit swaps that split or disguise a word taken out."""
+    if not isinstance(text, str) or not text:
+        return set()
+    plain = unicodedata.normalize("NFKC", text).translate(_CONFUSABLE)
+    found = set()
+    for form in {text, plain, *_spaced(plain)}:
+        found |= set(classes({"do": form, "command": form}, table))
+    return found
 
 
 def screen_binding(binding, table):

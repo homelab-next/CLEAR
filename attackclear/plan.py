@@ -382,8 +382,8 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
     binding = None if binding_name is None else library.binding(binding_name)
     try:
         table = danger.load_table(library.data_dir) if binding is not None else None
-    except ModuleRejected:
-        table = None            # the linter says so (I02)
+    except ModuleRejected as error:
+        raise PlanRejected(f"a binding is screened by the danger table, and it does not load: {str(error)[:300]}") from None
     binding, bound_floors = danger.screen_binding(binding, table)
     store = procedure.Store(binding=binding) if store is None else store
     implied = derive.implied(record, library)

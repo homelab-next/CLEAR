@@ -133,13 +133,11 @@ class Library:
 
     def binding(self, name):
         """A binding file's content, its words screened as supplied wording is: refused words are dropped and the entry
-        says so (the level a dangerous word needs is the plan's to raise)."""
+        says so (the level a dangerous word needs is the plan's to raise). A danger table that does not load raises
+        ModuleRejected: an unscreened binding is never given."""
         data = self._binding(name)
-        try:
-            table = danger.load_table(self.data_dir)
-        except ModuleRejected:
-            return data
-        return danger.screen_binding(data, table)[0]
+        # without the table nothing could be screened, so no binding is given
+        return danger.screen_binding(data, danger.load_table(self.data_dir))[0]
 
     def _binding(self, name):
         if (held := self._private_binding(name)) is not None:

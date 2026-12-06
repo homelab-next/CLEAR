@@ -17,6 +17,9 @@ def make_data(tmp, actions=None, responses=None, rules=None, records=None, bindi
     (data / "attack").mkdir(parents=True)
     for name in [*ids, "_meta"]:
         shutil.copy(DATA / "attack" / f"{name}.json", data / "attack" / f"{name}.json")
+    if bindings and "danger" not in (rules or {}):
+        # a binding is given only when the danger table screens it
+        rules = {**(rules or {}), "danger": (DATA / "rules" / "danger.toml").read_text(encoding="utf-8")}
     folders = (("actions", actions), ("responses", responses), ("rules", rules), ("records", records),
                ("bindings", bindings))
     for folder, files in folders:
