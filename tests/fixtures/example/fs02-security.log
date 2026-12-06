@@ -1,3 +1,4 @@
 2026-03-03T10:41:07Z FS-02 4624 LogonType=10 TargetUserName=adm.kline IpAddress=192.0.2.42
 2026-03-03T10:43:52Z FS-02 4698 SubjectUserName=adm.kline TaskName=\ExampleUpdater Command=C:\ProgramData\exupd\exupd.exe
 2026-03-03T10:44:10Z FS-02 5156 Application=C:\ProgramData\exupd\exupd.exe DestAddress=203.0.113.50 DestPort=443
+2026-03-03T10:45:02Z FS-02 6001 System="ExampleOS Server 12.4" Message=started

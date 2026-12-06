@@ -21,7 +21,7 @@ _IN_URL = re.compile(r"(?<=://)(?!\[cut\])[^/\s:@\"']{1,200}:[^/\s@\"']{1,500}@"
 _ENCODED = re.compile(r"[A-Za-z0-9+/=]{40,}")
 _ANYWHERE = (_PEM, _ASSIGNED, _IN_URL)
 # every key of an entity whose value must be in a cited span
-_VALUES = {"device": ("hostname", "uid", "ip"), "user": ("name", "uid", "domain", "aliases"),
+_VALUES = {"device": ("hostname", "uid", "ip", "os_name", "os_version", "os_build"), "user": ("name", "uid", "domain", "aliases"),
            "process": ("name", "path", "parent", "cmd_line"), "file": ("path", "name", "hashes"),
            "endpoint": ("ip", "domain", "url"), "resource": ("uid", "account"), "persistence": ("name", "location"),
            "dataset": ("name",)}
@@ -206,6 +206,15 @@ def problems(record, bundle, person_authored=False, confirmed=False, vouched=Non
                 if not spans.hold(at, kind, name, value):
                     out.append(f"{kind} {row['id']}: {name} {_shown(value)} is in no cited span "
                                f"({', '.join(at)[:200] or 'none cited'})")
+
+    for row in record.get("product", []):
+        if row.get("basis") == "asserted":
+            continue
+        at = row.get("at", [])
+        for name, value in _values(row, ("name", "version")):
+            if not spans.hold(at, "product", name, value):
+                out.append(f"product {row['id']}: {name} {_shown(value)} is in no cited span "
+                           f"({', '.join(at)[:200] or 'none cited'})")
 
     def mentioned(eid, at):
         kind, row = entities[eid]

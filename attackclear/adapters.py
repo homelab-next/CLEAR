@@ -24,7 +24,8 @@ _USER_TYPES = {1: "person", 2: "admin", 4: "service"}
 _FAILURE = 2                    # status_id
 # places cited for one entry before only a new value adds more
 _ENOUGH = 50
-_ONE_VALUE = ("hostname", "uid", "domain", "os_type", "function", "type", "criticality")
+_ONE_VALUE = ("hostname", "uid", "domain", "os_type", "os_name", "os_version", "os_build", "function", "type",
+              "criticality")
 _REFERENCES = ("device", "user", "on", "held_on")
 
 
@@ -96,6 +97,9 @@ class _Event:
         system = value.get("os")
         if isinstance(system, dict) and type(system.get("type_id")) is int and system["type_id"] in _PLATFORMS:
             row["os_type"] = _PLATFORMS[system["type_id"]]
+        if isinstance(system, dict):
+            self.take(row, system, _step(pointer, "os"), ("name", "os_name"), ("version", "os_version"),
+                      ("build", "os_build"))
         return self.add("device", row, "hostname", "uid", "ip")
 
     def user(self, value, pointer):

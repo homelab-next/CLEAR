@@ -8,13 +8,20 @@ strategy = "contain-first"
 id = "d1"
 hostname = "WS-0142"
 ip = ["192.0.2.42"]
-at = ["S1:L1", "S2:R1#/device/hostname", "S2:R1#/device/ip", "S4:L8"]
+os_type = "Windows"
+os_name = "ExampleOS"
+os_version = "11.2"
+at = ["S1:L1", "S2:R1#/device/hostname", "S2:R1#/device/ip", "S2:R1#/device/os/name", "S2:R1#/device/os/version", "S4:L8"]
 
 [[device]]
 id = "d2"
 hostname = "FS-02"
 function = "server"
-at = ["S3:L1"]
+os_type = "Windows"
+os_name = "ExampleOS Server"
+os_version = "12.4"
+# line 4 of the server's log is its own start-up line
+at = ["S3:L1", "S3:L4"]
 
 [[user]]
 id = "u1"

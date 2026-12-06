@@ -13,7 +13,8 @@ import tomllib
 from pathlib import Path
 
 from .model import (ANSWERS, BASES, DEVICE_FUNCTIONS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES,
-                    PERSISTENCE_KINDS, PROTECTED_KINDS, QUESTIONS, STANDINGS, STRATEGIES, USER_TYPES,
+                    IDENTITY_ROLES, PERSISTENCE_KINDS, PRODUCT_ROLES, PROTECTED_KINDS, QUESTIONS, STANDINGS, STRATEGIES,
+                    USER_TYPES,
                     nearest_technique)
 from .sources import _LOCATOR, MAX_LINES, MAX_SOURCE, read_regular
 
@@ -43,7 +44,8 @@ def _entity(*text, lists=(), ints=()):
 
 # every table and its keys, by type
 TABLES = {
-    "device": _entity("hostname", "uid", "os_type", "function", "criticality", lists=("ip",)),
+    "device": _entity("hostname", "uid", "os_type", "os_name", "os_version", "os_build", "function", "criticality",
+                      lists=("ip",)),
     "user": _entity("name", "uid", "domain", "type", lists=("aliases",)),
     "process": _entity("name", "path", "device", "cmd_line", "parent", "user", ints=("pid",)),
     "file": _entity("path", "name", "device", lists=("hashes",)),
@@ -51,6 +53,12 @@ TABLES = {
     "resource": _entity("uid", "type", "provider", "region", "account"),
     "persistence": _entity("kind", "name", "location", "on"),
     "dataset": _entity("name", "held_on", "sensitivity"),
+    # a fact about what runs, never a step's target (design 7.2)
+    "product": _spec("id", "basis", "note", "by", "name", "vendor", "version", "edition", "role",
+                     lists=("at", "from", "about"), bools=("may_leave",)),
+    # a fact about what runs, never a step's target (design 7.2)
+    "product": _spec("id", "basis", "note", "by", "name", "vendor", "version", "edition", "role",
+                     lists=("at", "from", "about"), bools=("may_leave",)),
     "finding": _spec("id", "kind", "standing", "basis", "by", "time", "time_end", "time_precision", "technique", "note",
                      lists=("about", "at", "from"), bools=("ends",)),
     "technique": _spec("id", "standing", "platform", "basis", "by", "note", lists=("on", "findings", "at", "from")),
@@ -77,7 +85,7 @@ RELATIONS = {"on": (("process", "file", "persistence"), ("device", "resource")),
 VOCABULARIES = {("device", "function"): DEVICE_FUNCTIONS, ("user", "type"): USER_TYPES,
                 ("persistence", "kind"): PERSISTENCE_KINDS, ("finding", "kind"): FINDING_KINDS,
                 ("finding", "standing"): STANDINGS, ("technique", "standing"): TECHNIQUE_STANDINGS,
-                ("protected", "kind"): PROTECTED_KINDS}
+                ("protected", "kind"): PROTECTED_KINDS, ("product", "role"): PRODUCT_ROLES}
 # proposed_by: the models whose proposals the record holds; whatever took a model's answer into it names the model
 TOP = ("schema", "id", "author", "proposed_by", "strategy", "strategy_by", "strategy_why", "answers", *TABLES)
 ANSWER_KEYS = tuple(k for q in QUESTIONS for k in (q, f"{q}_at", f"{q}_by"))
@@ -322,7 +330,7 @@ def problems(data, skeletons, actions):
 
     # what each local id names: an entity kind, or "finding"
     found, entities = {}, {}
-    for table in (*ENTITY_KINDS, "finding"):
+    for table in (*ENTITY_KINDS, "finding", "product"):
         for where, row in rows[table]:
             eid = row.get("id")
             if eid is None:
@@ -333,7 +341,7 @@ def problems(data, skeletons, actions):
                 out.append(f"{where}: the id {_short(eid)} is used twice")
             else:
                 found[eid] = table
-                if table != "finding":
+                if table in ENTITY_KINDS:
                     entities[eid] = (table, row)
     everything = (*ENTITY_KINDS, "finding")
 
@@ -355,6 +363,20 @@ def problems(data, skeletons, actions):
                 if (kind, stable) in keys:
                     out.append(f"{where}: the same key {_short(stable)} as {keys[(kind, stable)]}; one entity, one entry")
                 keys.setdefault((kind, stable), where)
+
+    for where, row in rows["product"]:
+        _need(row, ("name", "about"), where, out)
+        _vocabulary("product", row, "role", where, out)
+        _basis(row, where, out)
+        _locators(row, where, out)
+        _references(row, "from", everything, where, out, found)
+        about = row.get("about", [])
+        if "about" in row and not about:
+            out.append(f"{where}: about names at least one entity, or incident")
+        if about != ["incident"]:
+            _references(row, "about", ENTITY_KINDS, where, out, found)
+        if row.get("may_leave") and not row.get("by"):
+            out.append(f"{where}: may_leave needs by: only a named person lets a family's name leave")
 
     for where, row in rows["finding"]:
         _need(row, ("kind", "about", "standing", "basis"), where, out)
@@ -477,6 +499,11 @@ author = "your name"
 #                                 # kind: {", ".join(PERSISTENCE_KINDS)}
 # [[dataset]]                     # name; held_on, sensitivity
 
+# a device may also say os_name, os_version, os_build
+# [[product]]                     # name, about = ["d1"] or ["incident"]; vendor, version, edition
+# id = "o1"                       # role: {", ".join(PRODUCT_ROLES)}
+# may_leave = true                # for a malware family only; needs by
+
 # [[finding]]
 # id = "f1"
 # kind = "compromised"            # {", ".join(FINDING_KINDS)}
@@ -527,6 +554,30 @@ class Record:
         return [copy.deepcopy(f) for f in sorted(self._data.get("finding", []), key=lambda f: f["id"])
                 if ranks.get(f["standing"], 0) >= ranks[least] and kind in (None, f["kind"])
                 and (about is None or about in f["about"])]
+
+    def products(self, eid=None):
+        """The products about an entity, or about "incident", sorted by id; without one, all of them."""
+        return copy.deepcopy(sorted((p for p in self._data.get("product", []) if eid is None or eid in p["about"]),
+                                    key=lambda p: p["id"]))
+
+    def platform_of(self, eid):
+        """{"platform", "product", "version", "build"} an entity runs on, None where the record does not say: a
+        device's own, the identity system's of an account, a resource's provider and type, and for what lives on one of
+        these, that one's."""
+        kind, row = self._entities[eid]
+        host = next((row[k] for k in ("device", "on", "held_on") if row.get(k) in self._entities), None)
+        if kind == "device":
+            found = (row.get("os_type"), row.get("os_name"), row.get("os_version"), row.get("os_build"))
+        elif kind == "user":
+            system = next((p for p in self.products(eid) if p.get("role") in IDENTITY_ROLES), {})
+            found = (None, system.get("name"), system.get("version"), None)
+        elif kind == "resource":
+            found = (row.get("provider"), row.get("type"), None, None)
+        elif host is not None:
+            return self.platform_of(host)
+        else:
+            found = (None, None, None, None)
+        return dict(zip(("platform", "product", "version", "build"), found))
 
     def answer(self, question):
         if question not in QUESTIONS:

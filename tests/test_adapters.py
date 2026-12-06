@@ -82,7 +82,7 @@ class Alert(Base):
                          ("T1059.001", "observed", [device["id"]]))
         self.assertEqual(parts.get("finding", []), [])
         values = {"192.0.2.42", "WS-0142", "m.ortiz", "powershell.exe", "winword.exe", "updates.example.net",
-                  "203.0.113.50", "T1059.001"}
+                  "203.0.113.50", "T1059.001", "ExampleOS", "11.2"}
         seen = set()
         for table, rows in parts.items():
             for row in rows if table != "notes" else []:

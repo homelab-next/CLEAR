@@ -95,7 +95,9 @@ class Format(Base):
         row = tomllib.loads(found[0].partition("add:\n")[2])["technique"][0]
         finding = self.row("finding", "f1")
         self.assertEqual((row["id"], row["standing"], row["platform"], row["on"], row["findings"]),
-                         ("T1059.001", "observed", "unknown", finding["about"], ["f1"]))
+                         ("T1059.001", "observed", "Windows", finding["about"], ["f1"]))
+        del self.row("device", "d1")["os_type"]
+        self.assertIn('platform = "unknown"', self.problems()[0])
         self.data["technique"].append(row)
         self.clean()
         self.data["technique"].pop()

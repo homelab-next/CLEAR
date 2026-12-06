@@ -17,7 +17,7 @@ ISOLATIONS = ("isolate-host",)
 _COMPROMISE = (*FINDING_STATES, "executed")
 _RANK = {"refuted": 0, "suspected": 1, "probable": 2, "confirmed": 3}
 # attributes with one value, and what shows two entries to be about one thing
-_ATTRIBUTES = {"device": ("os_type", "function"), "user": ("type",), "resource": ("type",)}
+_ATTRIBUTES = {"device": ("os_type", "os_name", "os_version", "os_build", "function"), "user": ("type",), "resource": ("type",)}
 
 
 # the account of the directory service itself, which a record has no type for: told by its own name (never an alias),

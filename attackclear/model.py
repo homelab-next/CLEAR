@@ -16,6 +16,11 @@ CLASSES = ("coordinate", "confirm-record", "responder-access", "preserve-volatil
            "remove", "rebuild", "restore-point", "restore", "return", "lift", "verify", "monitor", "temporary",
            "data-loss", "lockout-check", "handover",
            "preserve-logs", "revoke-sessions", "second-reset")
+# what a product named in a record is to the incident (design 7.2)
+PRODUCT_ROLES = ("operating-system", "identity-provider", "directory", "mail", "hypervisor", "backup", "application",
+                 "network-device", "malware-family", "other")
+# the roles of a product that says where accounts live
+IDENTITY_ROLES = ("identity-provider", "directory")
 ENTITY_KINDS = ("device", "user", "process", "file", "endpoint", "resource", "persistence", "dataset")
 FINDING_STATES = ("compromised", "credential-exposed", "malicious", "persistence-present", "config-changed",
                   "data-accessed", "data-exfiltrated", "data-impacted")

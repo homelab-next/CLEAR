@@ -57,6 +57,8 @@ class Invented(Base):
 
     def test_a_real_host_cited_to_the_wrong_line(self):
         self.row("device", "d2")["at"] = ["S1:L1"]
+        for name in ("os_name", "os_version"):
+            del self.row("device", "d2")[name]
         self.row("finding", "f5")["about"] = ["u2", "d2"]
         self.one("FS-02", "S1:L1")
 

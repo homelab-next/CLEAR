@@ -10,20 +10,20 @@
    "sha256": "21203009804ee07717f42ea0612a2737039e1d680ae85c62b6e92fc7a45d3396"
   },
   {
-   "bytes": 413,
+   "bytes": 461,
    "id": "S2",
    "items": 1,
    "kind": "ocsf",
    "name": "alert.json",
-   "sha256": "e21d6f60bdc242d0af8916c1d4ce618a60668e8dff2eb26f8aed8189c6580a84"
+   "sha256": "81af44dc4d6db875c66d360f5925f3ebe6c0bac98dc65821f8fb9d9de7faf70e"
   },
   {
-   "bytes": 326,
+   "bytes": 405,
    "id": "S3",
-   "items": 3,
+   "items": 4,
    "kind": "log",
    "name": "fs02-security.log",
-   "sha256": "6d73af3f13654feb3c205990495387b65b75530944b52050bd068e3c7f9614e1"
+   "sha256": "ad3e4796c25c79f13d0e818cba4fa5943615af234f2d4326005228d0293db4c1"
   },
   {
    "bytes": 232,

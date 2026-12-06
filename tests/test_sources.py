@@ -44,7 +44,7 @@ class Intake(Base):
         self.assertEqual(manifest["schema"], "clear-sources/1")
         self.assertEqual([(s["id"], s["name"], s["kind"], s["items"]) for s in manifest["sources"]],
                          [("S1", "helpdesk-note.txt", "report", 4), ("S2", "alert.json", "ocsf", 1),
-                          ("S3", "fs02-security.log", "log", 3), ("S4", "hunt-T1003.001.toml", "hunt-outcome", 9)])
+                          ("S3", "fs02-security.log", "log", 4), ("S4", "hunt-T1003.001.toml", "hunt-outcome", 9)])
         self.assertEqual(sorted(p.name for p in (self.tmp / "a" / "sources").iterdir()),
                          ["S1.txt", "S2.json", "S3.log", "S4.toml"])
         sources.intake(example.paths(), self.tmp / "b", example.KINDS)
