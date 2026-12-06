@@ -440,9 +440,8 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
 `Library.ruleset()` reads the rules once for each library: reading them for every plan read the 706 skeletons twice.
 
 ## Task 28: scenarios and the first responses
-- **Not done, because Tasks 23 to 26 are not built:** the OS facts of the scenario, `research`, `waits` and `runbook`
-  in `expect.toml`, the ops `drop-procedure-gate`, `research-before`, `alter-request`, and the mutations for I32, I33,
-  I39. `expect.toml` refuses those keys.
+- `expect.toml` also names the `binding` the scenario is planned with (`synthetic-stack`, for the rebuild's runbook).
+  FS-02's system and version are its log's own line, appended as `S3:L4` so that no earlier locator moved.
 - `harden` is checked against the responses of the record's observed techniques: the plan's `handover` is Task 29.
 - A mutation may have `also` (further faults of the same wrongness): the I06 order is held by several paths.
 - **The scenario's record is the design's example plus** `[[technique]]` rows for T1021.001, T1053.005 and T1566.001

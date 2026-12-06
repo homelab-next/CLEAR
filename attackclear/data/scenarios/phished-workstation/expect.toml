@@ -1,6 +1,15 @@
 # What the plan of the design's worked example must hold, and the wrong plans the linter must refuse.
 # Harm is unknown, so it is taken as active (R04): what the contradiction about WS-0142 touches is held out for a
 # person and the rest of containment goes at once (design 2.6).
+# planned with the invented environment: it has a runbook for the rebuild and nothing else
+binding = "synthetic-stack"
+research = ["remove-scheduled-task/exampleos-server/12.4", "reset-credential/unknown/unknown"]
+waits = [
+    ["remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02", "remove-scheduled-task/exampleos-server/12.4"],
+    ["reset-credential@user:adm.kline", "reset-credential/unknown/unknown"],
+    ["reset-credential@user:m.ortiz", "reset-credential/unknown/unknown"],
+]
+runbook = ["rebuild-host@device:ws-0142"]
 include = [
     "isolate-host@device:ws-0142", "isolate-host@device:fs-02",
     "disable-account@user:adm.kline", "disable-account@user:m.ortiz",
@@ -127,3 +136,21 @@ group = "containment"
 from = "disable-account@user:m.ortiz"
 to = "isolate-host@device:ws-0142"
 expect = "I09"
+
+[[mutation]]
+name = "the task removed without an approved procedure"
+op = "drop-procedure-gate"
+step = "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02"
+expect = "I32"
+
+[[mutation]]
+name = "an isolation that waits for research"
+op = "research-before"
+step = "isolate-host@device:fs-02"
+expect = "I33"
+
+[[mutation]]
+name = "a request that is not the one the record gives"
+op = "alter-request"
+key = "remove-scheduled-task/exampleos-server/12.4"
+expect = "I39"

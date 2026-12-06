@@ -79,6 +79,23 @@ class Phished(Base):
         self.assertLessEqual({"I04", "I05", "I06", "I07", "I09", "I10", "I11", "I13"},
                              {m["expect"] for m in mutations})
 
+    def test_it_expects_the_research_of_the_design(self):
+        expect = scenarios.read(PHISHED)[2]
+        keys = ["remove-scheduled-task/exampleos-server/12.4", "reset-credential/unknown/unknown"]
+        self.assertLessEqual(set(keys), set(expect.get("research", [])))
+        self.assertIn([REMOVE, keys[0]], expect.get("waits", []))
+        self.assertIn(REBUILD, expect.get("runbook", []))
+        self.assertEqual(expect.get("binding"), "synthetic-stack")
+        self.assertLessEqual({"I32", "I33", "I39"}, {m["expect"] for m in expect.get("mutation", [])})
+
+    def test_research_expectations_that_do_not_hold_are_said(self):
+        expect = scenarios.read(PHISHED)[2]
+        found = self.built()
+        said = scenarios._expectations(found, self.data(), {"research": ["a/b/c"], "runbook": [REBUILD],
+                                                            "waits": [[f"isolate-host@{WS}", expect["research"][0]]]},
+                                       self.library)
+        self.assertEqual([line.split(":")[0] for line in said], ["research", "waits", "runbook"], said)
+
     def test_the_resets_do_not_wait_for_the_laptops_rebuild(self):
         found = self.built()
         self.assertFalse(scenarios.reaches(found, REBUILD, f"reset-credential@{ORTIZ}"))
@@ -264,6 +281,19 @@ class TheHarness(unittest.TestCase):
         self.assertEqual(([s["id"] for s in made["steps"]], made["groups"][0]["members"]), (["b"], []))
         self.assertEqual(scenarios.mutate(self.PLAN, {"op": "lower-gate", "step": "a"})["steps"][0]["gate"], "approve")
         self.assertEqual(scenarios.mutate(self.PLAN, {"op": "drop-decision", "decision": "decision:d"})["decisions"], [])
+        gated = {**self.PLAN, "steps": [*self.PLAN["steps"], {"id": "approve-procedure@procedure:k", "after": []},
+                                        {"id": "research-procedure@procedure:k", "after": []}],
+                 "edges": [*self.PLAN["edges"], {"from": "approve-procedure@procedure:k", "to": "b"}],
+                 "research": [{"key": "k", "request_sha256": "a"}]}
+        made = scenarios.mutate(gated, {"op": "drop-procedure-gate", "step": "b"})
+        self.assertNotIn("approve-procedure@procedure:k", [e["from"] for e in made["edges"]])
+        made = scenarios.mutate(gated, {"op": "research-before", "step": "b"})
+        self.assertIn(("research-procedure@procedure:k", "b"), [(e["from"], e["to"]) for e in made["edges"]])
+        made = scenarios.mutate(gated, {"op": "alter-request", "key": "k"})
+        self.assertEqual(made["research"][0]["request_sha256"], "0" * 64)
+        for bad in ({"op": "drop-procedure-gate", "step": "a"}, {"op": "alter-request", "key": "x"}):
+            with self.assertRaises(ValueError):
+                scenarios.mutate(gated, bad)
         for bad in ({"op": "drop-edge", "from": "b", "to": "a"}, {"op": "drop-step", "step": "c"},
                     {"op": "wish"}, {"op": "leave-group", "step": "b"}):
             with self.assertRaises(ValueError):
