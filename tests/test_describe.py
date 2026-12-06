@@ -19,6 +19,24 @@ def clearplan(*args):
     return code, out.getvalue(), err.getvalue()
 
 
+class SchemasTest(unittest.TestCase):
+    def test_every_schema_string_the_code_holds_is_declared(self):
+        import re
+        from pathlib import Path
+        held = set()
+        for path in sorted(Path(describe.__file__).parent.glob("*.py")):
+            held |= set(re.findall(r'"([a-z]+(?:-[a-z]+)*/[0-9]+)"', path.read_text(encoding="utf-8")))
+        self.assertTrue({"clear-answer/1", "clear-ledger/1", "clear-request/1"} <= held)
+        # improvement/1 belongs to no library, so docs/contract.md keeps it out of a library's describe
+        self.assertEqual(sorted(held - {"improvement/1"} - set(describe.build()["schemas"])), [])
+
+    def test_a_file_of_an_incident_is_private_and_each_has_its_form(self):
+        said = describe.build()["schemas"]
+        for name in ("clear-request/1", "clear-answer/1", "clear-ledger/1", "clear-afteraction/1", "clear-sources/1"):
+            self.assertIs(said[name]["private"], True, name)
+            self.assertIn(said[name]["form"], ("json", "jsonl", "toml"), name)
+
+
 class DescribeTest(unittest.TestCase):
     def test_the_command_prints_the_document(self):
         self.assertEqual(clearplan("describe", "--json"), (0, contract.dumps(describe.build()), ""))
