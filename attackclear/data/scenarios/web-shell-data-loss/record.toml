@@ -1,0 +1,135 @@
+# a web shell on a Linux server and customer records that left it; all of it is invented
+schema = "clear-record/1"
+id = "INC-0049"
+author = "responder-one"
+strategy = "contain-first"
+
+[[device]]
+id = "d1"
+hostname = "WEB-07"
+function = "server"
+os_type = "Linux"
+os_name = "ExampleLinux"
+os_version = "9.1"
+at = ["S1:L1", "S1:L2", "S2:L1"]
+
+[[user]]
+id = "u1"
+name = "www-data"
+type = "service"
+at = ["S2:L2"]
+
+[[endpoint]]
+id = "e1"
+domain = "files.storage-example.net"
+ip = "198.51.100.88"
+at = ["S1:L3", "S2:L3"]
+
+[[endpoint]]
+id = "e2"
+ip = "198.51.100.61"
+at = ["S2:L1"]
+
+[[dataset]]
+id = "ds1"
+name = "customer-exports"
+held_on = "d1"
+sensitivity = "personal"
+at = ["S1:L3", "S2:L4"]
+
+[[product]]
+id = "w1"
+name = "Examplehttp"
+version = "2.4"
+vendor = "examplesoft"
+role = "application"
+about = ["d1"]
+at = ["S1:L2"]
+
+[[persistence]]
+id = "p1"
+kind = "web-shell"
+name = "thumb.php"
+on = "d1"
+at = ["S1:L1", "S2:L1", "S2:L2"]
+
+[[ignored]]
+value = "/srv/exports/customer-exports/"
+at = ["S2:L4"]
+why = "the folder of the dataset customer-exports"
+
+[[ignored]]
+value = "/var/www/uploads/thumb.php"
+at = ["S2:L2"]
+why = "the web shell, which its persistence entry names"
+
+[[finding]]
+id = "f1"
+kind = "persistence-present"
+about = ["p1", "d1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L1", "S2:L2"]
+time = "2026-03-19T01:13:02Z"
+technique = "T1505.003"
+
+[[finding]]
+id = "f2"
+kind = "data-exfiltrated"
+about = ["ds1", "d1"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L3", "S2:L3"]
+time = "2026-03-19T02:20:15Z"
+technique = "T1567.002"
+
+[[finding]]
+id = "f3"
+kind = "malicious"
+about = ["e1"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L3", "S2:L3"]
+time = "2026-03-19T02:20:15Z"
+
+[[finding]]
+id = "f4"
+kind = "malicious"
+about = ["e2"]
+standing = "probable"
+basis = "cited"
+at = ["S2:L1"]
+time = "2026-03-19T01:12:40Z"
+
+[[finding]]
+id = "f5"
+kind = "data-accessed"
+about = ["ds1"]
+standing = "probable"
+basis = "cited"
+at = ["S2:L4"]
+time = "2026-03-19T02:21:00Z"
+
+[[technique]]
+id = "T1505.003"
+standing = "observed"
+platform = "Linux"
+on = ["p1", "d1"]
+findings = ["f1"]
+at = ["S2:L2"]
+
+[[technique]]
+id = "T1567.002"
+standing = "observed"
+platform = "Linux"
+on = ["d1", "e1"]
+findings = ["f2"]
+at = ["S2:L3"]
+
+[answers]
+active_harm = "no"
+active_harm_by = "responder-one"
+data_left = "yes"
+data_left_at = ["S1:L3", "S2:L3"]
+identity_plane_compromised = "no"
+identity_plane_compromised_by = "responder-one"

@@ -1,0 +1,103 @@
+# A web shell on a Linux server and customer records that left it (data_left = yes). The server and the two addresses
+# are contained at once. The data-loss track runs: what left is established, the secrets it exposed are rotated by an
+# approved procedure, and the notification decision stands before the hand-over. The shell is kept before it is
+# removed, and removed only by an approved procedure.
+research = ["remove-web-shell/examplelinux/9.1/examplehttp/2.4", "rotate-exposed-secrets/unknown/unknown"]
+keyed = ["remove-web-shell/examplelinux/9.1/examplehttp/2.4"]
+waits = [
+    ["remove-web-shell@persistence:web-shell/thumb.php@web-07", "remove-web-shell/examplelinux/9.1/examplehttp/2.4"],
+    ["rotate-exposed-secrets@incident", "rotate-exposed-secrets/unknown/unknown"],
+]
+include = [
+    "isolate-host@device:web-07", "block-endpoint@endpoint:198.51.100.61", "block-endpoint@endpoint:files.storage-example.net",
+    "capture-volatile@device:web-07", "preserve-logs@device:web-07",
+    "preserve-artefact@persistence:web-shell/thumb.php@web-07",
+    "remove-web-shell@persistence:web-shell/thumb.php@web-07", "verify-absent@persistence:web-shell/thumb.php@web-07",
+    "establish-data-left@incident", "rotate-exposed-secrets@incident", "verify-rotation@incident",
+    "hunt@technique:T1505.003", "hunt@technique:T1567.002",
+]
+exclude = ["rebuild-host@device:web-07"]
+before = [
+    ["preserve-artefact@persistence:web-shell/thumb.php@web-07", "remove-web-shell@persistence:web-shell/thumb.php@web-07"],
+    ["preserve-logs@device:web-07", "remove-web-shell@persistence:web-shell/thumb.php@web-07"],
+    ["group:containment", "remove-web-shell@persistence:web-shell/thumb.php@web-07"],
+    ["decision:scope-settled", "remove-web-shell@persistence:web-shell/thumb.php@web-07"],
+    ["approve-procedure@procedure:remove-web-shell/examplelinux/9.1/examplehttp/2.4", "remove-web-shell@persistence:web-shell/thumb.php@web-07"],
+    ["decision:unconfirmed:incident", "rotate-exposed-secrets@incident"],
+    ["rotate-exposed-secrets@incident", "verify-rotation@incident"],
+    ["remove-web-shell@persistence:web-shell/thumb.php@web-07", "verify-absent@persistence:web-shell/thumb.php@web-07"],
+    ["verify-absent@persistence:web-shell/thumb.php@web-07", "return-to-service@device:web-07"],
+    ["decision:notification", "hand-over@incident"],
+]
+unordered = [
+    ["preserve-artefact@persistence:web-shell/thumb.php@web-07", "isolate-host@device:web-07"],
+    ["research-procedure@procedure:remove-web-shell/examplelinux/9.1/examplehttp/2.4", "isolate-host@device:web-07"],
+]
+together = [["isolate-host@device:web-07", "block-endpoint@endpoint:198.51.100.61", "block-endpoint@endpoint:files.storage-example.net"]]
+decisions = ["notification", "scope-settled"]
+gates = { "remove-web-shell@persistence:web-shell/thumb.php@web-07" = "two-person", "rotate-exposed-secrets@incident" = "two-person", "isolate-host@device:web-07" = "approve" }
+harden = ["M1018", "M1021", "M1042"]
+
+[[mutation]]
+name = "the shell removed before it is kept"
+op = "drop-edge"
+from = "preserve-artefact@persistence:web-shell/thumb.php@web-07"
+to = "remove-web-shell@persistence:web-shell/thumb.php@web-07"
+expect = "I13"
+
+[[mutation]]
+name = "the shell removed without an approved procedure"
+op = "drop-procedure-gate"
+step = "remove-web-shell@persistence:web-shell/thumb.php@web-07"
+expect = "I32"
+
+[[mutation]]
+name = "the notification decision dropped, with data gone"
+op = "drop-decision"
+decision = "decision:notification"
+expect = "I29"
+
+[[mutation]]
+name = "secrets rotated with nobody confirming what the exposure was"
+op = "drop-edge"
+from = "decision:unconfirmed:incident"
+to = "rotate-exposed-secrets@incident"
+expect = "I12"
+
+[[mutation]]
+name = "removal with nobody saying the scope is settled"
+op = "drop-edge"
+from = "decision:scope-settled"
+to = "remove-web-shell@persistence:web-shell/thumb.php@web-07"
+expect = "I07"
+
+[[mutation]]
+name = "the rotation left to be done on its own"
+op = "leave-group"
+step = "rotate-exposed-secrets@incident"
+expect = "I25"
+
+[[mutation]]
+name = "the shell removed while containment is not done"
+op = "drop-edge"
+from = "group:containment:done"
+to = "remove-web-shell@persistence:web-shell/thumb.php@web-07"
+expect = "I10"
+
+[[mutation]]
+name = "a rotation that one person can approve"
+op = "lower-gate"
+step = "rotate-exposed-secrets@incident"
+expect = "I11"
+
+[[mutation]]
+name = "an isolation that waits for research"
+op = "research-before"
+step = "isolate-host@device:web-07"
+expect = "I33"
+
+[[mutation]]
+name = "an isolation that cannot be undone"
+op = "drop-rollback"
+step = "isolate-host@device:web-07"
+expect = "I03"

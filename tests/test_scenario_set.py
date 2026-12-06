@@ -8,7 +8,7 @@ from attackclear import scenarios
 from attackclear.library import DATA, Library
 
 SCENARIOS = DATA / "scenarios"
-NEW = ("ransomware-in-progress", "leaked-cloud-key", "identity-takeover")
+NEW = ("ransomware-in-progress", "leaked-cloud-key", "identity-takeover", "web-shell-data-loss")
 # a scenario that asks for no research says so
 NO_RESEARCH = ("hunt-outcome-only",)
 # invented addresses and names only: documentation ranges, example domains, and nothing that is a person's

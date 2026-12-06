@@ -1,0 +1,119 @@
+author = "claude-sonnet-5-5"
+residue = "The web shell itself, every copy of it, and the requests that used it."
+blind = "What the attacker did through the shell is only in the web server's own log, if it is kept."
+locate = ["T1567.002", "T1078"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Whoever is on the machine can still reach others until it is cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "What was running and connected is gone after the first change."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The machine's own record of what happened can roll over or be cleared."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "What is on the disk is evidence that a rebuild destroys."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:web-shell"
+platform = "Windows"
+why = "The shell is kept as evidence before it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-web-shell"
+target = "persistence:web-shell"
+platform = "Windows"
+why = "The shell keeps answering until it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:web-shell"
+platform = "Windows"
+why = "The shell is shown to be gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Whoever is on the machine can still reach others until it is cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "What was running and connected is gone after the first change."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The machine's own record of what happened can roll over or be cleared."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:web-shell"
+platform = "Linux"
+why = "The shell is kept as evidence before it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-web-shell"
+target = "persistence:web-shell"
+platform = "Linux"
+why = "The shell keeps answering until it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:web-shell"
+platform = "Linux"
+why = "The shell is shown to be gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[harden]]
+mitigation = "M1018"
+weakness = "The web server could write to the folder it serves from."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Upload paths that nobody needs were left on."
+
+[[assess]]
+claim = "The web server cannot write to a folder it serves files from."

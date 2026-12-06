@@ -1,0 +1,65 @@
+author = "claude-sonnet-5-5"
+residue = "The account and program used to send data, the address it went to and the volume that left."
+blind = "What exactly left cannot be told from volume alone, and the copy at the other end is out of reach."
+locate = ["T1505.003", "T1078"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Whether data left decides who must be told."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The destination is where more would go."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The record of what was sent is on the machine and can be cleared."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Whether data left decides who must be told."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The destination is where more would go."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The record of what was sent is on the machine and can be cleared."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "data-exfiltrated"
+about = "device"
+given = "standing:observed"
+why = "Data was sent to a storage service outside the organisation."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "Any machine could reach any storage service on the internet."
+
+[[assess]]
+claim = "A server cannot send files to a public storage service."
