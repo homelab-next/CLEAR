@@ -60,8 +60,8 @@ def answer(command, data, *, trust=None, notes=(), cut=False, private=False):
     return {**_envelope(command, True, private, trust, notes, cut), "data": _plain(data)}
 
 
-def failure(command, code, message, *, problems=(), nearest=(), private=False):
+def failure(command, code, message, *, problems=(), nearest=(), notes=(), private=False):
     if code not in ERRORS:
         raise ValueError(f"no error code {code!r}")
     error = _plain({"code": code, "message": message, "problems": problems, "nearest": nearest})
-    return {**_envelope(command, False, private, None, (), False), "error": error}
+    return {**_envelope(command, False, private, None, notes, False), "error": error}

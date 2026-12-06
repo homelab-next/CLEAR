@@ -11,18 +11,24 @@ that is served and is incomplete.
 """
 
 import argparse
+import contextlib
+import difflib
+import io
 import json
+import re
 import sys
+import traceback
 from pathlib import Path
 
-from . import adapters, answer, candidates, catalogue, checks, contract, derive, describe, grounding, ledger, lint
-from . import procedure, record
+from . import adapters, answer, answers, candidates, catalogue, checks, contract, derive, describe, grounding, ledger
+from . import lint, procedure, record
 from . import approval as approving
 from . import render, request, scenarios, sources, status, tomlout, trust
 from . import plan as planner
 from .library import DATA, Library
 from .model import (QUESTIONS, SECTIONS, SOURCE_KINDS, STATUSES, ModuleRejected, PlanConflict, PlanRejected,
-                    ProcedureRejected, RecordRejected, UnknownAction, UnknownBinding, UnknownPlatform, UnknownSection, UnknownTechnique)
+                    ProcedureRejected, RecordRejected, UnknownAction, UnknownBinding, UnknownPlatform, UnknownSection,
+                    UnknownTechnique, nearest_technique)
 
 # the sections of a whole response, in order; MITRE's mitigations are shown only when asked for
 WHOLE = ("residue", "uses", "implies", "locate", "harden", "assess", "blind", "sources")
@@ -49,14 +55,19 @@ def whole_response(technique, platform=None, binding=None):
     return "\n\n".join(blocks)
 
 
-def get(library, args):
-    technique = library.technique(args.id)
-    platform = technique.resolve_platform(args.platform)
-    binding = None if args.binding is None else library.binding(args.binding)
-    body = technique.section(args.section, platform, binding) if args.section \
-        else whole_response(technique, platform, binding)
+def read(library, name, section=None, platform=None, binding_name=None):
+    """(the technique, the platform in lower case or None, the actions the binding lacks, the text asked for)."""
+    technique = library.technique(name)
+    platform = technique.resolve_platform(platform)
+    binding = None if binding_name is None else library.binding(binding_name)
+    body = technique.section(section, platform, binding) if section else whole_response(technique, platform, binding)
     missing = [] if binding is None else \
         library.missing(binding, [use["action"] for use in technique.uses_for(platform)])
+    return technique, platform, missing, body
+
+
+def get(library, args):
+    technique, platform, missing, body = read(library, args.id, args.section, args.platform, args.binding)
     if missing:
         # before everything else: this environment cannot do all of it
         print(f"missing actions here: {', '.join(missing)}")
@@ -193,10 +204,16 @@ def intake(args):
     return 0
 
 
+def _candidates(folder):
+    """[{kind, value, at, count}] of an incident folder, a url with its secrets cut and every value capped."""
+    return [{"kind": found["kind"],
+             "value": _capped(grounding.cut_secrets(found["value"]) if found["kind"] == "url" else found["value"]),
+             "at": found["at"], "count": found["count"]} for found in candidates.find(_bundle(folder))]
+
+
 def listed_candidates(args):
-    for found in candidates.find(_bundle(args.folder)):
-        value = grounding.cut_secrets(found['value']) if found['kind'] == 'url' else found['value']
-        _say(f"{found['kind']} {_capped(value)}  {found['at']}  x{found['count']}")
+    for found in _candidates(args.folder):
+        _say(f"{found['kind']} {found['value']}  {found['at']}  x{found['count']}")
     return 0
 
 
@@ -324,6 +341,35 @@ def show(args):
     for contradiction in derive.contradictions(view, derive.implied(view, library)):
         _say(f"contradiction {contradiction['id']}: {contradiction['why']}")
     return 0
+
+
+def _timeline_key(finding):
+    moment = derive.moment_of(finding.get("time"))
+    return (moment is None, moment.isoformat() if moment else "", finding["id"])
+
+
+def shown_answer(library, args):
+    """`record show` as an answer; a record that fails its form is refused with its problems."""
+    _, data = _record(args.folder)
+    found = _formed(library, data)
+    if found:
+        return contract.failure("record show", "rejected", "the record fails its check", problems=found,
+                                        private=True), 1
+    view = record.Record(data)
+    findings = sorted(data.get("finding", []), key=_timeline_key if args.timeline else lambda f: f["id"])
+    return answers.record_show_answer(
+        view, data, record.confirmed(args.folder),
+        [{"id": row["id"], "target": view.step_target(row["id"])} for _, row in view.entities()],
+        [{"id": f["id"], "kind": f["kind"], "standing": f["standing"], "time": f.get("time"),
+          "about": [view.step_target(e) for e in f["about"]]} for f in findings],
+        [{"id": row["id"], "standing": row["standing"], "platform": row["platform"]} for row in view.techniques()],
+        [{"id": c["id"], "why": c["why"]} for c in derive.contradictions(view, derive.implied(view, library))],
+        args.timeline), 0
+
+
+def checked_answer(library, args):
+    data, found, notes = _check(library, args.folder, args.model_author, args.person_authored)
+    return answers.record_check_answer(data.get("id"), found, notes), 1 if found else 0
 
 
 # a plan that is served with something missing: neither whole nor refused
@@ -752,12 +798,194 @@ def confirm(args):
     return 0
 
 
-def parser():
-    top = argparse.ArgumentParser(prog="clearplan",
+# --json: the same questions, each answered as one library-answer/1. The MCP server answers with these too.
+
+def _get_json(library, args, private):
+    technique, platform, missing, body = read(library, args.id, args.section, args.platform, args.binding)
+    return answers.get_answer(technique, args.section, platform, body, missing, status_line(technique, platform),
+                              private), 0
+
+
+def _action_json(library, args, private):
+    return answers.action_answer(library, args.name, private), 0
+
+
+def _list_json(library, args, private):
+    found = library.list(args.tactic, args.platform, args.status, args.action)
+    return answers.list_answer(library, found, args.platform, private=private), 0
+
+
+def _hash_json(library, args, private):
+    if [args.id is not None, args.rules, args.action is not None].count(True) != 1:
+        raise ValueError("give one of: a technique ID, --rules, --action NAME")
+    if args.binding is not None and args.id is None:
+        raise ValueError("--binding goes with a technique ID: only a response has test runs")
+    if args.rules:
+        if not library.rules_files():
+            raise ValueError("there are no rules files")
+        return answers.hash_answer("rules", library.rules_hash(), private=private), 0
+    if args.action is not None:
+        return answers.hash_answer("action", library.action(args.action).sha256, private=private), 0
+    technique = library.technique(args.id)
+    technique.refuse_if_rejected()
+    if technique.response is None:
+        raise ValueError(f"no response module for {technique.id}")
+    bound = None
+    if args.binding is not None:
+        library.binding(args.binding)
+        bound = library.binding_hash(args.binding)
+    return answers.hash_answer("response", technique.response.sha256, bound, private), 0
+
+
+def _candidates_json(library, args, private):
+    return answers.candidates_answer(_candidates(args.folder)), 0
+
+
+def _record_json(library, args, private):
+    return (shown_answer if args.step == "show" else checked_answer)(library, args)
+
+
+ANSWERS = {"get": _get_json, "action": _action_json, "list": _list_json, "hash": _hash_json,
+           "candidates": _candidates_json, "record": _record_json}
+
+
+def command_name(args):
+    return f"record {args.step}" if args.command == "record" else args.command
+
+
+def wants_answer(args):
+    """Whether a --json was given to a command that answers with a library-answer/1."""
+    return getattr(args, "json", False) and (args.command in ANSWERS and (args.command != "record"
+                                                                          or args.step in ("check", "show")))
+
+
+def _paths_of(args):
+    """What the caller typed for a folder or a file: the answer never repeats one."""
+    names = ("data", "folder", "record", "plan", "ledger", "out", "sources", "file", "old", "new")
+    return sorted({str(v) for n in names if isinstance(v := getattr(args, n, None), str) and len(v) > 1},
+                  key=len, reverse=True)
+
+
+def _without_paths(text, args):
+    for path in _paths_of(args):
+        text = text.replace(path, "the path given")
+    return text
+
+
+def _nearest_action(library, name):
+    return difflib.get_close_matches(name, list(library.actions), n=1, cutoff=0.5)
+
+
+def answering(args, work, private):
+    """Print what work(library, args, private) gives, or why there is none; the exit code.
+
+    work gives (a document, the exit code); no document prints nothing.
+    """
+    command = command_name(args)
+    library = None
+
+    def refuse(code, message, **more):
+        emit(contract.failure(command, code, _without_paths(message, args)[:2000], private=private, **more))
+        return contract.ERRORS[code]
+
+    try:
+        library = Library(args.data)
+        document, code = work(library, args, private)
+        if document is not None:
+            emit(document)
+        return code
+    except (ModuleRejected, RecordRejected, PlanRejected, PlanConflict, ProcedureRejected) as error:
+        # as the text of the refusal; a file can hold any number of problems
+        return refuse("rejected", str(error).splitlines()[0] if str(error) else "refused",
+                      problems=[_without_paths(line, args)[:300] for line in str(error).splitlines()[:20]])
+    except UnknownTechnique as error:
+        near = nearest_technique(args.id, library.skeletons)
+        return refuse("unknown-id", str(error), nearest=[near] if near else [])
+    except UnknownAction as error:
+        return refuse("unknown-id", str(error), nearest=_nearest_action(library, getattr(args, "name", None)
+                                                                       or getattr(args, "action", None) or ""))
+    except UnknownSection as error:
+        return refuse("unknown-section", str(error))
+    except UnknownPlatform as error:
+        return refuse("unknown-platform", str(error))
+    except OSError:
+        return refuse("bad-input", "a file could not be read")      # its path is not repeated
+    except ValueError as error:
+        return refuse("bad-input", str(error))
+    except Exception:   # a program still gets an answer; the detail is not for it
+        traceback.print_exc()
+        return refuse("internal", "the files could not be read; standard error has the detail")
+
+
+def _plan_json(library, args, private):
+    """`plan --json`: the plan, bare, as the document it is; a record that is not planned is an answer."""
+    args.format = "json"
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        made = _planned(args)
+    if made is None:
+        lines = said.getvalue().splitlines()
+        return contract.failure("plan", "rejected", "the record fails its check",
+                                problems=[line[:300] for line in lines if not line.startswith("note: ")][:50],
+                                notes=[line[6:] for line in lines if line.startswith("note: ")][:NOTES],
+                                private=True), 1
+    if args.out is not None:
+        _write(Path(args.out), planner.dumps(made))
+        return None, INCOMPLETE if made["incomplete"] else 0
+    return made, INCOMPLETE if made["incomplete"] else 0
+
+
+def answer_json(args):
+    # an answer is public only when everything in it can only be the package's own
+    private = args.data is not None or args.command in ("candidates", "record") \
+        or getattr(args, "sources", None) is not None
+    return answering(args, ANSWERS[args.command], private)
+
+
+class BadArguments(Exception):
+    """A command line that cannot be read, where the answer is to be JSON."""
+
+
+class AnsweringParser(argparse.ArgumentParser):
+    def error(self, message):
+        raise BadArguments(message)
+
+
+def without_values(message):
+    """argparse's sentence without what the caller typed as a value, which may be a private path."""
+    head = "unrecognized arguments: "
+    if message.startswith(head):
+        flags = [word.split("=", 1)[0] for word in message[len(head):].split() if word.startswith("-")]
+        return head + (" ".join(flags) or "a value that nothing takes")
+    message = re.sub(r"(?s)invalid choice: .* \(choose", "invalid choice (choose", message)
+    message = re.sub(r"(?s)ignored explicit argument .*", "ignored explicit argument", message)
+    return re.sub(r"(?s)(ambiguous option: [^=\s]+)=.* (could match)", r"\1 \2", message)
+
+
+def refuse_arguments(argv, message):
+    """Print the unknown-argument answer; the exit code."""
+    words = [word for word, before in zip(argv, ["", *argv]) if before != "--data" and not word.startswith("-")]
+    command = words[0] if words and words[0] in COMMANDS else "unknown"
+    if command == "record" and words[1:2] in (["check"], ["show"]):
+        command = f"record {words[1]}"
+    flags = [word.split("=", 1)[0] for word in argv if word.startswith("--") and len(word) > 2]
+    # a flag may be shortened, so any beginning of a private one counts
+    private = command.startswith("record") or command == "candidates" \
+        or any(name.startswith(flag) for flag in flags for name in ("--data", "--sources"))
+    emit(contract.failure(command, "unknown-argument", without_values(message)[:600], private=private))
+    return contract.ERRORS["unknown-argument"]
+
+
+COMMANDS = ("get", "action", "list", "check", "describe", "catalogue", "hash", "intake", "candidates", "plan", "lint",
+            "next", "diff", "approval", "handover", "scenarios", "research", "record")
+
+
+def parser(kind=argparse.ArgumentParser):
+    top = kind(prog="clearplan",
                                   description="Response modules for MITRE ATT&CK techniques. It plans; it never acts.")
     top.add_argument("--data", help="a data folder other than the package's")
     # --data is taken before or after the command; the command's own must not overwrite one given before it
-    shared = argparse.ArgumentParser(add_help=False)
+    shared = kind(add_help=False)
     shared.add_argument("--data", default=argparse.SUPPRESS, help="a data folder other than the package's")
     commands = top.add_subparsers(dest="command", required=True)
 
@@ -797,6 +1025,7 @@ def parser():
     of_plan.add_argument("folder")
     of_plan.add_argument("--binding", help="an environment")
     of_plan.add_argument("--format", choices=("md", "json"), default="md")
+    of_plan.add_argument("--json", action="store_true", help="the plan as JSON, as --format json")
     of_plan.add_argument("--min-status", help="hold steps resting on content below this status")
     of_plan.add_argument("--out", help="write the plan to this file instead of standard output")
     of_plan.add_argument("--as-of", help="the date the plan is made for, YYYY-MM-DD; no clock is read")
@@ -896,11 +1125,22 @@ def parser():
         one_.add_argument("--person-authored", action="store_true",
                           help="a person wrote it: lifts the rules for a model, for this run")
         one_.add_argument("--model-author", help="a model's name: if the record is its, nothing lifts its rules")
+    for one_ in (one, shown, many, of, found, checked, shown_record):
+        one_.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
     return top
 
 
 def main(argv=None):
-    args = parser().parse_args(argv)
+    argv = sys.argv[1:] if argv is None else list(argv)
+    wants_json = any(word.split("=", 1)[0] == "--json" for word in argv)
+    try:
+        args = parser(AnsweringParser if wants_json else argparse.ArgumentParser).parse_args(argv)
+    except BadArguments as error:
+        return refuse_arguments(argv, str(error))
+    if wants_answer(args):
+        return answer_json(args)
+    if args.command == "plan" and args.json:
+        return answering(args, _plan_json, True)
     try:
         if args.command == "check":
             problems = checks.check(args.data or DATA)

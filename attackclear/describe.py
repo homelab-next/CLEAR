@@ -19,6 +19,8 @@ TITLES = {"summary": "Summary", "mitigations": "MITRE mitigations", "residue": "
           "implies": "What it implies", "locate": "Where else to look", "harden": "Hardening", "assess": "Assessment",
           "blind": "Blind spots", "sources": "Sources"}
 
+INCIDENT = "attackclear/data/scenarios/phished-workstation"
+
 SCHEMAS = {
     "library-catalogue/1": {"private": False, "maps": ["items[].status"],
                             "hash": {"field": "content_sha256", "without": ["content_sha256", "taken"]}},
@@ -35,6 +37,24 @@ SCHEMAS = {
 COMMANDS = (
     {"name": "describe", "emits": contract.DESCRIBE, "arguments": [], "example": ["describe", "--json"]},
     {"name": "catalogue", "emits": "library-catalogue/1", "arguments": ["date"], "example": ["catalogue", "--json"]},
+    {"name": "get", "emits": contract.ANSWER, "arguments": ["id", "section", "platform", "binding"],
+     "example": ["get", "T1003.001", "--section", "summary", "--json"], "unknown": ["get", "T9999", "--json"]},
+    {"name": "action", "emits": contract.ANSWER, "arguments": ["name"],
+     "example": ["action", "isolate-host", "--json"], "unknown": ["action", "no-such-action", "--json"]},
+    {"name": "list", "emits": contract.ANSWER, "arguments": ["tactic", "platform", "status", "action"],
+     "example": ["list", "--tactic", "persistence", "--json"]},
+    {"name": "hash", "emits": contract.ANSWER, "arguments": ["id", "binding", "rules", "action"],
+     "example": ["hash", "T1003.001", "--json"], "unknown": ["hash", "T9999", "--json"]},
+    # the examples below are run from the repository's folder, over its invented incident
+    {"name": "candidates", "emits": contract.ANSWER, "arguments": ["folder"],
+     "example": ["candidates", INCIDENT, "--json"]},
+    {"name": "record check", "emits": contract.ANSWER, "arguments": ["folder", "person-authored", "model-author"],
+     "example": ["record", "check", INCIDENT, "--person-authored", "--json"]},
+    {"name": "record show", "emits": contract.ANSWER, "arguments": ["folder", "timeline"],
+     "example": ["record", "show", INCIDENT, "--json"]},
+    {"name": "plan", "emits": "clear-plan/1",
+     "arguments": ["folder", "binding", "min-status", "as-of", "sources", "model", "person-authored", "model-author"],
+     "example": ["plan", INCIDENT, "--json", "--person-authored"]},
 )
 
 # the MCP server's tools, each with the command it answers as
