@@ -502,6 +502,10 @@ MUST_ANSWER = ("applies", "prerequisites", "steps", "verify", "rollback", "break
 EFFECT_LEVELS = ("read-only", "changes", "irreversible")
 LIMITS = ("max_age_days", "advisory_age_days", "span_lines", "span_chars", "excerpt_public", "per_source_public")
 _PLACEHOLDER = re.compile(r"[a-z][a-z_]{1,39}")
+# the table of source hosts (design 7.6): which hosts are trusted, and how far
+SOURCES = "sources"
+HOST_LEVELS = ("vendor", "authority", "established", "community")
+_SUFFIX = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}")
 RULE_KINDS = ("before", "together", "gate")
 # procedure: the first step is on the procedure the then step needs
 RELATE = ("same", "incident", "procedure", *FINDING_RELATIONS)
@@ -762,6 +766,30 @@ def _research_problems(data):
     return out
 
 
+def sources_problems(data):
+    out = []
+    _unknown(data, ("author", "host", "deny"), "", out)
+    for name, required, optional in (("host", ("suffix", "level", "added_by", "added"), ("vendor",)),
+                                     ("deny", ("suffix", "why"), ())):
+        rows = data.get(name, [])
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            return [*out, f"{name} is a list of tables"]
+        for number, row in enumerate(rows, 1):
+            where = f"{name} {number}"
+            out += [f"{where}: needs {key}" for key in required if not isinstance(row.get(key), str) or not row[key]]
+            out += [f"{where}: unknown key {key!r}" for key in row if key not in (*required, *optional)]
+            if not _SUFFIX.fullmatch(str(row.get("suffix", ""))) or "." not in str(row.get("suffix", "")):
+                out.append(f"{where}: suffix is a host name of at least two labels, in lower case")
+            if name == "host":
+                if row.get("level") not in HOST_LEVELS:
+                    out.append(f"{where}: level is one of: {', '.join(HOST_LEVELS)}")
+                if (row.get("level") == "vendor") != isinstance(row.get("vendor"), str):
+                    out.append(f"{where}: vendor names whose host it is, for level vendor and no other")
+                if as_date(row.get("added")) is None:
+                    out.append(f"{where}: added is a date, YYYY-MM-DD")
+    return out
+
+
 def research_rules_problems(data_dir):
     """"rules/research.toml: <problem>" for each fault of it; an absent file has none."""
     path = Path(data_dir, "rules", f"{RESEARCH}.toml")
@@ -780,7 +808,8 @@ def rules_problems(data_dir, actions):
                    "select": lambda d: _select_problems(d, actions), "roles": _role_problems,
                    "questions": _question_problems}
     problems_of[RESEARCH] = _research_problems
-    out = _folder(data_dir, "rules", (*RULE_FILES, RESEARCH), "not a rules file",
+    problems_of[SOURCES] = sources_problems
+    out = _folder(data_dir, "rules", (*RULE_FILES, RESEARCH, SOURCES), "not a rules file",
                   lambda name, data: problems_of[name](data) + _denied(data))
     order, _ = load(data_dir / "rules" / "order.toml") if (data_dir / "rules" / "order.toml").is_file() else ({}, None)
     path = data_dir / "rules" / "questions.toml"

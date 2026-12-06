@@ -1,0 +1,30 @@
+# How far a source of a procedure is trusted, by the host of its capture (design 7.6). The public folder names invented
+# hosts only. A private table of the same form is read after this one; an unlisted host is "community".
+author = "claude-sonnet-5-5"
+
+[[host]]
+suffix = "docs.example.com"
+level = "vendor"
+vendor = "examplesoft"
+added_by = "claude-sonnet-5-5"
+added = "2026-12-05"
+
+[[host]]
+suffix = "cert.example.org"
+level = "authority"
+added_by = "claude-sonnet-5-5"
+added = "2026-12-05"
+
+[[host]]
+suffix = "lab.example.net"
+level = "established"
+added_by = "claude-sonnet-5-5"
+added = "2026-12-05"
+
+[[deny]]
+suffix = "short.example.net"
+why = "A link shortener: it is not the page, and what it leads to can change."
+
+[[deny]]
+suffix = "paste.example.org"
+why = "A paste site: anyone writes anything there under no name."
