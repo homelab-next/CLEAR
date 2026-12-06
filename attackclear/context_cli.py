@@ -77,28 +77,38 @@ def regular(path):
 
 
 def attach(library, folder):
-    """Tell the library of the environment file of the private folder, when it holds one. Nothing is read yet."""
+    """Tell the library of the environment file and the obligations table of the private folder, when it holds them: each
+    is tried, and one that cannot be used is left out and said in library.private_notes."""
     own = own_folder(folder)
     if own is None:
         return library
     binding, obligations = own / "binding.toml", own / "obligations.toml"
-    if regular(binding) or regular(obligations):
-        library.add_private_binding(ENVIRONMENT, binding if regular(binding) else None,
-                                    obligations if regular(obligations) else None)
-    if regular(obligations):
+    binding, obligations = (binding if regular(binding) else None), (obligations if regular(obligations) else None)
+    # each file is tried alone: a broken one is left out with a note, and the plan is made with the default it stands for
+    if binding is not None and (why := library.environment_why(binding, None)):
+        library.private_notes.append(f"clear/binding.toml is not used ({why}): the plan has no environment binding, and "
+                                     "every action reads as not said here")
+        binding = None
+    if obligations is not None and (why := library.environment_why(None, obligations)):
+        library.private_notes.append(f"clear/obligations.toml is not used ({why}): no obligation gives a deadline")
+        obligations = None
+    if binding is not None or obligations is not None:
+        library.add_private_binding(ENVIRONMENT, binding, obligations)
+    if obligations is not None:
         # a binding named with a flag keeps the folder's obligations table
         library.add_private_obligations(obligations)
     return library
 
 
-def defaults(folder, args):
+def defaults(folder, args, library=None):
     """What clear/ of the private folder gives where a flag was not given: the environment binding, the library of
     approved procedures and the table of trusted hosts. A flag the caller gave is never replaced."""
     own = own_folder(folder)
     out = {}
     if own is None:
         return out
-    if getattr(args, "binding", 0) is None and (regular(own / "binding.toml") or regular(own / "obligations.toml")):
+    if getattr(args, "binding", 0) is None and (library.has_private_binding(ENVIRONMENT) if library is not None else (
+            regular(own / "binding.toml") or regular(own / "obligations.toml"))):
         out["binding"] = ENVIRONMENT
     if getattr(args, "procedures", 0) is None and (own / "procedures").is_dir() and not (own / "procedures").is_symlink():
         out["procedures"] = str(own / "procedures")
@@ -130,13 +140,9 @@ def load_pack(folder, vocab=None, as_of=None):
     path = None if own is None else own / "context.toml"
     if path is None or not path.is_file() or path.is_symlink():
         return pack
-    text, why = context._read(path)
-    try:
-        data = tomllib.loads(text) if why is None else None
-    except tomllib.TOMLDecodeError:
-        data = None
-    if not isinstance(data, dict):
-        pack.problems.append("clear/context.toml cannot be read: not read")
+    data, why = context.read_toml(path)
+    if data is None:
+        pack.problems.append(f"clear/context.toml {why}: not read")
         return pack
     data = {key: value for key, value in data.items() if key not in ("forbid_remote_models", "as_of")}
     context.ingest(pack, data, vocab or {}, as_of or pack.as_of, 365)

@@ -366,3 +366,48 @@ class BindingWithAPack(unittest.TestCase):
     def test_the_context_block_says_so(self):
         made = self.made(*BIND)
         self.assertTrue(any("obligations" in n and "binding" in n for n in made["context"]["notes"]), made["context"]["notes"])
+
+
+class BrokenFolders(unittest.TestCase):
+    """F6: a broken file of the folder degrades with a stated default and a note; it refuses no plan."""
+
+    def made(self, files, *more):
+        root = folder(self, {"context.toml": HEAD, **files})
+        return plan(*more, "--context", str(root))
+
+    def noted(self, made, word):
+        self.assertTrue(any(word in n for n in made["context"]["notes"]), made["context"]["notes"])
+
+    def test_a_binding_of_the_folder_that_names_no_action_is_left_out_with_a_note(self):
+        made = self.made({"clear/binding.toml": "[action.no-such]\nhow = 'x'\n"})
+        self.assertIsNone(made["binding"])
+        self.noted(made, "binding.toml")
+
+    def test_obligations_of_nought_hours_are_left_out_with_a_note(self):
+        files = {"clear/obligations.toml": '[[obligation]]\npoint = "legal"\nregime = "x"\nhours = 0\n'}
+        for more in ((), BIND):
+            made = self.made(files, *more)
+            self.noted(made, "obligations.toml")
+            self.assertEqual(made["binding"], None if not more else "synthetic-stack")
+
+    def test_a_good_binding_with_bad_obligations_keeps_the_binding(self):
+        files = {"clear/binding.toml": open(Path(__import__("attackclear").__file__).parent / "data" / "bindings"
+                                            / "synthetic-stack.toml", encoding="utf-8").read(),
+                 "clear/obligations.toml": "x = [[["}
+        made = self.made(files)
+        self.assertEqual(made["binding"], "environment")
+        self.noted(made, "obligations.toml")
+
+    def test_deeply_nested_toml_in_any_file_of_the_pack_is_not_read_and_said(self):
+        deep = "x=" + "[" * 200_000 + "]" * 200_000 + "\n"
+        for name in ("context.toml", "acceptances.toml", "proposals/m.toml", "clear/context.toml"):
+            files = {name: deep}
+            root = folder(self, {"context.toml": HEAD, **files} if name != "context.toml" else files)
+            made = plan(*BIND, "--context", str(root))
+            self.assertIn("context", made, name)
+            self.noted(made, name.split("/")[-1])
+
+    def test_a_deep_but_parseable_structure_is_bounded(self):
+        deep = HEAD + "[[notes]]\nid = 'n-1'\ntext = 'x'\nextra = " + "[" * 400 + "]" * 400 + "\n"
+        made = self.made({"context.toml": deep})
+        self.assertIn("context", made)

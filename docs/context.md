@@ -46,6 +46,12 @@ CLEAR's own `clear/`:
 | `clear/sources.toml` | `--sources FILE`: a private table of trusted hosts | the flag, or `CLEAR_SOURCES` of the MCP server, wins |
 | `clear/context.toml` | CLEAR's own items, in the schema of the pack (its preferred tools, for one) | read after the shared top |
 
+A broken file of the folder refuses no plan. `clear/binding.toml` or `clear/obligations.toml` that cannot be used (an
+unknown action, `hours = 0`, not TOML) is left out alone, and the plan says so in `context.notes` with the default it
+stands for: no environment binding (every action reads as not said here), or no deadline. A file of the pack that is not
+TOML, is nested more than 32 levels deep (or so deeply that the reader gives up), or is too large is not read, with a note,
+and the plan is made as if it held nothing.
+
 The incident folder, the executor's ledger and the research folder are never in the private folder: they stay the
 folders they were, named as before.
 

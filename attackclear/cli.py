@@ -446,7 +446,7 @@ def _planned(args, requests=None, parts=None):
     if family is not None:
         # the private folder gives only what a flag did not
         context_cli.attach(library, family)
-        for name, value in context_cli.defaults(family, args).items():
+        for name, value in context_cli.defaults(family, args, library).items():
             setattr(args, name, value)
     data, found, notes = _check(library, args.folder, args.model_author, args.person_authored)
     if found:
@@ -476,7 +476,7 @@ def _planned(args, requests=None, parts=None):
 def _fitted(plain, family, library, made, bundle, store, adopt=False, said=()):
     """The plan laid over with the pack of the private folder. A fitted plan the linter refuses is not returned."""
     pack = context_cli.load_pack(family, context_cli.vocab_of(library))
-    pack.notes += said
+    pack.notes += [*library.private_notes, *said]
     fitted = fit.apply(plain, pack, library, adopt=adopt)
     where = {"incident": store.incident, "sources": store.sources, "models": store.models,
              "reference": store.reference, "effects": store.effects, "library": store.library}
@@ -876,7 +876,7 @@ def linted(args):
     family = context_cli.family_dir(getattr(args, "context", None))
     if family is not None:
         context_cli.attach(library, family)
-        args.procedures = args.procedures or context_cli.defaults(family, args).get("procedures")
+        args.procedures = args.procedures or context_cli.defaults(family, args, library).get("procedures")
     _, data = _record(args.record)
     found = _formed(library, data)
     if not found:

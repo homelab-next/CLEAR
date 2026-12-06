@@ -416,6 +416,41 @@ class Pack:
         return [part for part in PARTS if self.parts.get(part)]
 
 
+DEPTH_CAP = 32          # levels of tables and lists in one file read
+
+
+def _depth(value):
+    """The most levels of lists and tables below value, counted without recursion and given up past the cap."""
+    deepest, stack = 0, [(value, 0)]
+    while stack:
+        found, level = stack.pop()
+        deepest = max(deepest, level)
+        if deepest > DEPTH_CAP:
+            return deepest
+        if isinstance(found, dict):
+            stack += [(v, level + 1) for v in found.values() if isinstance(v, (dict, list))]
+        elif isinstance(found, list):
+            stack += [(v, level + 1) for v in found if isinstance(v, (dict, list))]
+    return deepest
+
+
+def read_toml(path):
+    """(the data of a TOML file, why not): a file too large, not text, not TOML, nested past the cap or not a table is not
+    read, and the reason is a line that a note can say. Nothing here raises for what the file holds."""
+    text, why = _read(path)
+    if why is not None:
+        return None, why
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        return None, f"is not TOML ({line_of(str(error), 100)[0]})"
+    except (RecursionError, ValueError, MemoryError):
+        return None, "is nested too deeply to be read"
+    if _depth(data) > DEPTH_CAP:
+        return None, f"is nested more than {DEPTH_CAP} levels deep"
+    return data, None
+
+
 def _read(path):
     """(text, why not)."""
     try:
@@ -460,13 +495,9 @@ def _acceptance_rows(folder, pack):
     path = Path(folder) / "acceptances.toml"
     if not path.is_file():
         return []
-    text, why = _read(path)
-    try:
-        data = tomllib.loads(text) if why is None else None
-    except tomllib.TOMLDecodeError:
-        data = None
+    data, why = read_toml(path)
     if data is None:
-        pack.problems.append("acceptances.toml cannot be read: nothing counts as accepted")
+        pack.problems.append(f"acceptances.toml {why}: nothing counts as accepted")
         return []
     rows = []
     for row in data.get("acceptance", [])[:100_000] if isinstance(data.get("acceptance"), list) else []:
@@ -507,13 +538,9 @@ def _main(pack, root, vocab, as_of, stale_days):
         pack.problems.append("the folder has no context.toml: its documents are material, and no item is read from "
                              "them (clearplan context new prints a template)")
         return
-    text, why = _read(path)
-    try:
-        data = tomllib.loads(text) if why is None else None
-    except tomllib.TOMLDecodeError as error:
-        data, why = None, f"is not TOML ({line_of(str(error), 100)[0]})"
+    data, why = read_toml(path)
     if data is None:
-        pack.problems.append(f"context.toml {why}")
+        pack.problems.append(f"context.toml {why}: no item is read from it")
         return
     ingest(pack, data, vocab, as_of, stale_days)
 
@@ -583,14 +610,10 @@ def _proposals(pack, root, vocab, reference, stale_days):
         return
     seen = {i["id"] for items in pack.parts.values() for i in items}
     for path in sorted(folder.glob("*.toml"))[:100]:
-        text, why = _read(path)
-        try:
-            data = tomllib.loads(text) if why is None else None
-        except tomllib.TOMLDecodeError:
-            data = None
+        data, why = read_toml(path)
         name = line_of(path.name, 60)[0]
-        if not isinstance(data, dict):
-            pack.notes.append(f"proposals/{name} cannot be read as TOML: not read")
+        if data is None:
+            pack.notes.append(f"proposals/{name} {why}: not read")
             continue
         found = check_proposal(data, pack.sources, vocab, pack.acceptances)
         pack.dropped += [{"part": found["mode"] or "", "item": d["item"], "why": d["why"]} for d in found["dropped"]]

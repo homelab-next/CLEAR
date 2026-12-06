@@ -34,6 +34,7 @@ class Library:
         # the environment file of a private folder: name -> (binding.toml, obligations.toml), either may be None
         self._private = {}
         self._obligations = None
+        self.private_notes = []
         for path in sorted(self.data_dir.glob("actions/*.toml")):
             data, broken = checks.load(path)
             problems = [broken] if broken else checks.action_problems(path.stem, data, set(self.platforms))
@@ -109,6 +110,17 @@ class Library:
         """The obligations table of a private folder, added to the rows of any binding that is named with a flag: a flag
         names the binding, and the folder's own table is kept."""
         self._obligations = Path(path)
+
+    def has_private_binding(self, name):
+        return name in self._private
+
+    def environment_why(self, binding=None, obligations=None):
+        """Why an environment file, or a table of obligations, cannot be used (a line), or None where it can."""
+        try:
+            self._environment("environment", binding, obligations)
+        except (ModuleRejected, ValueError, RecursionError, OSError) as error:
+            return " ".join(str(error).split())[:200] or type(error).__name__
+        return None
 
     def obligations_added(self, name):
         """Whether a private folder's obligations table is added to the binding of this name."""
