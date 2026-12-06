@@ -42,6 +42,33 @@ class TheScenario(Base):
         self.assertGreater(len(reading) / len(self.made["steps"]), 0.6)
         self.assertGreaterEqual(len([s for s in self.steps if s.startswith("hunt@")]), 4)
 
+    def test_the_incident_lead_may_close_the_notification_as_no_data_involved(self):
+        decision = next(d for d in self.made["decisions"] if d["id"] == "decision:notification")
+        self.assertEqual(decision["decider"], "legal")
+        option = next(o for o in decision["options"] if o["answer"] == "no data involved")
+        self.assertEqual(option["by"], "incident-lead")
+        self.assertEqual(option["unblocks"], next(o for o in decision["options"] if o["answer"] == "proceed")["unblocks"])
+        self.assertIn("hand-over@incident", option["unblocks"])
+        self.assertIn("without legal", option["means"])
+        # the others are as they were
+        self.assertEqual([o["answer"] for o in decision["options"]],
+                         ["proceed", "no data involved", "do not proceed"])
+
+    def test_the_ledger_takes_that_answer_for_the_notification_and_for_nothing_else(self):
+        from attackclear import ledger
+        decisions = {d["id"]: d for d in self.made["decisions"]}
+        line = lambda node, **more: {"node": node, "state": "answered", "by": "a.chief", "at": "2026-03-03T12:00:00Z",
+                                     "evidence": "the hunt found no transfer", **more}
+        good = line("decision:notification", answer="no data involved")
+        self.assertEqual(ledger._line_problems(good, self.steps, decisions), [])
+        other = line("decision:cleared:device:ws-0377", answer="no data involved")
+        self.assertTrue(ledger._line_problems(other, self.steps, decisions))
+        self.assertTrue(ledger._Walk._proceeds("decision:notification", good))
+        self.assertFalse(ledger._Walk._proceeds("decision:cleared:device:ws-0377", other))
+        # it is the same as proceed for what waits behind the notification: the hand-over is ready after it
+        ready = ledger.ready(self.made, {"plan_sha256": self.made["sha256"], "nodes": {}})
+        self.assertNotIn("hand-over@incident", ready)
+
     def test_no_research_is_asked_for(self):
         self.assertEqual(self.made["research"], [])
         self.assertFalse([s for s in self.steps if s.startswith(("research-procedure", "approve-procedure"))])

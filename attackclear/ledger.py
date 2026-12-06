@@ -15,7 +15,9 @@ from .sources import read_regular
 
 SCHEMA = "clear-ledger/1"
 STATES = ("approved", "running", "done", "verified", "failed", "skipped", "rolled-back", "answered")
-ANSWERS = ("proceed", "plan again", "do not proceed", "stop")
+ANSWERS = ("proceed", "plan again", "do not proceed", "stop", "no data involved")
+# the incident lead's own way to close the notification decision, where nothing calls for a notification
+NO_DATA = ("decision:notification", "no data involved")
 # a step in one of these has been taken up: it is not offered again
 TAKEN = ("running", "done", "verified", "failed", "skipped", "rolled-back", "answered")
 # in one of these it was run, whatever came of it
@@ -47,6 +49,8 @@ def _line_problems(row, steps, decisions):
     if node in decisions:
         if state != "answered" or row.get("answer") not in ANSWERS:
             return [f"{node}: a decision is answered: {', '.join(ANSWERS)}"]
+        if row["answer"] == NO_DATA[1] and node != NO_DATA[0]:
+            return [f"{node}: {NO_DATA[1]!r} answers only {NO_DATA[0]}"]
     elif node not in steps:
         return [f"unknown node {node[:200]!r}"]
     elif state == "answered":
@@ -114,7 +118,7 @@ class _Walk:
             line = self.lines.get(node, {})
             said = self._says(node, line)
             done = node in self.steps and bool(self.steps[node]["done"])
-            if (line.get("state") in RAN or line.get("answer") == "proceed") and not done \
+            if (line.get("state") in RAN or self._proceeds(node, line)) and not done \
                     and not (clear and self._may(node)):
                 self.early.append(node)
             elif done or (said and clear and self._may(node)):
@@ -129,9 +133,14 @@ class _Walk:
             return False
         return self.confirmed or step["effect"] == "read-only"
 
+    @staticmethod
+    def _proceeds(node, line):
+        """Whether a ledger line answers a decision so that what waits for it may go on."""
+        return line.get("answer") == "proceed" or (node, line.get("answer")) == NO_DATA
+
     def _says(self, node, line):
         if node in self.decisions:
-            return line.get("state") == "answered" and line.get("answer") == "proceed"
+            return line.get("state") == "answered" and self._proceeds(node, line)
         state = line.get("state")
         return state == "verified" or (state == "done" and self.steps[node]["effect"] == "read-only")
 

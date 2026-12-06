@@ -7,7 +7,9 @@ person) does the work under these rules.
 1. Execute only what `next` returns, from a plan whose hash the ledger names.
 2. Obtain each gate's approval from a person, showing CLEAR's text for the step (`approval PLAN NODE`): what, on what,
    effect, what breaks, how to roll back, why now, on what evidence. A group is one request covering its members.
-3. Put each decision to the role that decides it. No answer means "do not proceed".
+3. Put each decision to the role that decides it. No answer means "do not proceed". The notification decision (legal)
+   has one more answer, `no data involved`, which only the incident lead may give: it closes the decision without legal
+   when nothing calls for a notification, and the ledger takes it for that decision and no other.
 4. Record every step in a ledger.
 5. Treat a refused, skipped or failed step as never having happened: nothing that waits for it starts.
 6. Halt on a failed verification or any stop condition of the plan, add what happened to the record, plan again.

@@ -59,10 +59,18 @@ MEANS = {
 KEPT_BLOCKED = "nothing that waits for this is done"
 
 
+NO_DATA = "no data involved"
+NO_DATA_MEANS = ("the incident lead says that no data was involved, so nobody is to be told: hand over without legal "
+                 "(say what shows it)")
+
+
 def options(about, unblocks=()):
     """The answers of a decision, each with what it means for its question; about: a key of MEANS."""
     proceed, again = MEANS.get(about, ("yes: do what waits for this", None))
     return [{"answer": "proceed", "means": proceed, "unblocks": list(unblocks)},
+            # the incident lead may close a notification that nothing calls for, without legal
+            *([{"answer": NO_DATA, "means": NO_DATA_MEANS, "unblocks": list(unblocks), "by": "incident-lead"}]
+              if about == "notification" else []),
             *([{"answer": "plan again", "means": again, "unblocks": []}] if again else []),
             {"answer": DEFAULT, "means": KEPT_BLOCKED, "unblocks": []}]
 CLEARED_WHY = "What was compromised comes back only once something has cleaned it and that has been verified."
