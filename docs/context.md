@@ -81,6 +81,7 @@ lists it under `unused`, so nothing a person brought vanishes silently.
 An item's **state** is computed, never typed: `accepted` (a row in `acceptances.toml` holds its hash, by a `person:`
 who is not its author), `proposed` (it passes the checks), `stale` (accepted, then the item or a cited source changed,
 or `as_of` is old), `refused` (it fails a check, or would lower a rule). A model can never write `asserted`, never
+sign an item as a person (an item of a proposal takes the principal of its file; the proposal's `by` is the author), never
 write an acceptance, and an acceptance is a person's act at a terminal, never an agent's or a tool's.
 
 ### What counts before a person accepts

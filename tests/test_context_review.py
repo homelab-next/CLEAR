@@ -246,3 +246,30 @@ class ContainmentIsNeverHeld(unittest.TestCase):
         step = next(s for s in made["steps"] if s["action"] == "isolate-host" and s["gate"] == "approve")
         step["gate"] = "two-person"
         self.assertTrue([f for f in lint.monotonic(made, plain) if "no person accepted" in f])
+
+
+class Provenance(unittest.TestCase):
+    """F7: a model's proposal never carries a person's name or an asserted basis."""
+
+    def test_an_item_of_a_model_file_that_signs_as_a_person_counts_as_the_models(self):
+        root = folder(self, {"context.toml": HEAD, "proposals/m.toml": 'schema = "library-proposal/1"\nmode = "plan"\n'
+                             'by = "model:helper"\n[[item]]\nid = "a-1"\nby = "person:alice"\nabout = "clear"\n'
+                             'steps = [{n = 1, text = "Look", maps_to = "verify-host"}]\n'})
+        made = plan(*BIND, "--context", str(root), "--adopt", "plan")
+        used = [u for u in made["context"]["used"] if u["item"] == "a-1"]
+        self.assertEqual([(u["by"], u["origin"]) for u in used], [("model:helper", "interpreted")])
+        pack = context.load(root)
+        self.assertEqual([i["basis"] for i in pack.items("plan")], ["inferred"])
+
+    def test_an_item_that_signs_as_a_person_asserted_is_refused(self):
+        root = folder(self, {"context.toml": HEAD, "proposals/m.toml": 'schema = "library-proposal/1"\nmode = "notes"\n'
+                             'by = "model:helper"\n[[item]]\nid = "n-1"\nby = "person:alice"\nbasis = "asserted"\n'
+                             'text = "x"\n'})
+        self.assertEqual(context.load(root).items("notes"), [])
+
+    def test_a_person_supplied_unaccepted_plan_is_chosen_before_a_model_proposed_one(self):
+        root = folder(self, {"context.toml": HEAD + item("pl-01", [{"n": 1, "text": "Look", "maps_to": "verify-host"}]),
+                             "proposals/m.toml": 'schema = "library-proposal/1"\nmode = "plan"\nby = "model:helper"\n'
+                             '[[item]]\nid = "a-1"\nabout = "clear"\nsteps = [{n = 1, text = "Other", maps_to = "hunt"}]\n'})
+        made = plan(*BIND, "--context", str(root), "--adopt", "plan")
+        self.assertEqual(made["adoption"]["source_item"], "pl-01")

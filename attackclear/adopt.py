@@ -58,9 +58,10 @@ def _holds(edges, first, last):
 
 
 def chosen(items):
-    """(the plan item to lay over, the others): an accepted one first, then the first by ID; only a plan for CLEAR."""
+    """(the plan item to lay over, the others): an accepted one first, then one a person supplied before one an interpreter
+    proposed, then the first by ID; only a plan for CLEAR."""
     mine = [i for i in items if i.get("about") in ABOUT and i.get("steps")]
-    mine.sort(key=lambda i: (i["state"] != "accepted", i["id"]))
+    mine.sort(key=lambda i: (i["state"] != "accepted", i.get("origin") != "supplied", i["id"]))
     return (mine[0] if mine else None), mine[1:]
 
 

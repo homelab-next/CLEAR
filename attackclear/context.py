@@ -643,6 +643,10 @@ def check_proposal(data, sources, vocab, acceptances=(), brief_hashes=None):
         if mode not in FIELDS:
             dropped.append({"item": name, "why": "the proposal names no mode this reader knows"})
             continue
+        if isinstance(row, dict) and isinstance(row.get("by"), str) and principal_kind(row["by"]) != principal_kind(by):
+            # an item takes the principal of the proposal's file: a model cannot sign an item as a person
+            row = {**row, "by": by} if by is not None else {k: v for k, v in row.items() if k != "by"}
+            notes.append(f"{name}: by is not the author of the proposal: the item counts as the proposal's")
         made, said = check_item(row, mode, sources, vocab, by, proposal=True)
         if made is None:
             dropped.append({"item": name, "why": said})
