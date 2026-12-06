@@ -160,5 +160,6 @@ def flagged(research, table):
 def hazardous(value):
     """Whether a value must be handed over as data and never written into a command line."""
     value = str(value)
-    return not value or value.startswith("-") or any(
+    # a leading - or + is an option, a leading / is a switch of the Windows tools, and a .. climbs out of a folder
+    return not value or value.startswith(("-", "+", "/")) or ".." in re.split(r"[/\\]", value) or any(
         c in _HAZARD or c.isspace() or unicodedata.category(c) in ("Cc", "Cf", "Co", "Cs", "Cn") for c in value)
