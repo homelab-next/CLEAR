@@ -4,7 +4,7 @@ import copy
 import random
 import unittest
 
-import scenarios
+from attackclear import scenarios
 from attackclear import lint, plan, record
 from attackclear.library import DATA, Library
 from attackclear.model import ENTITY_KINDS, PlanConflict

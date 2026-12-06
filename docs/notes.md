@@ -569,3 +569,13 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
 - `diff` also gives `changed_groups` and `unblocked`.
 - A confirmation is a file anyone with the folder can write; `executor.md` says an agent never runs `record confirm`
   or writes `confirmations.toml`, and that CASE gates both (review L8).
+
+## Task 31: the command line
+- `plan` takes `--out` and `--as-of`. `--procedures` and `--reference` are not offered: nothing reads either yet (tasks
+  37 and 43), and an option that does nothing would read as one that had been honoured.
+- `research request` writes all requests or none: one key refused stops all of them. It takes `--binding`, since a
+  runbook decides which keys are researched.
+- `next`, `diff`, `approval` and `handover` read only a plan whose `sha256` is that of its content.
+- The scenario harness moved into the package (`attackclear/scenarios.py`) so that the command runs what the tests run.
+- A candidate is printed to 300 characters, the rest counted (review L6); the README says `--data` is trusted like code
+  (L7).

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 import example
-import scenarios
+from attackclear import scenarios
 from attackclear import plan, record, render
 from attackclear.library import DATA, Library
 

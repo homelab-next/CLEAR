@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import randomrecords
-import scenarios
+from attackclear import scenarios
 from attackclear import checks, derive, lint, plan, record, render, rules, status
 from attackclear.library import DATA, Library
 from attackclear.model import (CLASSES, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS, QUESTIONS, ModuleRejected,

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import scenarios
+from attackclear import scenarios
 from attackclear import ledger, plan, record
 from attackclear.library import DATA, Library
 from attackclear.model import PlanRejected

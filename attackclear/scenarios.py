@@ -1,13 +1,14 @@
 """The scenario harness: an invented incident (sources, the correct record, expect.toml), planned with the real
-content, held to what it expects, and its plan broken on purpose to show the linter refuses it."""
+content, held to what it expects, and its plan broken on purpose to show the linter refuses it. In the package so
+that `clearplan scenarios` runs what the tests run."""
 
 import copy
 import random
 import tomllib
 from pathlib import Path
 
-from attackclear import grounding, lint, plan, record, sources
-from attackclear.model import PlanConflict, PlanRejected
+from . import grounding, lint, plan, record, sources
+from .model import PlanConflict, PlanRejected
 
 KEYS = ("include", "exclude", "before", "together", "decisions", "gates", "repeated", "harden", "not_planned",
         "held_out", "mutation", "binding", "research", "waits", "runbook")

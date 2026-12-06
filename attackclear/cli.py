@@ -2,17 +2,21 @@
 
 Content: get a technique's response or one section of it, show an action, list techniques, check the written files,
 print the hashes for a record. Input: take sources into an incident folder, list their candidates, draft, check, show
-and confirm the incident record. It reads and writes files; it never acts.
+and confirm the incident record. Planner: plan, lint a plan, say what is next by an executor's ledger, what a new plan
+changes, what an approver is shown, the handover, and write the research requests. It reads and writes files; it never
+acts.
 
 Exit 0, or 1 for a failed check or a rejected file, record or plan, or 2 for input it does not know, or 3 for a plan
 that is served and is incomplete.
 """
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-from . import adapters, candidates, checks, derive, grounding, record, render, sources, status, tomlout
+from . import adapters, candidates, checks, derive, grounding, ledger, lint, procedure, record, render, request
+from . import scenarios, sources, status, tomlout
 from . import plan as planner
 from .library import DATA, Library
 from .model import (QUESTIONS, SECTIONS, SOURCE_KINDS, STATUSES, ModuleRejected, PlanConflict, PlanRejected,
@@ -109,6 +113,8 @@ def listing(library, args):
 
 
 NOTES = 50          # printed of one kind; the rest are counted
+SHOWN = 300         # characters of one value of a source; the rest are counted
+MAX_PLAN = 64_000_000
 
 
 def _safe(text):
@@ -134,6 +140,11 @@ def _notes(notes):
         _say(f"note: {note}")
     if len(notes) > NOTES:
         _say(f"note: and {len(notes) - NOTES} more")
+
+
+def _capped(text):
+    text = str(text)
+    return text if len(text) <= SHOWN else f"{text[:SHOWN]} [{len(text) - SHOWN} more characters not shown]"
 
 
 def _bundle(folder):
@@ -182,8 +193,8 @@ def intake(args):
 
 def listed_candidates(args):
     for found in candidates.find(_bundle(args.folder)):
-        _say(f"{found['kind']} {grounding.cut_secrets(found['value']) if found['kind'] == 'url' else found['value']}"
-             f"  {found['at']}  x{found['count']}")
+        value = grounding.cut_secrets(found['value']) if found['kind'] == 'url' else found['value']
+        _say(f"{found['kind']} {_capped(value)}  {found['at']}  x{found['count']}")
     return 0
 
 
@@ -252,7 +263,7 @@ def _check(library, folder, model_author, person_authored, confirming=None):
         held = f"held to the rules for a model: it holds proposals of {', '.join(_proposers(data))}"
     else:
         held = "held to the rules for a model (--person-authored if a person wrote it)"
-    notes = [f"not accounted for: {c['kind']} {grounding.cut_secrets(c['value'])} ({c['at']})"
+    notes = [f"not accounted for: {c['kind']} {_capped(grounding.cut_secrets(c['value']))} ({c['at']})"
              for c in grounding.unaccounted(data, bundle)]
     made = record.Record(data)
     notes += [f"contradiction {c['id']}: {c['why']}"
@@ -317,19 +328,172 @@ def show(args):
 INCOMPLETE = 3
 
 
-def planned(args):
+def _planned(args, requests=None):
+    """(the plan of the folder's record or None where the record fails its check, the problems' exit code)."""
     library = Library(args.data)
     data, found, notes = _check(library, args.folder, args.model_author, args.person_authored)
     if found:
         # what `record check` refuses is not planned: a read-only step may run before anyone has confirmed it
         _problems(found)
         _notes(notes[:1])
-        return 1
+        return None
+    binding = None if args.binding is None else library.binding(args.binding)
+    as_of = getattr(args, "as_of", None)
+    if as_of is not None and checks.as_date(as_of) is None:
+        raise ValueError("--as-of is a real calendar date, YYYY-MM-DD")
     # the sources too: nothing in them goes into a research request
-    made = planner.build(record.Record(data), library, args.binding, record.confirmed(args.folder), args.min_status,
-                         bundle=_bundle(args.folder))
-    print(planner.dumps(made) if args.format == "json" else render.markdown(made), end="")
+    return planner.build(record.Record(data), library, args.binding, record.confirmed(args.folder),
+                         getattr(args, "min_status", None), store=procedure.Store(binding=binding, as_of=as_of),
+                         bundle=_bundle(args.folder), requests=requests)
+
+
+def planned(args):
+    made = _planned(args)
+    if made is None:
+        return 1
+    text = planner.dumps(made) if args.format == "json" else render.markdown(made)
+    if args.out is None:
+        print(text, end="")
+    else:
+        _write(Path(args.out), text)
     return INCOMPLETE if made["incomplete"] else 0
+
+
+def _write(path, text):
+    """Write a file of ours: a link is not written through."""
+    if path.is_symlink():
+        raise ValueError(f"{path.name}: a link is not written to")
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def research_request(args):
+    """The requests of what the plan researches: the only thing a researcher is given. Nothing is sent anywhere."""
+    asked = {}
+    made = _planned(args, asked)
+    if made is None:
+        return 1
+    entries = [r for r in made["research"] if args.key in (None, r["key"])]
+    if args.key is not None and not entries:
+        raise ValueError(f"nothing in the plan researches {args.key!r}; keys: "
+                         f"{', '.join(r['key'] for r in made['research']) or 'none'}")
+    # one request that would carry something of the incident, and none is written
+    if refused := [f"{r['key']}: {why}" for r in entries for why in r["refused"]]:
+        for line in refused:
+            _say(line)
+        print("clearplan: no request is written", file=sys.stderr)
+        return 1
+    form = request.markdown if args.format == "md" else request.dumps
+    texts = {f"{asked[r['key']]['id']}.{args.format}": form(asked[r["key"]]) for r in entries}
+    if args.show:
+        print("".join(texts[name] for name in sorted(texts)), end="")
+        return 0
+    out = Path(args.out) if args.out else Path(args.folder, "research", "requests")
+    for part in (out, *([] if args.out else [out.parent])):
+        if part.is_symlink():
+            raise ValueError(f"{part.name}: a link is not written to")
+    out.mkdir(parents=True, exist_ok=True)
+    for name, text in sorted(texts.items()):
+        _write(out / name, text)
+        _say(f"wrote {out / name}")
+    return 0
+
+
+def _plan_file(path):
+    """A plan as clearplan wrote it: one changed since is not read."""
+    try:
+        made = json.loads(sources.read_regular(path, MAX_PLAN).decode("utf-8"))
+        if not isinstance(made, dict) or made.get("schema") != planner.SCHEMA:
+            raise ValueError
+        same_ = made.get("sha256") == planner.plan_sha256(made)
+    except (RecursionError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
+        raise PlanRejected(f"{Path(path).name}: not a plan ({str(error)[:200] or 'wrong schema'})") from None
+    if not same_:
+        raise PlanRejected(f"{Path(path).name}: its sha256 is not that of its content: it was changed")
+    return made
+
+
+def _json(value):
+    # ASCII: nothing of a source reaches a terminal as it was written
+    print(json.dumps(value, sort_keys=True, indent=1))
+
+
+def linted(args):
+    library = Library(args.data)
+    _, data = _record(args.record)
+    found = _formed(library, data)
+    if not found:
+        try:
+            made = json.loads(sources.read_regular(args.plan, MAX_PLAN).decode("utf-8"))
+        except (RecursionError, ValueError) as error:
+            raise PlanRejected(f"not a plan: {str(error)[:200]}") from None
+        try:
+            if not isinstance(made, dict) or made.get("sha256") != planner.plan_sha256(made):
+                found = ["the plan's sha256 is not that of its content: it was changed"]
+            found += lint.problems(made, record.Record(data), library, bundle=_bundle(args.record))
+        except (TypeError, KeyError, AttributeError) as error:
+            found += [f"I01 not a plan: {type(error).__name__}"]
+    _problems(found)
+    if not found:
+        print("clean")
+    return 1 if found else 0
+
+
+def next_steps(args):
+    made = _plan_file(args.plan)
+    state, problems = ledger.load(args.ledger, made)
+    if problems:
+        _problems(problems)
+        return 1
+    if halted := ledger.halted(made, state):
+        _say("HALTED: nothing more starts")
+        for line in halted:
+            _say(line)
+        return 1
+    found = {s["id"]: s for s in made["steps"]}
+    decisions = {d["id"]: d for d in made["decisions"]}
+    ready = ledger.ready(made, state)
+    for node in ready:
+        if node in found:
+            _say(f"{node}  gate={found[node]['gate']}  approver={found[node]['approver']}  {found[node]['effect']}")
+        else:
+            _say(f"{node}  decided by {decisions[node]['decider']}")
+    if not ready:
+        _say("nothing is ready")
+    return 0
+
+
+def differences(args):
+    _json(ledger.diff(_plan_file(args.old), _plan_file(args.new)))
+    return 0
+
+
+def approval(args):
+    print(render.approval(_plan_file(args.plan), args.node), end="")
+    return 0
+
+
+HANDED = {"hunt": ("hunt",), "harden": ("harden", "if_confirmed", "temporary", "temporary_with_no_lift"),
+          "assess": ("assess", "open_research")}
+
+
+def handed_over(args):
+    over = _plan_file(args.plan)["handover"]
+    _json({name: over[name] for name in HANDED[args.to]})
+    return 0
+
+
+def run_scenarios(args):
+    library = Library(args.data)
+    folders = sorted(p for p in (library.data_dir / "scenarios").glob("*") if p.is_dir())
+    failed = 0
+    for folder in folders:
+        found = scenarios.run(folder, library)
+        failed += bool(found)
+        _say(f"{folder.name}: {'clean' if not found else f'{len(found)} problems'}")
+        _problems(found)
+    if not folders:
+        print("there are no scenarios")
+    return 1 if failed or not folders else 0
 
 
 def confirm(args):
@@ -402,6 +566,33 @@ def parser():
     of_plan.add_argument("--binding", help="an environment")
     of_plan.add_argument("--format", choices=("md", "json"), default="md")
     of_plan.add_argument("--min-status", help="hold steps resting on content below this status")
+    of_plan.add_argument("--out", help="write the plan to this file instead of standard output")
+    of_plan.add_argument("--as-of", help="the date the plan is made for, YYYY-MM-DD; no clock is read")
+    of_lint = command("lint", help="check a plan file against its record")
+    of_lint.add_argument("plan")
+    of_lint.add_argument("--record", required=True, help="the incident folder")
+    of_next = command("next", help="what may start now, by a plan and the executor's ledger")
+    of_next.add_argument("plan")
+    of_next.add_argument("--ledger", required=True)
+    of_diff = command("diff", help="what a new plan changes")
+    of_diff.add_argument("old")
+    of_diff.add_argument("new")
+    of_approval = command("approval", help="what is shown to whoever approves a step or a group")
+    of_approval.add_argument("plan")
+    of_approval.add_argument("node")
+    of_handover = command("handover", help="one part of a plan's handover")
+    of_handover.add_argument("plan")
+    of_handover.add_argument("--to", required=True, choices=sorted(HANDED))
+    command("scenarios", help="run every shipped scenario")
+    of_research = command("research", help="what has to be looked up")
+    asks = of_research.add_subparsers(dest="step", required=True)
+    asked = asks.add_parser("request", parents=[shared], help="write the research requests of a folder's plan")
+    asked.add_argument("folder")
+    asked.add_argument("--key", help="one key of the plan")
+    asked.add_argument("--out", help="a folder; default: DIR/research/requests")
+    asked.add_argument("--format", choices=("json", "md"), default="json")
+    asked.add_argument("--show", action="store_true", help="print the exact bytes and write nothing")
+    asked.add_argument("--binding", help="an environment: its runbooks need no research")
     of_record = command("record", help="the incident record")
     steps = of_record.add_subparsers(dest="step", required=True)
 
@@ -422,7 +613,7 @@ def parser():
     confirmed.add_argument("folder")
     confirmed.add_argument("--by", required=True)
     confirmed.add_argument("--date", required=True, help="YYYY-MM-DD")
-    for one_ in (checked, confirmed, of_plan):
+    for one_ in (checked, confirmed, of_plan, asked):
         one_.add_argument("--person-authored", action="store_true",
                           help="a person wrote it: lifts the rules for a model, for this run")
         one_.add_argument("--model-author", help="a model's name: if the record is its, nothing lifts its rules")
@@ -442,6 +633,12 @@ def main(argv=None):
             return listed_candidates(args)
         if args.command == "plan":
             return planned(args)
+        if args.command == "research":
+            return research_request(args)
+        others = {"lint": linted, "next": next_steps, "diff": differences, "approval": approval,
+                  "handover": handed_over, "scenarios": run_scenarios}
+        if args.command in others:
+            return others[args.command](args)
         if args.command == "record":
             return {"new": new_record, "draft": draft, "check": check_record, "show": show,
                     "confirm": confirm}[args.step](args)

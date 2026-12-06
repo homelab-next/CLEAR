@@ -48,3 +48,18 @@ so; what was done out of order is planned again.
     clearplan diff plan.json new-plan.json                # after the record changed
 
 `next` is a pure function of the plan and the ledger. `lint PLAN --record DIR` checks a plan again before it is used.
+
+## Research
+`clearplan research request DIR` writes one request for each key the plan researches (`--show` prints the exact bytes
+first and writes nothing). **A request is all a researcher is given**: no record, no plan, no source, no name. The
+researcher reads from outside the affected network, with nothing of the environment in reach, and treats every page as
+data. If a product value would carry something of the incident, nothing is written and the command exits 1.
+
+What comes back is a folder `DIR/research/<request id>/`:
+- `sources/` and `manifest.json`: every page used, captured as text;
+- `provenance.toml`: for each source its `url`, `retrieved` (UTC), `retrieved_by`, `publisher` and `title`;
+- `answer.toml` (`schema = "clear-answer/1"`): statements, each citing lines of a capture; where the sources do not
+  say, a gap.
+
+Nothing reads an answer yet (design 7.4 to 7.8 are the next stage): until then a step that waits for research is
+unblocked only by a binding's runbook, and a person who has another way records what was done.

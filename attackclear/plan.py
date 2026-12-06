@@ -215,7 +215,7 @@ def _techniques(library, record, implied, steps):
     return [{"id": number, "name": library.name_of(number)} for number in sorted(found)]
 
 
-def _research(library, record, implied, ordered, store, bundle):
+def _research(library, record, implied, ordered, store, bundle, requests=None):
     """One entry for each key that is researched. A request that would carry something of the incident is not written:
     the entry says why, and the steps go on waiting. The rest of the plan is never held up by it."""
     found, rules_ = [], request.load_rules(library.data_dir)
@@ -232,6 +232,8 @@ def _research(library, record, implied, ordered, store, bundle):
                                  store.versions())
             refused = request.leak_problems(made, record, bundle)
             asked = None if refused else made
+            if requests is not None and asked is not None:
+                requests[key] = asked
         found.append({
             "key": key, "steps": waiting, "state": store.state(key),
             "request": None if asked is None else asked["id"],
@@ -294,12 +296,14 @@ def _assumptions(record, implied, loaded, consulted):
     return out
 
 
-def build(record, library, binding_name=None, confirmed=None, min_status=None, store=None, bundle=None):
+def build(record, library, binding_name=None, confirmed=None, min_status=None, store=None, bundle=None,
+          requests=None):
     """The plan of a checked record. confirmed: the confirmation of exactly this record, or None.
 
     Raises PlanConflict for rules that cannot be kept, PlanRejected for a plan the linter refuses, ModuleRejected for
     content that fails its checks. store: where a trusted procedure comes from (None: the binding's runbooks only).
-    bundle: the record's sources, so that nothing in them goes into a research request.
+    bundle: the record's sources, so that nothing in them goes into a research request. requests: a dict that is
+    filled with {key: the request that may leave}.
     """
     if min_status is not None and min_status not in MINIMUM:
         raise ValueError(f"unknown status {min_status!r}; valid: {', '.join(MINIMUM)}")
@@ -321,7 +325,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
 
     # of the whole record, so once for the plan
     earliest = derive.earliest(record)
-    research = _research(library, record, implied, ordered, store, bundle)
+    research = _research(library, record, implied, ordered, store, bundle, requests)
 
     def assemble(incomplete):
         _blocks(ordered)

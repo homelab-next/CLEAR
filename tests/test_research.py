@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 import example
-import scenarios
+from attackclear import scenarios
 from attackclear import lint, plan, record, render
 from attackclear.library import DATA, Library
 from attackclear.model import ENTITY_KINDS
