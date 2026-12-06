@@ -1,4 +1,5 @@
 """tools/refcache: pins, the fetch, and the machine-readable sources. No test reaches a network."""
+import contextlib
 import hashlib
 import importlib.util
 import io
@@ -73,6 +74,22 @@ class Indexers(unittest.TestCase):
         self.assertEqual(by["delete-thing"]["effect"], "destructive")
         self.assertEqual(by["put-thing-tag"]["effect"], "changes")
         self.assertNotIn("starting-token", [o["name"] for o in by["put-thing-tag"]["options"]])
+
+    def test_a_model_that_is_not_shaped_as_one_is_skipped_not_a_crash(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "aws"
+            shutil.copytree(FIXTURES / "aws", root)
+            path = root / "botocore" / "data" / "exsvc" / "2020-01-01" / "service-2.json"
+            model = json.loads(path.read_text())
+            model["shapes"]["DeleteThingRequest"]["members"] = ["ThingId"]
+            model["shapes"]["DescribeThingsRequest"]["members"]["ThingIds"] = "not a dict"
+            model["shapes"]["PutThingTagRequest"]["members"]["Tag"] = {"shape": ["not", "a", "name"]}
+            model["operations"]["PutThingTag"]["input"] = ["not", "a", "dict"]
+            path.write_text(json.dumps(model))
+            index = tool("index_cloud").build(root, "aws", "pin-1", core=CORE, effects=EFFECTS)
+        self.assertEqual(reference.index_problems(index), [])
+        self.assertIn("delete-thing", [o["name"] for o in self.names(index)["aws exsvc"]["sub"]])
 
     def test_a_service_not_in_the_core_list_is_not_indexed(self):
         for provider, folder in (("aws", "aws"), ("azure", "azure"), ("gcp", "gcp")):
@@ -229,8 +246,13 @@ class Fetch(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.fetch.main(["--pins", str(pins), "--out", str(out), "--allow-local"])
         self.assertFalse(out.exists())
-        self.fetch.main(["--pins", str(pins), "--out", str(out), "--allow-local", "--record"])
-        self.assertTrue((out / "_sources" / "ex" / "data" / "a.json").is_file())
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            self.fetch.main(["--pins", str(pins), "--out", str(out), "--allow-local", "--record"])
+        # the hash is printed and nothing is written: an archive nobody verified is not put in the output folder
+        self.assertRegex(stdout.getvalue(), r"ex \['[0-9a-f]{64}'\]")
+        self.assertIn("pins of ex are empty", stderr.getvalue())
+        self.assertFalse(out.exists())
 
     def test_what_a_hostile_archive_holds_is_not_written(self):
         link = tarfile.TarInfo("top-abc/data/link")

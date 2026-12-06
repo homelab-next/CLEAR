@@ -5,7 +5,7 @@ these scripts, and the package reads only the index files they write (design sec
 
 | Script | What it does | Network |
 |---|---|---|
-| `fetch.py --pins pins.toml --out DIR [--only NAME] [--record]` | downloads each pinned source, checks its SHA-256, writes `DIR/_sources/<name>/` and `DIR/LICENCES.md` | yes: https, `codeload.github.com` and `raw.githubusercontent.com` only |
+| `fetch.py --pins pins.toml --out DIR [--only NAME] [--record]` | downloads each pinned source, checks its SHA-256, writes `DIR/_sources/<name>/` and `DIR/LICENCES.md`; with `--record` it only prints each hash (every pin in the shipped `pins.toml` is still empty) and writes nothing | yes: https, `codeload.github.com` and `raw.githubusercontent.com` only |
 | `index_cloud.py --source DIR --provider aws\|azure\|gcp --version V --out DIR` | service models to an index | no |
 | `index_powershell.py --source DIR --version V --out DIR` | cmdlet pages to an index | no |
 | `index_man.py`, `index_wincmd.py` | manual pages and Windows command pages to an index | no |

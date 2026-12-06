@@ -122,13 +122,22 @@ def _aws(root, core, effects, seen):
         pages = seen.json(path.with_name("paginators-1.json")) or {}
         paged = set((pages.get("pagination") or {}) if isinstance(pages, dict) else ())
         ops = []
-        for name, op in sorted((model.get("operations") or {}).items()):
-            shape = ((op.get("input") or {}).get("shape")) if isinstance(op, dict) else None
-            members = ((model.get("shapes") or {}).get(shape) or {}).get("members") or {}
+        shapes = model.get("shapes") if isinstance(model.get("shapes"), dict) else {}
+        operations = model.get("operations") if isinstance(model.get("operations"), dict) else {}
+        for name, op in sorted(operations.items()):
+            shape = ((op.get("input") or {}).get("shape")) if isinstance(op, dict) and isinstance(
+                op.get("input") or {}, dict) else None
+            found = shapes.get(shape) if isinstance(shape, str) else None
+            members = found.get("members") if isinstance(found, dict) else None
+            members = members if isinstance(members, dict) else {}
             options = {}
             for member, spec in members.items():
+                if not isinstance(spec, dict) or not isinstance(member, str):
+                    continue            # a model that is not shaped as one says nothing of this member
                 flag = "--" + xform(member)
-                kind = ((model.get("shapes") or {}).get((spec or {}).get("shape")) or {}).get("type")
+                spec_shape = spec.get("shape")
+                held = shapes.get(spec_shape) if isinstance(spec_shape, str) else None
+                kind = held.get("type") if isinstance(held, dict) else None
                 if kind == "boolean":
                     options[flag], options["--no-" + xform(member)] = _option(flag, False), \
                         _option("--no-" + xform(member), False)

@@ -3,8 +3,8 @@
 # file on 2026-12-06 (see README.md and docs/notes.md).
 #
 # sha256 is the hash of the archive that codeload serves for the commit. It is empty until someone has fetched the
-# archive once with `fetch.py --record`, read the hash it prints and pinned it here; a source with no hash is refused
-# without --record, and a hash that does not match is always refused.
+# archive once with `fetch.py --record` (which writes nothing), read the hash it prints and pinned it here; a source with
+# no hash is refused without --record, and a hash that does not match is always refused. Every pin below is empty now.
 
 [[source]]
 name = "powershell-docs"

@@ -288,3 +288,42 @@ class Effects(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MalformedAndSlow(unittest.TestCase):
+    """F13, F14: a malformed index says so; a long line of spaces does not take a long time."""
+
+    def test_an_option_without_aliases_is_an_index_and_a_bad_one_is_a_problem_not_a_crash(self):
+        index = {"schema": reference.SCHEMA, "platform": "x", "product": "ExampleOS Server", "version": "12.4",
+                 "built_with": "t", "level": "core", "source": {}, "source_sha256": "0",
+                 "commands": [{"name": "c", "shell": "posix", "effect": "read-only", "effect_by": "table",
+                               "options": [{"name": "--all", "takes_value": False}], "sub": []}]}
+        self.assertEqual(reference.index_problems(index), [])
+        for bad in ({"name": "--all", "aliases": "x"}, {"name": "--all", "aliases": [1]}, {"aliases": []}, 5):
+            index["commands"][0]["options"] = [bad]
+            self.assertTrue(reference.index_problems(index), bad)
+
+    def test_a_folder_with_a_broken_index_names_it_and_does_not_raise(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "exampleos-server"
+            folder.mkdir()
+            (folder / "12.4.json").write_text(json.dumps({"schema": reference.SCHEMA, "commands": [{"name": "c", "sub": [{
+                "name": "d", "options": [{"name": "--x", "aliases": None}]}]}], "platform": "x",
+                "product": "p", "version": "v", "built_with": "t", "level": "core", "source": {}, "source_sha256": "0"}))
+            found = reference.Reference(Path(tmp))
+            self.assertIsNone(found.get("ExampleOS Server", "12.4"))
+            self.assertTrue(found.problems)
+
+    def test_a_long_line_of_spaces_is_parsed_in_under_a_second(self):
+        import time
+        lines = ["NAME", "excmd - an example", "-b" + " " * 1_000_000 + "x", "-a, --all  everything"]
+        start = time.monotonic()
+        entry, _ = reference.parse_page(lines)
+        self.assertLess(time.monotonic() - start, 1.0)
+        self.assertEqual([o["name"] for o in entry["options"]], ["-a", "-b"])      # the long line is cut, then read
+        start = time.monotonic()
+        reference.parse_page(["NAME", "excmd - an example", "-a" + " " * 8000 + "x"])
+        self.assertLess(time.monotonic() - start, 1.0)

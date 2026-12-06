@@ -8,7 +8,8 @@ under the listed folders are kept, no name may leave the destination, sizes are 
 
     fetch.py --pins pins.toml --out DIR [--only NAME] [--record]
 
---record accepts a source that has no hash yet and prints the hash it found, for the owner to read and pin.
+--record accepts a source that has no hash yet and prints the hash it found, for the owner to read and pin. It writes
+nothing: an archive nobody has verified is never put in the output folder. Pin the hash, then run again without it.
 """
 
 import argparse
@@ -190,6 +191,16 @@ def main(argv=None):
             got.append((source, [(None, tmp, digest)]))
         if args.record:
             print(f"{source['name']} {[d for _, _, d in got[-1][1]]}")
+    if args.record:
+        empty = [s["name"] for s, _ in got if not (s.get("sha256") if "files" not in s else all(s["file_sha256"]))]
+        for _, held in got:
+            for _, tmp, _ in held:
+                tmp.close()
+        print("fetch: --record writes nothing. " + (f"The pins of {', '.join(empty)} are empty: copy each hash above into "
+                                                   "pins.toml, read it, and run again without --record."
+                                                   if empty else "Every pin is set; run again without --record."),
+              file=sys.stderr)
+        return 0
     out = Path(args.out)
     notes = ["# Licences of the fetched sources, as found", "",
              "Written by fetch.py. Each line is what the source's own licence file said at the pinned commit; the "

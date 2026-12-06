@@ -168,7 +168,7 @@ def _entry_problems(entry, where, depth, count):
     options = entry.get("options", [])
     if not isinstance(options, list) or not all(
             isinstance(o, dict) and _plain(o.get("name")) and isinstance(o.get("takes_value", False), bool)
-            and isinstance(o.get("aliases", []), list) and all(_plain(a) for a in o["aliases"])
+            and isinstance(o.get("aliases", []), list) and all(_plain(a) for a in o.get("aliases", []))
             and o.get("effect", "read-only") in EFFECT_ORDER[:3] for o in options):
         out.append(f"{where}: options")
     subs = entry.get("sub", [])
@@ -247,7 +247,11 @@ class Reference:
         except (ValueError, RecursionError):
             self.problems.append(f"{path.name}: not JSON")
             return None
-        if found := index_problems(index):
+        try:
+            found = index_problems(index)
+        except Exception:               # whatever the file holds, a broken index counts for nothing and says so
+            found = ["not an index: it is not shaped as one"]
+        if found:
             self.problems.append(f"{path.parent.name}/{path.name}: {'; '.join(found)[:300]}")
             return None
         return index
@@ -654,6 +658,8 @@ _TAG = re.compile(rf"^\s{{0,16}}({_OPTION}(?:\s*,\s*{_OPTION})*)"
 _NAME = re.compile(r"^\s*([A-Za-z][\w.+-]{0,60})(?:\(\d[a-z]?\))?\s+(?:-|\u2013|\u2014)\s+\S")
 _HEADING = re.compile(r"^#{1,2}\s+([A-Za-z][\w.+-]{0,60})\s*$")
 MAX_PAGE_LINES = 20_000
+# an option's tag is short: a longer line is cut before it is matched, so that matching takes linear time
+MAX_TAG_LINE = 400
 
 
 def parse_page(lines, shell=None):
@@ -681,7 +687,7 @@ def parse_page(lines, shell=None):
         raise ValueError("the page does not say which command it is about")
     options, seen = [], set()
     for line in lines:
-        tag = _TAG.match(line)
+        tag = _TAG.match(line[:MAX_TAG_LINE])
         if not tag:
             continue
         names = [n.strip() for n in tag.group(1).split(",")]
