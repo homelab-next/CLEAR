@@ -517,3 +517,8 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   tables. Every option of a decision says what it means; the contradiction, identity, scope, unconfirmed, identify,
   foothold and cleared decisions also offer "plan again". Endpoints may be protected. Collecting evidence leaves no
   reusable privileged credential behind; `isolate-host` no longer offers a weaker measure under its id.
+- **A group has a node and an end.** `group:<id>` (approval; all that precedes any member precedes it) and
+  `group:<id>:done` (after every member; all that follows any member hangs from it); each group in the plan has
+  `done_wave`. No predecessor-member or member-follower pair is written, except a decision directly before a member and
+  what a rule drew before a step the record says is done (I31 judges by those). I09 holds the shape: nothing follows one
+  member only. 80 hosts with their accounts: 970 steps, about 3 100 edges, 1.5 s (before: 150 000 edges, 25 s).

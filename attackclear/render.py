@@ -45,6 +45,7 @@ def _numbers(plan):
     found = {s["id"]: f"#{n}" for n, s in enumerate(plan["steps"], 1)}
     found.update({d["id"]: f"D{n}" for n, d in enumerate(plan["decisions"], 1)})
     found.update({f"group:{g['id']}": f"group {g['id']}" for g in plan["groups"]})
+    found.update({f"group:{g['id']}:done": f"all of group {g['id']}" for g in plan["groups"]})
     return found
 
 
@@ -149,6 +150,8 @@ def _waves(plan):
                  d["decider"], "-") for d in plan["decisions"]]
     rows += [row(f"group:{g['id']}", g["wave"], f"approve the group {ident(g['id'])}", "-", "-", g["gate"], "-", "-")
              for g in plan["groups"]]
+    rows += [row(f"group:{g['id']}:done", g["done_wave"], f"the group {ident(g['id'])} is done", "-", "-", "-", "-",
+                 "-") for g in plan["groups"]]
     out = []
     for wave in sorted({wave for wave, _ in rows}):
         out += [f"## Wave {wave}", "", "| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS),
@@ -157,7 +160,9 @@ def _waves(plan):
 
 
 def _why(plan, node):
-    return sorted({f"{e['rule']}: {plain(e['why'])}" for e in plan["edges"] if e["to"] == node})
+    # a member waits, through its group's node, for what the group waits for
+    nodes = {node} | {e["from"] for e in plan["edges"] if e["to"] == node and e["from"].startswith("group:")}
+    return sorted({f"{e['rule']}: {plain(e['why'])}" for e in plan["edges"] if e["to"] in nodes})
 
 
 def _evidence(step):

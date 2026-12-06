@@ -34,6 +34,10 @@ class Graph:
         return [{"from": first, "to": then, "kind": kind, "rule": rule, "why": why}
                 for first, then in sorted(self._why) for rule, kind, why in sorted(self._why[(first, then)])]
 
+    def why(self, first, then):
+        """(rule, kind, why) of each reason of an edge, sorted; none where there is no edge."""
+        return sorted(self._why.get((first, then), ()))
+
     def before(self, node):
         return sorted(self._before[node])
 
@@ -113,15 +117,12 @@ class Graph:
             found[node] = max((found[other] + 1 for other in self._before[node]), default=0)
         return {node: found[node] for node in sorted(found)}
 
-    def barrier(self, members):
-        """Whatever precedes one member from outside the group precedes all of them."""
-        group = set(members)
-        outside = {}        # predecessor -> the reasons it precedes any member
-        for member in sorted(group):
-            for first in self._before[member] - group:
-                outside.setdefault(first, set()).update(self._why[(first, member)])
-        for first in sorted(outside):
-            for member in sorted(group):
-                if member not in self._after[first]:
-                    for rule, _, why in sorted(outside[first]):
-                        self.edge(first, member, "group", rule, why)
+    def drop(self, first, then):
+        """Take out the edge between two nodes; its reasons, sorted."""
+        self._after[first].discard(then)
+        self._before[then].discard(first)
+        return sorted(self._why.pop((first, then), ()))
+
+    def pairs(self):
+        """(first, then) of every edge, sorted."""
+        return sorted(self._why)

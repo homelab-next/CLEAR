@@ -2,6 +2,7 @@
 
 import shutil
 import tempfile
+import time
 import tomllib
 import unittest
 from pathlib import Path
@@ -341,6 +342,24 @@ class TheTraps(Shipped):
                     finding=[finding("f1", "persistence-present", ["p1"])], **{table: [{**row, **BY}]}))
                 removal = next(s for s in steps(found) if s.startswith("remove-scheduled-task@"))
                 self.assertIn("preserve-incident-logs@incident", ancestors(found, removal))
+
+
+class ALargeIncident(Shipped):
+    """A group is one node to go through and one to leave by: the plan grows with the incident, not with its square."""
+
+    def test_eighty_hosts_and_their_accounts(self):
+        data = incident(device=[device(f"d{i}", f"HOST-{i}") for i in range(80)],
+                        user=[{"id": f"u{i}", "name": f"user.{i}", **BY} for i in range(80)],
+                        finding=[row for i in range(80) for row in (
+                            finding(f"c{i}", "compromised", [f"d{i}"]), finding(f"l{i}", "logged-on", [f"u{i}", f"d{i}"]),
+                            finding(f"x{i}", "credential-exposed", [f"u{i}"]))])
+        self.library.ruleset()
+        started = time.process_time()
+        found = plan.build(record.Record(data), self.library)
+        taken = time.process_time() - started
+        self.assertEqual(found["incomplete"], [])
+        self.assertLess(len(found["edges"]), 5000)
+        self.assertLess(taken, 2)
 
 
 class RandomRecords(Shipped):

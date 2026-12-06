@@ -304,7 +304,7 @@ class MissingOrInTheWrongOrder(test_lint.Base):
 
     def test_i17_responder_access(self):
         self.missing("I17", "containment", lambda: self.take_out(TEST, OPEN))
-        self.wrong("I17", TEST, lambda: [self.drop(TEST, n) for n in ("group:containment", ISO, DIS, REVOKE)])
+        self.wrong("I17", TEST, lambda: self.drop(TEST, "group:containment"))
 
     def test_i18_containment_and_sessions(self):
         self.missing("I18", "not in the containment", lambda: self.take_out(DIS, REVOKE))

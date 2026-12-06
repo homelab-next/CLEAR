@@ -106,7 +106,7 @@ def _hold(ordered, library, record, minimum):
             "id": node, "about": [sid.partition("@")[2]], "question": f"This step rests on content below the status {minimum}. Run it anyway?",
             "decider": "incident-lead", "why": why, "rules": [], "default": order.DEFAULT, "informed_by": [],
             "options": order.options("held", [sid])})
-    order.close_groups(ordered.graph, {g["id"]: g["members"] for g in ordered.groups})
+    order.close_groups(ordered.graph, {g["id"]: g["members"] for g in ordered.groups}, ordered.said_done)
     if cycle := ordered.graph.cycle():
         raise ordered.graph.conflict(cycle)
     ordered.decisions.sort(key=lambda d: d["id"])
@@ -166,7 +166,7 @@ def _leave_to_a_person(ordered, missing, library, confirmed):
             "rules": [], "default": order.DEFAULT, "informed_by": [],
             "options": order.options("unhandled", waits)})
         rows.append({"target": target, "decision": node, "lacks": lacks})
-    order.close_groups(ordered.graph, {g["id"]: g["members"] for g in ordered.groups})
+    order.close_groups(ordered.graph, {g["id"]: g["members"] for g in ordered.groups}, ordered.said_done)
     if cycle := ordered.graph.cycle():
         raise ordered.graph.conflict(cycle)
     ordered.decisions.sort(key=lambda d: d["id"])
@@ -278,7 +278,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None):
                 for s in ordered.steps]
         made.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
         gates = {s["id"]: s["gate"] for s in made}
-        groups = [{**g, "wave": waves[f"group:{g['id']}"],
+        groups = [{**g, "wave": waves[f"group:{g['id']}"], "done_wave": waves[order.end_of(g["id"])],
                    "gate": max((gates[m] for m in g["members"]), key=GATE_ORDER.index)} for g in ordered.groups]
         planned = {s.id for s in ordered.steps}
         consulted = {*ordered.consulted, *select.consulted(record, library, loaded)}

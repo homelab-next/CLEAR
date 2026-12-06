@@ -29,6 +29,20 @@ PATH, LIFT, MONITOR = "check-clean-admin-path@incident", f"lift-isolation@{D}", 
 RESETS = "group:resets"
 
 
+def rewave(plan):
+    """Put every node of a plan changed by hand in a wave after all that precedes it."""
+    ends = {g["id"]: {"wave": g["done_wave"]} for g in plan["groups"]}
+    nodes = {**{s["id"]: s for s in plan["steps"]}, **{d["id"]: d for d in plan["decisions"]},
+             **{f"group:{g['id']}": g for g in plan["groups"]},
+             **{f"group:{name}:done": end for name, end in ends.items()}}
+    for _ in nodes:
+        for edge in plan["edges"]:
+            if nodes[edge["to"]]["wave"] <= nodes[edge["from"]]["wave"]:
+                nodes[edge["to"]]["wave"] = nodes[edge["from"]]["wave"] + 1
+    for group in plan["groups"]:
+        group["done_wave"] = ends[group["id"]]["wave"]
+
+
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -56,7 +70,16 @@ class Base(unittest.TestCase):
         for step in self.plan["steps"]:
             step["after"] = sorted({e["from"] for e in self.plan["edges"] if e["to"] == step["id"]})
 
+    def drawn(self, first, then):
+        """The edge that holds first before then: the one between them, else the one through their groups' nodes."""
+        if any((e["from"], e["to"]) == (first, then) for e in self.plan["edges"]):
+            return first, then
+        member = {m: g["id"] for g in self.plan["groups"] for m in g["members"]}
+        return (f"group:{member[first]}:done" if first in member else first,
+                f"group:{member[then]}" if then in member else then)
+
     def drop(self, first, then):
+        first, then = self.drawn(first, then)
         kept = [e for e in self.plan["edges"] if (e["from"], e["to"]) != (first, then)]
         self.assertNotEqual(len(kept), len(self.plan["edges"]), (first, then))
         self.plan["edges"] = kept
@@ -65,7 +88,8 @@ class Base(unittest.TestCase):
     def cut(self, first, step=RESET):
         """Drop what is before a reset, there and before the approval of its group."""
         self.drop(first, step)
-        self.drop(first, RESETS)
+        if any((e["from"], e["to"]) == (first, RESETS) for e in self.plan["edges"]):
+            self.drop(first, RESETS)
 
     def take_out(self, *ids):
         self.plan["steps"] = [s for s in self.plan["steps"] if s["id"] not in ids]
@@ -167,7 +191,7 @@ class OneEach(Base):
         self.refused("I01", "circle")
 
     def test_i01_an_after_that_is_not_the_edges(self):
-        self.step(RESET)["after"].remove(ISO)
+        self.step(RESET)["after"].remove(RESETS)
         self.refused("I01", RESET)
 
     def test_i01_a_wave_that_would_start_a_step_early(self):
@@ -203,8 +227,11 @@ class OneEach(Base):
         self.refused("I04", REBUILD)
 
     def test_i05_reset_before_the_device_is_contained(self):
+        # nothing of the containment group before the resets: also the removal the attacker sees is early
         self.cut(ISO)
-        self.refused("I05", RESET, D)
+        found = self.problems()
+        self.assertEqual({p.split()[0] for p in found}, {"I05", "I10"}, found)
+        self.assertTrue([p for p in found if p.startswith("I05 ") and RESET in p and D in p], found)
 
     def test_i06_restored_before_the_removal(self):
         self.drop(REMOVE, RESTORE)
@@ -223,6 +250,22 @@ class OneEach(Base):
         self.join(KEEP, ISO)
         self.refused("I09", KEEP)
 
+    def test_i09_a_follower_that_skips_the_groups_end(self):
+        self.drop(f"{GROUP}:done", REMOVE)
+        self.join(ISO, REMOVE)
+        found = self.problems()
+        self.assertTrue([p for p in found if p.startswith("I09 ") and "not the whole group" in p], found)
+
+    def test_i09_a_step_hung_from_the_groups_node_waits_for_no_member(self):
+        self.join(GROUP, REMOVE)
+        found = self.problems()
+        self.assertTrue([p for p in found if p.startswith("I09 ") and "hangs from" in p], found)
+
+    def test_i09_an_end_that_does_not_wait_for_a_member(self):
+        self.drop(ISO, f"{GROUP}:done")
+        found = self.problems()
+        self.assertTrue([p for p in found if p.startswith("I09 ") and "ends before" in p], found)
+
     def test_i09_a_member_before_a_member(self):
         self.join(DIS, ISO)
         found = {p.split()[0] for p in self.problems()}
@@ -230,8 +273,7 @@ class OneEach(Base):
         self.assertLessEqual(found, {"I01", "I09"})       # the waves no longer fit either
 
     def test_i10_the_attacker_sees_a_step_before_containment(self):
-        for first in (ISO, DIS, REVOKE):
-            self.drop(first, REMOVE)
+        self.drop(f"{GROUP}:done", REMOVE)
         self.refused("I10", REMOVE)
 
     def test_i11_a_gate_too_low(self):
@@ -312,8 +354,7 @@ class OneEach(Base):
         self.assertEqual(self.problems(), [])
 
     def test_i17_contained_before_responder_access_is_tested(self):
-        for then in (GROUP, ISO, DIS, REVOKE):
-            self.drop(TEST, then)
+        self.drop(TEST, GROUP)
         self.refused("I17", TEST)
 
     def test_i21_a_contradiction_nobody_decided(self):
@@ -346,7 +387,7 @@ class OwnerChanges(Base):
 
     def test_r07_every_containment_step_is_in_the_group(self):
         self.entity("device", id="d9", hostname="APP-09")
-        self.add("isolate-host@device:app-09", after=[CONFIRM, OPEN, TEST, GROUP])
+        self.add("isolate-host@device:app-09", after=[CONFIRM, OPEN, TEST, f"{GROUP}:done"])
         self.refused("I18", "app-09")
 
     def test_r04_unsure_harm_isolation_does_not_wait_for_a_capture(self):
@@ -407,10 +448,11 @@ class PartialContainment(Base):
                      warning="Containment is partial: the attacker may notice.")
         self.step(ISO)["group"] = None
         self.drop(GROUP, ISO)
+        self.drop(ISO, f"{GROUP}:done")
         members = list(group["members"])
         self.plan["decisions"].append({"id": self.node, "decider": "incident-lead", "default": "do not proceed",
                                        "about": [D], "wave": 0, "options": [], "informed_by": []})
-        for first in (self.node, GROUP, *members):
+        for first in (self.node, f"{GROUP}:done", *members):
             self.join(first, ISO)
         # everything that changes the device waits for the decision, and later steps for the held one
         for sid in [s["id"] for s in self.plan["steps"] if s["target"] == D and s["effect"] != "read-only"
@@ -433,12 +475,7 @@ class PartialContainment(Base):
         return found
 
     def waves(self):
-        nodes = {**{s["id"]: s for s in self.plan["steps"]}, **{d["id"]: d for d in self.plan["decisions"]},
-                 **{f"group:{g['id']}": g for g in self.plan["groups"]}}
-        for _ in nodes:
-            for edge in self.plan["edges"]:
-                if nodes[edge["to"]]["wave"] <= nodes[edge["from"]]["wave"]:
-                    nodes[edge["to"]]["wave"] = nodes[edge["from"]]["wave"] + 1
+        rewave(self.plan)
 
     def group(self):
         return self.plan["groups"][0]
@@ -569,11 +606,12 @@ class IdentityPlane(Base):
         self.add(ROTATE, after=[CONFIRM, SCOPE, IDENT, UNSURE, ISO, DIS, REVOKE, PATH, RESETS], standing="suspected",
                  group="resets")
         self.plan["groups"][1]["members"].append(ROTATE)
+        self.join(ROTATE, f"{RESETS}:done")
         for first in (UNSURE, CONFIRM, SCOPE, IDENT, ISO, DIS, REVOKE, PATH):
             self.join(first, RESETS)
             self.join(first, RESET)
         self.plan["groups"][1]["wave"] = self.step(RESET)["wave"] - 1
-        self.add(AGAIN, after=[ROTATE], standing="suspected")
+        self.add(AGAIN, after=[f"{RESETS}:done", ROTATE], standing="suspected")
         self.join(SCOPE, AGAIN)
         self.join(CONFIRM, AGAIN)
         self.join(UNSURE, AGAIN)
@@ -592,6 +630,7 @@ class IdentityPlane(Base):
             self.step(RETURN)["wave"] = waves[RESET] + 5
             self.step(MONITOR)["wave"] = waves[RESET] + 6
             self.step(LIFT)["wave"] = waves[RESET] + 5
+        rewave(self.plan)
 
     def test_reset_without_the_decision(self):
         self.cut(IDENT)
@@ -734,7 +773,10 @@ class Resets(Base):
     def test_a_reset_outside_a_group(self):
         self.plan["groups"][1]["members"] = []
         self.step(RESET)["group"] = None
-        self.refused("I25", RESET, "group")
+        found = self.problems()
+        # and, left hanging from the group's node, it would wait for no member of it
+        self.assertEqual({p.split()[0] for p in found}, {"I09", "I25"}, found)
+        self.assertTrue([p for p in found if p.startswith("I25 ") and RESET in p and "group" in p], found)
 
     def second(self, domain=None, first_domain=None):
         """Another reset, in a group of its own."""
@@ -747,16 +789,20 @@ class Resets(Base):
         name = f"user:{domain}\\adm.kline" if domain else "user:adm.kline"
         other, dead = f"reset-credential@{name}", f"verify-credential-dead@{name}"
         self.decision(UNSURE)["about"].append(name)
-        before = [UNSURE, *(n for n in self.step(f"reset-credential@{first}")["after"] if n != RESETS)]
+        before = [UNSURE, *(n for n in self.step(f"reset-credential@{first}")["after"] if n != RESETS),
+                  *(e["from"] for e in self.plan["edges"] if e["to"] == RESETS)]
+        before = list(dict.fromkeys(before))
         self.add(other, after=before, group="other", standing="suspected")
         self.step(other)["wave"] = 30
-        self.add(dead, after=[other])
+        self.add(dead, after=[other, "group:other:done"])
         self.step(dead)["wave"] = 31
         self.plan["groups"].append({"id": "other", "members": [other], "window": "w", "why": "w", "rule": "R11",
-                                    "gate": "two-person", "wave": 29})
+                                    "gate": "two-person", "wave": 29, "done_wave": 31})
         for node in before:
             self.join(node, "group:other")
         self.join("group:other", other)
+        self.join(other, "group:other:done")
+        rewave(self.plan)
 
     def test_one_group_when_the_identity_system_is_not_told(self):
         self.second()
@@ -844,13 +890,10 @@ class ReturnAndLift(Base):
         self.add(iso, after=[CONFIRM, OPEN, TEST, GROUP], group="containment")
         group = self.plan["groups"][0]
         group["members"].append(iso)
+        self.join(iso, f"{GROUP}:done")
         group["if_not_at_once"]["order"][2]["steps"].append(iso)
         self.step(iso)["wave"] = self.step(ISO)["wave"]
-        self.add("lift-isolation@device:app-09", after=[CONFIRM, iso])
-        for member in (ISO, DIS, REVOKE):
-            for other in [e["to"] for e in self.plan["edges"] if e["from"] == member]:
-                if other != "lift-isolation@device:app-09":
-                    self.join(iso, other)
+        self.add("lift-isolation@device:app-09", after=[CONFIRM, iso, f"{GROUP}:done"])
         self.step("lift-isolation@device:app-09")["wave"] = 40
         # and, being isolated, it is held to what comes back (I23)
         found = self.problems()
@@ -980,6 +1023,8 @@ class DoneActions(Base):
     def test_isolation_kept_as_done_though_what_comes_before_is_not(self):
         self.done(ISO)
         self.step(ISO)["done"] = {"by": "a"}
+        # what a rule drew before a step said done stays drawn to it, as the planner keeps it
+        self.join(TEST, ISO)
         self.refused("I31", ISO)
 
     def test_said_done_and_no_step_of_the_plan(self):

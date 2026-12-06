@@ -59,19 +59,14 @@ class Graphs(unittest.TestCase):
             self.assertIn(word, str(raised.exception))
         self.assertNotIn("R-wx", str(raised.exception))
 
-    def test_barrier(self):
-        graph = made([("p", "m"), ("q", "n"), ("m", "after")], nodes=["other"])
-        graph.barrier(["n", "m"])
-        for before in ("p", "q"):
-            for member in ("m", "n"):
-                self.assertTrue(graph.reaches(before, member), (before, member))
-        self.assertFalse(graph.reaches("m", "n"))
-        self.assertFalse(graph.reaches("other", "m"))
-        self.assertEqual([e["kind"] for e in graph.edges() if (e["from"], e["to"]) == ("p", "n")], ["group"])
+    def test_drop(self):
+        graph = made([("p", "m"), ("m", "after")])
+        self.assertEqual([first for first, _, _ in graph.drop("p", "m")], ["R-pm"])
+        self.assertFalse(graph.reaches("p", "after"))
+        self.assertEqual(graph.pairs(), [("m", "after")])
 
     def test_the_order_of_building_does_not_matter(self):
         def seen(graph):
-            graph.barrier(["b", "c"])
             return graph.nodes(), graph.edges(), graph.waves(), graph.before("d"), graph.cycle()
 
         edges = [*DIAMOND, ("p", "b"), ("q", "c")]

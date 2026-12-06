@@ -277,6 +277,9 @@ rule or a wrong module cannot produce a served plan that breaks an invariant.
 Containment of the incident as a whole (`quarantine-mail`) cuts the attacker off from nothing the record names: it does
 not lift the stop of 2.6 for a record with nothing else to contain.
 
+**A group in the graph** is two nodes: `group:<id>`, which all that precedes a member precedes and which precedes each
+member, and `group:<id>:done`, which follows every member and from which all that follows the group hangs.
+
 **Missing, or in the wrong order.** A lint failure does not always mean the plan is wrong; sometimes the content has
 no step for one thing (a resource no action contains, a removal no log step reaches). Throwing the whole plan away would
 leave the responder with nothing, so the two are told apart.

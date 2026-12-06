@@ -99,6 +99,7 @@ class Ordered:
     repeated: list = field(default_factory=list)        # step ids planned again although done
     unmet: list = field(default_factory=list)           # {"rule", "step", "why"}: what no step can do
     protected: set = field(default_factory=set)         # step ids on a protected entity
+    said_done: set = field(default_factory=set)         # step ids the record says are done
 
 
 def small(record, findings, library):
@@ -885,32 +886,35 @@ class _Order:
         return sorted(repeated)
 
 
-def close_groups(graph, groups):
-    """Make every group one move: what precedes any member precedes all of them and the group's approval, and what
-    follows any member follows all of them. groups: {name: the member ids}. A circle this makes is left for the caller
-    to find."""
-    count = None
-    while count != len(edges := graph.edges()):
-        count = len(edges)
-        for name, members in sorted(groups.items()):
-            members, own = sorted(members), f"group:{name}"
-            followers = {}
-            for member in members:
-                for other in graph.after(member):
-                    followers.setdefault(other, member)
-            for other, source in sorted(followers.items()):
-                if other in members or other == own:
-                    continue
-                reasons = [e for e in edges if e["from"] == source and e["to"] == other]
-                for member in members:
-                    if other not in graph.after(member):
-                        for reason in reasons:
-                            graph.edge(member, other, "group", reason["rule"], reason["why"])
-            graph.barrier(members)
-            for first in graph.before(members[0]):
-                if first != own and first not in members and own not in graph.after(first):
-                    reason = next(e for e in graph.edges() if e["from"] == first and e["to"] == members[0])
-                    graph.edge(first, own, "group", reason["rule"], reason["why"])
+def end_of(name):
+    """The node a group is left by."""
+    return f"group:{name}:done"
+
+
+def close_groups(graph, groups, said_done=()):
+    """Make every group one move without writing every pair: what precedes any member precedes the group's node, which
+    precedes each member; each member precedes the group's end node, and what follows any member hangs from there. Kept
+    beside that: a decision directly before a member, which is about that step, and what a rule drew before a step the
+    record says is done, which is how it is judged whether it was done in order (R23). A circle this makes is left for
+    the caller to find. groups: {name: the member ids}. Calling it again, after more edges, is safe."""
+    member_of = {member: name for name, members in groups.items() for member in members}
+    for name, members in sorted(groups.items()):
+        graph.add(end_of(name))
+        for member in sorted(members):
+            rule, _, why = graph.why(f"group:{name}", member)[0]
+            graph.edge(member, end_of(name), "group", rule, why)
+    for first, then in graph.pairs():
+        source, target = member_of.get(first), member_of.get(then)
+        if (source is None and target is None) or first == f"group:{target}" or then == f"group:{source}:done" \
+                or (source is not None and source == target):
+            continue
+        start = first if source is None else end_of(source)
+        end = then if target is None else f"group:{target}"
+        if start != end:
+            for rule, kind, why in graph.why(first, then):
+                graph.edge(start, end, kind, rule, why)
+        if then not in said_done and not (target is not None and first.startswith("decision:")):
+            graph.drop(first, then)
 
 
 def apply(steps, record, library, rules, implied, contradictions, protected, confirmed=None):
@@ -937,7 +941,7 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
     work.after_the_group(graph, groups, held)
     if cycle := graph.cycle():
         raise graph.conflict(cycle)
-    close_groups(graph, {name: group["members"] for name, group in groups.items()})
+    close_groups(graph, {name: group["members"] for name, group in groups.items()}, work.done)
     if cycle := graph.cycle():
         raise graph.conflict(cycle)
     if confirmed is not None:
@@ -947,6 +951,6 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
                    groups=work.shown_groups(groups, held),
                    no_group=None if "containment" in groups or not held else
                    dict(zip(("held_out", "warning"), work.shown_held(held, []))), graph=graph, consulted=sorted(work.consulted),
-                   repeated=repeated,
+                   repeated=repeated, said_done=set(work.done),
                    unmet=[{"rule": r, "step": s, "why": w} for r, s, w in sorted(work.unmet)],
                    protected={key for key, step in work.steps.items() if work._is_protected(work.entity(step))})

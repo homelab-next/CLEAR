@@ -117,3 +117,11 @@ name = "an isolation that cannot be undone"
 op = "drop-rollback"
 step = "isolate-host@device:ws-0142"
 expect = "I03"
+
+[[mutation]]
+name = "a follower that skips the group's end node"
+op = "skip-end"
+group = "containment"
+from = "disable-account@user:m.ortiz"
+to = "group:resets"
+expect = "I09"

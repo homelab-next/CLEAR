@@ -133,6 +133,8 @@ def _shape(plan):
         out += [f"I01 not a plan: {s['id']} has no wave" for s in plan["steps"] if type(s.get("wave")) is not int]
         out += [f"I01 not a plan: {n['id']} has no wave" for n in (*plan["decisions"], *plan["groups"])
                 if type(n.get("wave")) is not int]
+        out += [f"I01 not a plan: the group {g['id']} has no wave for its end" for g in plan["groups"]
+                if type(g.get("done_wave")) is not int]
     return out
 
 
@@ -152,7 +154,8 @@ class _Plan:
         self.decisions = {d["id"]: d for d in plan["decisions"]}
         self.groups = {g["id"]: g for g in plan["groups"]}
         self.waves = {**{s["id"]: s["wave"] for s in plan["steps"]}, **{d["id"]: d["wave"] for d in plan["decisions"]},
-                      **{f"group:{g['id']}": g["wave"] for g in plan["groups"]}}
+                      **{f"group:{g['id']}": g["wave"] for g in plan["groups"]},
+                      **{f"group:{g['id']}:done": g["done_wave"] for g in plan["groups"]}}
         self.before = {node: set() for node in self.waves}
         for edge in plan["edges"]:
             if edge["from"] in self.before and edge["to"] in self.before:
@@ -278,7 +281,7 @@ class _Plan:
     def i01_graph(self):
         out = []
         ids = [s["id"] for s in self.plan["steps"]] + [d["id"] for d in self.plan["decisions"]] \
-            + [f"group:{g['id']}" for g in self.plan["groups"]]
+            + [f"group:{g['id']}{end}" for g in self.plan["groups"] for end in ("", ":done")]
         out += [f"I01 {node} is there twice" for node in sorted({n for n in ids if ids.count(n) > 1})]
         ends = {e[k] for e in self.plan["edges"] for k in ("from", "to")}
         ends |= {n for s in self.plan["steps"] for n in s["after"]}
@@ -413,21 +416,38 @@ class _Plan:
                 if not confirm & self.above(sid)]
 
     def i09_barrier(self):
+        """A group is one move: all that precedes a member of it precedes its node, which precedes every member; its end
+        node follows every member; and whatever follows one member follows that end, and so all of them."""
         out = []
+        after = {}
+        for node, found in self.before.items():
+            for other in found:
+                after.setdefault(other, set()).add(node)
         for name, group in sorted(self.groups.items()):
             members = set(group["members"])
             if missing := sorted(members - set(self.steps)):
                 out.append(f"I09 the group {name} has members that are no step: {', '.join(missing)}")
                 continue
-            outside = {other for m in members for other in self.before[m]} - members
-            outside.add(f"group:{name}")
-            for other in sorted(outside):
+            own, end = f"group:{name}", f"group:{name}:done"
+            if early := sorted(after.get(own, set()) - members):
+                out.append(f"I09 the group {name}: {', '.join(early)} hangs from {own} and waits for no member")
+            if late := sorted(m for m in members if own not in self.above(m)):
+                out.append(f"I09 the group {name} is no barrier: {own} does not precede {', '.join(late)}")
+            if early := sorted(members - self.above(end)):
+                out.append(f"I09 the group {name} ends before: {', '.join(early)}")
+            outside = {other for m in members for other in self.before[m]} - members - {own}
+            for other in sorted(outside - self.above(own)):
                 late = sorted(m for m in members if other not in self.above(m))
                 if late:
                     out.append(f"I09 the group {name} is no barrier: {other} does not precede {', '.join(late)}")
+                else:
+                    out.append(f"I09 the group {name} is approved before {other}, which all of it waits for")
             for member in sorted(members):
                 if inside := sorted(members & self.above(member)):
                     out.append(f"I09 the group {name} is not one move: {', '.join(inside)} precedes {member}")
+                for other in sorted(after.get(member, set()) - members - {end}):
+                    if end not in self.above(other):
+                        out.append(f"I09 the group {name}: {other} follows {member} and not the whole group")
         for sid, step in sorted(self.steps.items()):
             found = sorted(name for name, g in self.groups.items() if sid in g["members"])
             if found != ([step["group"]] if step.get("group") else []):

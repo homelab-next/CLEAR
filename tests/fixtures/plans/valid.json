@@ -4,9 +4,14 @@
  "contradictions": [],
  "decisions": [
   {
+   "about": [
+    "device:ws-0142",
+    "persistence:scheduled-task/exampleupdater@ws-0142",
+    "user:m.ortiz"
+   ],
    "decider": "incident-lead",
    "default": "do not proceed",
-   "id": "decision:scope-settled", "about": ["device:ws-0142", "persistence:scheduled-task/exampleupdater@ws-0142", "user:m.ortiz"],
+   "id": "decision:scope-settled",
    "informed_by": [
     "hunt@technique:T1021.001"
    ],
@@ -33,9 +38,12 @@
    "why": "Because."
   },
   {
+   "about": [
+    "persistence:scheduled-task/exampleupdater@ws-0142"
+   ],
    "decider": "incident-lead",
    "default": "do not proceed",
-   "id": "decision:unconfirmed", "about": ["persistence:scheduled-task/exampleupdater@ws-0142"],
+   "id": "decision:unconfirmed",
    "informed_by": [],
    "options": [
     {
@@ -57,9 +65,12 @@
    "why": "Because."
   },
   {
+   "about": [
+    "user:m.ortiz"
+   ],
    "decider": "incident-lead",
    "default": "do not proceed",
-   "id": "decision:identity-plane", "about": ["user:m.ortiz"],
+   "id": "decision:identity-plane",
    "informed_by": [
     "hunt@technique:T1021.001"
    ],
@@ -87,6 +98,34 @@
  "earliest_compromise": "2026-03-01T00:00:00Z",
  "edges": [
   {
+   "from": "disable-account@user:m.ortiz",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "Because."
+  },
+  {
+   "from": "isolate-host@device:ws-0142",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "Because."
+  },
+  {
+   "from": "revoke-sessions@user:m.ortiz",
+   "kind": "group",
+   "rule": "R07",
+   "to": "group:containment:done",
+   "why": "Because."
+  },
+  {
+   "from": "reset-credential@user:m.ortiz",
+   "kind": "group",
+   "rule": "R11",
+   "to": "group:resets:done",
+   "why": "Because."
+  },
+  {
    "from": "capture-volatile@device:ws-0142",
    "kind": "rule",
    "rule": "R03",
@@ -101,24 +140,10 @@
    "why": "Because."
   },
   {
-   "from": "check-clean-admin-path@incident",
-   "kind": "rule",
-   "rule": "R11",
-   "to": "reset-credential@user:m.ortiz",
-   "why": "Because."
-  },
-  {
    "from": "choose-restore-point@device:ws-0142",
    "kind": "rule",
    "rule": "R14",
    "to": "restore-data@device:ws-0142",
-   "why": "Because."
-  },
-  {
-   "from": "confirm-record@incident",
-   "kind": "rule",
-   "rule": "R02",
-   "to": "disable-account@user:m.ortiz",
    "why": "Because."
   },
   {
@@ -133,13 +158,6 @@
    "kind": "rule",
    "rule": "R11",
    "to": "group:resets",
-   "why": "Because."
-  },
-  {
-   "from": "confirm-record@incident",
-   "kind": "rule",
-   "rule": "R02",
-   "to": "isolate-host@device:ws-0142",
    "why": "Because."
   },
   {
@@ -167,7 +185,7 @@
    "from": "confirm-record@incident",
    "kind": "rule",
    "rule": "R12",
-   "to": "reset-credential@user:m.ortiz",
+   "to": "group:resets",
    "why": "Because."
   },
   {
@@ -185,16 +203,16 @@
    "why": "Because."
   },
   {
-   "from": "confirm-record@incident",
+   "from": "decision:identity-plane",
    "kind": "rule",
-   "rule": "R02",
-   "to": "revoke-sessions@user:m.ortiz",
+   "rule": "R11",
+   "to": "group:resets",
    "why": "Because."
   },
   {
    "from": "decision:identity-plane",
    "kind": "rule",
-   "rule": "R11",
+   "rule": "R10",
    "to": "group:resets",
    "why": "Because."
   },
@@ -230,6 +248,13 @@
    "from": "decision:scope-settled",
    "kind": "rule",
    "rule": "R12",
+   "to": "group:resets",
+   "why": "Because."
+  },
+  {
+   "from": "decision:scope-settled",
+   "kind": "rule",
+   "rule": "R12",
    "to": "reset-credential@user:m.ortiz",
    "why": "Because."
   },
@@ -241,31 +266,31 @@
    "why": "Because."
   },
   {
-   "from": "disable-account@user:m.ortiz",
+   "from": "group:containment:done",
    "kind": "rule",
    "rule": "R11",
    "to": "group:resets",
    "why": "Because."
   },
   {
-   "from": "disable-account@user:m.ortiz",
+   "from": "group:containment:done",
    "kind": "rule",
    "rule": "R03",
    "to": "rebuild-host@device:ws-0142",
    "why": "Because."
   },
   {
-   "from": "disable-account@user:m.ortiz",
+   "from": "group:containment:done",
    "kind": "rule",
    "rule": "R05",
    "to": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
    "why": "Because."
   },
   {
-   "from": "disable-account@user:m.ortiz",
+   "from": "group:containment:done",
    "kind": "rule",
    "rule": "R12",
-   "to": "reset-credential@user:m.ortiz",
+   "to": "group:resets",
    "why": "Because."
   },
   {
@@ -325,45 +350,10 @@
    "why": "Because."
   },
   {
-   "from": "isolate-host@device:ws-0142",
-   "kind": "rule",
-   "rule": "R11",
-   "to": "group:resets",
-   "why": "Because."
-  },
-  {
-   "from": "isolate-host@device:ws-0142",
+   "from": "group:containment:done",
    "kind": "rule",
    "rule": "R16",
    "to": "lift-isolation@device:ws-0142",
-   "why": "Because."
-  },
-  {
-   "from": "isolate-host@device:ws-0142",
-   "kind": "rule",
-   "rule": "R03",
-   "to": "rebuild-host@device:ws-0142",
-   "why": "Because."
-  },
-  {
-   "from": "isolate-host@device:ws-0142",
-   "kind": "rule",
-   "rule": "R05",
-   "to": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
-   "why": "Because."
-  },
-  {
-   "from": "isolate-host@device:ws-0142",
-   "kind": "rule",
-   "rule": "R12",
-   "to": "reset-credential@user:m.ortiz",
-   "why": "Because."
-  },
-  {
-   "from": "open-responder-channel@incident",
-   "kind": "rule",
-   "rule": "R02",
-   "to": "disable-account@user:m.ortiz",
    "why": "Because."
   },
   {
@@ -371,20 +361,6 @@
    "kind": "rule",
    "rule": "R02",
    "to": "group:containment",
-   "why": "Because."
-  },
-  {
-   "from": "open-responder-channel@incident",
-   "kind": "rule",
-   "rule": "R02",
-   "to": "isolate-host@device:ws-0142",
-   "why": "Because."
-  },
-  {
-   "from": "open-responder-channel@incident",
-   "kind": "rule",
-   "rule": "R02",
-   "to": "revoke-sessions@user:m.ortiz",
    "why": "Because."
   },
   {
@@ -451,7 +427,7 @@
    "why": "Because."
   },
   {
-   "from": "reset-credential@user:m.ortiz",
+   "from": "group:resets:done",
    "kind": "rule",
    "rule": "R15",
    "to": "verify-credential-dead@user:m.ortiz",
@@ -472,59 +448,10 @@
    "why": "Because."
   },
   {
-   "from": "revoke-sessions@user:m.ortiz",
-   "kind": "rule",
-   "rule": "R11",
-   "to": "group:resets",
-   "why": "Because."
-  },
-  {
-   "from": "revoke-sessions@user:m.ortiz",
-   "kind": "rule",
-   "rule": "R03",
-   "to": "rebuild-host@device:ws-0142",
-   "why": "Because."
-  },
-  {
-   "from": "revoke-sessions@user:m.ortiz",
-   "kind": "rule",
-   "rule": "R05",
-   "to": "remove-scheduled-task@persistence:scheduled-task/exampleupdater@ws-0142",
-   "why": "Because."
-  },
-  {
-   "from": "revoke-sessions@user:m.ortiz",
-   "kind": "rule",
-   "rule": "R12",
-   "to": "reset-credential@user:m.ortiz",
-   "why": "Because."
-  },
-  {
-   "from": "test-responder-access@incident",
-   "kind": "rule",
-   "rule": "R02",
-   "to": "disable-account@user:m.ortiz",
-   "why": "Because."
-  },
-  {
    "from": "test-responder-access@incident",
    "kind": "rule",
    "rule": "R02",
    "to": "group:containment",
-   "why": "Because."
-  },
-  {
-   "from": "test-responder-access@incident",
-   "kind": "rule",
-   "rule": "R02",
-   "to": "isolate-host@device:ws-0142",
-   "why": "Because."
-  },
-  {
-   "from": "test-responder-access@incident",
-   "kind": "rule",
-   "rule": "R02",
-   "to": "revoke-sessions@user:m.ortiz",
    "why": "Because."
   },
   {
@@ -558,6 +485,7 @@
  ],
  "groups": [
   {
+   "done_wave": 3,
    "gate": "approve",
    "id": "containment",
    "if_not_at_once": {
@@ -593,13 +521,14 @@
    "window": "one window"
   },
   {
+   "done_wave": 6,
    "gate": "two-person",
    "id": "resets",
    "members": [
     "reset-credential@user:m.ortiz"
    ],
    "rule": "R11",
-   "wave": 3,
+   "wave": 4,
    "why": "Because.",
    "window": "one window"
   }
@@ -717,10 +646,7 @@
   {
    "action": "disable-account",
    "after": [
-    "confirm-record@incident",
-    "group:containment",
-    "open-responder-channel@incident",
-    "test-responder-access@incident"
+    "group:containment"
    ],
    "approver": "identity-admin",
    "because": [
@@ -801,10 +727,7 @@
   {
    "action": "isolate-host",
    "after": [
-    "confirm-record@incident",
-    "group:containment",
-    "open-responder-channel@incident",
-    "test-responder-access@incident"
+    "group:containment"
    ],
    "approver": "system-owner",
    "because": [
@@ -834,7 +757,7 @@
    "action": "lift-isolation",
    "after": [
     "confirm-record@incident",
-    "isolate-host@device:ws-0142",
+    "group:containment:done",
     "verify-absent@persistence:scheduled-task/exampleupdater@ws-0142",
     "verify-clean-host@device:ws-0142"
    ],
@@ -860,7 +783,7 @@
    "target": "device:ws-0142",
    "verify": "It is seen to hold.",
    "visible": false,
-   "wave": 5
+   "wave": 6
   },
   {
    "action": "monitor-entity",
@@ -889,7 +812,7 @@
    "target": "device:ws-0142",
    "verify": "",
    "visible": false,
-   "wave": 6
+   "wave": 7
   },
   {
    "action": "open-responder-channel",
@@ -976,12 +899,10 @@
     "capture-volatile@device:ws-0142",
     "confirm-record@incident",
     "decision:scope-settled",
-    "disable-account@user:m.ortiz",
+    "group:containment:done",
     "image-disk@device:ws-0142",
-    "isolate-host@device:ws-0142",
     "preserve-artefact@persistence:scheduled-task/exampleupdater@ws-0142",
-    "preserve-logs@device:ws-0142",
-    "revoke-sessions@user:m.ortiz"
+    "preserve-logs@device:ws-0142"
    ],
    "approver": "system-owner",
    "because": [
@@ -1005,7 +926,7 @@
    "target": "device:ws-0142",
    "verify": "It is seen to hold.",
    "visible": true,
-   "wave": 3
+   "wave": 4
   },
   {
    "action": "remove-scheduled-task",
@@ -1013,11 +934,9 @@
     "confirm-record@incident",
     "decision:scope-settled",
     "decision:unconfirmed",
-    "disable-account@user:m.ortiz",
-    "isolate-host@device:ws-0142",
+    "group:containment:done",
     "preserve-artefact@persistence:scheduled-task/exampleupdater@ws-0142",
-    "preserve-logs@device:ws-0142",
-    "revoke-sessions@user:m.ortiz"
+    "preserve-logs@device:ws-0142"
    ],
    "approver": "system-owner",
    "because": [
@@ -1041,19 +960,14 @@
    "target": "persistence:scheduled-task/exampleupdater@ws-0142",
    "verify": "It is seen to hold.",
    "visible": true,
-   "wave": 3
+   "wave": 4
   },
   {
    "action": "reset-credential",
    "after": [
-    "check-clean-admin-path@incident",
-    "confirm-record@incident",
     "decision:identity-plane",
     "decision:scope-settled",
-    "disable-account@user:m.ortiz",
-    "group:resets",
-    "isolate-host@device:ws-0142",
-    "revoke-sessions@user:m.ortiz"
+    "group:resets"
    ],
    "approver": "identity-admin",
    "because": [
@@ -1077,7 +991,7 @@
    "target": "user:m.ortiz",
    "verify": "It is seen to hold.",
    "visible": true,
-   "wave": 4
+   "wave": 5
   },
   {
    "action": "restore-data",
@@ -1109,7 +1023,7 @@
    "target": "device:ws-0142",
    "verify": "It is seen to hold.",
    "visible": false,
-   "wave": 4
+   "wave": 5
   },
   {
    "action": "return-to-service",
@@ -1143,15 +1057,12 @@
    "target": "device:ws-0142",
    "verify": "It is seen to hold.",
    "visible": false,
-   "wave": 5
+   "wave": 6
   },
   {
    "action": "revoke-sessions",
    "after": [
-    "confirm-record@incident",
-    "group:containment",
-    "open-responder-channel@incident",
-    "test-responder-access@incident"
+    "group:containment"
    ],
    "approver": "identity-admin",
    "because": [
@@ -1229,7 +1140,7 @@
    "target": "persistence:scheduled-task/exampleupdater@ws-0142",
    "verify": "",
    "visible": false,
-   "wave": 4
+   "wave": 5
   },
   {
    "action": "verify-clean-host",
@@ -1258,12 +1169,12 @@
    "target": "device:ws-0142",
    "verify": "",
    "visible": false,
-   "wave": 4
+   "wave": 5
   },
   {
    "action": "verify-credential-dead",
    "after": [
-    "reset-credential@user:m.ortiz"
+    "group:resets:done"
    ],
    "approver": "incident-lead",
    "because": [
@@ -1287,7 +1198,7 @@
    "target": "user:m.ortiz",
    "verify": "",
    "visible": false,
-   "wave": 5
+   "wave": 7
   }
  ],
  "strategy": "contain-first",

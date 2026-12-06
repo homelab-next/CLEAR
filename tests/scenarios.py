@@ -12,7 +12,7 @@ from attackclear.model import PlanConflict, PlanRejected
 KEYS = ("include", "exclude", "before", "together", "decisions", "gates", "repeated", "harden", "not_planned",
         "held_out", "mutation")
 OPS = ("drop-edge", "reverse-edge", "drop-step", "leave-group", "drop-approver", "drop-rollback", "lower-gate",
-       "drop-decision")
+       "drop-decision", "skip-end")
 LOWER = {"two-person": "approve", "approve": "none"}
 
 
@@ -54,6 +54,14 @@ def mutate(made, mutation):
         found["edges"] = [e for e in found["edges"] if (e["from"], e["to"]) != pair]
         if op == "reverse-edge":
             found["edges"] += [{**e, "from": pair[1], "to": pair[0]} for e in edges]
+    elif op == "skip-end":
+        # what follows the group, hung from one member instead of from the group's end
+        end = f"group:{mutation['group']}:done"
+        edges = [e for e in found["edges"] if (e["from"], e["to"]) == (end, mutation["to"])]
+        if not edges:
+            raise ValueError(f"there is no edge from {end} to {mutation['to']}")
+        found["edges"] = [e for e in found["edges"] if (e["from"], e["to"]) != (end, mutation["to"])]
+        found["edges"] += [{**e, "from": mutation["from"]} for e in edges]
     elif op == "drop-decision":
         node = mutation["decision"]
         if node not in {d["id"] for d in found["decisions"]}:

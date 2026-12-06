@@ -172,7 +172,7 @@ class Together(Base):
                 TOGETHER]
         found = self.apply(rows, [f"image-disk@{WS}", f"image-disk@{FS}", "test-responder-access@incident",
                                   f"isolate-host@{WS}", f"isolate-host@{FS}", f"disable-account@{MO}",
-                                  f"reset-credential@{MO}"])
+                                  f"reset-credential@{AK}"])
         members = sorted([f"isolate-host@{WS}", f"isolate-host@{FS}", f"disable-account@{MO}"])
         self.assertEqual(found.groups[0]["members"], members)
         self.assertEqual((found.groups[0]["id"], found.groups[0]["window"]), ("containment", "one change window"))
@@ -186,7 +186,13 @@ class Together(Base):
         self.assertEqual(len({waves[m] for m in members}), 1)
         for member in members:
             self.assertFalse(set(members) & found.graph.ancestors(member))
-            self.assertTrue(found.graph.reaches(member, f"reset-credential@{MO}"))
+            self.assertTrue(found.graph.reaches(member, f"reset-credential@{AK}"))
+        # what precedes the group points at its node, what follows it hangs from its end: no pair is written
+        self.assertEqual(found.graph.before("group:containment:done"), members)
+        for member in members:
+            self.assertEqual(found.graph.before(member), ["group:containment"])
+            self.assertEqual(found.graph.after(member), ["group:containment:done"])
+        self.assertIn(f"reset-credential@{AK}", found.graph.after("group:containment:done"))
 
     def test_the_order_when_it_cannot_all_happen_at_once(self):
         found = self.apply([TOGETHER], [f"isolate-host@{WS}", f"block-endpoint@{ENDPOINT}", f"disable-account@{MO}",
@@ -198,7 +204,7 @@ class Together(Base):
             {"tier": "machines", "steps": [f"isolate-host@{WS}"]}])
         self.assertIn("attacker may notice", fallback["warning"])
         # an order for a failed window, never edges inside the one move
-        self.assertFalse([e for e in self.pairs() if not e[0].startswith("group:")])
+        self.assertFalse([e for e in self.pairs() if not (e[0].startswith("group:") or e[1].endswith(":done"))])
 
     def test_a_rule_ordering_two_members_is_a_conflict(self):
         rows = [TOGETHER, before("R30", "temporary", "attacker-visible", "incident")]

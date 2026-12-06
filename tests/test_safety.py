@@ -8,7 +8,7 @@ import planning
 import test_lint
 import test_plan
 from attackclear import derive, lint, plan, record, render
-from test_lint import CAP, CLEAN, CONFIRM, D, ISO, LIFT, OPEN, REBUILD, REMOVE, RESET, RETURN, SCOPE, TEST
+from test_lint import CAP, CLEAN, CONFIRM, D, ISO, LIFT, OPEN, REBUILD, REMOVE, RESET, RETURN, SCOPE, TEST, rewave
 from test_plan import ancestors, steps
 
 WS = "device:ws1"
@@ -142,12 +142,7 @@ class NothingComesBackUncleanedLint(test_lint.Base):
         self.join(ISO, node)
         for other in then:
             self.join(node, other)
-        waves = {**{s["id"]: s for s in self.plan["steps"]}, **{d["id"]: d for d in self.plan["decisions"]},
-                 **{f"group:{g['id']}": g for g in self.plan["groups"]}}
-        for _ in waves:
-            for edge in self.plan["edges"]:
-                if waves[edge["to"]]["wave"] <= waves[edge["from"]]["wave"]:
-                    waves[edge["to"]]["wave"] = waves[edge["from"]]["wave"] + 1
+        rewave(self.plan)
 
     def i23(self, word):
         found = self.problems()
