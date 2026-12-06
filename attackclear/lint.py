@@ -1714,6 +1714,60 @@ class _Plan:
         return out
 
 
+# none < approve < two-person; a word that is none of them is the strictest (D3)
+_STRICT = {"none": 0, "approve": 1, "two-person": 2}
+
+
+def _strictness(word):
+    return _STRICT.get(word, len(_STRICT)) if isinstance(word, str) else len(_STRICT)
+
+
+def monotonic(plan, plain):
+    """I52: a plan made with a context is at least as strict as the plan made without it, which is built here again and
+    never taken from the plan's own context block. Every step, edge, decision, group member and stop condition of the
+    plain plan is in the plan, and no step's gate or group's gate is weaker, no action_effect, effect or reversibility
+    different, and nothing a step waited for is dropped. It reads two plans; it is written apart from the code that fits
+    a plan to a context."""
+    if out := _shape(plan):
+        return out
+    if out := _shape(plain):
+        return ["I52 the plan made without the context cannot be read"]
+    out = []
+    steps, was = {s["id"]: s for s in plan["steps"]}, {s["id"]: s for s in plain["steps"]}
+    for sid in sorted(set(was) - set(steps)):
+        out.append(f"I52 {sid} is in the plan made without the context and not in this one")
+    for sid in sorted(set(was) & set(steps)):
+        now, before = steps[sid], was[sid]
+        if _strictness(now.get("gate")) < _strictness(before.get("gate")):
+            out.append(f"I52 {sid}: the gate {now.get('gate')} is weaker than {before.get('gate')}")
+        for key in ("action_effect", "effect", "reversible"):
+            if now.get(key) != before.get(key):
+                out.append(f"I52 {sid}: {key} is {now.get(key)!r}, not {before.get(key)!r}")
+        if lost := sorted(set(before["after"]) - set(now["after"])):
+            out.append(f"I52 {sid} no longer waits for {', '.join(lost)}")
+    have = {(e["from"], e["to"], e.get("kind"), e.get("rule")) for e in plan["edges"]}
+    for edge in plain["edges"]:
+        if (edge["from"], edge["to"], edge.get("kind"), edge.get("rule")) not in have:
+            out.append(f"I52 the edge {edge['from']} before {edge['to']} ({edge.get('rule')}) is not in the plan")
+    for did in sorted({d["id"] for d in plain["decisions"]} - {d["id"] for d in plan["decisions"]}):
+        out.append(f"I52 the decision {did} is not in the plan")
+    groups = {g["id"]: g for g in plan["groups"]}
+    for group in plain["groups"]:
+        now = groups.get(group["id"])
+        if now is None:
+            out.append(f"I52 the group {group['id']} is not in the plan")
+            continue
+        if lost := sorted(set(group["members"]) - set(now["members"])):
+            out.append(f"I52 the group {group['id']} lost {', '.join(lost)}")
+        if _strictness(now.get("gate")) < _strictness(group.get("gate")):
+            out.append(f"I52 the group {group['id']}: the gate {now.get('gate')} is weaker than {group.get('gate')}")
+    stops = plan.get("stop")
+    for row in plain.get("stop", []):
+        if not isinstance(stops, list) or row not in stops:
+            out.append(f"I52 the stop condition {str(row.get('when'))[:60]!r} is not in the plan")
+    return out
+
+
 def problems(plan, record, library, bundle=None, where=None):
     """What is wrong with a plan, each line starting with its invariant; an empty list is clean. where: {"incident": the
     folder, "sources": a private trust table, "models": names}, for what a plan says is approved; without it nothing

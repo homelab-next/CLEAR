@@ -7,7 +7,7 @@ import random
 import tomllib
 from pathlib import Path
 
-from . import grounding, lint, plan, procedure, record, sources
+from . import fit, grounding, lint, plan, procedure, record, sources
 from .model import PlanConflict, PlanRejected
 
 KEYS = ("include", "exclude", "before", "unordered", "together", "decisions", "gates", "repeated", "harden",
@@ -303,3 +303,20 @@ def run(folder, library):
         if plan.dumps(again) != plan.dumps(made):
             out.append(f"the plan is not the same on another run with the record's tables shuffled ({seed})")
     return out
+
+
+def with_pack(folder, library, pack):
+    """The problems of the scenario's plan fitted to a context pack: the fitted plan passes every invariant, and the
+    linter, which builds the plain plan again, finds it at least as strict. An empty list is a pass."""
+    data, bundle, expect = read(folder)
+    made_record = record.Record(data)
+    binding = expect.get("binding")
+    where = {"incident": Path(folder)}
+    store = procedure.Store(incident=Path(folder), binding=None if binding is None else library.binding(binding))
+    try:
+        plain = plan.build(made_record, library, binding, bundle=bundle, store=store)
+        fitted = fit.apply(plain, pack)
+    except (PlanRejected, PlanConflict, ValueError) as error:
+        return [f"no fitted plan: {error}"]
+    out = lint.problems(fitted, made_record, library, bundle=bundle, where=where)
+    return out + lint.monotonic(fitted, plain)

@@ -854,8 +854,24 @@ def _json(value):
     print(json.dumps(value, sort_keys=True, indent=1))
 
 
+def _plain_again(args, library, data, made):
+    """The plan of the record with no context laid over it, from the folder: the plan's own words are not trusted for
+    anything but the name of the binding and the date it was made for."""
+    name = made.get("binding")
+    binding = None if name is None else library.binding(name)
+    store = procedure.Store(incident=args.record, binding=binding, as_of=made.get("as_of"),
+                            library=getattr(args, "procedures", None), sources=getattr(args, "sources", None),
+                            models=[], reference=_reference(args))
+    return planner.build(record.Record(data), library, name, record.confirmed(args.record), made.get("min_status"),
+                         store=store, bundle=_bundle(args.record))
+
+
 def linted(args):
     library = Library(args.data)
+    family = context_cli.family_dir(getattr(args, "context", None))
+    if family is not None:
+        context_cli.attach(library, family)
+        args.procedures = args.procedures or context_cli.defaults(family, args).get("procedures")
     _, data = _record(args.record)
     found = _formed(library, data)
     if not found:
@@ -872,6 +888,9 @@ def linted(args):
             # what a confirmation releases is released only where the folder holds one
             if made.get("record_confirmed") is True and record.confirmed(args.record) is None:
                 found.append("I08 the plan says the record is confirmed and the folder holds no confirmation of it")
+            # a plan made with a context is held to the plan of the same record without one, built here again
+            if isinstance(made.get("context"), dict):
+                found += lint.monotonic(made, _plain_again(args, library, data, made))
         except (TypeError, KeyError, AttributeError) as error:
             found += [f"I01 not a plan: {type(error).__name__}"]
     _problems(found)
@@ -941,11 +960,23 @@ def handed_over(args):
 def run_scenarios(args):
     library = Library(args.data)
     folders = sorted(p for p in (library.data_dir / "scenarios").glob("*") if p.is_dir())
+    family = context_cli.family_dir(getattr(args, "context", None))
+    pack = None if family is None else context_cli.load_pack(family, context_cli.vocab_of(library))
     failed = 0
     for folder in folders:
         found = scenarios.run(folder, library)
         failed += bool(found)
-        _say(f"{folder.name}: {'clean' if not found else f'{len(found)} problems'}")
+        line = f"{folder.name}: {'clean' if not found else f'{len(found)} problems'}"
+        if pack is not None:
+            # the column of the pack: the plan fitted to it passes every invariant, and is at least as strict
+            fitted = scenarios.with_pack(folder, library, pack)
+            failed += bool(fitted)
+            line += f", pack: {'clean' if not fitted else f'{len(fitted)} problems'}"
+            _say(line)
+            _problems(found)
+            _problems([f"pack: {text}" for text in fitted])
+            continue
+        _say(line)
         _problems(found)
     if not folders:
         print("there are no scenarios")
