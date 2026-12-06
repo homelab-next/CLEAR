@@ -5,13 +5,13 @@
 # system: no machine is in this incident.
 research = [
     "remove-app-consent/exampleid/5.2", "remove-factor/exampleid/5.2",
-    "remove-mail-rule/exampleid/5.2/examplemail/8.0", "reset-credential/exampleid/5.2",
+    "remove-mail-rule/examplemail/8.0", "reset-credential/exampleid/5.2",
 ]
 keyed = ["remove-factor/exampleid/5.2"]
 waits = [
     ["remove-factor@persistence:mfa-device/authenticator-b2@n.okafor", "remove-factor/exampleid/5.2"],
     ["remove-app-consent@persistence:app-consent/mailsyncpro@n.okafor", "remove-app-consent/exampleid/5.2"],
-    ["remove-mail-rule@persistence:mail-rule/forwardarchive@n.okafor", "remove-mail-rule/exampleid/5.2/examplemail/8.0"],
+    ["remove-mail-rule@persistence:mail-rule/forwardarchive@n.okafor", "remove-mail-rule/examplemail/8.0"],
     ["reset-credential@user:n.okafor", "reset-credential/exampleid/5.2"],
 ]
 include = [

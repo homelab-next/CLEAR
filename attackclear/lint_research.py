@@ -79,6 +79,9 @@ class _Keys:
         of = [p for p in self.about(eid) if p.get("role") not in left]
         if not of and own == "persistence" and planted.get("kind") in ("web-shell", "mail-rule") and holder:
             of = [p for p in self.about(holder) if p.get("role") not in left]
+        if of and own == "persistence" and planted.get("kind") in ("web-shell", "mail-rule") and kind == "user":
+            # a mail rule is the mail product's: the identity provider that holds the account is not in its key
+            product, version, of = _slug(of[0]["name"]) or "unknown", of[0].get("version"), []
         parts = [action, product, _slug(version) or "unknown"]
         if of:
             parts += [_slug(of[0]["name"]) or "unknown", _slug(of[0].get("version")) or "unknown"]

@@ -86,6 +86,13 @@ def facts(record, target):
                 other = {name: system.get(name) for name in other}
             if kind == "device":
                 other["role"] = "operating-system"
+        if of and own == "persistence" and row.get("kind") in OF_THE_HOSTS and kind == "user":
+            # a mail rule is the mail product's: its key and the commands checked are the mail product's, and the
+            # identity provider that holds the account is named beside it
+            idp = found["product"]
+            found = {**found, "product": of["name"], "version": of["version"]}
+            other = {"vendor": of["vendor"], "edition": of["edition"], "role": of["role"]}
+            of, also = None, [*([idp] if idp else []), *also]
     if str(found["platform"]).casefold() == "unknown":
         found["platform"] = None
     missing = [name for name in MISSING[kind] if not found[name]]

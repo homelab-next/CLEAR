@@ -44,8 +44,23 @@ class TheScenario(Base):
     def test_the_key_of_every_procedure_names_the_identity_provider_or_the_mail_service(self):
         keys = {r["key"] for r in self.made["research"]}
         self.assertEqual(keys, {"remove-app-consent/exampleid/5.2", "remove-factor/exampleid/5.2",
-                                "remove-mail-rule/exampleid/5.2/examplemail/8.0", "reset-credential/exampleid/5.2"})
+                                "remove-mail-rule/examplemail/8.0", "reset-credential/exampleid/5.2"})
         self.assertFalse([k for k in keys if "unknown" in k or "os" in k.split("/")[1:2]], keys)
+
+    def test_a_mail_rule_is_keyed_and_checked_on_the_mail_product_not_the_identity_provider(self):
+        found = procedure.facts(record.Record(self.data), "persistence:mail-rule/forwardarchive@n.okafor")
+        self.assertEqual((found["product"], found["version"], found["of"]), ("ExampleMail", "8.0", None))
+        self.assertIn("ExampleID", found["also"])
+        self.assertEqual(procedure.key("remove-mail-rule", found), "remove-mail-rule/examplemail/8.0")
+        self.assertEqual(procedure.target_names([found]), ["ExampleMail/8.0"])
+        # the account's own steps stay with the identity provider
+        own = procedure.facts(record.Record(self.data), "user:n.okafor")
+        self.assertEqual((own["product"], own["version"]), ("ExampleID", "5.2"))
+        # the linter reads the same key by itself
+        from attackclear import lint
+        found_plan = scenarios.mutate(self.made, {"op": "alter-request", "key": "remove-mail-rule/examplemail/8.0"})
+        self.assertTrue([p for p in lint.problems(found_plan, record.Record(self.data), self.library,
+                                                 where={"incident": FOLDER}) if p.startswith("I39")])
 
     def test_what_is_kept_before_it_is_removed(self):
         for sid in REMOVALS:
