@@ -261,7 +261,7 @@ class Endpoints(Base):
 
 class Isolated(unittest.TestCase):
     def test_extraction_and_drafting_use_neither_answers_nor_requests_nor_procedures(self):
-        for name in ("extract.py",):
+        for name in ("extract.py", "draft.py"):
             tree = ast.parse((PACKAGE / name).read_text(encoding="utf-8"))
             names = {a.name.split(".")[-1] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
             for n in ast.walk(tree):

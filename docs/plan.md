@@ -1317,6 +1317,11 @@ data folder; never over an existing record.
 **Added by the revision:** the prompt asks for `os_name`, `os_version` and `[[product]]` rows with locators; a test that an
 answer inventing a version is refused by grounding.
 
+**Built (decided on 2026-12-06):** `extract.py` drops an item that fails its checks and keeps the rest, and asks again only for what
+dropping cannot mend; the endpoint of `extract` must be a loopback address (`llm.is_loopback`, checked in `chat`), and
+`--allow-remote-synthetic` lifts that for an invented incident only; `run.py` uses plain threads, since `concurrent` is
+forbidden in the package. By hand: `clearplan new`, `draft`, `check`.
+
 ### Task 57: Drafting response modules with a model (was Task 35)
 **Files:** `attackclear/draft.py`, `tests/test_draft.py`.
 As HUNT's `draft.py`, with this brief: the technique's skeleton (name, description, platforms, mitigations), its
@@ -1331,6 +1336,9 @@ twice, write to `--out` (never a data folder) with a sidecar. `--all-missing` an
 **Added by the revision:** **CLEAR never drafts a procedure or an answer with a model**: research belongs to the executor, which gets
 the request file and nothing else. A test asserts `draft.py` and `extract.py` import neither `answer`, `request` nor
 `procedure`.
+
+**Built:** `draft.py` writes `--out/<ID>.toml` (a draft, its author the model) and `<ID>.json` (says it is not reviewed); a
+basis of `ref:` is refused, since no reference is shown; the checks are `checks.response_problems`.
 
 ---
 

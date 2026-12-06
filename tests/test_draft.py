@@ -1,0 +1,157 @@
+"""Drafting response modules with a model (Task 57): a fake endpoint on this machine, never a real model."""
+
+import contextlib
+import io
+import json
+import tempfile
+import threading
+import tomllib
+import unittest
+from pathlib import Path
+
+from attackclear import draft, llm
+from attackclear.library import Library
+from support import ACTIONS, RESPONSE, make_data
+from test_extract import Fake
+
+MODEL = "drafting-model-x"
+GOOD = RESPONSE.replace('author = "writer-model"\n', "")
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.data = make_data(tmp.name, actions=ACTIONS, ids=["T1053.005", "T1003.001", "T1059.001", "T1595"])
+        self.out = self.tmp / "out"
+
+    def serve(self, *answers):
+        server = Fake(answers)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server
+
+    def run_draft(self, server, *argv, number="T1053.005"):
+        args = [*([number] if number else []), "--base-url", f"http://127.0.0.1:{server.server_address[1]}/v1",
+                "--model", MODEL, "--out", str(self.out), "--data", str(self.data), "--timeout", "20", *argv]
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = draft.main(args)
+        return code, err.getvalue()
+
+    def module(self, number="T1053.005"):
+        path = self.out / f"{number}.toml"
+        self.assertTrue(path.is_file(), "no module written")
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+
+    def sidecar(self, number="T1053.005"):
+        return json.loads((self.out / f"{number}.json").read_text(encoding="utf-8"))
+
+
+class Drafting(Base):
+    def test_a_good_answer_is_written_as_a_draft_under_the_model_name(self):
+        server = self.serve(f"<think>x</think>Here:\n```toml\nauthor = \"someone\"\n{GOOD}```\n")
+        self.assertEqual(self.run_draft(server), (0, ""))
+        self.assertEqual(self.module()["author"], MODEL)
+        side = self.sidecar()
+        self.assertEqual((side["ok"], side["retries"]), (True, 0))
+        self.assertIn("not reviewed", side["status"])
+        self.assertNotIn("review", [k for k in side if k.startswith("review")])
+        # the written draft passes the checks of the library, as a file of a data folder would
+        self.assertEqual(Library(self.data).technique("T1053.005").rejected, [])
+        from attackclear import checks
+        lib = Library(self.data)
+        self.assertEqual(checks.response_problems("T1053.005", self.module(), lib.skeletons, lib._raw_actions), [])
+        # and it is in no data folder and no review is made for it
+        self.assertFalse((self.data / "responses" / "T1053.005.toml").exists())
+
+    def test_a_refused_answer_is_asked_again_with_the_errors(self):
+        bad = GOOD.replace("The task would run again.", "Run `extask remove --force /y` first.")
+        server = self.serve(bad, GOOD)
+        self.assertEqual(self.run_draft(server)[0], 0)
+        self.assertEqual(self.sidecar()["retries"], 1)
+        again = server.requests[1][1]["messages"][-1]["content"]
+        self.assertIn("refused", again)
+        self.assertIn("uses 1 why", again)
+
+    def test_giving_up_after_two_retries(self):
+        bad = GOOD.replace('action = "isolate-host"', 'action = "no-such-action"')
+        server = self.serve(bad, bad, bad)
+        code, err = self.run_draft(server)
+        self.assertEqual(code, 1)
+        self.assertIn("no-such-action", err)
+        self.assertFalse((self.out / "T1053.005.toml").exists())
+        side = self.sidecar()
+        self.assertEqual((side["ok"], side["retries"], len(side["check_failures"])), (False, 2, 3))
+
+    def test_a_product_name_and_a_reference_are_refused(self):
+        for bad in (GOOD.replace("The task would run again.", "Use the crowdstrike console."),
+                    GOOD.replace('basis = "writer"', 'basis = "ref:sigma:abc"'),
+                    GOOD.replace("mitigation:M1018", "mitigation:M9999")):
+            with self.subTest(bad=bad[-120:]):
+                server = self.serve(bad, bad, bad)
+                self.assertEqual(self.run_draft(server)[0], 1)
+                self.assertFalse((self.out / "T1053.005.toml").exists())
+
+    def test_the_request_holds_the_catalogue_and_no_incident(self):
+        server = self.serve(GOOD)
+        self.run_draft(server)
+        text = server.requests[0][1]["messages"][1]["content"]
+        for fact in ("isolate-host | Isolate a host | device", "remove-scheduled-task", "M1018", "T1053.005"):
+            self.assertIn(fact, text)
+        self.assertNotIn("S1:L", text)
+        self.assertNotIn("record.toml", text)
+
+    def test_hunt_sections_are_shown_as_data(self):
+        hunt = self.tmp / "hunt"
+        hunt.mkdir()
+        (hunt / "T1053.005.toml").write_text('hypothesis = "A task runs a program."\nblind = "Tasks deleted early."\n'
+                                              'next = ["T1059.001"]\nbenign = "never shown"\n', encoding="utf-8")
+        server = self.serve(GOOD)
+        self.run_draft(server, "--hunt", str(hunt))
+        text = server.requests[0][1]["messages"][1]["content"]
+        self.assertIn("hypothesis: A task runs a program.", text)
+        self.assertIn("next: T1059.001", text)
+        self.assertNotIn("never shown", text)
+        self.assertEqual(self.sidecar()["hunt_sections"], ["blind", "hypothesis", "next"])
+
+    def test_never_into_a_data_folder_nor_over_a_draft(self):
+        server = self.serve(GOOD)
+        self.out = self.data / "responses"
+        code, err = self.run_draft(server)
+        self.assertEqual((code, server.requests), (2, []))
+        self.assertIn("data folder", err)
+        self.out = self.tmp / "out"
+        self.out.mkdir()
+        (self.out / "T1053.005.toml").write_text("mine\n", encoding="utf-8")
+        self.assertEqual(self.run_draft(server)[0], 2)
+        self.assertEqual((self.out / "T1053.005.toml").read_text(encoding="utf-8"), "mine\n")
+
+    def test_all_missing_and_a_list_of_ids(self):
+        (self.data / "responses" / "T1053.005.toml").write_text(RESPONSE, encoding="utf-8")
+        self.assertEqual(draft.missing(Library(self.data)), ["T1003.001", "T1059.001", "T1595"])
+        external = 'external = "Seen from outside only."\n'
+        triage = 'residue = "Dumped material."\nblind = "Copied material."\n\n[[triage]]\nif = "Memory was read."\nthen = "T1003.001"\n'
+        server = self.serve(external)
+        ids = self.tmp / "ids.txt"
+        ids.write_text("T1595\n\n", encoding="utf-8")
+        self.assertEqual(self.run_draft(server, "--ids", str(ids), number=None)[0], 0)
+        self.assertEqual(self.module("T1595")["author"], MODEL)
+        summary = json.loads((self.out / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(summary["counts"]["ok"], 1)
+        # one that is there is skipped, a refused one is a failure and does not stop the others
+        server = self.serve("nope [", "nope [", "nope [", external)
+        (self.out / "T1595.json").unlink()
+        ids.write_text("T1595\nT1003.001\n", encoding="utf-8")
+        code, _ = self.run_draft(server, "--ids", str(ids), "--workers", "1", number=None)
+        summary = json.loads((self.out / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual((code, summary["counts"]["skipped"], summary["counts"]["failed"]), (1, 1, 1))
+
+    def test_one_way_of_naming_what_to_draft(self):
+        self.assertEqual(self.run_draft(self.serve(), number=None)[0], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
