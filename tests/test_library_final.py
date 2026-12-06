@@ -188,3 +188,46 @@ class Promotion(unittest.TestCase):
         self.assertTrue(proclib._hits("https://forum.example.org/t/fs%2D02-task", index))
         self.assertTrue(proclib._hits("ｆｓ-02", index))
         self.assertFalse(proclib._hits("https://forum.example.org/t/4411", index))
+
+
+class TheCap(Base):
+    def two(self):
+        one = self.revision(1)
+        self.both(one)
+        two = self.revision(2, change=change_step(" Then check again."), supersedes=one.sha256)
+        self.both(two, date="2026-03-20")
+        return one, two
+
+    def test_many_other_entries_do_not_hide_the_newest_revision(self):
+        self.two()
+        for n in range(198):
+            (self.lib / "procedures" / f"aaa-other-{n:03d}--r1.toml").write_text("", encoding="utf-8")
+        self.assertEqual([e.rev for e in proclib.entries(self.lib, KEY)], [1, 2])
+        self.assertEqual(self.best()[0].rev, 2)
+
+    def test_revisions_sort_by_number_not_by_name(self):
+        one, two = self.two()
+        found = [e.rev for e in proclib.entries(self.lib, KEY)]
+        self.assertEqual(found, sorted(found))
+
+    def test_more_revisions_of_a_key_than_the_cap_is_refused_in_the_plan(self):
+        self.two()
+        stem = proclib.name_of(KEY, 1).rpartition("--r")[0]
+        for n in range(3, proclib.MAX_REVISIONS + 3):
+            (self.lib / "procedures" / f"{stem}--r{n}.toml").write_text("", encoding="utf-8")
+        with self.assertRaises(ProcedureRejected):
+            proclib.entries(self.lib, KEY)
+        found = self.best()
+        self.assertIsNone(found[0])
+        self.assertTrue(any("more than" in n for n in found[2]), found[2])
+        carried = [s for s in self.build()["steps"] if s.get("procedure")]
+        self.assertEqual(carried, [])
+        why = " ".join(str(s.get("why", "")) for s in self.build()["steps"])
+        self.assertIn("more than", why + str(self.build()))
+
+    def test_too_many_files_are_refused_not_cut(self):
+        for n in range(proclib.MAX_FILES + 1):
+            (self.lib / "procedures").mkdir(parents=True, exist_ok=True)
+            (self.lib / "procedures" / f"k{n}--r1.toml").write_text("", encoding="utf-8")
+        with self.assertRaises(ProcedureRejected):
+            proclib.entries(self.lib)

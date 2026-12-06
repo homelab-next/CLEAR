@@ -383,7 +383,10 @@ def _revision(where, digest):
     folder = Path(root, "procedures") if root is not None else None
     if folder is None or folder.is_symlink() or not folder.is_dir():
         return None
-    for file in sorted(folder.glob("*.toml"))[:200]:
+    files = sorted(folder.glob("*.toml"))
+    if len(files) > 2000:
+        return None
+    for file in files:
         if file.is_symlink() or not file.is_file():
             continue
         try:
@@ -430,7 +433,7 @@ def _failed_use(where, key, rev, digest):
         return "its last recorded use failed"
     parts = key.split("/")
     own = [r.get("date", "") for r in rows_of(key, "approval") if r.get("procedure_sha256") == digest]
-    for file in sorted(folder.glob("*.toml"))[:200]:
+    for file in sorted(folder.glob("*.toml"))[:2000]:
         try:
             data = tomllib.loads(sources.read_regular(file, 400_000).decode("utf-8"))
             other_key, other_rev = data.pop("key", None), data.pop("rev", None)

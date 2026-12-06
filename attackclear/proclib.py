@@ -33,7 +33,8 @@ SCHEMA = "clear-lead/1"
 RECORDS = ("approval", "recheck", "use", "test")
 OUTCOMES = ("verified", "failed", "broke-unlisted", "rolled-back")
 MAX_FILE = 400_000
-MAX_REVISIONS = 200
+MAX_REVISIONS = 100          # revisions of one key
+MAX_FILES = 2000             # revision files in a library
 # what the public folder may hold: invented products only (their names begin so), and none of these words
 INVENTED = "example"
 DENIED = ("password", "passphrase", "secret key", "private key", "api key", "bearer", "begin rsa", "begin openssh")
@@ -148,16 +149,32 @@ def _lead_sha256(data):
                                      default=str).encode("ascii")).hexdigest()
 
 
+def _revision_number(name):
+    tail = name.rpartition("--r")[2]
+    return int(tail) if tail.isdigit() else 0
+
+
 def entries(root, key=None):
     """Every revision under root/procedures that is a file of this name, of the key where one is given (any version of
-    its family). A root with none, or a folder that is a link, has none."""
+    its family), in order of key and revision number. A root with none, or a folder that is a link, has none. The cap
+    comes after the filter: more than MAX_REVISIONS revisions of one key, or MAX_FILES files, is refused by name,
+    never cut."""
     folder = _dir(root)
     if folder.is_symlink() or not folder.is_dir():
         return []
-    found = []
-    for path in sorted(folder.iterdir())[:MAX_REVISIONS]:
-        if path.suffix == ".toml" and path.is_file() and not path.is_symlink():
-            found.append(Entry(root, path))
+    paths = [p for p in folder.iterdir() if p.suffix == ".toml" and p.is_file() and not p.is_symlink()]
+    if len(paths) > MAX_FILES:
+        raise ProcedureRejected(f"{folder.parent.name or 'the library'} holds {len(paths)} revision files, over {MAX_FILES}: "
+                                "nothing is offered until it is pruned")
+    paths.sort(key=lambda p: (p.stem.rpartition("--r")[0], _revision_number(p.stem), p.name))
+    per_key = {}
+    for path in paths:
+        name = path.stem.rpartition("--r")[0]
+        per_key[name] = per_key.get(name, 0) + 1
+    if over := sorted(n for n, count in per_key.items() if count > MAX_REVISIONS):
+        raise ProcedureRejected(f"{over[0][:80]} has more than {MAX_REVISIONS} revisions: nothing of it is offered "
+                                "until it is pruned")
+    found = [Entry(root, path) for path in paths]
     if key is not None:
         found = [e for e in found if e.family == family(key)]
     return found

@@ -124,3 +124,6 @@ An approved answer can be kept for the next incident, and nothing of the inciden
   no other, and a hash that is not of the key's family or does not cover the version is refused. It carries no incident,
   host or person. A `failed` or `broke-unlisted` use returns the procedure to `checked`, and every lower revision of the
   family is not offered until a person approves it again; a verified use makes it `proven` (`docs/testing.md`).
+
+A library is read in full or refused: more than 100 revisions of one key, or more than 2000 revision files, is refused
+by name in the plan's reasons, never cut to a prefix. Revisions are read in order of key and revision number.
