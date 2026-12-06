@@ -17,7 +17,7 @@ REPO = Path(__file__).resolve().parent.parent
 INCIDENT = DATA / "scenarios" / "phished-workstation"
 MODERN = "2026-07-28"
 LEGACY = "2025-11-25"
-TOOLS = ["clear_approval", "clear_describe", "clear_find", "clear_get", "clear_lint", "clear_list", "clear_next",
+TOOLS = ["clear_approval", "clear_context_brief", "clear_context_check", "clear_context_show", "clear_describe", "clear_find", "clear_get", "clear_lint", "clear_list", "clear_next",
          "clear_plan", "clear_research_request", "clear_research_show"]
 
 

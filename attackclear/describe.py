@@ -3,7 +3,7 @@
 It reads no data folder, so it is public and the same wherever it is asked.
 """
 
-from . import __version__, contract
+from . import __version__, context, contract
 from .model import (CATEGORIES, DECLARED_STATUS, EFFECTS, GATES, PHASES, RISK, REVERSIBLE, ROLES, SECTIONS,
                     STANDINGS)
 from .record import TECHNIQUE_STANDINGS
@@ -23,6 +23,7 @@ TITLES = {"summary": "Summary", "mitigations": "MITRE mitigations", "residue": "
 INCIDENT = "attackclear/data/scenarios/phished-workstation"
 # a plan that carries an approved procedure, so that the shape of a procedure's steps is held too
 PLANNED = "attackclear/data/scenarios/unknown-removal"
+CONTEXT_GOOD = "tests/fixtures/context/good"
 # an invented hand-off record
 IMPROVEMENT = "attackclear/data/improvements/example.toml"
 
@@ -37,7 +38,53 @@ SCHEMAS = {
                      "maps": ["steps[].evidence", "steps[].responses", "standing.counts"],
                      "legacy_keys": ["steps[].effect", "steps[].procedure.steps[].effect"]},
     "clear-record/1": {"private": True, "form": "toml", "hash": None},
+    context.CONTEXT: {"private": True, "form": "toml", "hash": None},
+    context.BRIEF: {"private": True, "hash": {"field": "brief_sha256", "without": ["brief_sha256"]}},
+    context.PROPOSAL: {"private": True, "form": "toml", "hash": None},
 }
+
+# What each part of a context pack is to CLEAR, what it gives and what is used without it. Nothing is required. A
+# pack only adds caution or annotates: it never lowers a status, an ordering rule, a gate or a person-only rule,
+# changes an action_effect, or skips the danger screen. "reads": [] is a part nothing reads yet.
+CONTEXT_PARTS = (
+    {"part": "people", "reads": ["role", "holder", "party", "may_act"],
+     "with": "a step shows who holds the approving role (steps[].approver_holder); with an accepted item that names "
+             "what a party may do, steps[].by_party; a role nobody holds becomes a question",
+     "without": "a step names the role's title only, and no party", "default": "role titles",
+     "applies": "proposed: annotates, labelled; may_act only when accepted", "strengthens_only": True},
+    {"part": "constraints", "reads": ["kind", "applies_to", "text", "to", "approver_role"],
+     "with": "a window or a freeze is shown on the steps it applies to, and a step inside a freeze waits for a "
+             "decision; an approval constraint can make a gate stricter",
+     "without": "the binding's window, or none, and the library's gates", "default": "windows: none",
+     "applies": "proposed: adds caution, labelled; a constraint that would relax anything is refused",
+     "strengthens_only": True},
+    {"part": "tools", "reads": ["name", "stance", "for", "why"],
+     "with": "a step whose binding or procedure names a forbidden tool waits for a decision; an accepted preferred "
+             "tool is named on the steps of its action (steps[].tool_hint)",
+     "without": "the binding's how", "default": "no tool is preferred or forbidden",
+     "applies": "forbidden: proposed, adds caution; preferred: accepted only", "strengthens_only": True},
+    {"part": "inventory", "reads": ["name", "criticality", "protected"],
+     "with": "a target listed as protected gets the two-person gate; an accepted criticality is recorded on its steps",
+     "without": "only what the record says is protected", "default": "protected: only what the record says",
+     "applies": "protected: proposed, adds caution; criticality: accepted only", "strengthens_only": True},
+    {"part": "plan", "reads": ["title", "about", "maps_to", "steps"],
+     "with": "plan --adopt plan lays a supplied response plan over the generated one: its wording, people, tools and "
+             "free order are adopted where its mapping is accepted; a rule-held order, a gate and an action_effect "
+             "never are; an unmapped step is kept and gated as destructive. A runbook for one action can be "
+             "offered to the procedure library as proposed (context promote)",
+     "without": "CLEAR's own plan", "default": "CLEAR's own plan",
+     "applies": "wording and people: proposed; order and tools: accepted only", "strengthens_only": True},
+    {"part": "guidance", "reads": ["title", "authority", "rules"],
+     "with": "a rule of a policy shows beside the steps of the action it applies to (steps[].guidance)",
+     "without": "library rules only", "default": "library rules only",
+     "applies": "proposed: annotates, labelled", "strengthens_only": True},
+    {"part": "severity", "reads": [], "with": "not read yet", "without": "the library's severity words",
+     "default": "the library's severity words", "applies": "not read", "strengthens_only": True},
+    {"part": "obligations", "reads": [], "with": "not read yet", "without": "one decision about notification (R20)",
+     "default": "R20", "applies": "not read", "strengthens_only": True},
+)
+CONTEXT_MODES = tuple(row["part"] for row in CONTEXT_PARTS)
+READ_PARTS = tuple(row["part"] for row in CONTEXT_PARTS if row["reads"])
 
 COMMANDS = (
     {"name": "describe", "emits": contract.DESCRIBE, "arguments": [], "example": ["describe", "--json"]},
@@ -60,12 +107,23 @@ COMMANDS = (
     {"name": "improvement check", "emits": contract.ANSWER, "arguments": ["file", "plan"],
      "example": ["improvement", "check", IMPROVEMENT, "--json"]},
     {"name": "plan", "emits": "clear-plan/1",
-     "arguments": ["folder", "binding", "min-status", "as-of", "sources", "model", "person-authored", "model-author"],
+     "arguments": ["folder", "binding", "min-status", "as-of", "sources", "model", "person-authored", "model-author",
+                   "context"],
      "example": ["plan", PLANNED, "--json", "--person-authored"]},
+    {"name": "context new", "emits": contract.ANSWER, "arguments": ["mode"], "example": ["context", "new", "--json"]},
+    {"name": "context candidates", "emits": contract.ANSWER, "arguments": ["dir"],
+     "example": ["context", "candidates", CONTEXT_GOOD, "--json"]},
+    {"name": "context brief", "emits": context.BRIEF, "arguments": ["dir", "mode", "page"],
+     "example": ["context", "brief", CONTEXT_GOOD, "--mode", "people", "--json"]},
+    {"name": "context check", "emits": contract.ANSWER, "arguments": ["dir", "file"],
+     "example": ["context", "check", CONTEXT_GOOD, "tests/fixtures/context/good-proposal.toml", "--json"]},
+    {"name": "context show", "emits": contract.ANSWER, "arguments": ["dir"],
+     "example": ["context", "show", CONTEXT_GOOD, "--json"]},
 )
 
 # the MCP server's tools, each with the command it answers as
-TOOLS = ("approval", "describe", "find", "get", "lint", "list", "next", "plan", "research_request", "research_show")
+TOOLS = ("approval", "context_brief", "context_check", "context_show", "describe", "find", "get", "lint", "list",
+         "next", "plan", "research_request", "research_show")
 
 LIMITS = {"text": 60_000, "list": 200}
 
@@ -93,8 +151,17 @@ def build():
             "risk_factors": {name: list(words) for name, words in RISK.items()},
             "roles": list(ROLES),
         },
+        "context": {"schema": context.CONTEXT, "parts": [dict(row) for row in CONTEXT_PARTS],
+                    "fit": list(context.FITS),
+                    "folder": "--context DIR, else FAMILY_PRIVATE_DIR: the top level and clear/ are read, nothing else",
+                    "precedence": "a flag, or CLEAR_SOURCES of the server, wins over clear/ of the folder; "
+                                  "clear/binding.toml, clear/procedures/ and clear/sources.toml stand for --binding, "
+                                  "--procedures and --sources when the flag is absent",
+                    "interpreter": {"brief": ["context", "brief"], "check": ["context", "check"],
+                                    "modes": list(CONTEXT_MODES)},
+                    "remote_models": "forbidden unless the pack's context.toml says forbid_remote_models = false"},
         # no value of an incident folder or a table of hosts is ever an argument of a reading command's answer
-        "private_inputs": ["--data", "--sources", "an incident folder"],
+        "private_inputs": ["--data", "--sources", "--context", "FAMILY_PRIVATE_DIR", "an incident folder"],
         "exit": {"0": "done", "1": "refused or a failed check", "2": "input it does not know",
                  "3": "served, incomplete"},
         "limits": dict(LIMITS),

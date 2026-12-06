@@ -1,0 +1,614 @@
+{
+ "action": {
+  "argv": [
+   "action",
+   "isolate-host",
+   "--json"
+  ],
+  "code": 0,
+  "n": 1095,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "fcf4e51de39b20e7001a25c5f97b2d9d0fca3c125c5e3fdbeb15479ed6489893"
+ },
+ "candidates": {
+  "argv": [
+   "candidates",
+   "attackclear/data/scenarios/phished-workstation",
+   "--json"
+  ],
+  "code": 0,
+  "n": 1124,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "0681db305fa8b9fdbc43d64b3b70a7be9924390ece9908c366fbb797dabb21a1"
+ },
+ "catalogue": {
+  "argv": [
+   "catalogue",
+   "--json",
+   "--date",
+   "2026-01-01"
+  ],
+  "code": 0,
+  "n": 29028,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "3c3bc68b9acb4345ead6ecda9ca794440ecda3e964f49bdf8f3d584200e0c69c"
+ },
+ "check": {
+  "argv": [
+   "check"
+  ],
+  "code": 0,
+  "n": 6,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d"
+ },
+ "get": {
+  "argv": [
+   "get",
+   "T1003.001",
+   "--section",
+   "summary",
+   "--json"
+  ],
+  "code": 0,
+  "n": 1002,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "2c2d1c0729e1821b71a3a5483514e29c9152b8afc86ec455e453d6e8c5fc4a6d"
+ },
+ "hash": {
+  "argv": [
+   "hash",
+   "T1003.001",
+   "--json"
+  ],
+  "code": 0,
+  "n": 287,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "6028e9c3b478e86b479a893d4b3aa593820290bdbe1c923900276760541603c2"
+ },
+ "list": {
+  "argv": [
+   "list",
+   "--tactic",
+   "persistence",
+   "--json"
+  ],
+  "code": 0,
+  "n": 18567,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "4dae172d7b5016f254355d30348ed9add20bd986f6a525752484166b6b49e12d"
+ },
+ "plan-asof": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/ransomware-in-progress",
+   "--json",
+   "--person-authored",
+   "--as-of",
+   "2026-12-01"
+  ],
+  "code": 0,
+  "n": 141879,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "e9755ec20e4844cf47d4a3c68c59cd16612f3ebfa7811a8cdcf0dabe7f24e1c8"
+ },
+ "plan-contradictory-report-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/contradictory-report",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 136932,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "4d2dea17924b8e15dd4f67fa9f5e34de94bcaf320cc2cf620842204bb9937b3c"
+ },
+ "plan-contradictory-report-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/contradictory-report",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 129095,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "7e6cb0151406e29e4c41367690e3ca39d13a618c9b4bb0291aea6653517a8e9d"
+ },
+ "plan-contradictory-report-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/contradictory-report",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 72659,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "56329cdfdb1cabc412dd5d5766fa06190a3ccf6ce2177ecf0d4311b4e77c4890"
+ },
+ "plan-directory-compromise-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/directory-compromise",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 123699,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "a3f2b0aba33e8e717cec19617396bf2fe914112af9d3fa05ecceebdfca057df3"
+ },
+ "plan-directory-compromise-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/directory-compromise",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 116557,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "86c33491c5dd74532bb92fe74d2ee4cc98ecf37f75ebd532709a5fbe40da8003"
+ },
+ "plan-directory-compromise-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/directory-compromise",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 70986,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "2c12ecc114de36141df4ebcc9bf4848d34d5fde602ce2c140cfd5c787d90356b"
+ },
+ "plan-hunt-outcome-only-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/hunt-outcome-only",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 47027,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "e5e4c3543dde113cb5c791f4b05c1fd586f8ec280ad73060f3e7beec11beb919"
+ },
+ "plan-hunt-outcome-only-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/hunt-outcome-only",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 43980,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "16d55b61d755a70495a04059cd6c84e14097d60b51a99a8331a46643440692e3"
+ },
+ "plan-hunt-outcome-only-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/hunt-outcome-only",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 25883,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "0ead86334e26027e335ccc314aa8da73a0dfa7ca4a2d9a984a083361b2fc6480"
+ },
+ "plan-identity-no-foothold-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/identity-no-foothold",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 68133,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "64176ec41860a4b2e9bc26aa4c0c8594121568080f85184b96611c5fd74e0bdc"
+ },
+ "plan-identity-no-foothold-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/identity-no-foothold",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 64192,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "d6798aa6d5f6d1365f66a596db684ce0bc4d2c2c1f6af2769f237c724c56eaae"
+ },
+ "plan-identity-no-foothold-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/identity-no-foothold",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 39229,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "dd20742958057c6468eea11f5124c40340092e76925f524f256c059fd2e4adf4"
+ },
+ "plan-identity-takeover-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/identity-takeover",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 85167,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "37ac3062bebfcb6a2a35dcd4bc868c30e5c639aff3147407e80f2e42394ac9b4"
+ },
+ "plan-identity-takeover-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/identity-takeover",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 79719,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "7583c4ddf894bacfa190baa3af0e06390b7bcef7eb82302189c8ca08e7903c11"
+ },
+ "plan-identity-takeover-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/identity-takeover",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 46815,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "7ed10a09877aca5fe218bbf1f10807d48a341e4c591148ed7a68c77c7ec8efbd"
+ },
+ "plan-leaked-cloud-key-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/leaked-cloud-key",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 102798,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "bb1cfc1b6a553502b71fb2d4d2031fe9064fc39d1cdf347f68577bbe70fa43a3"
+ },
+ "plan-leaked-cloud-key-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/leaked-cloud-key",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 96582,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "c69d8afb68589daa20b507ef3e3e2e837f4eb19a4f90dc76d86345e2cdb1f565"
+ },
+ "plan-leaked-cloud-key-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/leaked-cloud-key",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 57448,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "b9657e33ad8522dbda5940148d3707a54b478f242ea14e2fb20b1e9db4feacf9"
+ },
+ "plan-phished-workstation-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/phished-workstation",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 177412,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "8f7c67762e0abfcfd4cf2a90ad33a59e0940197c0349ae3aa3b8f85dfde800b9"
+ },
+ "plan-phished-workstation-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/phished-workstation",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 171685,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "792bc6995082aec57d38743ccc17250d9fe616ac706d341788e2ab0b586b0d37"
+ },
+ "plan-phished-workstation-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/phished-workstation",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 90027,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "e471f5b5d8b62ca26ed3506441037eb350948da8c310d0a7aa8cb2b6ce01ef09"
+ },
+ "plan-ransomware-in-progress-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/ransomware-in-progress",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 146595,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "a8449dd06e271a3faf7bd031146816e45fe5c9dd03ac94236021ee2cf9d4c898"
+ },
+ "plan-ransomware-in-progress-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/ransomware-in-progress",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 141871,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "3f30a752fd92bab39cbb5e59f978f94084db09ddae2e36918faa217de30c2d9a"
+ },
+ "plan-ransomware-in-progress-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/ransomware-in-progress",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 81949,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "714a49d4985edf1c347b0ad675daf71f20a0174c801cc7825797e63f8fe6795a"
+ },
+ "plan-unknown-removal-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/unknown-removal",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 80210,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "bcaf5cea522c8a7e507dc7bf163e75809b69cd873720d4056968983fb0dbd1a0"
+ },
+ "plan-unknown-removal-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/unknown-removal",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 75663,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "0a2862926d7ab47af44cb3954b0d220fbef32ca0545b6d74c2fb5ec86ae0f0b8"
+ },
+ "plan-unknown-removal-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/unknown-removal",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 42806,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "7fefeec792a689b1b395260f3c9c5b005ca5f9c3c23b3c0a136364796a4d6972"
+ },
+ "plan-web-shell-data-loss-bound": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/web-shell-data-loss",
+   "--json",
+   "--person-authored",
+   "--binding",
+   "synthetic-stack"
+  ],
+  "code": 0,
+  "n": 69009,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "595519a7d980680e29b2e98c229989d8e33c73142e5c5fc3aa2a40f15630a198"
+ },
+ "plan-web-shell-data-loss-json": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/web-shell-data-loss",
+   "--json",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 64672,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "31133002f4c5c4aa0284cb3de288c724339a2ab415d88c5253dce365b4302a96"
+ },
+ "plan-web-shell-data-loss-md": {
+  "argv": [
+   "plan",
+   "attackclear/data/scenarios/web-shell-data-loss",
+   "--format",
+   "md",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 38379,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "d10c984d8ce5e9b7e26f9a0c8b133f01b24824eb1c9d89d9efd6aa9f25244bf9"
+ },
+ "record-check-contradictory-report": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/contradictory-report",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 261,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "1af00fe16438d1a12ed4e27aa74bca3ac5fa8fb6b42f2d84ed2b211f36cb5d56"
+ },
+ "record-check-directory-compromise": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/directory-compromise",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 45,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "776af01b7889cbef6b235ad06df8bf7bd37b2badadab99b6e5b4e0e42d209496"
+ },
+ "record-check-hunt-outcome-only": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/hunt-outcome-only",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 122,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "c2e454982a6e2bcf48cdb323cc9dc01e4489cd5fb460d72b05c2693346aa2dbe"
+ },
+ "record-check-identity-no-foothold": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/identity-no-foothold",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 45,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "776af01b7889cbef6b235ad06df8bf7bd37b2badadab99b6e5b4e0e42d209496"
+ },
+ "record-check-identity-takeover": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/identity-takeover",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 45,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "776af01b7889cbef6b235ad06df8bf7bd37b2badadab99b6e5b4e0e42d209496"
+ },
+ "record-check-leaked-cloud-key": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/leaked-cloud-key",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 45,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "776af01b7889cbef6b235ad06df8bf7bd37b2badadab99b6e5b4e0e42d209496"
+ },
+ "record-check-phished-workstation": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/phished-workstation",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 179,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "535a378a0318de9ada416f8525acce8f3828ac4de33480c005e2359f405eb64d"
+ },
+ "record-check-ransomware-in-progress": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/ransomware-in-progress",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 45,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "776af01b7889cbef6b235ad06df8bf7bd37b2badadab99b6e5b4e0e42d209496"
+ },
+ "record-check-unknown-removal": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/unknown-removal",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 239,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "25c4d6faa15d9ba16d5312d1efb17b4fedfc22243b5578ffb7b3aad9eb6ea5ad"
+ },
+ "record-check-web-shell-data-loss": {
+  "argv": [
+   "record",
+   "check",
+   "attackclear/data/scenarios/web-shell-data-loss",
+   "--person-authored"
+  ],
+  "code": 0,
+  "n": 107,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "c9890ba853b7657444d434d678afbcf85f37686de2d24d5eed3191263fe4708f"
+ },
+ "scenarios": {
+  "argv": [
+   "scenarios"
+  ],
+  "code": 0,
+  "n": 265,
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_sha256": "7b42f6044ed87d7b374034c6f72607f703b0ed9f974dca976f39ec5627b9b1b5"
+ }
+}

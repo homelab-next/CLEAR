@@ -21,7 +21,8 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import adapters, afteraction, answer, answers, candidates, catalogue, checks, contract, derive, describe, grounding, ledger
+from . import adapters, afteraction, answer, answers, candidates, catalogue, checks, context_cli, contract, derive, describe
+from . import grounding, ledger
 from . import improvement, lint, proclib, procedure, record
 from . import approval as approving
 from . import reference as reference_
@@ -1052,7 +1053,7 @@ def wants_answer(args):
 
 def _paths_of(args):
     """What the caller typed for a folder or a file: the answer never repeats one."""
-    names = ("data", "folder", "record", "plan", "ledger", "out", "sources", "file", "old", "new")
+    names = ("data", "folder", "record", "plan", "ledger", "out", "sources", "file", "old", "new", "context", "dir")
     return sorted({str(v) for n in names if isinstance(v := getattr(args, n, None), str) and len(v) > 1},
                   key=len, reverse=True)
 
@@ -1159,25 +1160,34 @@ def refuse_arguments(argv, message):
     command = words[0] if words and words[0] in COMMANDS else "unknown"
     if command in ("record", "improvement") and words[1:2] in (["check"], ["show"]):
         command = f"{command} {words[1]}"
+    if command == "context" and f"context {words[1:2] and words[1]}" in {c["name"] for c in describe.COMMANDS}:
+        command = f"context {words[1]}"
     flags = [word.split("=", 1)[0] for word in argv if word.startswith("--") and len(word) > 2]
     # a flag may be shortened, so any beginning of a private one counts
-    private = command.startswith(("record", "improvement")) or command == "candidates" \
+    private = command.startswith(("record", "improvement", "context")) or command == "candidates" \
         or any(name.startswith(flag) for flag in flags for name in ("--data", "--sources"))
     emit(contract.failure(command, "unknown-argument", without_values(message)[:600], private=private))
     return contract.ERRORS["unknown-argument"]
 
 
 COMMANDS = ("get", "action", "list", "check", "describe", "catalogue", "hash", "intake", "candidates", "plan", "lint",
-            "next", "diff", "approval", "handover", "scenarios", "research", "record", "improvement", "afteraction")
+            "next", "diff", "approval", "handover", "scenarios", "research", "record", "improvement", "afteraction",
+            "context")
+
+
+CONTEXT_HELP = ("your one private folder (also FAMILY_PRIVATE_DIR): its pack and its clear/ subfolder only; it adds "
+                "caution and annotation and never lowers a status, a gate or an order")
 
 
 def parser(kind=argparse.ArgumentParser):
     top = kind(prog="clearplan",
                                   description="Response modules for MITRE ATT&CK techniques. It plans; it never acts.")
     top.add_argument("--data", help="a data folder other than the package's")
+    top.add_argument("--context", help=CONTEXT_HELP)
     # --data is taken before or after the command; the command's own must not overwrite one given before it
     shared = kind(add_help=False)
     shared.add_argument("--data", default=argparse.SUPPRESS, help="a data folder other than the package's")
+    shared.add_argument("--context", default=argparse.SUPPRESS, help=CONTEXT_HELP)
     commands = top.add_subparsers(dest="command", required=True)
 
     def command(name, **kwargs):
@@ -1342,6 +1352,32 @@ def parser(kind=argparse.ArgumentParser):
             one_.add_argument("--outcome", required=True, choices=proclib.OUTCOMES)
             one_.add_argument("--date", required=True, help="YYYY-MM-DD")
             one_.add_argument("--version", required=True)
+    gathered = command("context", help="bring what you have: a private folder of plans, lists and guidance")
+    parts = gathered.add_subparsers(dest="action", required=True)
+    for name, text in (("new", "print the commented template of a context file, or of a proposal for one part"),
+                       ("intake", "copy text and Markdown into DIR/sources/ with a manifest and locators"),
+                       ("candidates", "what code finds in the sources: technique IDs"),
+                       ("brief", "a library-brief/1 for an interpreter, for one part"),
+                       ("check", "check context.toml, or a proposal FILE, item by item"),
+                       ("show", "the pack as CLEAR reads it"),
+                       ("accept", "a person's act: record an acceptance of items, by hash")):
+        part = parts.add_parser(name, parents=[shared], help=text)
+        part.add_argument("--json", action="store_true", help="as a library-answer/1")
+        if name == "new":
+            part.add_argument("--mode", help="a proposal for one part: " + ", ".join(describe.CONTEXT_MODES))
+            continue
+        part.add_argument("dir", help="the context folder")
+        if name == "intake":
+            part.add_argument("files", nargs="+")
+        elif name == "brief":
+            part.add_argument("--mode", required=True, help=", ".join(describe.CONTEXT_MODES))
+            part.add_argument("--page", type=int, default=1)
+        elif name == "check":
+            part.add_argument("file", nargs="?", help="a proposal, or a context file; default: the folder's own")
+        elif name == "accept":
+            part.add_argument("items", nargs="+")
+            part.add_argument("--by", required=True, help="person:name")
+            part.add_argument("--date", required=True, help="YYYY-MM-DD")
     of_record = command("record", help="the incident record")
     steps = of_record.add_subparsers(dest="step", required=True)
 
@@ -1405,6 +1441,8 @@ def main(argv=None):
                 for line in binding_commands(Library(args.data), args):
                     print(line)
             return 1 if problems else 0
+        if args.command == "context":
+            return context_cli.run(args, emit)
         if args.command == "describe":
             # before a library: it reads no data folder
             emit(describe.build())

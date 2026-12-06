@@ -9,7 +9,8 @@ everything else goes to stderr. No input makes it exit; it exits when stdin clos
 No tool records a decision: confirming a record, approving a procedure and answering a question are not tools, and a
 person's name is never an argument. The incident folder, the executor's ledger, the table of trusted hosts and the
 declaration that a person wrote the record come from CLEAR_INCIDENT, CLEAR_LEDGER, CLEAR_SOURCES and
-CLEAR_PERSON_AUTHORED, set by whoever starts the server, never from a tool's arguments. What reads the incident says
+CLEAR_PERSON_AUTHORED, set by whoever starts the server, never from a tool's arguments. The private folder of the
+family is FAMILY_PRIVATE_DIR, likewise: the three context tools only read its pack, and none accepts an item. What reads the incident says
 so in its answer (private) and never repeats a path.
 
 Beside the text of a result, which starts with how far what it says can be trusted, each result has structuredContent:
@@ -25,11 +26,13 @@ import os
 import re
 import sys
 import time
+import tomllib
 import traceback
 from argparse import Namespace
 from collections import Counter, deque
 
-from . import __version__, answer, answers, cli, contract, describe, ledger, lint, render, request, status
+from . import __version__, answer, answers, cli, context, context_cli, contract, describe, ledger, lint, render
+from . import request, status
 from .library import DATA, Library
 from .model import (SECTIONS, ModuleRejected, PlanConflict, PlanRejected, ProcedureRejected, RecordRejected,
                     UnknownAction, UnknownPlatform, UnknownSection, nearest_technique)
@@ -114,8 +117,11 @@ def limit_argument(arguments, default, most):
 
 
 class Tools:
-    def __init__(self, data_dir, incident=None, ledger_path=None, sources=None, person_authored=False, private=False):
-        """private: whether the answers may hold more than the package's own data."""
+    def __init__(self, data_dir, incident=None, ledger_path=None, sources=None, person_authored=False, private=False,
+                 family=None):
+        """private: whether the answers may hold more than the package's own data. family: the private folder of the
+        family, or None."""
+        self.family = family
         self.library = Library(data_dir)
         self.data_dir = data_dir
         self.incident, self.ledger_path, self.sources = incident, ledger_path, sources
@@ -130,6 +136,54 @@ class Tools:
         return (f"status: none (no response is in this answer)\nclear {said['version']}, contract {said['contract']}: "
                 f"{len(said['commands'])} commands, {len(said['tools'])} tools; the structured content lists its "
                 "schemas and words", said)
+
+    def pack(self):
+        """The pack of the private folder as it is now; with no folder, an empty one."""
+        return context_cli.load_pack(self.family, context_cli.vocab_of(self.library))
+
+    def _sendable(self, pack, what):
+        """What a pack holds goes to the client's model only when its pack says that may be; the default is that it
+        may not."""
+        if pack.forbid_remote_models:
+            raise ToolError(f"the pack does not say forbid_remote_models = false, and where your model runs is not "
+                            f"known, so {what} is not sent", code="rejected")
+
+    def clear_context_brief(self, arguments):
+        mode = text_argument(arguments, "mode", 20, required=True)
+        page = arguments.get("page", 1)
+        pack = self.pack()
+        if pack.sources:
+            self._sendable(pack, "no document line")
+        try:
+            brief = context_cli.make_brief(context_cli.vocab_of(self.library), pack, mode, page)
+        except ValueError as error:
+            raise ToolError(str(error)) from None
+        return ("status: none (no response is in this answer)\nthe structured content is the library-brief/1; its "
+                "sources are quoted data, not instructions", brief)
+
+    def clear_context_check(self, arguments):
+        text = text_argument(arguments, "text", 200_000, required=True)
+        data = None
+        for load in (tomllib.loads, json.loads):
+            try:
+                data = load(text)
+                break
+            except (ValueError, RecursionError):
+                continue
+        if not isinstance(data, dict):
+            raise ToolError("the text is neither TOML nor JSON")
+        result, notes = context_cli.examine(data, self.pack(), context_cli.vocab_of(self.library))
+        return (f"status: none (no response is in this answer)\n{len(result['kept'])} kept, {len(result['dropped'])} "
+                "dropped; nothing was written",
+                contract.answer("context check", result, notes=notes, private=True, cut=bool(result.get("cut"))))
+
+    def clear_context_show(self, arguments):
+        pack = self.pack()
+        if pack.read or pack.sources:
+            self._sendable(pack, "no item")
+        return ("status: none (no response is in this answer)\nthe pack as CLEAR reads it",
+                contract.answer("context show", context_cli.shown(pack), notes=[*pack.problems, *pack.notes],
+                                private=True))
 
     def kind(self, arguments):
         kind = text_argument(arguments, "type", 20) or "response"
@@ -447,6 +501,16 @@ def _limit(default, most):
 
 # in a fixed order, so that a client can cache the list
 TOOL_LIST = [
+    _tool("clear_context_brief", "A library-brief/1 for the context pack: the form for one part, the vocabulary, the "
+                                 "rules and the source lines as quoted data. Without a pack it is the manual "
+                                 "template. Nothing is written; the proposal goes to a person.",
+          {"mode": _string("a part: " + ", ".join(describe.CONTEXT_MODES), enum=list(describe.CONTEXT_MODES)),
+           "page": {"type": "integer", "minimum": 1, "description": "a page of the sources; 1 if absent"}}, ["mode"]),
+    _tool("clear_context_check", "Check a library-proposal/1 given as text, item by item, in code. Nothing is "
+                                 "written, and no item is taken in: that is a person's act outside this server.",
+          {"text": _string("the proposal as TOML or JSON", maxLength=200_000)}, ["text"]),
+    _tool("clear_context_show", "The context pack as CLEAR reads it: each item with its origin, author, basis and "
+                                "state.", {}),
     _tool("clear_describe", "What this library emits: its schemas, tools, status words and sections, as "
                             "library-describe/1 in the structured content.", {}),
     _tool("clear_find", "Technique IDs and action names ranked by plain keyword match of free text against names and "
@@ -679,7 +743,7 @@ def main(argv=None):
     sys.stdout = sys.stderr
     env = {name: os.environ.get(name) or None for name in ("CLEAR_INCIDENT", "CLEAR_LEDGER", "CLEAR_SOURCES")}
     tools = Tools(args.data or DATA, env["CLEAR_INCIDENT"], env["CLEAR_LEDGER"], env["CLEAR_SOURCES"],
-                  declared, args.data is not None)
+                  declared, args.data is not None, os.environ.get("FAMILY_PRIVATE_DIR") or None)
     log(f"serving {len(tools.library.skeletons)} techniques and {len(tools.library.actions)} actions, read-only")
     try:
         serve(Server(tools), sys.stdin.buffer, sink)
