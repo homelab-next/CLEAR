@@ -15,6 +15,7 @@ import ast
 import dataclasses
 import datetime
 import re
+import tomllib
 
 from . import derive, lint_research
 from . import record as records
@@ -533,6 +534,44 @@ class _Plan:
                             default=0)
             if GATE.get(str(group.get("gate")), -1) < strictest:
                 out.append(f"I11 the group {name}: its gate is below its members'")
+        return out
+
+    def i49_severity(self):
+        """Severity only adds caution. Read again from the record and rules/severity.toml, with no help from the planner:
+        the plan states the severity the record's factors give, and no step that changes something has a gate below
+        the floor of that severity."""
+        path = self.library.data_dir / "rules" / "severity.toml"
+        try:
+            table = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+            bands = sorted(table["band"], key=lambda b: b["from"]) if table else []
+            declared = self.data.get("declared")
+            word = table["default"] if table else "LOW"
+            score = 0
+            if declared is not None and table:
+                for name, value in self.data.get("risk", {}).items():
+                    score += table["factor"][name]["points"][value]
+                for band in bands:
+                    if score >= band["from"] and [b["word"] for b in bands].index(band["word"]) \
+                            > [b["word"] for b in bands].index(word):
+                        word = band["word"]
+            floor = table["effect"][word]["gate_floor"] if table else "none"
+        except (OSError, ValueError, KeyError, TypeError, LookupError) as error:
+            return [f"I49 the severity cannot be read again: {str(error)[:200]}"]
+        out = []
+        found = self.plan.get("declaration")
+        if found is None:
+            if word != (table["default"] if table else "LOW"):
+                out.append("I49 the plan does not state the declaration and severity of the record")
+        else:
+            if not isinstance(found, dict) or found.get("severity") != word or found.get("declared") != (declared is not None):
+                out.append(f"I49 the severity of the plan is not {word}, which the record and rules/severity.toml give")
+            elif declared is not None and any(found.get(k) != declared.get(k) for k in ("by", "at", "category")):
+                out.append("I49 the declaration in the plan is not the record's")
+        for sid, step in sorted(self.steps.items()):
+            action = self.action(sid)
+            if action is not None and action.effect != "read-only" \
+                    and GATE.get(str(step.get("gate")), -1) < GATE[floor]:
+                out.append(f"I49 {sid}: the severity {word} needs a gate of at least {floor}")
         return out
 
     def borne_out(self, sid):

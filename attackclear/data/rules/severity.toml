@@ -1,0 +1,80 @@
+# How a declared incident's severity is computed, and what each severity adds. This file is data: tweak the words, the
+# points, the bands and the effects here. Severity only ever adds caution: a stronger word never has a lower gate floor
+# or a looser deadline than a weaker one, and no effect changes any ordering rule. An incident that is not declared gets
+# the default word, and the default word's effects apply.
+author = "claude-sonnet-5-5"
+
+# the word that applies when nothing is declared
+default = "LOW"
+
+# the six risk factors of NIST SP 800-61r3 (RS.MA N2): asset criticality, functional impact, data impact, stage of
+# observed activity, threat actor characterization, recoverability. Each word of a factor scores points; a factor the
+# record does not state scores none.
+[factor.asset_criticality.points]
+low = 0
+moderate = 1
+high = 2
+critical = 3
+
+[factor.functional_impact.points]
+none = 0
+low = 1
+moderate = 2
+high = 3
+
+[factor.data_impact.points]
+none = 0
+low = 1
+moderate = 2
+high = 3
+
+[factor.stage.points]
+early = 0
+middle = 1
+late = 2
+
+[factor.actor.points]
+opportunistic = 0
+targeted = 1
+advanced = 2
+
+[factor.recoverability.points]
+regular = 0
+supplemented = 1
+extended = 2
+not-recoverable = 3
+
+# the words, weakest first: a word applies from its score upward
+[[band]]
+word = "LOW"
+from = 0
+
+[[band]]
+word = "MODERATE"
+from = 4
+
+[[band]]
+word = "HIGH"
+from = 8
+
+[[band]]
+word = "CRITICAL"
+from = 12
+
+# gate_floor: the least gate of a step that changes anything (a step that only reads is never touched)
+# deadline_percent: how much of an obligation's hours a communications decision point is given
+[effect.LOW]
+gate_floor = "none"
+deadline_percent = 100
+
+[effect.MODERATE]
+gate_floor = "approve"
+deadline_percent = 100
+
+[effect.HIGH]
+gate_floor = "two-person"
+deadline_percent = 75
+
+[effect.CRITICAL]
+gate_floor = "two-person"
+deadline_percent = 50

@@ -786,6 +786,63 @@ def _question_problems(data):
     return out
 
 
+SEVERITY = "severity"
+_SEVERITY_WORD = re.compile(r"[A-Z][A-Z0-9-]{1,19}")
+
+
+def severity_problems(data):
+    """What is wrong with rules/severity.toml. Severity only adds caution, so a file whose stronger word has a lower
+    gate floor or a longer deadline than a weaker one is refused."""
+    from .model import GATES, RISK
+    out = []
+    _unknown(data, ("author", "default", "factor", "band", "effect"), "", out)
+    factors = data.get("factor", {})
+    if not isinstance(factors, dict):
+        return ["factor must be a table"]
+    for name in RISK:
+        points = factors.get(name, {}).get("points") if isinstance(factors.get(name), dict) else None
+        if not isinstance(points, dict) or sorted(points) != sorted(RISK[name]):
+            out.append(f"factor {name} points must score exactly: {', '.join(RISK[name])}")
+        elif not all(type(v) is int and 0 <= v <= 100 for v in points.values()):
+            out.append(f"factor {name} points must be whole numbers from 0 to 100")
+        elif [points[w] for w in RISK[name]] != sorted(points.values()):
+            out.append(f"factor {name}: a more worrying word never scores fewer points")
+    out += [f"unknown factor {name!r}" for name in factors if name not in RISK]
+    bands = [row for _, row in _rows(data, "band", ("word", "from"), out)]
+    words = [row.get("word") for row in bands]
+    if not bands:
+        return [*out, "no band"]
+    if not all(isinstance(w, str) and _SEVERITY_WORD.fullmatch(w) for w in words) or len(set(words)) != len(words):
+        out.append("band word must be upper case, up to 20 characters, each different")
+    starts = [row.get("from") for row in bands]
+    if not all(type(v) is int and v >= 0 for v in starts) or starts != sorted(set(starts)) or starts[0] != 0:
+        out.append("band from must be whole numbers, rising, the first 0")
+    effects = data.get("effect", {})
+    if not isinstance(effects, dict) or sorted(effects) != sorted(w for w in words if isinstance(w, str)):
+        return [*out, "there must be one effect for each word"]
+    if data.get("default") not in words:
+        out.append("default must be one of the words")
+    floor, percent = 0, 100
+    for word in words:
+        row = effects[word]
+        if not isinstance(row, dict):
+            out.append(f"effect {word} must be a table")
+            continue
+        _unknown(row, ("gate_floor", "deadline_percent"), f" in effect {word}", out)
+        _one_of(row, "gate_floor", GATES, out, f"effect {word} gate_floor")
+        if type(row.get("deadline_percent")) is not int or not 1 <= row["deadline_percent"] <= 100:
+            out.append(f"effect {word} deadline_percent must be a whole number from 1 to 100")
+            continue
+        if row.get("gate_floor") in GATES:
+            if GATES.index(row["gate_floor"]) < floor:
+                out.append(f"effect {word}: a stronger word never has a lower gate floor")
+            floor = max(floor, GATES.index(row["gate_floor"]))
+        if row["deadline_percent"] > percent:
+            out.append(f"effect {word}: a stronger word never has a longer deadline")
+        percent = min(percent, row["deadline_percent"])
+    return out
+
+
 def _research_problems(data):
     out = []
     _unknown(data, ("author", "handling", "must_answer", "placeholders", "least", "limits"), "", out)
@@ -892,8 +949,10 @@ def rules_problems(data_dir, actions):
                    "questions": _question_problems}
     problems_of[RESEARCH] = _research_problems
     problems_of[SOURCES] = sources_problems
+    problems_of[SEVERITY] = severity_problems
     problems_of[DANGER_TABLE] = danger_problems
-    out = _folder(data_dir, "rules", (*RULE_FILES, RESEARCH, SOURCES, DANGER_TABLE), "not a rules file",
+    out = _folder(data_dir, "rules", (*RULE_FILES, RESEARCH, SOURCES, DANGER_TABLE, SEVERITY),
+                  "not a rules file",
                   lambda name, data: problems_of[name](data) + _denied(data))
     order, _ = load(data_dir / "rules" / "order.toml") if (data_dir / "rules" / "order.toml").is_file() else ({}, None)
     path = data_dir / "rules" / "questions.toml"

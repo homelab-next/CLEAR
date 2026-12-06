@@ -55,6 +55,16 @@ PERSISTENCE_KINDS = ("scheduled-task", "service", "autostart", "account", "key-o
 DEVICE_FUNCTIONS = ("workstation", "server", "directory", "management", "network-device")
 USER_TYPES = ("person", "admin", "service", "break-glass")
 STRATEGIES = ("contain-first", "scope-first")
+# the incident types of NIST SP 800-61r3 RS.MA-03.R1, and an insider
+CATEGORIES = ("data-breach", "ransomware", "account-takeover", "denial-of-service", "insider", "other")
+DECLARED_STATUS = ("declared", "contained", "recovered", "closed")
+# the risk factors of RS.MA N2, each with its words from the least to the most worrying; rules/severity.toml scores them
+RISK = {"asset_criticality": ("low", "moderate", "high", "critical"),
+        "functional_impact": ("none", "low", "moderate", "high"),
+        "data_impact": ("none", "low", "moderate", "high"),
+        "stage": ("early", "middle", "late"),
+        "actor": ("opportunistic", "targeted", "advanced"),
+        "recoverability": ("regular", "supplemented", "extended", "not-recoverable")}
 PROTECTED_KINDS = ("user", "device", "resource", "endpoint")
 
 SECTIONS = ("summary", "mitigations", "residue", "uses", "implies", "locate", "harden", "assess", "blind", "sources")

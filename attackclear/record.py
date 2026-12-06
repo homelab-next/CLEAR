@@ -12,7 +12,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from .model import (ANSWERS, BASES, DATASET_KINDS, DEVICE_FUNCTIONS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES,
+from .model import (ANSWERS, BASES, CATEGORIES, DECLARED_STATUS, RISK, DATASET_KINDS, DEVICE_FUNCTIONS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES,
                     IDENTITY_ROLES, PERSISTENCE_KINDS, PRODUCT_ROLES, PROTECTED_KINDS, QUESTIONS, STANDINGS, STRATEGIES,
                     USER_TYPES, RecordRejected,
                     nearest_technique)
@@ -89,7 +89,9 @@ VOCABULARIES = {("device", "function"): DEVICE_FUNCTIONS, ("user", "type"): USER
                 ("finding", "standing"): STANDINGS, ("technique", "standing"): TECHNIQUE_STANDINGS,
                 ("protected", "kind"): PROTECTED_KINDS, ("dataset", "kind"): DATASET_KINDS, ("product", "role"): PRODUCT_ROLES}
 # proposed_by: the models whose proposals the record holds; whatever took a model's answer into it names the model
-TOP = ("schema", "id", "author", "proposed_by", "strategy", "strategy_by", "strategy_why", "answers", *TABLES)
+TOP = ("schema", "id", "author", "proposed_by", "strategy", "strategy_by", "strategy_why", "answers", "declared", "risk",
+       *TABLES)
+DECLARED_KEYS = ("by", "at", "category", "status")
 ANSWER_KEYS = tuple(k for q in QUESTIONS for k in (q, f"{q}_at", f"{q}_by"))
 
 
@@ -292,6 +294,42 @@ def _answers(data, out):
         out.append("strategy scope-first is refused while active_harm is yes")
 
 
+def _declaration(data, out):
+    """The declaration (who, when, what kind, where it stands) and the risk factors: both optional, and nothing is
+    required because of them."""
+    declared = data.get("declared")
+    if declared is not None:
+        if not isinstance(declared, dict):
+            out.append("declared must be a table")
+        else:
+            row = _typed(declared, _spec(*DECLARED_KEYS), "declared", out)
+            _need(row, ("by", "at", "category"), "declared", out)
+            if "by" in row and (not principal.sound(row["by"]) or principal.kind_of(row["by"]) == "model"):
+                out.append("declared: by is a person's name; a model does not declare an incident")
+            if "at" in row and not _utc(row["at"]):
+                out.append(f"declared: at {_short(row['at'])} is not ISO-8601 UTC with Z")
+            _vocabulary("declared", row, "category", "declared", out, CATEGORIES)
+            _vocabulary("declared", row, "status", "declared", out, DECLARED_STATUS)
+    risk = data.get("risk")
+    if risk is not None:
+        if not isinstance(risk, dict):
+            out.append("risk must be a table")
+        else:
+            row = _typed(risk, _spec(*RISK), "risk", out)
+            for name, value in row.items():
+                _vocabulary("risk", row, name, "risk", out, RISK[name])
+
+
+def _utc(value):
+    try:
+        if not _TIME.fullmatch(value):
+            raise ValueError
+        datetime.datetime.fromisoformat(value[:-1] + "+00:00")
+        return True
+    except (ValueError, TypeError):
+        return False
+
+
 def _unrowed(rows, skeletons, out):
     """A technique named on a finding that still stands, and by no [[technique]] row: no response of it would be read.
     The problem holds the row to add."""
@@ -457,6 +495,7 @@ def problems(data, skeletons, actions):
         _locators(row, where, out)
 
     _answers(data, out)
+    _declaration(data, out)
     return out
 
 
@@ -523,6 +562,14 @@ author = "your name"
 #                                 # account, or whether it happened; counts once a person confirms the record
 # [[protected]]                   # kind ({", ".join(PROTECTED_KINDS)}), name, why, at or by
 # [[ignored]]                     # value, why, at: something in a source that is not part of the incident
+
+# [declared]                      # a person declares the incident; nothing else needs it
+# by = "your name"
+# at = "2026-01-01T00:00:00Z"     # UTC
+# category = "other"              # {", ".join(CATEGORIES)}
+# status = "declared"             # {", ".join(DECLARED_STATUS)}
+# [risk]                          # what the severity is computed from (rules/severity.toml); state any of them
+{chr(10).join(f"# {name} = " + chr(34) + words[0] + chr(34) + f"   # {', '.join(words)}" for name, words in RISK.items())}
 
 # [answers]                       # yes, no or unknown (the default); yes and no need <question>_at or <question>_by
 {chr(10).join(f"# {question} = " + chr(34) + "unknown" + chr(34) for question in QUESTIONS)}
@@ -594,6 +641,17 @@ class Record:
         if question not in QUESTIONS:
             raise ValueError(f"unknown question {question!r}")
         return self._data.get("answers", {}).get(question, "unknown")
+
+    @property
+    def declared(self):
+        """The declaration {"by", "at", "category", "status"} (status "declared" where it says none), or None."""
+        found = self._data.get("declared")
+        return None if found is None else {"status": "declared", **copy.deepcopy(found)}
+
+    @property
+    def risk(self):
+        """The risk factors that are stated, {factor: word}."""
+        return copy.deepcopy(self._data.get("risk", {}))
 
     def techniques(self):
         return copy.deepcopy(sorted(self._data.get("technique", []), key=lambda t: (t["id"], t["platform"], _compact(t))))

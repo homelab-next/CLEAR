@@ -199,6 +199,29 @@ unchecked (kind `endpoint`). They come from the record or from the environment's
 - **A finding below `confirmed`** yields read-only and reversible steps freely; a step that is destructive or not
   fully reversible waits behind a decision that names the finding.
 
+### 1.6 Declaring the incident, and severity
+NIST SP 800-61r3 asks that "Incidents are declared when adverse events meet the defined incident criteria" (DE.AE-08),
+that triage and recovery be "based on a set of risk evaluation factors" (RS.MA.R2), and names them in RS.MA N2: "asset
+criticality, functional impact ..., data impact ..., stage of observed activity, threat actor characterization, and
+recoverability". The record may carry both, and nothing requires either.
+
+- **`[declared]`**: `by` (a person; a model does not declare), `at` (UTC), `category` (`data-breach`, `ransomware`,
+  `account-takeover`, `denial-of-service`, `insider`, `other`) and `status` (`declared`, `contained`, `recovered`,
+  `closed`; `declared` where it says none).
+- **`[risk]`**: any of the six factors, each a word of a closed list (`model.RISK`).
+- **`rules/severity.toml`** scores each word, turns the sum into one of four words (`LOW`, `MODERATE`, `HIGH`,
+  `CRITICAL`: the owner's, tweakable in the file) and gives each word an effect. `severity.compute` is a pure function
+  of the declaration, the factors and that table. `plan.declaration` says what was declared, the score, which factors
+  were not stated and which gates severity raised.
+- **Severity only adds caution.** Its effects are a gate floor for a step that changes something (`HIGH` and
+  `CRITICAL`: two people) and a share of an obligation's hours that a communications decision point is given (design
+  1.7). It changes no ordering rule, edge or decision and removes no gate. `checks.severity_problems` refuses a file in
+  which a stronger word has a lower gate floor or a longer deadline. The linter reads the record and the file again by
+  itself and refuses a plan whose severity is not the one they give or whose gate is below the floor (I49).
+- **Not declared**: the plan is made as before. Its header says "not declared" and names the default word (`LOW`, in
+  the file), which adds no caution. Risk factors without a declaration are not computed from. No file, no severity:
+  the same default, said so.
+
 ---
 
 ## 2. Order of operations

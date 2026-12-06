@@ -24,6 +24,7 @@ class Rules:
     always: list
     questions: dict
     roles: dict
+    severity: dict = None   # rules/severity.toml, or None where there is none
 
 
 def load(data_dir):
@@ -49,7 +50,9 @@ def load(data_dir):
     defaults = sorted(({**row, "finding": kind} for row in files["select"].get("default", [])
                        for kind in (row["finding"] if isinstance(row["finding"], list) else [row["finding"]])),
                       key=lambda r: (r["finding"], r["target"], r["action"], r.get("when", [])))
-    return Rules(order, defaults, always, questions, files["roles"].get("role", {}))
+    optional = data_dir / "rules" / "severity.toml"
+    severity = checks.load(optional)[0] if optional.is_file() else None
+    return Rules(order, defaults, always, questions, files["roles"].get("role", {}), severity)
 
 
 def holds(rule, record, implied=()):

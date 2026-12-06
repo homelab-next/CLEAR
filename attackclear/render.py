@@ -69,6 +69,18 @@ def _incomplete(plan):
               f"(see {ident(r['decision'])})" for r in rows), ""]
 
 
+def _declaration(plan):
+    found = plan.get("declaration")
+    if not found:
+        return []
+    if not found["declared"]:
+        return [f"- incident: {plain(found['note'])}"]
+    raised = len(found["raised_gates"])
+    return [f"- incident: declared by {inert(found['by'])} at {inert(found['at'])}, {plain(found['category'])}, "
+            f"{plain(found['status'])}",
+            f"- severity: {plain(found['severity'])} ({plain(found['note'])}); gates raised: {raised}"]
+
+
 def _header(plan):
     standing = plan["standing"]
     counts = ", ".join(f"{n} {name}" for name, n in sorted(standing["counts"].items()))
@@ -81,6 +93,7 @@ def _header(plan):
         f"- ATT&CK: {plain(plan['attack_version'])}",
         f"- binding: {binding}",
         f"- strategy: {plain(plan['strategy'])}",
+        *_declaration(plan),
         f"- earliest known compromise: {inert(plan['earliest_compromise'] or 'not known')}",
         f"- rests on: {counts}; weakest: {standing['weakest']}; rules: {standing['rules']}",
         f"- plan: {plan['sha256']}", "",

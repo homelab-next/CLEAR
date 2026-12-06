@@ -123,6 +123,11 @@ class Fuzz(unittest.TestCase):
             data = randomrecords.valid(seed, self.library)
             if data is None:
                 continue
+            if seed % 3 == 0:
+                # a declared, high-severity incident: the order must hold all the same
+                data["declared"] = {"by": "person:p", "at": "2026-03-03T10:00:00Z", "category": "ransomware"}
+                data["risk"] = {"functional_impact": "high", "data_impact": "high", "asset_criticality": "critical",
+                                "recoverability": "not-recoverable"}
             confirmation = {"record_sha256": record.sha256(data), "by": "p"} if seed % 2 else None
             try:
                 found = plan.build(record.Record(data), self.library, confirmed=confirmation)

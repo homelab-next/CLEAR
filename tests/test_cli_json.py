@@ -243,7 +243,7 @@ class TextIsUnchanged(unittest.TestCase):
         ("action", "isolate-host"): "5a0a060b3311114d",
         ("list", "--tactic", "persistence"): "bf6724298ab02804",
         ("hash", "T1003.001"): "1af98b4ca9c5a7b5",
-        ("hash", "--rules"): "4da605a6ea5db2de",
+        ("hash", "--rules"): "1100e23a2177b4fc",
         ("record", "show", INCIDENT): "f449fa650d37e5bc",
         ("record", "check", INCIDENT, "--person-authored"): "535a378a0318de9a",
         ("candidates", INCIDENT): "655daccb6b48996d",

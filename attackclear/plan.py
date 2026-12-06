@@ -13,7 +13,7 @@ import hashlib
 import json
 import re
 
-from . import __version__, derive, handover, lint, order, procedure, request, rules, select, status
+from . import __version__, derive, handover, lint, order, procedure, request, rules, select, severity, status
 from . import record as records
 from .model import PHASES, PlanRejected, same
 
@@ -296,10 +296,14 @@ def _answers_for(step, library):
 
 
 def _step(step, library, record, implied, binding, ordered, waves, held, group_of, earliest, store, labels,
-          procedures, requests):
+          procedures, requests, floor="none", raised=None):
     action = library.actions[step.action]
     if step.id in labels:
         action = dataclasses.replace(action, effect=labels[step.id][0], reversible=labels[step.id][1])
+    base = gate(action, step.id in ordered.protected, step.id in ordered.wide)
+    final = severity.raised(base, action.effect, floor)
+    if final != base and raised is not None:
+        raised.append(step.id)
     bindings = (binding or {}).get("action", {})
     bound, theirs = bindings.get(step.action), bindings.get(_answers_for(step, library))
     if bound and theirs:
@@ -314,7 +318,8 @@ def _step(step, library, record, implied, binding, ordered, waves, held, group_o
         "procedure": {"runbook": store.runbook(step.action)}
         if procedure.procedural(action) and store.runbook(step.action)
         else _taken(step, library, record, procedures[step.id], requests, action) if step.id in procedures else None,
-        "wave": waves[step.id], "gate": gate(action, step.id in ordered.protected, step.id in ordered.wide), "group": group_of.get(step.id),
+        "wave": waves[step.id],
+        "gate": final, "group": group_of.get(step.id),
         "after": ordered.graph.before(step.id), "how": dict(bound) if bound else None, "because": step.because,
         "evidence": _evidence(record, implied, step.because), "standing": step.standing,
         "status": status.of_action(library, step.action), "responses": _statuses(library, record, step.because),
@@ -322,6 +327,16 @@ def _step(step, library, record, implied, binding, ordered, waves, held, group_o
         # R14: whatever point is chosen to restore from must be earlier than this; null: not known
         "restore_before": earliest if "restore" in action.classes else None,
     }
+
+
+def _declaration(record, found, effects, raised):
+    """The header's account of the declaration, the severity and what the severity added."""
+    declared = record.declared or {}
+    return {"declared": found["declared"], "by": declared.get("by"), "at": declared.get("at"),
+            "category": declared.get("category"), "status": declared.get("status"),
+            "severity": found["severity"], "score": found["score"], "points": found["points"],
+            "not_stated": found["not_stated"], "gate_floor": effects["gate_floor"],
+            "deadline_percent": effects["deadline_percent"], "raised_gates": sorted(raised), "note": found["note"]}
 
 
 def _standing(library, steps):
@@ -395,12 +410,16 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
     where = {"incident": store.incident, "sources": store.sources, "models": store.models,
              "reference": store.reference, "effects": store.effects, "library": store.library}
 
+    declaration = severity.compute(record.declared, record.risk, loaded.severity)
+    effects = severity.effect(loaded.severity, declaration["severity"])
+
     def assemble(incomplete):
         _blocks(ordered)
         waves = ordered.graph.waves()
         group_of = {member: g["id"] for g in ordered.groups for member in g["members"]}
+        raised = []
         made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of, earliest, store, labels,
-                      procedures, requests)
+                      procedures, requests, effects["gate_floor"], raised)
                 for s in ordered.steps]
         made.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
         gates = {s["id"]: s["gate"] for s in made}
@@ -422,6 +441,7 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
             "binding": binding_name,
             "binding_sha256": None if binding_name is None else library.binding_hash(binding_name),
             "strategy": record.strategy,
+            "declaration": _declaration(record, declaration, effects, raised),
             "earliest_compromise": earliest,
             "min_status": min_status,
             "standing": _standing(library, made),

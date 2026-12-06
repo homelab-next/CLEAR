@@ -46,6 +46,9 @@ data folder you would run.
 ## Status
 
 ### What is built
+- Optional incident declaration and risk factors in the record, and `rules/severity.toml` (LOW, MODERATE, HIGH, CRITICAL)
+  computing a severity that only adds caution: more approvers on steps that change something, never a changed order
+  (design 1.6, I49). Not declared: the plan says so and names the default.
 - The planner: an incident record in, an ordered plan out (design 2; rules R01 to R24, invariants I01 to I44), with
   the linter written apart from it and the plan byte-identical on every run.
 - Response modules for 20 ATT&CK techniques and 63 actions, all `drafted` (a model wrote them; no person has reviewed
