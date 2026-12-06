@@ -23,6 +23,8 @@ TITLES = {"summary": "Summary", "mitigations": "MITRE mitigations", "residue": "
 INCIDENT = "attackclear/data/scenarios/phished-workstation"
 # a plan that carries an approved procedure, so that the shape of a procedure's steps is held too
 PLANNED = "attackclear/data/scenarios/unknown-removal"
+# an invented hand-off record
+IMPROVEMENT = "attackclear/data/improvements/example.toml"
 
 SCHEMAS = {
     "library-catalogue/1": {"private": False, "maps": ["items[].status"],
@@ -55,6 +57,8 @@ COMMANDS = (
      "example": ["record", "check", INCIDENT, "--person-authored", "--json"]},
     {"name": "record show", "emits": contract.ANSWER, "arguments": ["folder", "timeline"],
      "example": ["record", "show", INCIDENT, "--json"]},
+    {"name": "improvement check", "emits": contract.ANSWER, "arguments": ["file", "plan"],
+     "example": ["improvement", "check", IMPROVEMENT, "--json"]},
     {"name": "plan", "emits": "clear-plan/1",
      "arguments": ["folder", "binding", "min-status", "as-of", "sources", "model", "person-authored", "model-author"],
      "example": ["plan", PLANNED, "--json", "--person-authored"]},

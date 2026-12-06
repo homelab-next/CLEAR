@@ -1,0 +1,20 @@
+# An invented improvement record: how the hand-off of what an incident taught looks.
+schema = "improvement/1"
+id = "IMP-EXAMPLE"
+author = "example author"
+library = "clear"
+kind = "comms-gap"
+subject = "comms:regulators"
+plan_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+steps = ["isolate-host@device:ws-0142"]
+ledger = [3]
+lessons = "The notification decision was asked after the containment, when it was asked first in the exercise."
+lacked = "The plan had no decision point for the provider that runs the example mail system."
+
+[[proposal]]
+library = "clear"
+change = "Ask the provider decision point earlier when a mail system is named in the record."
+
+[[proposal]]
+library = "hunt"
+change = "Add the mail-forwarding rule technique to the locate set of the account takeover."

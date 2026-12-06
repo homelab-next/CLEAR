@@ -22,7 +22,7 @@ import traceback
 from pathlib import Path
 
 from . import adapters, answer, answers, candidates, catalogue, checks, contract, derive, describe, grounding, ledger
-from . import lint, proclib, procedure, record
+from . import improvement, lint, proclib, procedure, record
 from . import approval as approving
 from . import reference as reference_
 from . import render, request, scenarios, sources, status, tomlout, trust
@@ -943,6 +943,38 @@ def confirm(args):
     return 0
 
 
+def improvement_new(args):
+    print(improvement.template(args.library, args.kind), end="")
+    return 0
+
+
+def _improvement_read(args):
+    data, why = record.load(args.file)
+    if why is not None:
+        raise ValueError(f"the improvement record: {why}")
+    return data, improvement.problems(data), improvement.notes(
+        data, None if args.plan is None else _plan_file(args.plan)["sha256"])
+
+
+def improvement_check(args):
+    data, found, notes = _improvement_read(args)
+    _problems(found)
+    _notes(notes)
+    if not found:
+        print("clean")
+    return 1 if found else 0
+
+
+def _improvement_json(library, args, private):
+    if args.step == "new":
+        raise ValueError("improvement new prints a template: it has no --json")
+    data, found, notes = _improvement_read(args)
+    if found:
+        return contract.failure("improvement check", "rejected", "the improvement record fails its check",
+                                problems=found, notes=notes, private=True), 1
+    return contract.answer("improvement check", {"record": data, "problems": []}, notes=notes, private=True), 0
+
+
 # --json: the same questions, each answered as one library-answer/1. The MCP server answers with these too.
 
 def _get_json(library, args, private):
@@ -991,17 +1023,17 @@ def _record_json(library, args, private):
 
 
 ANSWERS = {"get": _get_json, "action": _action_json, "list": _list_json, "hash": _hash_json,
-           "candidates": _candidates_json, "record": _record_json}
+           "candidates": _candidates_json, "record": _record_json, "improvement": _improvement_json}
 
 
 def command_name(args):
-    return f"record {args.step}" if args.command == "record" else args.command
+    return f"{args.command} {args.step}" if args.command in ("record", "improvement") else args.command
 
 
 def wants_answer(args):
     """Whether a --json was given to a command that answers with a library-answer/1."""
-    return getattr(args, "json", False) and (args.command in ANSWERS and (args.command != "record"
-                                                                          or args.step in ("check", "show")))
+    return getattr(args, "json", False) and (args.command in ANSWERS and (
+        args.command not in ("record", "improvement") or args.step in ("check", "show")))
 
 
 def _paths_of(args):
@@ -1082,7 +1114,7 @@ def _plan_json(library, args, private):
 
 def answer_json(args):
     # an answer is public only when everything in it can only be the package's own
-    private = args.data is not None or args.command in ("candidates", "record") \
+    private = args.data is not None or args.command in ("candidates", "record", "improvement") \
         or getattr(args, "sources", None) is not None
     return answering(args, ANSWERS[args.command], private)
 
@@ -1111,18 +1143,18 @@ def refuse_arguments(argv, message):
     """Print the unknown-argument answer; the exit code."""
     words = [word for word, before in zip(argv, ["", *argv]) if before != "--data" and not word.startswith("-")]
     command = words[0] if words and words[0] in COMMANDS else "unknown"
-    if command == "record" and words[1:2] in (["check"], ["show"]):
-        command = f"record {words[1]}"
+    if command in ("record", "improvement") and words[1:2] in (["check"], ["show"]):
+        command = f"{command} {words[1]}"
     flags = [word.split("=", 1)[0] for word in argv if word.startswith("--") and len(word) > 2]
     # a flag may be shortened, so any beginning of a private one counts
-    private = command.startswith("record") or command == "candidates" \
+    private = command.startswith(("record", "improvement")) or command == "candidates" \
         or any(name.startswith(flag) for flag in flags for name in ("--data", "--sources"))
     emit(contract.failure(command, "unknown-argument", without_values(message)[:600], private=private))
     return contract.ERRORS["unknown-argument"]
 
 
 COMMANDS = ("get", "action", "list", "check", "describe", "catalogue", "hash", "intake", "candidates", "plan", "lint",
-            "next", "diff", "approval", "handover", "scenarios", "research", "record")
+            "next", "diff", "approval", "handover", "scenarios", "research", "record", "improvement")
 
 
 def parser(kind=argparse.ArgumentParser):
@@ -1316,6 +1348,15 @@ def parser(kind=argparse.ArgumentParser):
     confirmed.add_argument("folder")
     confirmed.add_argument("--by", required=True)
     confirmed.add_argument("--date", required=True, help="YYYY-MM-DD")
+    of_improvement = command("improvement", help="the hand-off record of what an incident taught about a library")
+    parts = of_improvement.add_subparsers(dest="step", required=True)
+    made = parts.add_parser("new", parents=[shared], help="a template to fill in by hand")
+    made.add_argument("--library", choices=improvement.LIBRARIES, default="clear")
+    made.add_argument("--kind", choices=improvement.KINDS, default="plan-defect")
+    looked = parts.add_parser("check", parents=[shared], help="the form of an improvement record")
+    looked.add_argument("file")
+    looked.add_argument("--plan", help="the plan it rests on: a plan that has changed since is a note")
+    looked.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
     for one_ in (checked, confirmed, of_plan, asked):
         one_.add_argument("--person-authored", action="store_true",
                           help="a person wrote it: lifts the rules for a model, for this run")
@@ -1368,6 +1409,8 @@ def main(argv=None):
                   "handover": handed_over, "scenarios": run_scenarios}
         if args.command in others:
             return others[args.command](args)
+        if args.command == "improvement":
+            return {"new": improvement_new, "check": improvement_check}[args.step](args)
         if args.command == "record":
             return {"new": new_record, "draft": draft, "check": check_record, "show": show,
                     "confirm": confirm}[args.step](args)

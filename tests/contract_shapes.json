@@ -30,6 +30,12 @@
   "binding_sha256": [
    "NoneType"
   ],
+  "comms": [
+   "list"
+  ],
+  "comms_note": [
+   "str"
+  ],
   "content_sha256": [
    "str"
   ],
@@ -81,6 +87,9 @@
   "decisions[].options[].blocks[]": [
    "str"
   ],
+  "decisions[].options[].by": [
+   "str"
+  ],
   "decisions[].options[].means": [
    "str"
   ],
@@ -104,6 +113,48 @@
   ],
   "decisions[].why": [
    "str"
+  ],
+  "declaration": [
+   "dict"
+  ],
+  "declaration.at": [
+   "NoneType"
+  ],
+  "declaration.by": [
+   "NoneType"
+  ],
+  "declaration.category": [
+   "NoneType"
+  ],
+  "declaration.deadline_percent": [
+   "int"
+  ],
+  "declaration.declared": [
+   "bool"
+  ],
+  "declaration.gate_floor": [
+   "str"
+  ],
+  "declaration.not_stated": [
+   "list"
+  ],
+  "declaration.note": [
+   "str"
+  ],
+  "declaration.points": [
+   "dict"
+  ],
+  "declaration.raised_gates": [
+   "list"
+  ],
+  "declaration.score": [
+   "int"
+  ],
+  "declaration.severity": [
+   "str"
+  ],
+  "declaration.status": [
+   "NoneType"
   ],
   "done_unmatched": [
    "list"
@@ -299,6 +350,18 @@
   ],
   "record_sha256": [
    "str"
+  ],
+  "recovery_order": [
+   "dict"
+  ],
+  "recovery_order.note": [
+   "str"
+  ],
+  "recovery_order.order": [
+   "list"
+  ],
+  "recovery_order.stated": [
+   "bool"
   ],
   "reference_sha256": [
    "NoneType"
@@ -713,6 +776,12 @@
    "NoneType"
   ],
   "steps[].procedure.steps[].check": [
+   "str"
+  ],
+  "steps[].procedure.steps[].check_by_system": [
+   "dict"
+  ],
+  "steps[].procedure.steps[].check_by_system.ExampleOS Server/12.4": [
    "str"
   ],
   "steps[].procedure.steps[].command": [
@@ -1147,6 +1216,98 @@
    "str"
   ],
   "data.sha256": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 improvement check": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.problems": [
+   "list"
+  ],
+  "data.record": [
+   "dict"
+  ],
+  "data.record.author": [
+   "str"
+  ],
+  "data.record.id": [
+   "str"
+  ],
+  "data.record.kind": [
+   "str"
+  ],
+  "data.record.lacked": [
+   "str"
+  ],
+  "data.record.ledger": [
+   "list"
+  ],
+  "data.record.ledger[]": [
+   "int"
+  ],
+  "data.record.lessons": [
+   "str"
+  ],
+  "data.record.library": [
+   "str"
+  ],
+  "data.record.plan_sha256": [
+   "str"
+  ],
+  "data.record.proposal": [
+   "list"
+  ],
+  "data.record.proposal[]": [
+   "dict"
+  ],
+  "data.record.proposal[].change": [
+   "str"
+  ],
+  "data.record.proposal[].library": [
+   "str"
+  ],
+  "data.record.schema": [
+   "str"
+  ],
+  "data.record.steps": [
+   "list"
+  ],
+  "data.record.steps[]": [
+   "str"
+  ],
+  "data.record.subject": [
    "str"
   ],
   "library": [
@@ -1662,6 +1823,12 @@
   "vocab.action_effect[]": [
    "str"
   ],
+  "vocab.declared_status": [
+   "list"
+  ],
+  "vocab.declared_status[]": [
+   "str"
+  ],
   "vocab.finding_standing": [
    "list"
   ],
@@ -1672,6 +1839,12 @@
    "list"
   ],
   "vocab.gates[]": [
+   "str"
+  ],
+  "vocab.incident_category": [
+   "list"
+  ],
+  "vocab.incident_category[]": [
    "str"
   ],
   "vocab.kinds": [
@@ -1690,6 +1863,51 @@
    "list"
   ],
   "vocab.reversible[]": [
+   "str"
+  ],
+  "vocab.risk_factors": [
+   "dict"
+  ],
+  "vocab.risk_factors.actor": [
+   "list"
+  ],
+  "vocab.risk_factors.actor[]": [
+   "str"
+  ],
+  "vocab.risk_factors.asset_criticality": [
+   "list"
+  ],
+  "vocab.risk_factors.asset_criticality[]": [
+   "str"
+  ],
+  "vocab.risk_factors.data_impact": [
+   "list"
+  ],
+  "vocab.risk_factors.data_impact[]": [
+   "str"
+  ],
+  "vocab.risk_factors.functional_impact": [
+   "list"
+  ],
+  "vocab.risk_factors.functional_impact[]": [
+   "str"
+  ],
+  "vocab.risk_factors.recoverability": [
+   "list"
+  ],
+  "vocab.risk_factors.recoverability[]": [
+   "str"
+  ],
+  "vocab.risk_factors.stage": [
+   "list"
+  ],
+  "vocab.risk_factors.stage[]": [
+   "str"
+  ],
+  "vocab.roles": [
+   "list"
+  ],
+  "vocab.roles[]": [
    "str"
   ],
   "vocab.sections": [

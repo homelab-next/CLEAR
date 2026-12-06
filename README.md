@@ -7,7 +7,7 @@ Turns an incident into an ordered response plan. It takes no action: a person, C
 
 ## Use
 `python3 -m attackclear <command>`: `intake`, `record`, `plan`, `lint`, `next`, `diff`, `approval`, `handover`,
-`research` (`request`, `capture`, `new-answer`, `locate`, `check`, `show`, `compare`, `approve`, `status`, and for the
+`improvement` (`new`, `check`), `afteraction`, `research` (`request`, `capture`, `new-answer`, `locate`, `check`, `show`, `compare`, `approve`, `status`, and for the
 library of approved procedures `promote`, `library`, `approve-library`, `recheck`, `renew`, `used`), `scenarios`, `check`,
 `get`, `action`, `list`, `catalogue`, `describe`. `--help` says what each takes. `docs/executor.md`
 is the contract with whoever does the work.
@@ -52,6 +52,9 @@ data folder you would run.
 - For a declared incident, `comms[]`: decision points owned by a role (leadership, legal, regulators, providers, public
   affairs, human resources, and the legal hold), with a deadline only where a private `[[obligation]]` table in the
   binding gives one; no wording of a message. And a recovery order by the business priority a record states (design 1.7).
+- `improvement/1`, the hand-off record of what an incident taught about a library's content (lessons, what the plan
+  lacked, changes proposed for CLEAR, HUNT or HARDEN): `clearplan improvement new` prints a template and
+  `improvement check FILE [--plan PLAN] [--json]` checks it (`docs/contract.md`, 16).
 - The planner: an incident record in, an ordered plan out (design 2; rules R01 to R24, invariants I01 to I44), with
   the linter written apart from it and the plan byte-identical on every run.
 - Response modules for 20 ATT&CK techniques and 63 actions, all `drafted` (a model wrote them; no person has reviewed

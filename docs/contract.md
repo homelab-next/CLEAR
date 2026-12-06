@@ -293,6 +293,24 @@ A hand-off record is a small versioned file one library writes and another reads
 HUNT writes two: `library-catalogue/1` (JSON, `hunt catalogue --json`) and `hunt-outcome/1` (TOML, filled by a person
 or an agent from `hunt outcome new`, checked by `hunt outcome check`).
 
+`improvement/1` goes the other way: from whoever ran an incident back to the libraries whose content it taught
+something about (NIST SP 800-61r3 ID.IM-03: lessons from execution "are fed into Improvement"). It follows the rules above:
+
+- one subject to a file: `library` (`clear`, `hunt` or `harden`, whose content the subject belongs to), `kind`
+  (`plan-defect`, `order-defect`, `procedure-defect`, `detection-gap`, `control-gap`, `comms-gap`) and `subject` (a
+  technique, action, rule or section id);
+- it names what it rests on by hash (`plan_sha256`, optional) and where it comes from by step id (`steps`), ledger line
+  number (`ledger`) and locator (`evidence`); a plan that has changed since is a note (`check --plan`), never an error;
+- `lessons` (required) is what was learned, `lacked` what the plan did not have, and each `[[proposal]]` (`library`,
+  `change`) a change of content proposed, in words, for the library it names;
+- TOML, written by a person from a template code prints (`clearplan improvement new`) and checked by code
+  (`clearplan improvement check FILE [--plan PLAN] [--json]`, which returns it parsed inside an answer);
+- no absolute path anywhere in it: a place is an id, a line number or a locator.
+Its name has no library token because it belongs to no one library, so it is not among a library's `describe` schemas;
+the command that checks it is.
+A reader lists the open ones beside its review records; this contract does not say what a library then does with one.
+Nothing in it is required of a plan or an incident: it is written when someone has something to hand back.
+
 ## 17. The conformance test
 
 `tests/test_contract.py` is one file, standard library only, copied unchanged into each library's `tests/`; only its
