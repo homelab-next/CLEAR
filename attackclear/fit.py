@@ -19,6 +19,7 @@ from .model import PHASES
 
 GATES = planner.GATE_ORDER
 PROPOSED = ("proposed", "accepted", "stale")
+GATHER = {order.RESEARCH, order.ESTABLISH}
 READ = ("people", "constraints", "tools", "inventory", "guidance")
 ADOPTING = (*READ, "plan")
 CAP = 20
@@ -114,8 +115,9 @@ def _node(did, targets, question, why, kind, unblocks):
 
 
 class _Fit:
-    def __init__(self, plain, pack, actions=()):
-        self.actions = set(actions)
+    def __init__(self, plain, pack, actions=None):
+        self.library = dict(actions or {})
+        self.actions = set(self.library)
         self.plan = copy.deepcopy(plain)
         self.pack, self.steps = pack, self.plan["steps"]
         self.used, self.suggested, self.refused, self.missing, self.questions, self.defaults = [], [], [], [], [], []
@@ -140,6 +142,12 @@ class _Fit:
             else:
                 out.append(item)
         return out
+
+    def gathers(self, step):
+        """Whether a step only gathers what is needed to say how (research, its approval's naming): nobody approves it,
+        and the linter holds it to that, so a pack leaves its gate alone."""
+        found = self.library.get(step["action"])
+        return found is not None and bool(set(found.classes) & GATHER)
 
     def link(self, did, step_ids, rule, why):
         """A decision before each step; before the whole group of a step that is in one, since a group is one move."""
@@ -216,6 +224,7 @@ class _Fit:
                 self.used.append(_row("constraints", item, f"a decision before {len(moving)} steps"))
             elif kind == "approval":
                 to = item.get("to", "approve")
+                hit = [s for s in hit if s["effect"] != "read-only" and not self.gathers(s)]
                 for step in hit:
                     step["approval"] = {"item": item["id"], "to": to, "state": item["state"],
                                         **({"role": item["approver_role"]} if item.get("approver_role") else {})}
@@ -251,8 +260,8 @@ class _Fit:
     def inventory(self):
         for item in self.items("inventory"):
             name = item.get("name", "").strip().casefold()
-            hit = [s for s in self.steps if name and name in {s["target"].casefold(),
-                                                           (s["target"].partition(":")[2] or s["target"]).casefold()}]
+            hit = [s for s in self.steps if name and not self.gathers(s)
+                   and name in {s["target"].casefold(), (s["target"].partition(":")[2] or s["target"]).casefold()}]
             if item.get("protected", "").casefold() in ("yes", "true") and counts(item, "proposed") and hit:
                 for step in hit:
                     step["target_protected"] = True
@@ -331,7 +340,7 @@ def apply(plain, pack, library=None, *, adopt=False):
     """The plan fitted to the pack: a new document, with `context` and a new hash. adopt: a supplied plan of the pack is
     laid over the plan too (`adoption`). library: the actions the supplied plan may map to."""
     parts_read = ADOPTING if adopt else READ
-    fit = _Fit(plain, pack, () if library is None else library.actions)
+    fit = _Fit(plain, pack, None if library is None else library.actions)
     fit.people()
     fit.constraints()
     fit.tools()

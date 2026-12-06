@@ -12,6 +12,12 @@ refused. Nothing here removes a step or an edge, changes a gate, an action_effec
 
 UNMAPPED = "supplied"
 CAP_EDGES = 300
+# what contains, keeps or looks waits for nothing a person's supplied order could add: no order is adopted into a step
+# of these classes or into one that researches or approves a procedure (research waits for nothing but the naming),
+# and none out of a step that researches or approves a procedure
+FREE = {"contain", "preserve-volatile", "preserve-durable", "preserve-logs", "responder-access", "confirm-record",
+        "locate", "lockout-check"}
+GATHER = {"research", "procedure-approval", "establish"}
 ABOUT = (None, "", "clear")
 
 
@@ -54,6 +60,11 @@ def chosen(items):
     mine = [i for i in items if i.get("about") in ABOUT and i.get("steps")]
     mine.sort(key=lambda i: (i["state"] != "accepted", i["id"]))
     return (mine[0] if mine else None), mine[1:]
+
+
+def _classes(fit, step):
+    found = fit.library.get(step["action"])
+    return set(found.classes) if found is not None else set()
 
 
 def lay(fit, item, relaxes):
@@ -107,7 +118,8 @@ def lay(fit, item, relaxes):
                         reordered.append({"step": a["id"], "rule": rule, "wanted_before": b["id"],
                                           "supplied": f"{first} before {second}"})
                     elif _holds(edges, a["id"], b["id"]) is None and accepted and not group_of[a["id"]] \
-                            and not group_of[b["id"]] and len(new_edges) < CAP_EDGES:
+                            and not group_of[b["id"]] and len(new_edges) < CAP_EDGES \
+                            and not _classes(fit, b) & (FREE | GATHER) and not _classes(fit, a) & GATHER:
                         edge = {"from": a["id"], "to": b["id"], "kind": "supplied", "rule": "C-order",
                                 "why": f"The supplied plan does {first} before {second}, and no rule says otherwise."}
                         new_edges.append(edge)
