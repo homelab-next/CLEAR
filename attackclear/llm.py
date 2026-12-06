@@ -15,9 +15,7 @@ import json
 import os
 import re
 import socket
-import urllib.error
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass, field
 
 ANSWER_CAP = 4_000_000     # bytes read of one answer
@@ -42,39 +40,107 @@ class Endpoint:
         return text.replace(self.token, "[token]") if self.token and isinstance(text, str) else text
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
+def _address(text):
+    try:
+        return ipaddress.ip_address(text.partition("%")[0])
+    except ValueError:
         return None
 
 
-def is_loopback(base_url):
-    """Whether every address the host of base_url can be reached at is a loopback address. A name that does not resolve
-    is not."""
-    host = urllib.parse.urlsplit(base_url).hostname
-    if not host:
-        return False
+def pinned_loopback(base_url):
+    """The one loopback address to connect to for base_url, or None. The host must be a literal loopback address, or a
+    name that resolves ONLY to loopback addresses; the name is resolved here once and the connection goes to the address
+    found, never to the name again, so an answer that changes between a check and a connect cannot send the text elsewhere.
+    A name that does not resolve, a userinfo part and a backslash are refused."""
     try:
-        return ipaddress.ip_address(host).is_loopback
+        parts = urllib.parse.urlsplit(base_url)
+        host, _ = parts.hostname, parts.port
     except ValueError:
-        pass
+        return None
+    if not host or "@" in parts.netloc or "\\" in base_url or any(c.isspace() or not c.isprintable() for c in base_url):
+        return None
+    literal = _address(host)
+    if literal is not None:
+        return str(literal) if literal.is_loopback else None
     try:
-        found = {item[4][0] for item in socket.getaddrinfo(host, None)}
+        found = [item[4][0] for item in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)]
     except (OSError, UnicodeError):
-        return False
-    try:
-        return bool(found) and all(ipaddress.ip_address(a.partition("%")[0]).is_loopback for a in found)
-    except ValueError:
-        return False
+        return None
+    addresses = [_address(a) for a in found]
+    if not addresses or any(a is None or not a.is_loopback for a in addresses):
+        return None
+    return str(addresses[0])
+
+
+def is_loopback(base_url):
+    """Whether base_url can be reached only at a loopback address (see pinned_loopback)."""
+    return pinned_loopback(base_url) is not None
 
 
 REMOTE_REFUSED = ("the endpoint is not on this machine (not a loopback address): the text of a real incident is never "
                   "sent to another address. For an invented incident only, --allow-remote-synthetic allows it")
 
 
+class _Pinned:
+    """A connection made to one address that was found beforehand, with the host name kept for Host and for TLS."""
+
+    def _connect_pinned(self):
+        family = socket.AF_INET6 if ":" in self._pin else socket.AF_INET
+        sock = socket.socket(family, socket.SOCK_STREAM)
+        try:
+            sock.settimeout(self.timeout)
+            sock.connect((self._pin, self.port))
+        except BaseException:
+            sock.close()
+            raise
+        return sock
+
+
+class _Http(_Pinned, http.client.HTTPConnection):
+    def __init__(self, host, port, pin, timeout):
+        super().__init__(host, port, timeout=timeout)
+        self._pin = pin
+
+    def connect(self):
+        self.sock = self._connect_pinned()
+
+
+class _Https(_Pinned, http.client.HTTPSConnection):
+    def __init__(self, host, port, pin, timeout):
+        super().__init__(host, port, timeout=timeout)
+        self._pin = pin
+
+    def connect(self):
+        self.sock = self._context.wrap_socket(self._connect_pinned(), server_hostname=self.host)
+
+
+def _post(endpoint, body, headers):
+    """(status, reason, the answer's bytes up to the cap + 1). One connection; no proxy is taken and no redirect is
+    followed. For a local_only endpoint the name is resolved here, once, and the connection goes to the address
+    pinned_loopback() found."""
+    parts = urllib.parse.urlsplit(endpoint.base_url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ModelError("--base-url must be an http or https address")
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    path = (parts.path.rstrip("/") + "/chat/completions") + (f"?{parts.query}" if parts.query else "")
+    pin = pinned_loopback(endpoint.base_url) if endpoint.local_only else None
+    if endpoint.local_only and pin is None:
+        raise ModelError(REMOTE_REFUSED)
+    if pin is not None:
+        conn = (_Https if parts.scheme == "https" else _Http)(parts.hostname, port, pin, endpoint.timeout)
+    else:
+        conn = (http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection)(
+            parts.hostname, port, timeout=endpoint.timeout)
+    try:
+        conn.request("POST", path, body=body, headers=headers)
+        response = conn.getresponse()
+        return response.status, response.reason, response.read(ANSWER_CAP + 1)
+    finally:
+        conn.close()
+
+
 def chat(endpoint, messages):
     """(the answer's text, usage, finish reason)."""
-    if endpoint.local_only and not is_loopback(endpoint.base_url):
-        raise ModelError(REMOTE_REFUSED)
     body = {"model": endpoint.model, "messages": messages, "temperature": 0.2, "stream": False}
     if endpoint.max_tokens:
         body["max_tokens"] = endpoint.max_tokens
@@ -84,16 +150,13 @@ def chat(endpoint, messages):
     if endpoint.token:
         headers["Authorization"] = f"Bearer {endpoint.token}"
     try:
-        request = urllib.request.Request(endpoint.base_url.rstrip("/") + "/chat/completions",
-                                         data=json.dumps(body).encode("utf-8"), headers=headers, method="POST")
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
-        with opener.open(request, timeout=endpoint.timeout) as response:
-            data = response.read(ANSWER_CAP + 1)
-    except urllib.error.HTTPError as error:
-        error.close()
-        raise ModelError(endpoint.hide(f"the endpoint answered {error.code} {error.reason}")) from None
+        status, reason, data = _post(endpoint, json.dumps(body).encode("utf-8"), headers)
+    except ModelError:
+        raise
     except (OSError, ValueError, http.client.HTTPException) as error:
         raise ModelError(f"no answer: {endpoint.hide(str(error))[:300]}") from None
+    if status != 200:
+        raise ModelError(endpoint.hide(f"the endpoint answered {status} {reason}"))
     if len(data) > ANSWER_CAP:
         raise ModelError("the answer is too large")
     try:

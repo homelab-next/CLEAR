@@ -6,6 +6,7 @@ import copy
 import io
 import json
 import os
+import socket
 import tempfile
 import threading
 import tomllib
@@ -231,6 +232,31 @@ class Endpoints(Base):
                             allow_remote_synthetic=True)
             extract.extract(self.bundle, llm.Endpoint("http://192.0.2.7:9/v1", MODEL), self.out)
         self.assertEqual(seen, [False, True])
+
+    def test_a_name_is_resolved_once_and_the_connection_goes_to_that_address(self):
+        server = self.serve(toml(good()))
+        real, asked = socket.getaddrinfo, []
+
+        def rebinding(host, *args, **kwargs):
+            if host != "rebind.test":
+                return real(host, *args, **kwargs)
+            asked.append(host)
+            address = "127.0.0.1" if len(asked) == 1 else "192.0.2.55"
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 0))]
+
+        url = f"http://rebind.test:{server.server_address[1]}/v1"
+        with mock.patch("socket.getaddrinfo", rebinding):
+            side = extract.extract(self.bundle, llm.Endpoint(url, MODEL, timeout=5), self.out)
+        self.assertEqual(asked, ["rebind.test"])
+        self.assertTrue(side["ok"], side["error"])
+        self.assertEqual(len(server.requests), 1)
+
+    def test_a_name_with_one_address_off_this_machine_is_refused(self):
+        mixed = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (a, 0)) for a in ("127.0.0.1", "192.0.2.55")]
+        with mock.patch("socket.getaddrinfo", return_value=mixed):
+            self.assertFalse(llm.is_loopback("http://mixed.test:1/v1"))
+        for url in ("http://a@127.0.0.1:1/v1", "http://x\\@127.0.0.1:1/v1"):
+            self.assertFalse(llm.is_loopback(url), url)
 
     def test_loopback_addresses(self):
         for url in ("http://127.0.0.1:1/v1", "http://localhost:1/v1", "http://[::1]:1/v1"):
