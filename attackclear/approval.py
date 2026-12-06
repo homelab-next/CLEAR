@@ -134,7 +134,8 @@ def _row_problems(research, row, action, checked, models):
     if not person(name) or len(name) > 100 or not name.isprintable():
         out.append("the name of a person is needed")
     researchers = {person(research.answer.get("researcher", "")),
-                   *(person(p.get("retrieved_by", "")) for p in research.provenance.values())}
+                   *(person(p.get("retrieved_by", "")) for p in research.provenance.values()),
+                   *(person(p.get("by", "")) for p in research.provenance.values() if p.get("origin") == "local")}
     if person(name) in researchers:
         out.append(f"{name[:100]} did the research, and whoever looked does not approve")
     if person(name) in {person(m) for m in models}:

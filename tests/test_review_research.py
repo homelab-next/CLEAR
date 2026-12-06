@@ -336,3 +336,41 @@ class LintAnApprovalOfAnotherIncident(test_plan_research.Linted):
         path = self.incident / "research" / "approvals.toml"
         path.write_text(re.sub(r'(?m)^record_id = "[^"]*"', 'record_id = "elsewhere"', path.read_text()))
         self.assertTrue([p for p in self.lint(self.found) if p.startswith("I34 ")])
+
+
+class WhoPlacedALocalSourceDoesNotApprove(unittest.TestCase):
+    def test_the_placer_is_one_who_did_the_research(self):
+        class A:
+            effect, reversible, approver = "changes", "yes", "system-owner"
+
+        class R:
+            answer = {"researcher": "researcher-one"}
+            provenance = {"S1": {"id": "S1", "origin": "local", "by": "j.doe"}}
+
+        checked = {"versions": ["3.1"], "conflicts": {}, "unverified": [], "gaps": [], "danger": [], "local": ["S1"],
+                   "opened": [], "asserted": {}, "asserted_items": [], "flagged": [], "floors": {}, "classes": {}}
+        row = {"by": "j.doe", "role": "system-owner", "date": "2026-03-12", "version": "3.1", "chose": [],
+               "acknowledged": ["local:S1"], "cleared": []}
+        found = approval._row_problems(R, row, A, checked, ())
+        self.assertTrue([p for p in found if "did the research" in p], found)
+        self.assertEqual(approval._row_problems(R, dict(row, by="a.chief"), A, checked, ()), [])
+
+    def test_the_linter_says_the_same(self):
+        import types
+
+        from attackclear import lint_research
+        made = types.SimpleNamespace(data={"id": "INC-1"})
+        research = types.SimpleNamespace(answer={"researcher": "researcher-one", "step": [], "gap": []}, entries=[],
+                                         provenance={"S1": {"id": "S1", "origin": "local", "by": "j.doe"}})
+        action = types.SimpleNamespace(approver="system-owner", effect="changes", reversible="yes")
+        checked = {"versions": ["3.1"], "request_sha256": "r", "danger": [], "local": ["S1"], "opened": [],
+                   "flagged": [], "floors": {}, "classes": {}, "levels": {"S1": "local"}}
+
+        def row(by, role="system-owner"):
+            return {"procedure_sha256": lint_research.answer.sha256(research), "request_sha256": "r",
+                    "record_id": "INC-1", "by": by, "role": role, "date": "2026-03-12", "version": "3.1",
+                    "chose": [], "acknowledged": ["local:S1"], "cleared": []}
+        lead = row("b.lead", "incident-lead")
+        for by, wanted in (("j.doe", None), ("a.chief", "3.1")):
+            self.assertEqual(lint_research._approved_by(made, research, [row(by), lead], action, checked, ())[0],
+                             wanted)

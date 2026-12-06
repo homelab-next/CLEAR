@@ -296,6 +296,7 @@ def _approved_by(made, research, rows, action, checked, models):
     digest, found = answer.sha256(research), research.answer
     never = {_name(found.get("researcher", "")), *(_name(p.get("retrieved_by", "")) for p in
                                                     research.provenance.values()),
+             *(_name(p.get("by", "")) for p in research.provenance.values() if p.get("origin") == "local"),
              *(_name(m) for m in (*models, *made.data.get("proposed_by", []))), ""}
     followed = {c["id"]: c["followed"] for c in found.get("conflict", [])}
     commands = [f"{table}-{row.get('n', number)}" for table in ("step", "verification", "rollback")
