@@ -1,0 +1,9 @@
+schema = "hunt-outcome/1"
+technique = "T1059.001"
+platform = "Windows"
+disposition = "open"
+plan_sha256 = "2222222222222222222222222222222222222222222222222222222222222222"
+
+[carry]
+host = "WS-0377"
+time = "2026-03-25T09:10:00Z"

@@ -12,7 +12,7 @@ from .model import PlanConflict, PlanRejected
 
 KEYS = ("include", "exclude", "before", "unordered", "together", "decisions", "gates", "repeated", "harden",
         "not_planned", "held_out", "partial", "mutation", "binding", "research", "no_research", "waits", "runbook",
-        "return_to_hunt", "behind_decision", "keyed", "variant")
+        "return_to_hunt", "behind_decision", "mostly_read_only", "keyed", "variant")
 OPS = ("drop-edge", "reverse-edge", "drop-step", "leave-group", "drop-approver", "drop-rollback", "lower-gate",
        "drop-decision", "skip-end", "drop-procedure-gate", "research-before", "alter-request", "forge-approval",
        "shift-excerpt", "raise-level", "lower-effect", "automate", "foreign-value")
@@ -223,9 +223,17 @@ def _expectations(made, data, expect, library):
     if expect.get("no_research") and made.get("research"):
         out.append("no_research: the plan researches " + ", ".join(r["key"] for r in made["research"]))
     if expect.get("behind_decision"):
-        out += [f"behind_decision: {s['id']} changes something and no decision stands before it"
-                for s in made["steps"] if s["effect"] != "read-only" and not s.get("done")
+        # a person decides before anything changes: its own approval, and for what cannot be undone a decision before it
+        changing = [s for s in made["steps"] if s["effect"] != "read-only" and not s.get("done")]
+        out += [f"behind_decision: {s['id']} changes something and needs no approval" for s in changing
+                if s["gate"] == "none"]
+        out += [f"behind_decision: {s['id']} cannot wholly be undone and no decision stands before it"
+                for s in changing if (s["effect"] == "destructive" or s["reversible"] != "yes")
                 and not any(reaches(made, d, s["id"]) for d in decisions)]
+    if expect.get("mostly_read_only"):
+        reading = [s for s in made["steps"] if s["effect"] == "read-only"]
+        if len(reading) * 2 <= len(made["steps"]):
+            out.append(f"mostly_read_only: {len(reading)} of {len(made['steps'])} steps only read")
     out += [f"keyed: {key} is not the key of the research" for key in expect.get("keyed", [])
             if key not in {r["key"] for r in made.get("research", [])}]
     researched = {r["key"] for r in made.get("research", [])}

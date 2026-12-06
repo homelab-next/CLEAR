@@ -8,9 +8,9 @@ from attackclear import scenarios
 from attackclear.library import DATA, Library
 
 SCENARIOS = DATA / "scenarios"
-NEW = ("ransomware-in-progress", "leaked-cloud-key", "identity-takeover", "web-shell-data-loss", "directory-compromise", "identity-no-foothold")
+NEW = ("ransomware-in-progress", "leaked-cloud-key", "identity-takeover", "web-shell-data-loss", "directory-compromise", "identity-no-foothold", "hunt-outcome-only")
 # a scenario that asks for no research says so; one that holds it back gives it in a variant
-NO_RESEARCH = ("hunt-outcome-only", "identity-no-foothold")
+NO_RESEARCH = ("hunt-outcome-only", "identity-no-foothold", "hunt-outcome-only")
 # invented addresses and names only: documentation ranges, example domains, and nothing that is a person's
 ADDRESS = re.compile(r"\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b")
 DOCUMENTATION = (("192", "0", "2"), ("198", "51", "100"), ("203", "0", "113"))

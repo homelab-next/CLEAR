@@ -1,0 +1,13 @@
+{
+ "schema": "clear-sources/1",
+ "sources": [
+  {
+   "bytes": 229,
+   "id": "S1",
+   "items": 9,
+   "kind": "hunt-outcome",
+   "name": "hunt-T1059.001.toml",
+   "sha256": "c8e266a3a14fa82588f59a7d20c34ab2680cdf58985b38313ab31d9f79b0f0e8"
+  }
+ ]
+}

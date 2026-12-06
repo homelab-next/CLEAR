@@ -1,0 +1,36 @@
+# one hunt outcome, "open": the hunt could not say whether it happened on WS-0377. Nothing else is known, so nothing that
+# changes anything is done without a person deciding; all of it is invented. The host's system is the responder's own
+# word (asserted), since the outcome does not say it.
+schema = "clear-record/1"
+id = "INC-0052"
+author = "responder-one"
+strategy = "contain-first"
+
+[[device]]
+id = "d1"
+hostname = "WS-0377"
+function = "workstation"
+os_type = "Windows"
+os_name = "ExampleOS"
+os_version = "11.2"
+basis = "asserted"
+by = "responder-one"
+at = ["S1:L8"]
+
+[[finding]]
+id = "f1"
+kind = "compromised"
+about = ["d1"]
+basis = "cited"
+technique = "T1059.001"
+standing = "suspected"
+at = ["S1:L2", "S1:L8", "S1:L4", "S1:L9"]
+time = "2026-03-25T09:10:00Z"
+
+[[technique]]
+id = "T1059.001"
+standing = "suspected"
+platform = "Windows"
+on = ["d1"]
+findings = ["f1"]
+at = ["S1:L2", "S1:L8"]

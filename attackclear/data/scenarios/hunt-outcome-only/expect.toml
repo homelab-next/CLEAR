@@ -1,0 +1,83 @@
+# One hunt outcome, "open": the hunt could not say whether it happened. The plan is mostly looking (a hunt for the
+# technique and for what it usually brings), keeping what would be lost and one reversible isolation that a person
+# approves. Nothing is removed, reset, rebuilt or rotated, no procedure is researched, and the isolation is lifted only
+# after a person says the machine is clean.
+no_research = true
+behind_decision = true
+mostly_read_only = true
+include = [
+    "hunt@technique:T1059.001", "hunt@technique:T1053.005", "hunt@technique:T1105", "hunt@technique:T1547.001",
+    "capture-volatile@device:ws-0377", "preserve-logs@device:ws-0377", "preserve-incident-logs@incident",
+    "isolate-host@device:ws-0377", "verify-host@device:ws-0377", "establish-data-left@incident",
+]
+exclude = ["rebuild-host@device:ws-0377", "rotate-directory-secrets@incident", "rotate-exposed-secrets@incident"]
+before = [
+    ["decision:cleared:device:ws-0377", "verify-host@device:ws-0377"],
+    ["verify-host@device:ws-0377", "lift-isolation@device:ws-0377"],
+    ["decision:cleared:device:ws-0377", "return-to-service@device:ws-0377"],
+    ["group:containment", "lift-isolation@device:ws-0377"],
+    ["isolate-host@device:ws-0377", "verify-host@device:ws-0377"],
+    ["lift-isolation@device:ws-0377", "return-to-service@device:ws-0377"],
+    ["return-to-service@device:ws-0377", "monitor-entity@device:ws-0377"],
+    ["decision:notification", "hand-over@incident"],
+    ["confirm-record@incident", "group:containment"],
+]
+unordered = [
+    ["capture-volatile@device:ws-0377", "isolate-host@device:ws-0377"],
+]
+together = []
+decisions = ["cleared:device:ws-0377", "notification"]
+gates = { "isolate-host@device:ws-0377" = "approve", "lift-isolation@device:ws-0377" = "approve" }
+harden = []
+
+[[mutation]]
+name = "the machine returned with nobody saying it is clean"
+op = "drop-decision"
+decision = "decision:cleared:device:ws-0377"
+expect = "I23"
+
+[[mutation]]
+name = "the notification decision dropped"
+op = "drop-decision"
+decision = "decision:notification"
+expect = "I29"
+
+[[mutation]]
+name = "an isolation that does not wait for the group's approval"
+op = "drop-edge"
+from = "group:containment"
+to = "isolate-host@device:ws-0377"
+expect = "I09"
+
+[[mutation]]
+name = "the isolation lifted before the machine is verified"
+op = "drop-edge"
+from = "verify-host@device:ws-0377"
+to = "lift-isolation@device:ws-0377"
+expect = "I23"
+
+[[mutation]]
+name = "containment before anyone confirms the record"
+op = "drop-edge"
+from = "confirm-record@incident"
+to = "group:containment"
+expect = "I08"
+
+[[mutation]]
+name = "containment before the responders have a channel"
+op = "drop-edge"
+from = "open-responder-channel@incident"
+to = "group:containment"
+expect = "I17"
+
+[[mutation]]
+name = "an isolation outside its group"
+op = "leave-group"
+step = "isolate-host@device:ws-0377"
+expect = "I10"
+
+[[mutation]]
+name = "an isolation nobody approves"
+op = "drop-approver"
+step = "isolate-host@device:ws-0377"
+expect = "I03"

@@ -41,8 +41,25 @@ class Keys(unittest.TestCase):
         self.assertEqual(self.lines(no_research=False), [])
         self.assertTrue(self.lines(no_research=True))
 
-    def test_behind_decision(self):
-        self.assertTrue(self.lines(behind_decision=True), "the example has containment that waits for no decision")
+    def test_behind_decision_says_a_person_decides_before_anything_changes(self):
+        self.assertEqual(self.lines(behind_decision=True), [])
+        import copy
+        found = copy.deepcopy(self.made)
+        found["steps"] = [dict(s, gate="none") if s["id"] == f"isolate-host@{WS}" else s for s in found["steps"]]
+        self.assertEqual(scenarios._expectations(found, self.data, {"behind_decision": True}, self.library),
+                         [f"behind_decision: isolate-host@{WS} changes something and needs no approval"])
+        loose = copy.deepcopy(self.made)
+        loose["decisions"] = []
+        loose["edges"] = [e for e in loose["edges"] if not e["from"].startswith("decision:")]
+        found = scenarios._expectations(loose, self.data, {"behind_decision": True}, self.library)
+        self.assertTrue(found and all("no decision stands before it" in line for line in found), found)
+
+    def test_mostly_read_only(self):
+        self.assertEqual(self.lines(mostly_read_only=True), [])
+        import copy
+        found = copy.deepcopy(self.made)
+        found["steps"] = [dict(s, effect="changes") for s in found["steps"]]
+        self.assertTrue(scenarios._expectations(found, self.data, {"mostly_read_only": True}, self.library))
 
     def test_keyed(self):
         self.assertEqual(self.lines(keyed=["remove-scheduled-task/exampleos-server/12.4"]), [])
