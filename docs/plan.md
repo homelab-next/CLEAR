@@ -1014,7 +1014,7 @@ plus options (`(?<!\w)(--?|/)[A-Za-z][\w-]*`), registry-style and dotted names, 
 ### Task 34: Source trust levels
 **Files:** `attackclear/trust.py`, `checks.py`, `data/rules/sources.toml` (the `example` hosts only),
 `tests/test_trust.py`.
-**`sources.toml`:** `[[host]] suffix, level, vendor (for level vendor), added_by, added` and `[[deny]] suffix, why`.
+**`sources.toml`:** `[[host]] host (exact), level, vendor (for level vendor), added_by, added, optional subdomains = true and path (a prefix)` and `[[deny]] host, why` (a deny row covers its host and all under it). An address that carries another address is refused.
 A private table of the same format is given with `--sources FILE` and is read after the shipped one.
 **Produces:** `level(provenance_row: dict, table: dict, product_vendor: str | None) -> str` (suffix match on whole
 labels; `vendor` only when the row's vendor equals the product's, otherwise `established`; no row: `community`; the

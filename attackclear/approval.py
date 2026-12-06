@@ -117,8 +117,9 @@ def needed(research, action, checked):
     })
     two = (action.effect == "destructive" or action.reversible != "yes"
            or any(effect == "destructive" or reversible != "yes" for effect, reversible in checked["floors"].values())
+           # the same rule as the linter's (lint_research._approved_by): what is said, followed or not found
            or bool(checked["danger"] or checked["unverified"] or checked["conflicts"] or checked["local"]
-                   or checked["asserted"]))
+                   or checked["asserted"] or checked["gaps"]))
     roles = [action.approver, *([LEAD] if two else [])]
     return {"roles": roles, "two": two, "choose": sorted(checked["conflicts"]), "acknowledge": acknowledge,
             "clear": sorted(checked["flagged"])}

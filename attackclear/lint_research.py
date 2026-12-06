@@ -326,7 +326,9 @@ def _approved_by(made, research, rows, action, checked, models):
             and set(checked["flagged"]) <= set(row["cleared"])
             and all(f"{c}={p}" in row["chose"] for c, p in followed.items())]
     asserted_against = any(set(checked["classes"].get(n, [])) & set(danger.DEFENCE) for n in asserted)
-    two = bool(said or followed) or action.effect == "destructive" or action.reversible != "yes" \
+    # the same rule as the planner's (approval.needed): what is said, followed or not found
+    two = bool(commands or found.get("gap") or checked["danger"] or checked["local"] or asserted or followed) \
+        or action.effect == "destructive" or action.reversible != "yes" \
         or any(e == "destructive" or r != "yes" for e, r in checked["floors"].values())
     for version in sorted({row["version"] for row in good}):
         these = [row for row in good if row["version"] == version]

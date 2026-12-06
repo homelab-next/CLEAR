@@ -787,17 +787,26 @@ The guards, in the order an answer meets them:
 11. **Shown inert.** Excerpts, commands and URLs are printed as escaped, capped code, never as links or markup.
 
 ### 7.8 Who approves, and how
-`research approve DIR <request id> --by NAME --role ROLE --date D` appends to `DIR/research/approvals.toml`:
-`procedure_sha256`, `request_sha256`, `by`, `role`, `date`, `version` (the one it is approved for), `chose` (one
-position per conflict), `acknowledged` (each unverified command, each gap, each danger class, by name).
+`research show` prints the `procedure_sha256` and `request_sha256` it shows. `research approve DIR <request id> --by
+NAME --role ROLE --date D --version V --sha256 HASH` appends to `DIR/research/approvals.toml`, and refuses unless HASH
+is the hash of the folder as it is when the row is written: an approval names what was shown. A row holds
+`procedure_sha256`, `request_sha256`, `record_id` (the incident: the row counts nowhere else; a procedure moves between
+incidents by `research promote`), `by`, `role`, `date`, `version` (the one it is approved for), `chose` (one position per
+conflict), `acknowledged` (each unverified command, each gap, each danger class, `opened:S<n>` for each cited web source
+at vendor, authority or established level, `foreign:S<n>` for each source whose cited span holds a letter that is not
+ASCII, and for each asserted step `asserted:step-<n>:<person>` and, for a defence class, `danger:<class>:step-<n>`).
 
 - The approver holds the **action's approver role** (the identity administrator for a reset, the system owner for a
   rebuild): the person who knows the product.
 - **Two people**, the second the incident lead, when any step is not fully reversible or destructive, carries a danger
-  class, has an unverified command, rests on a chosen conflict, or is asserted without a source.
-- Never the researcher; never a model. Editing the answer leaves the approval behind, as everywhere else.
+  class, has an unverified command, rests on a chosen conflict, has a gap, rests on a local source, or is asserted
+  without a source. The planner (`approval.needed`) and the linter (`lint_research._approved_by`) each state this rule
+  in one place, and the two agree.
+- Never the researcher, never whoever retrieved a source or placed a local one; never a model. Editing the answer leaves
+  the approval behind, as everywhere else.
 - A named person may **assert** a step that no source gives (`basis = "asserted"`, `by`): it is shown as asserted,
-  counts as `local`, and needs the two approvals. A model's answer may not assert. The person always overrules; they
+  counts as `local`, and needs the two approvals, the asserter's own as the action's approver (never as the lead).
+A model's answer may not assert. The person always overrules; they
   do it in writing and by name.
 - Approving a method is not approving its use. The step's own gate (section 4) is still asked at execution.
 

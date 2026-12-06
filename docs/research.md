@@ -55,14 +55,21 @@ fetched them. Open them.** Check in particular:
 - the position chosen for each conflict (`--choose conflict=position`), which must be the one the steps follow;
 - a source flagged for text addressed to a model grounds nothing until you clear it by name (`--clear S3`).
 
-`clearplan research approve DIR <request id> --by NAME --role ROLE --date YYYY-MM-DD --version V ...` appends a row
-to `DIR/research/approvals.toml` naming the hashes of the procedure and of the request. Editing the answer, a capture
+`clearplan research show` prints `procedure_sha256` and `request_sha256`, with the applies-to, each tool and hash,
+each step's stated and floored labels, who asserted what, and what each rollback undoes.
+`clearplan research approve DIR <request id> --by NAME --role ROLE --date YYYY-MM-DD --version V --sha256 HASH ...`
+appends a row to `DIR/research/approvals.toml` naming the hashes of the procedure and of the request and the incident
+(`record_id`); it refuses unless HASH is the hash `show` printed and the folder still has it. A row counts only in the
+incident it names. Each approver also acknowledges `opened:S<n>` for every cited web source at vendor, authority or
+established level (you opened the address and the excerpt is there), and `foreign:S<n>` where a cited span holds a
+letter that is not ASCII. Editing the answer, a capture
 or the provenance leaves the approval behind. It needs the action's approver role; **two people**, the second the
 incident lead, where any step cannot be wholly undone or is destructive, carries a danger class, has an unverified
 command, rests on a chosen conflict, is asserted without a source or rests on a local source. Never the researcher
-(nor whoever retrieved a page), never a model (`--model NAME` for each one at hand). A person may assert a step no
-source gives (`basis = "asserted"`, `by`): it is shown as asserted, and stands only if that person is among those who
-approve it.
+(nor whoever retrieved a page or placed a local one), never a model (`--model NAME` for each one at hand). A person may assert a step no
+source gives (`basis = "asserted"`, `by`): it is shown as `ASSERTED by NAME`, acknowledged as
+`asserted:step-N:NAME` (and `danger:CLASS:step-N` for a defence class), and stands only if that person approves it as
+the action's approver, not as the lead.
 
 Approving a method is not approving its use: the step's own gate is still asked when it is executed, and a procedure
 with no verified use is never automated.

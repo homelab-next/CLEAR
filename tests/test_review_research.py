@@ -390,3 +390,29 @@ class ForeignLettersAreShown(test_approval.Base):
         self.assertIn("HOLDS LETTERS THAT ARE NOT ASCII", shown)
         self.assertIn("foreign:S1", shown)
         self.refused(dict(test_approval.FIRST), "not acknowledged: foreign:S1")
+
+
+class OneRuleForTwoPeople(unittest.TestCase):
+    """Finding 12: the planner and the linter agree on when one person is not enough."""
+
+    def test_a_gap_only_answer_approved_by_one_person_is_not_approved_by_either(self):
+        import types
+
+        from attackclear import lint_research
+        action = types.SimpleNamespace(approver="system-owner", effect="changes", reversible="yes")
+        research = types.SimpleNamespace(answer={"researcher": "researcher-one", "step": [],
+                                                 "gap": [{"item": "rollback", "searched": "x"}]},
+                                         provenance={}, entries=[])
+        checked = {"versions": ["3.1"], "request_sha256": "r", "record_id": "INC-1", "danger": [], "local": [], "problems": [],
+                   "opened": [], "foreign": [], "flagged": [], "floors": {}, "classes": {}, "levels": {},
+                   "conflicts": {}, "unverified": [], "gaps": ["rollback"], "asserted": {}, "asserted_items": []}
+        self.assertTrue(approval.needed(research, action, checked)["two"])
+        row = {"procedure_sha256": answer.sha256(research), "request_sha256": "r", "record_id": "INC-1",
+               "by": "j.doe", "role": "system-owner", "date": "2026-03-12", "version": "3.1", "chose": [],
+               "acknowledged": ["gap:rollback"], "cleared": []}
+        made = types.SimpleNamespace(data={"id": "INC-1"})
+        self.assertEqual(lint_research._approved_by(made, research, [row], action, checked, ())[0], None)
+        self.assertEqual(approval.standing(research, [row], action, checked), "checked")
+        lead = dict(row, by="a.chief", role="incident-lead")
+        self.assertEqual(lint_research._approved_by(made, research, [row, lead], action, checked, ())[0], "3.1")
+        self.assertEqual(approval.standing(research, [row, lead], action, checked), "approved")
