@@ -1,30 +1,33 @@
 # How far a source of a procedure is trusted, by the host of its capture (design 7.6). The public folder names invented
 # hosts only. A private table of the same form is read after this one; an unlisted host is "community".
+# A row names one host exactly. It covers the hosts under it only with subdomains = true, and one place on it only with a
+# path prefix: a vendor host that lets people write pages on a subdomain is not the vendor. A [[deny]] row covers its host
+# and everything under it.
 author = "claude-sonnet-5-5"
 
 [[host]]
-suffix = "docs.example.com"
+host = "docs.example.com"
 level = "vendor"
 vendor = "examplesoft"
 added_by = "claude-sonnet-5-5"
 added = "2026-12-05"
 
 [[host]]
-suffix = "cert.example.org"
+host = "cert.example.org"
 level = "authority"
 added_by = "claude-sonnet-5-5"
 added = "2026-12-05"
 
 [[host]]
-suffix = "lab.example.net"
+host = "lab.example.net"
 level = "established"
 added_by = "claude-sonnet-5-5"
 added = "2026-12-05"
 
 [[deny]]
-suffix = "short.example.net"
+host = "short.example.net"
 why = "A link shortener: it is not the page, and what it leads to can change."
 
 [[deny]]
-suffix = "paste.example.org"
+host = "paste.example.org"
 why = "A paste site: anyone writes anything there under no name."

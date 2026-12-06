@@ -10,7 +10,7 @@ import researching
 import test_approval
 import test_plan_research
 import test_scenario_unknown_removal as scenario
-from attackclear import answer, approval, danger, render, tomlout
+from attackclear import answer, approval, danger, render, tomlout, trust
 from attackclear.library import Library
 
 
@@ -181,3 +181,51 @@ class TheScreenReads(unittest.TestCase):
             for name in ("step", "verification", "rollback"):
                 for row in tomllib.loads(path.read_text()).get(name, []):
                     self.assertEqual(danger.classes(row, table), [], row)
+
+
+class TrustIsOfTheExactHost(unittest.TestCase):
+    """Finding 5: a host is the host a row names, a redirect is refused, and a person says they opened what they trust."""
+
+    def setUp(self):
+        self.library = Library()
+        self.table = trust.load_table(self.library.data_dir)
+
+    def of(self, url, table=None):
+        return trust.level({"url": url}, table or self.table, "examplesoft")
+
+    def test_a_subdomain_of_a_vendor_host_is_the_community(self):
+        for url in ("https://forum.docs.example.com/t/1", "https://userpages.docs.example.com/~eve/x"):
+            self.assertEqual(self.of(url), "community", url)
+        self.assertEqual(self.of("https://docs.example.com/x"), "vendor")
+
+    def test_an_address_that_carries_another_address_is_refused(self):
+        for tail in ("redirect?to=x", "r?url=https://elsewhere.example.net", "out?u=%2F%2Fevil.example.net",
+                     "a?next=https%3A%2F%2Fevil.example.net", "go/redirect/x"):
+            self.assertEqual(self.of("https://docs.example.com/" + tail), "refused", tail)
+
+    def test_subdomains_and_a_path_are_opted_into_by_the_row(self):
+        table = {"host": [*self.table["host"],
+                          {"host": "example.org", "level": "vendor", "vendor": "examplesoft", "subdomains": True},
+                          {"host": "pages.example.net", "level": "authority", "path": "/official"}],
+                 "deny": self.table["deny"]}
+        self.assertEqual(self.of("https://kb.example.org/x", table), "vendor")
+        self.assertEqual(self.of("https://pages.example.net/official/a", table), "authority")
+        self.assertEqual(self.of("https://pages.example.net/official", table), "authority")
+        self.assertEqual(self.of("https://pages.example.net/officialish", table), "community")
+        self.assertEqual(self.of("https://pages.example.net/~eve/a", table), "community")
+
+    def test_a_row_with_a_suffix_or_a_loose_flag_is_refused(self):
+        from attackclear import checks
+        row = {"level": "authority", "added_by": "a", "added": "2026-03-01"}
+        for bad in ({"suffix": "a.example.com"}, {"host": "a.example.com", "subdomains": "yes"},
+                    {"host": "a.example.com", "path": "official"}):
+            self.assertTrue(checks.sources_problems({"host": [{**row, **bad}]}), bad)
+        self.assertEqual(checks.sources_problems({"host": [{**row, "host": "a.example.com"}]}), [])
+
+
+class OpenedIsSaid(test_approval.Base):
+    def test_an_approval_without_opened_fails(self):
+        self.made()
+        self.assertEqual(self.checked["opened"], ["S1", "S2"])
+        ack = [a for a in test_approval.ACK if not a.startswith("opened:S1")]
+        self.refused(dict(test_approval.FIRST, acknowledged=ack), "not acknowledged: opened:S1")

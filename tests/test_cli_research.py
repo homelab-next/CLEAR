@@ -69,7 +69,8 @@ class Base(unittest.TestCase):
 
     def approve(self, by, role, *more):
         return self.research("approve", self.rid, "--by", by, "--role", role, "--date", "2026-03-05",
-                             "--version", "12.4", "--sha256", self.shown(), "--choose", "disable-first=at-once", "--ack", "gap:rollback",
+                             "--version", "12.4", "--sha256", self.shown(), "--choose", "disable-first=at-once",
+                             "--ack", "gap:rollback", "--ack", "opened:S1", "--ack", "opened:S2",
                              "--ack", "unverified:step-1", "--ack", "unverified:step-2",
                              "--ack", "unverified:verification-1", "--binding", "synthetic-stack", *more)
 

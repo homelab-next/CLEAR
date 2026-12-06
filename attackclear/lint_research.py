@@ -284,6 +284,12 @@ def _own_values(made, sid, placeholders):
     return {name: str(value) for name, value in out.items() if name in placeholders and value}
 
 
+def _opened(found, checked):
+    """The cited web sources of a level that a person must say they opened, from the levels worked out here."""
+    cited = {at.partition(":")[0] for _, _, row in answer.rows(found) for at in row.get("at", [])}
+    return sorted(sid for sid in cited if checked["levels"].get(sid) in ("vendor", "authority", "established"))
+
+
 def _approved_by(made, research, rows, action, checked, models):
     """I34, stated here again: why the rows do not approve this procedure for this request; [] with the names."""
     digest, found = answer.sha256(research), research.answer
@@ -296,6 +302,7 @@ def _approved_by(made, research, rows, action, checked, models):
     asserted = {row["n"]: row["by"] for row in found.get("step", []) if row.get("basis") == "asserted"}
     said = {*(f"unverified:{n}" for n in commands), *(f"gap:{g['item']}" for g in found.get("gap", [])),
             *checked["danger"], *(f"local:{s}" for s in checked["local"]),
+            *(f"opened:{sid}" for sid in _opened(found, checked)),
             *(f"asserted:step-{n}:{_name(by)}" for n, by in asserted.items()),
             *(f"danger:{c}:step-{n}" for n in asserted for c in checked["classes"].get(n, [])
               if c in danger.DEFENCE)}

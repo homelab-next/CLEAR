@@ -53,15 +53,15 @@ class Levels(Base):
     def test_a_private_table_is_read_after_the_shipped_one(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sources.toml"
-            path.write_text('[[host]]\nsuffix = "forum.example.org"\nlevel = "established"\nadded_by = "j.doe"\n'
-                            'added = "2026-03-01"\n[[deny]]\nsuffix = "lab.example.net"\nwhy = "No longer."\n')
+            path.write_text('[[host]]\nhost = "forum.example.org"\nlevel = "established"\nadded_by = "j.doe"\n'
+                            'added = "2026-03-01"\n[[deny]]\nhost = "lab.example.net"\nwhy = "No longer."\n')
             table = trust.load_table(self.library.data_dir, path)
             self.assertEqual(self.of("https://forum.example.org/a", table=table), "established")
             self.assertEqual(self.of("https://lab.example.net/a", table=table), "refused")
-            for text in ('[[host]]\nsuffix = "com"\nlevel = "vendor"\nvendor = "x"\nadded_by = "a"\n'
+            for text in ('[[host]]\nhost = "com"\nlevel = "vendor"\nvendor = "x"\nadded_by = "a"\n'
                          'added = "2026-03-01"\n',
-                         '[[host]]\nsuffix = "a.example.com"\nlevel = "local"\nadded_by = "a"\nadded = "2026-03-01"\n',
-                         '[[host]]\nsuffix = "a.example.com"\nlevel = "authority"\n', "x = 1\n"):
+                         '[[host]]\nhost = "a.example.com"\nlevel = "local"\nadded_by = "a"\nadded = "2026-03-01"\n',
+                         '[[host]]\nhost = "a.example.com"\nlevel = "authority"\n', "x = 1\n"):
                 path.write_text(text)
                 with self.assertRaises(ValueError):
                     trust.load_table(self.library.data_dir, path)
@@ -107,7 +107,7 @@ class Needed(Base):
         self.asked = dict(self.asked, action=action)
         self.assertTrue([p for p in self.lines(two, urls, captures) if p.startswith("step 2")])
         table = copy.deepcopy(self.table)
-        table["host"].append({"suffix": "notes.example.net", "level": "established"})
+        table["host"].append({"host": "notes.example.net", "level": "established"})
         self.table = table
         urls["S3"] = "https://notes.example.net/b"
         self.assertEqual([p for p in self.lines(two, urls, captures) if p.startswith("step 2")], [])

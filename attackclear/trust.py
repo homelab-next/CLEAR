@@ -35,9 +35,28 @@ def load_table(data_dir, private=None):
     return out
 
 
+# an address that carries another address, or says where to go next: what it shows is not what the page holds
+_REDIRECT = re.compile(r"(?i)[?&#;/](?:url|uri|to|u|redirect\w*|redir|goto|next|dest\w*|target|return\w*|continue|link)=|"
+                       r"=\s*(?:https?|ftps?)(?::|%3a)|=(?:%2f|/){2}|(?:%2f){2}|/redirect|/redir/|/goto/")
+
+
 def _under(host, suffix):
-    """Whether a host is the suffix or under it, by whole labels."""
+    """Whether a host is the name or under it, by whole labels: how a deny row reads."""
     return host == suffix.lower() or host.endswith("." + suffix.lower())
+
+
+def _path_of(url):
+    return "/" + url.partition("://")[2].partition("/")[2].partition("?")[0].partition("#")[0]
+
+
+def _covers(row, name, url):
+    """Whether a host row is about this address: the host exactly (or under it, where the row says so), and the path
+    prefix it names, whole segments."""
+    if name != row["host"].lower() and not (row.get("subdomains") is True and name.endswith("." + row["host"].lower())):
+        return False
+    prefix = row.get("path")
+    path = _path_of(url)
+    return prefix is None or path == prefix or path.startswith(prefix.rstrip("/") + "/")
 
 
 def host(row):
@@ -49,13 +68,15 @@ def level(row, table, product_vendor):
     if row.get("origin") == "local":
         return "local" if row.get("by") else "refused"
     name = host(row)
-    if name is None or any(_under(name, d["suffix"]) for d in table["deny"]) or _SEARCH.search(row["url"]):
+    if name is None or any(_under(name, d["host"]) for d in table["deny"]) or _SEARCH.search(row["url"]) \
+            or _REDIRECT.search("/" + row["url"].partition("://")[2].partition("/")[2]):
         return "refused"
-    found = [h for h in table["host"] if _under(name, h["suffix"])]
+    found = [h for h in table["host"] if _covers(h, name, row["url"])]
     if not found:
         return "community"
-    # the longest suffix is the one about this host; of two the same, the later table's
-    best = max(enumerate(found), key=lambda pair: (len(pair[1]["suffix"]), pair[0]))[1]
+    # the most exact row is the one about this address; of two the same, the later table's
+    best = max(enumerate(found), key=lambda pair: (len(pair[1]["host"]), len(pair[1].get("path", "")),
+                                                   pair[1].get("subdomains") is not True, pair[0]))[1]
     if best["level"] != "vendor":
         return best["level"]
     vendors = {product_vendor} if isinstance(product_vendor, str) else set(product_vendor or ())

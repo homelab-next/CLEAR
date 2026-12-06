@@ -6,7 +6,7 @@ role = "system-owner"
 date = "2026-03-11"
 version = "3.1"
 chose = ["offline-first=at-once"]
-acknowledged = ["gap:blind", "unverified:step-1", "unverified:step-2", "unverified:verification-1"]
+acknowledged = ["gap:blind", "opened:S1", "opened:S2", "unverified:step-1", "unverified:step-2", "unverified:verification-1"]
 cleared = []
 
 [[approval]]
@@ -17,5 +17,5 @@ role = "incident-lead"
 date = "2026-03-11"
 version = "3.1"
 chose = ["offline-first=at-once"]
-acknowledged = ["gap:blind", "unverified:step-1", "unverified:step-2", "unverified:verification-1"]
+acknowledged = ["gap:blind", "opened:S1", "opened:S2", "unverified:step-1", "unverified:step-2", "unverified:verification-1"]
 cleared = []

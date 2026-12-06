@@ -302,6 +302,7 @@ def procedure(plan, research, key, checked):
     out += [f"- {inert(item)}" for item in sorted({
         *(f"unverified:{n}" for n in checked["unverified"]), *(f"gap:{g}" for g in checked["gaps"]),
         *checked["danger"], *(f"local:{s}" for s in checked["local"]),
+        *(f"opened:{s}" for s in checked["opened"]),
         *checked["asserted_items"]})] or ["- nothing"]
     return "\n".join(out) + "\n"
 

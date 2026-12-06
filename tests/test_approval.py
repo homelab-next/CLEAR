@@ -11,7 +11,7 @@ import researching
 from attackclear import answer, approval, record
 from attackclear.library import Library
 
-ACK = ["gap:rollback", "unverified:step-1", "unverified:step-2", "unverified:verification-1"]
+ACK = ["gap:rollback", "opened:S1", "opened:S2", "unverified:step-1", "unverified:step-2", "unverified:verification-1"]
 FIRST = {"by": "j.doe", "role": "system-owner", "date": "2026-03-05", "version": "12.4",
          "chose": ["disable-first=at-once"], "acknowledged": ACK, "cleared": []}
 SECOND = dict(FIRST, by="a.chief", role="incident-lead")

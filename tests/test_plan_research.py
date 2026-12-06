@@ -16,7 +16,7 @@ TASK = researching.TASK
 KEY = researching.KEY
 REMOVE = f"remove-scheduled-task@{TASK}"
 LOOK, APPROVE = f"research-procedure@procedure:{KEY}", f"approve-procedure@procedure:{KEY}"
-ACK = ["gap:rollback", "unverified:step-1", "unverified:step-2", "unverified:verification-1"]
+ACK = ["gap:rollback", "opened:S1", "opened:S2", "unverified:step-1", "unverified:step-2", "unverified:verification-1"]
 
 
 def by_id(found):

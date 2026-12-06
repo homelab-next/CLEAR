@@ -772,8 +772,8 @@ def _research_problems(data):
 def sources_problems(data):
     out = []
     _unknown(data, ("author", "host", "deny"), "", out)
-    for name, required, optional in (("host", ("suffix", "level", "added_by", "added"), ("vendor",)),
-                                     ("deny", ("suffix", "why"), ())):
+    for name, required, optional in (("host", ("host", "level", "added_by", "added"), ("vendor", "subdomains", "path")),
+                                     ("deny", ("host", "why"), ())):
         rows = data.get(name, [])
         if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
             return [*out, f"{name} is a list of tables"]
@@ -781,8 +781,12 @@ def sources_problems(data):
             where = f"{name} {number}"
             out += [f"{where}: needs {key}" for key in required if not isinstance(row.get(key), str) or not row[key]]
             out += [f"{where}: unknown key {key!r}" for key in row if key not in (*required, *optional)]
-            if not _SUFFIX.fullmatch(str(row.get("suffix", ""))) or "." not in str(row.get("suffix", "")):
-                out.append(f"{where}: suffix is a host name of at least two labels, in lower case")
+            if not _SUFFIX.fullmatch(str(row.get("host", ""))) or "." not in str(row.get("host", "")):
+                out.append(f"{where}: host is a host name of at least two labels, in lower case")
+            if "subdomains" in row and not isinstance(row["subdomains"], bool):
+                out.append(f"{where}: subdomains is true or false")
+            if "path" in row and not (isinstance(row["path"], str) and re.fullmatch(r"/[!-~]*", row["path"])):
+                out.append(f"{where}: path starts with / and is printable ASCII")
             if name == "host":
                 if row.get("level") not in HOST_LEVELS:
                     out.append(f"{where}: level is one of: {', '.join(HOST_LEVELS)}")

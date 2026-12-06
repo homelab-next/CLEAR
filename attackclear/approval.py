@@ -16,6 +16,8 @@ from .model import ROLES, ProcedureRejected
 
 MAX_APPROVALS = 1_000_000
 LEAD = "incident-lead"
+# the levels of a web source that a person says they opened: the address is the researcher's word
+OPENED = ("vendor", "authority", "established")
 ROW_TEXT = ("procedure_sha256", "request_sha256", "by", "role", "date", "version")
 ROW_LISTS = ("chose", "acknowledged", "cleared")
 # the rows of an answer that can hold a command, with how each is numbered
@@ -30,7 +32,7 @@ def person(name):
 def checks_of(research, asked, library, record=None, bundle=None, table=None, models=()):
     """What this answer passes against this request: {"problems", "levels", "flagged", "floors": {step n: (effect,
     reversible)}, "classes": {step n: [danger]}, "unverified", "gaps", "danger", "local", "asserted": {step n: name},
-    "conflicts": {id: the position followed}, "versions", "request_sha256", "procedure_sha256", "notes"}. table: the trust table (None:
+    "opened": [S<n> of a cited web source of a level a person must have opened], "conflicts": {id: the position followed}, "versions", "request_sha256", "procedure_sha256", "notes"}. table: the trust table (None:
     the shipped one); models: names that are a model's."""
     rules = request.load_rules(library.data_dir)
     if rules is None:
@@ -38,7 +40,7 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     table = table or trust.load_table(library.data_dir)
     screen = danger.load_table(library.data_dir)
     out = {"problems": [], "levels": {}, "flagged": [], "floors": {}, "classes": {}, "unverified": [], "gaps": [],
-           "danger": [], "local": [], "asserted": {}, "asserted_items": [], "conflicts": {}, "versions": [], "notes": [],
+           "danger": [], "local": [], "opened": [], "asserted": {}, "asserted_items": [], "conflicts": {}, "versions": [], "notes": [],
            "request_sha256": asked["sha256"], "procedure_sha256": None}
     if research.answer is None:
         out["problems"] = ["there is no answer"]
@@ -65,6 +67,7 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     cited = {locator.partition(":")[0] for _, _, row in answer.rows(found) for locator in row.get("at", [])}
     out["flagged"] = [sid for sid in danger.flagged(research, screen) if sid in cited]
     out["local"] = sorted(sid for sid in cited if levels.get(sid) == "local")
+    out["opened"] = sorted(sid for sid in cited if levels.get(sid) in OPENED)
     for name in _COMMANDS:
         out["unverified"] += [f"{name}-{row.get('n', number)}"
                               for number, row in enumerate(found.get(name, []), 1) if "command" in row]
@@ -93,6 +96,7 @@ def needed(research, action, checked):
         *(f"gap:{item}" for item in checked["gaps"]),
         *checked["danger"],
         *(f"local:{sid}" for sid in checked["local"]),
+        *(f"opened:{sid}" for sid in checked["opened"]),
         *asserted_items(checked),
     })
     two = (action.effect == "destructive" or action.reversible != "yes"
