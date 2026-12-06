@@ -6,7 +6,7 @@ module or a plan changed afterwards cannot be served. A plan with any line retur
 
 I18, I19 and I20 are the owner's changes of R07, R04 and R12 (docs/decisions.md); I21 is that a contradiction is
 decided before anything is changed on what it touches; I22 is R10, I23 is R15, I24 R09, I25 R11, I26 R14, I27 R16,
-I28 R17, I29 R20, I30 R21 and I31 R23; I45 is the second part of R16 (what is compromised comes back after scope and the identity plane); I46 is R13 for recovery copies; I40 is that a plan with something missing says so and waits for a person; I44
+I28 R17, I29 R20, I30 R21 and I31 R23; I45 is the second part of R16 (what is compromised comes back after scope and the identity plane); I46 is R13 for recovery copies; I48 is that what the attacker made is disabled before it is removed; I47 is that a whole cloud account is changed only after its blast radius is decided; I40 is that a plan with something missing says so and waits for a person; I44
 that what no step acts on is listed. I32, I33 and I39, of research, are in lint_research.py. docs/notes.md has the table of rules and invariants, and what is only partly
 restated.
 """
@@ -44,6 +44,8 @@ LABELS = ("phase", "domain", "effect", "reversible", "visible")
 GROUP, GROUP_NODE = "containment", "group:containment"
 SCOPE, RESTORE_POINT = "decision:scope-settled", "decision:restore-point"
 DEFAULT = "do not proceed"
+# a resource of these types is a whole cloud account or tenant
+TENANT_WIDE = ("account", "tenant", "subscription", "organization")
 IDENTITY = "decision:identity-plane"
 # the one step that rotates the secrets of the whole directory
 ROTATION = "rotate-directory-secrets@incident"
@@ -516,7 +518,7 @@ class _Plan:
             action = self.action(sid)
             if action is None:
                 continue
-            if self.is_protected(self.entity(sid), protected):
+            if self.is_protected(self.entity(sid), protected) or self.wide(sid):
                 needed = "two-person"
             elif action.effect == "read-only":
                 needed = "none"
@@ -689,6 +691,12 @@ class _Plan:
         holder = self.groups.get(GROUP) or self.plan.get("no_group") or {}
         return {row["step"] for row in holder.get("held_out", [])}
 
+    def wide(self, sid):
+        """Whether a step changes a whole cloud account or tenant."""
+        eid = self.entity(sid)
+        return eid is not None and self.kind(eid) == "resource" and self.action(sid).effect != "read-only" \
+            and str(self.entities[eid][1].get("type", "")).casefold() in TENANT_WIDE
+
     def doubt(self, sid):
         """Whether there is a doubt that may hold a containment step out: about which thing its target is, a
         contradiction that touches it, or that it cannot be wholly undone. A suspicion is none."""
@@ -697,7 +705,7 @@ class _Plan:
                    and not self.entities[e][1].get("uid") for e in self.with_host(self.entity(sid)))
         contradicted = any(c["kind"] != "answer" and self.disputes(sid, c) and not self.at_once(sid, c)
                            for c in derive.contradictions(self.record, list(self.implied.values())))
-        return weak or contradicted or action.reversible != "yes" or action.effect == "destructive"
+        return weak or contradicted or action.reversible != "yes" or action.effect == "destructive" or self.wide(sid)
 
     def disputes(self, sid, found):
         """Whether a contradiction is about a step (R22): its target, what that lives on, or what the step loses."""
@@ -1413,6 +1421,35 @@ class _Plan:
                     continue
                 if other not in self.above(sid):
                     out.append(f"I46 {sid} comes before {other}, of the host that holds the recovery copies")
+        return out
+
+    def i47_blast_radius(self):
+        """R07: a whole cloud account or tenant is changed only after a decision that names what it cuts off."""
+        out = []
+        for sid in self.changing():
+            if self.wide(sid) and not self.done(sid):
+                node = "decision:blast-radius"
+                if node not in self.above(sid):
+                    out.append(f"I47 {sid} changes a whole cloud account or tenant, and no {node} comes first")
+                elif self.steps[sid]["target"] not in self.about(node):
+                    out.append(f"I47 {node} does not say it is about {self.steps[sid]['target']}")
+        return out
+
+    def i48_made_by_the_attacker(self):
+        """R09: an account or a key the attacker made is disabled or revoked in containment before it is removed:
+        removal is eradication and comes later."""
+        out = []
+        for sid in self.of_class("remove"):
+            eid = self.entity(sid)
+            if eid is None or self.kind(eid) != "persistence" or self.entities[eid][1].get("kind") not in (
+                    "account", "key-or-token") or self.done(sid):
+                continue
+            target = self.steps[sid]["target"]
+            held = [c for c in self.of_class("contain") if self.steps[c]["target"] == target]
+            if not held:
+                out.append(f"I48 {sid} removes what the attacker made, and nothing disables or revokes it in containment")
+            elif late := [c for c in held if c not in self.above(sid) and not self.done(c)]:
+                out.append(f"I48 {sid} removes it before containment has: {', '.join(late)}")
         return out
 
     def i28_lock_out(self):

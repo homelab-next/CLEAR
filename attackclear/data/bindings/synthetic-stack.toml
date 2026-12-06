@@ -43,6 +43,11 @@ how = "Follow the example runbook for: decide which sub-technique was used."
 approver = "example incident leads"
 automated = false
 
+[action.disable-cloud-identity]
+how = "Follow the example runbook for: disable the account or principal the attacker made."
+approver = "example identity team"
+automated = false
+
 [action.disable-account]
 how = "Follow the example runbook for: disable the account."
 approver = "example identity team"
@@ -194,6 +199,11 @@ automated = false
 [action.remove-web-shell]
 how = "Follow the example runbook for: remove the web shell."
 approver = "example platform team"
+automated = false
+
+[action.preserve-resource-logs]
+how = "Follow the example runbook for: keep the resource's access logs."
+approver = "example forensics team"
 automated = false
 
 [action.reestablish-recovery]

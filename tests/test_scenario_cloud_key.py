@@ -11,6 +11,8 @@ LEAKED = "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410"
 ADDED = "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410"
 MADE = "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
 SNAPSHOT = "snapshot-resource@resource:ex-acct-4410"
+WHOLE = "restrict-resource@resource:ex-acct-4410"
+DISABLED = "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410"
 
 
 class Base(unittest.TestCase):
@@ -27,12 +29,34 @@ class TheScenario(Base):
     def test_it_runs_clean(self):
         self.assertEqual(scenarios.run(FOLDER, self.library), [])
 
-    def test_the_revocations_and_what_cuts_the_account_off_are_one_group(self):
+    def test_the_credential_scoped_containment_is_one_group_and_is_not_doubted(self):
         group = next(g for g in self.made["groups"] if g["id"] == "containment")
-        for sid in (LEAKED, ADDED, "disable-account@user:ci-bot", "restrict-resource@resource:ex-acct-4410"):
+        for sid in (LEAKED, ADDED, "disable-account@user:ci-bot", DISABLED):
             self.assertIn(sid, group["members"])
         self.assertEqual(self.steps[LEAKED]["gate"], "two-person")
-        self.assertFalse(group.get("held_out"), "a revocation of a key that is certainly the attacker's is not doubted")
+        self.assertEqual([row["step"] for row in group["held_out"]], [WHOLE])
+
+    def test_the_whole_account_is_not_restricted_on_one_approval(self):
+        self.assertEqual(self.steps[WHOLE]["gate"], "two-person")
+        self.assertTrue(scenarios.reaches(self.made, "decision:blast-radius", WHOLE))
+        decision = next(d for d in self.made["decisions"] if d["id"] == "decision:blast-radius")
+        self.assertEqual((decision["decider"], decision["about"]), ("cloud-admin", [f"resource:ex-acct-4410"]))
+        self.assertIn("who loses access", decision["question"])
+        # what is scoped to the credential does not wait for it
+        for sid in (LEAKED, ADDED, DISABLED, "disable-account@user:ci-bot"):
+            self.assertFalse(scenarios.reaches(self.made, "decision:blast-radius", sid), sid)
+
+    def test_the_attackers_own_account_is_disabled_in_containment_and_removed_later(self):
+        self.assertEqual(self.steps[DISABLED]["phase"], "contain")
+        self.assertEqual((self.steps[DISABLED]["effect"], self.steps[DISABLED]["reversible"]), ("changes", "yes"))
+        self.assertTrue(scenarios.reaches(self.made, "group:containment:done", MADE))
+        self.assertTrue(scenarios.reaches(self.made, DISABLED, MADE))
+
+    def test_the_buckets_access_logs_and_the_build_server_have_steps(self):
+        self.assertIn("preserve-resource-logs@resource:ex-billing-archive", self.steps)
+        self.assertIn("preserve-logs@device:build-04", self.steps)
+        self.assertFalse([u for u in self.made["untouched"] if u["target"] in (
+            "resource:ex-billing-archive", "device:build-04")])
 
     def test_the_resource_is_snapshotted_before_anything_is_removed(self):
         for sid, step in self.steps.items():

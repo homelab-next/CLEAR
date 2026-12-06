@@ -46,9 +46,9 @@ STOP = tuple({"when": when, "halts": halts, "then": then} for when, halts, then 
 ))
 
 
-def gate(action, target_protected):
-    """Who must say yes before a step, from its labels alone."""
-    if target_protected:
+def gate(action, target_protected, wide=False):
+    """Who must say yes before a step, from its labels alone. wide: it changes a whole cloud account or tenant."""
+    if target_protected or (wide and action.effect != "read-only"):
         return "two-person"
     if action.effect == "read-only":
         return "none"
@@ -314,7 +314,7 @@ def _step(step, library, record, implied, binding, ordered, waves, held, group_o
         "procedure": {"runbook": store.runbook(step.action)}
         if procedure.procedural(action) and store.runbook(step.action)
         else _taken(step, library, record, procedures[step.id], requests, action) if step.id in procedures else None,
-        "wave": waves[step.id], "gate": gate(action, step.id in ordered.protected), "group": group_of.get(step.id),
+        "wave": waves[step.id], "gate": gate(action, step.id in ordered.protected, step.id in ordered.wide), "group": group_of.get(step.id),
         "after": ordered.graph.before(step.id), "how": dict(bound) if bound else None, "because": step.because,
         "evidence": _evidence(record, implied, step.because), "standing": step.standing,
         "status": status.of_action(library, step.action), "responses": _statuses(library, record, step.because),

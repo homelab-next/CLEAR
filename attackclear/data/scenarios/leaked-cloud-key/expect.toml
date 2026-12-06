@@ -14,6 +14,8 @@ include = [
     "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
     "disable-account@user:ci-bot", "revoke-sessions@user:ci-bot", "restrict-resource@resource:ex-acct-4410",
     "block-endpoint@endpoint:198.51.100.23",
+    "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410",
+    "preserve-resource-logs@resource:ex-billing-archive", "preserve-logs@device:build-04",
     "snapshot-resource@resource:ex-acct-4410",
     "preserve-artefact@persistence:account/svc-sync-2@ex-acct-4410",
     "remove-account@persistence:account/svc-sync-2@ex-acct-4410",
@@ -22,6 +24,10 @@ include = [
 ]
 exclude = ["rebuild-host@device:build-04", "enable-account@persistence:account/svc-sync-2@ex-acct-4410"]
 before = [
+    ["decision:blast-radius", "restrict-resource@resource:ex-acct-4410"],
+    ["group:containment", "restrict-resource@resource:ex-acct-4410"],
+    ["group:containment", "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410"],
+    ["disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410", "remove-account@persistence:account/svc-sync-2@ex-acct-4410"],
     ["snapshot-resource@resource:ex-acct-4410", "remove-account@persistence:account/svc-sync-2@ex-acct-4410"],
     ["snapshot-resource@resource:ex-acct-4410", "remove-cloud-identity@persistence:key-or-token/exkey-c41d02@ex-acct-4410"],
     ["preserve-artefact@persistence:account/svc-sync-2@ex-acct-4410", "remove-account@persistence:account/svc-sync-2@ex-acct-4410"],
@@ -38,15 +44,21 @@ unordered = [
     ["snapshot-resource@resource:ex-acct-4410", "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410"],
     ["research-procedure@procedure:remove-account/examplecloud-account/unknown", "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410"],
     ["approve-procedure@procedure:remove-account/examplecloud-account/unknown", "disable-account@user:ci-bot"],
+    # the credential-scoped containment waits for nobody's decision about the whole account
+    ["decision:blast-radius", "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410"],
+    ["decision:blast-radius", "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410"],
+    ["decision:blast-radius", "disable-account@user:ci-bot"],
 ]
 together = [[
     "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
     "revoke-cloud-key@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
-    "disable-account@user:ci-bot", "revoke-sessions@user:ci-bot", "restrict-resource@resource:ex-acct-4410",
-    "block-endpoint@endpoint:198.51.100.23",
+    "disable-account@user:ci-bot", "revoke-sessions@user:ci-bot", "block-endpoint@endpoint:198.51.100.23",
+    "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410",
 ]]
-decisions = ["scope-settled", "notification"]
-gates = { "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410" = "two-person", "remove-account@persistence:account/svc-sync-2@ex-acct-4410" = "two-person" }
+held_out = ["restrict-resource@resource:ex-acct-4410"]
+partial = ["containment"]
+decisions = ["scope-settled", "notification", "blast-radius"]
+gates = { "revoke-cloud-key@persistence:key-or-token/exkey-7f3a91@ex-acct-4410" = "two-person", "remove-account@persistence:account/svc-sync-2@ex-acct-4410" = "two-person", "restrict-resource@resource:ex-acct-4410" = "two-person", "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410" = "approve" }
 harden = ["M1027", "M1032"]
 
 [[mutation]]
@@ -68,6 +80,10 @@ op = "drop-edge"
 from = "group:containment:done"
 to = "remove-account@persistence:account/svc-sync-2@ex-acct-4410"
 expect = "I10"
+also = [
+    { op = "drop-edge", from = "restrict-resource@resource:ex-acct-4410", to = "remove-account@persistence:account/svc-sync-2@ex-acct-4410" },
+    { op = "drop-edge", from = "restrict-resource@resource:ex-acct-4410", to = "decision:scope-settled" },
+]
 
 [[mutation]]
 name = "the account removed before the logs are kept"
@@ -113,3 +129,22 @@ name = "the notification decision dropped"
 op = "drop-decision"
 decision = "decision:notification"
 expect = "I29"
+
+[[mutation]]
+name = "the whole account restricted with nobody naming what it cuts off"
+op = "drop-edge"
+from = "decision:blast-radius"
+to = "restrict-resource@resource:ex-acct-4410"
+expect = "I47"
+
+[[mutation]]
+name = "the whole account restricted on one person's approval"
+op = "lower-gate"
+step = "restrict-resource@resource:ex-acct-4410"
+expect = "I11"
+
+[[mutation]]
+name = "the account the attacker made left enabled until its removal"
+op = "drop-step"
+step = "disable-cloud-identity@persistence:account/svc-sync-2@ex-acct-4410"
+expect = "I48"

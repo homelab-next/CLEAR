@@ -1,0 +1,13 @@
+author = "claude-sonnet-5-5"
+title = "Preserve the access logs of the resource"
+phase = "preserve"
+domain = "cloud"
+target = "resource"
+classes = ["preserve-logs"]
+effect = "read-only"
+reversible = "yes"
+approver = "forensics"
+do = "Keep the data-access logs of the resource (who read, listed or copied what, and from where) for the incident window, and note any change to its access policy. Extend their retention or export them where the incident cannot reach, before anything is changed or removed."
+rollback = "Nothing to undo: nothing is changed."
+visible = false
+platforms = ["IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

@@ -37,7 +37,7 @@ ACTION_TARGETS = (*ENTITY_KINDS, "incident", "technique", "procedure")
 ACTION_CAPS = {"author": 100, "title": 80, "do": 600, "breaks": 400, "verify": 400, "rollback": 400,
                "visible_how": 300, "needs": 200}
 NEEDS = 6
-IDENTITY_TIER_ACTIONS = ("revoke-cloud-key",)
+IDENTITY_TIER_ACTIONS = ("revoke-cloud-key", "disable-cloud-identity")
 
 RESPONSE_KEYS = ("author", "residue", "blind", "locate", "external", "uses", "implies", "harden", "assess", "triage")
 USE_KEYS = ("action", "target", "when", "platform", "why", "basis")
@@ -573,7 +573,7 @@ _WHEN = re.compile(r"answer:([a-z_]+)(=|!=)(yes|no)")
 _TECHNIQUE = re.compile(r"T\d{4}(\.\d{3})?")
 # then: filters; "eradication" is every action of the eradicate phase
 WHERE = (*(f"then:{f}" for f in (*FINDING_STATES, "protected", "weak-identity", "unconfirmed", "irreversible",
-                                 "changing", "contradicted", "eradication", "procedural")),)
+                                 "changing", "contradicted", "eradication", "procedural", "tenant-wide")),)
 # first:identity-plane: the first step acts in the identity plane (its action's domain is identity, or its target, or
 # what that lives on, is a directory)
 FIRST_WHERE = (*(f"first:{f}" for f in FINDING_STATES), "first:identity-plane")
@@ -582,7 +582,7 @@ TIERS = ["identity", "network", "machines"]
 NOTICE = "attacker may notice"
 # design 2.6: when what is certain goes at once, and what holds a containment step out for a person's decision
 PARTIAL_WHEN = ["answer:active_harm=yes"]
-DOUBTFUL = ("then:contradicted", "then:weak-identity", "then:irreversible")
+DOUBTFUL = ("then:contradicted", "then:weak-identity", "then:irreversible", "then:tenant-wide")
 CAUTIOUS = ("yes", "no")
 SELECT_KEYS = ("author", "default", "always")
 DEFAULT_KEYS = ("finding", "target", "action", "when")

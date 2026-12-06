@@ -20,6 +20,8 @@ from .model import PlanConflict
 from .select import HOSTILE, RANK, Step, View, done_rows, strongest
 
 SCOPE = "scope-settled"
+# a resource of these types is a whole cloud account or tenant: everything that uses it is in it
+TENANT_WIDE = ("account", "tenant", "subscription", "organization")
 # what follows the first uid where intake writes that one device was seen with two (adapters: a quoted string, whole)
 _SECOND_UID = re.compile(r"""'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*\"""")
 DEFAULT = "do not proceed"
@@ -49,6 +51,8 @@ MEANS = {
     "foothold": ("a person takes it on that no foothold is to be found: do what waits",
                  "a foothold was found: add it to the record and plan again"),
     "restore-point": ("a point earlier than anything the attacker did is chosen: restore from it", None),
+    "blast-radius": ("the blast radius is named and accepted: restrict the whole account",
+                     "scope the restriction to the credential or the resource, and plan again"),
     "notification": ("who must be told, and by when, is decided: hand over", None),
 }
 # a refusal, or no answer at all
@@ -116,6 +120,7 @@ class Ordered:
     repeated: list = field(default_factory=list)        # step ids planned again although done
     unmet: list = field(default_factory=list)           # {"rule", "step", "why"}: what no step can do
     protected: set = field(default_factory=set)         # step ids on a protected entity
+    wide: set = field(default_factory=set)              # step ids on a whole cloud account or tenant
     said_done: set = field(default_factory=set)         # step ids the record says are done
     procedures: dict = field(default_factory=dict)      # {key: the ids of the steps that wait for its approval}
     details: set = field(default_factory=set)           # ids of the contradictions that are of a detail only
@@ -318,6 +323,9 @@ class _Order:
             return any(self.waits_for(c, step) for c in self.contradictions)
         if name == "eradication":
             return action.phase == "eradicate"
+        if name == "tenant-wide":
+            return eid is not None and self.view.kind(eid) == "resource" \
+                and str(self.view.entities[eid][1].get("type", "")).casefold() in TENANT_WIDE
         return eid is not None and bool(self.about(eid, name))
 
     def then_steps(self, rule):
@@ -1124,5 +1132,6 @@ def apply(steps, record, library, rules, implied, contradictions, protected, con
                    repeated=repeated, said_done=set(work.done),
                    unmet=[{"rule": r, "step": s, "why": w} for r, s, w in sorted(work.unmet)],
                    protected={key for key, step in work.steps.items() if work._is_protected(work.entity(step))},
+                   wide={key for key, step in work.steps.items() if work._passes("tenant-wide", step)},
                    procedures={key: [s.id for s in found] for key, found in work.waiting().items()},
                    details={c["id"] for c in work.contradictions if work.is_detail(c)})

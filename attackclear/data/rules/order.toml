@@ -100,7 +100,7 @@ window = "one change window, as close together as can be done"
 fallback = ["identity", "network", "machines"]
 warning = "If this is not done at once the attacker may notice: contain identities first, then network paths, then machines."
 partial_when = ["answer:active_harm=yes"]
-doubtful = ["then:contradicted", "then:weak-identity", "then:irreversible"]
+doubtful = ["then:contradicted", "then:weak-identity", "then:irreversible", "then:tenant-wide"]
 why = "R07: Containment is one move."
 risk = "The attacker answers a partial move."
 
@@ -564,3 +564,14 @@ then = "reestablish"
 relate = "on"
 why = "R13: Recovery is set up again on the host that holds it only once that host is back in service."
 risk = "Recovery is set up on a host that is still cut off, or is changed again when it returns."
+
+[[rule]]
+id = "R83"
+kind = "gate"
+first = "blast-radius"
+then = "any"
+where = ["then:tenant-wide", "then:changing"]
+decider = "cloud-admin"
+question = "This cuts off a whole cloud account or tenant, not one credential or resource. Which applications and people use it, who loses access, and is that accepted? (Scope it to the credential or the resource where that is enough.)"
+why = "R07: A whole account is never restricted on one approval: a person names what it cuts off first."
+risk = "Everything that uses the account stops, and the response becomes the outage."

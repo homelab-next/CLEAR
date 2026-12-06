@@ -214,6 +214,23 @@ finding = ["persistence-present", "malicious", "compromised"]
 target = "persistence:other"
 action = "remove-implant"
 
+# an account or principal the attacker made is disabled in containment (reversible, it is evidence) and removed later
+[[default]]
+finding = ["persistence-present", "malicious", "compromised"]
+target = "persistence:account"
+action = "disable-cloud-identity"
+
+# the machine a key was read from keeps its logs, and what the data a key opened shows is kept
+[[default]]
+finding = "credential-exposed"
+target = "device"
+action = "preserve-logs"
+
+[[default]]
+finding = "data-accessed"
+target = "resource"
+action = "preserve-resource-logs"
+
 [[default]]
 finding = "credential-exposed"
 target = "persistence:key-or-token"

@@ -1,0 +1,16 @@
+author = "claude-sonnet-5-5"
+title = "Disable the account or principal the attacker made"
+phase = "contain"
+domain = "identity"
+target = "persistence"
+classes = ["contain", "attacker-visible"]
+effect = "changes"
+reversible = "yes"
+approver = "identity-admin"
+do = "Disable the account or principal the attacker made, so that it can no longer sign in or be assumed, without deleting it: it is evidence, and removing it is eradication, done later by an approved procedure."
+breaks = "Anything that legitimately uses an account of this name stops working; nothing is known to."
+verify = "A sign-in or a request as that principal is refused."
+rollback = "Enable the account again."
+visible = true
+visible_how = "The attacker's sign-ins as that account fail."
+platforms = ["Windows", "Linux", "macOS", "Identity Provider", "IaaS", "SaaS", "Office Suite", "Containers", "ESXi", "Network Devices"]

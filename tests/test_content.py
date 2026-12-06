@@ -27,7 +27,7 @@ establish-data-left rotate-exposed-secrets decide-sub-technique hand-over""".spl
 ADDED = """check-network preserve-incident-logs preserve-file restrict-resource remove-implant
 rotate-directory-secrets-again verify-host verify-resource verify-file-removed verify-rotation
 quarantine-mail lift-restriction research-procedure approve-procedure establish-product
-establish-product-of-account establish-product-of-resource establish-product-of-incident reestablish-recovery""".split()
+establish-product-of-account establish-product-of-resource establish-product-of-incident reestablish-recovery disable-cloud-identity preserve-resource-logs""".split()
 UNPLACED = "changes the secret of this directory service account, for which no procedure is written"
 BY = {"basis": "asserted", "by": "a"}
 
