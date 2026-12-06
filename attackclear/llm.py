@@ -15,6 +15,7 @@ import json
 import os
 import re
 import socket
+import time
 import urllib.parse
 from dataclasses import dataclass, field
 
@@ -134,7 +135,16 @@ def _post(endpoint, body, headers):
     try:
         conn.request("POST", path, body=body, headers=headers)
         response = conn.getresponse()
-        return response.status, response.reason, response.read(ANSWER_CAP + 1)
+        # the timeout is of one read: a server that drips its answer is cut off at the total
+        deadline, data = time.monotonic() + endpoint.timeout, b""
+        while len(data) <= ANSWER_CAP:
+            chunk = response.read1(min(65536, ANSWER_CAP + 1 - len(data)))
+            if not chunk:
+                break
+            data += chunk
+            if time.monotonic() > deadline:
+                raise ModelError("the answer took longer than --timeout in all")
+        return response.status, response.reason, data
     finally:
         conn.close()
 

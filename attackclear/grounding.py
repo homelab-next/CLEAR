@@ -116,10 +116,24 @@ class _Spans:
             out.append(self.found[(locator, path)])
         return out
 
+    def cut(self, locators):
+        """The cited text with what looks like a credential cut, folded as a path is."""
+        out = []
+        for locator in locators:
+            if (locator, "cut") not in self.found:
+                try:
+                    self.found[(locator, "cut")] = _fold(cut_secrets(self.bundle.span(locator)), True)
+                except BadLocator:
+                    self.found[(locator, "cut")] = ""
+            out.append(self.found[(locator, "cut")])
+        return out
+
     def hold(self, locators, table, name, value):
         if name == "cmd_line":
-            pieces = [" ".join(p.split()) for p in _fold(value, True).split(CUT)]
-            return all(any(p in " ".join(s.split()) for s in self(locators, True)) for p in pieces if p)
+            # as the sources show it with a secret cut, in one cited span and in order: pieces that each occur
+            # somewhere do not make a command line
+            line = " ".join(_fold(value, True).split())
+            return any(line in " ".join(span.split()) for span in self.cut(locators))
         kind = _KIND.get((table, name), "name")
         path = kind in _SLASHES
         return any(_mentions(span, _fold(value, path), kind) for span in self(locators, path))
@@ -211,6 +225,16 @@ def _technique_problem(number, row, spans, bundle, model_author, vouched=None):
     return f"the ID is in no cited span ({', '.join(locators)[:200]})"
 
 
+def _stitched(finding, at, mentioned):
+    """Whether a finding about several entities has no one source that names them all."""
+    about = finding.get("about", [])
+    if len(about) < 2 or not all(mentioned(eid, at) for eid in about):
+        return False
+    sources = sorted({locator.partition(":")[0] for locator in at})
+    return not any(all(mentioned(eid, [l for l in at if l.partition(":")[0] == source]) for eid in about)
+                   for source in sources)
+
+
 def strict(record, person_authored=False, confirmed=False):
     """Whether the record is held to a model's rules. It is, unless a person has confirmed exactly this record, or
     someone declares for this run that a person wrote it and the record names no model's proposal. The record's own
@@ -267,6 +291,10 @@ def problems(record, bundle, person_authored=False, confirmed=False, vouched=Non
             for other in finding.get("about", []):
                 if not mentioned(other, at):
                     out.append(f"finding {eid}: {other} is mentioned in no cited span ({', '.join(at)[:200]})")
+            if model_author and finding.get("standing") != "suspected" and not _mine(vouched, finding.get("by")) \
+                    and _stitched(finding, at, mentioned):
+                out.append(f"finding {eid}: its entities are named only in different sources; a model may only suspect "
+                           "what it joins across sources")
         elif basis == "inferred":
             behind = set(finding.get("from", []))
             behind |= {a for f in finding.get("from", []) if f in findings for a in findings[f].get("about", [])}

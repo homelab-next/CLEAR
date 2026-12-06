@@ -314,6 +314,32 @@ class Secrets(Base):
                 self.assertEqual(grounding.secrets(self.data), [])
         self.assertEqual(grounding.cut_secrets("whoami /all"), "whoami /all")
 
+    def test_a_command_line_stitched_from_cut_pieces_is_refused(self):
+        for value in ("s[cut]h[cut] [cut]-[cut]c[cut] [cut]e[cut]x",
+                      r"C:\ProgramData\exupd\exupd.exe [cut] Command=C:\ProgramData\exupd\exupd.exe"):
+            with self.subTest(value=value):
+                self.data = example.record()
+                self.row("process", "pr1").update(cmd_line=value, at=["S3:L2-3"])
+                found = [p for p in self.problems() if "cmd_line" in p]
+                self.assertEqual(len(found), 1, found)
+
+    def test_a_secret_cut_where_it_stood_is_grounded(self):
+        folder = Path(self.tmp.name) / "s"
+        note = Path(self.tmp.name) / "n.txt"
+        note.write_text("ran powershell -x password=hunter2hunter2 -y\n", encoding="utf-8")
+        sources.intake([note], folder, {"n.txt": "report"})
+        data = {"process": [{"id": "p", "cmd_line": "powershell -x [cut] -y", "at": ["S1:L1"]}]}
+        self.assertEqual(grounding.problems(data, sources.Bundle(folder)), [])
+
+    def test_a_model_joins_across_sources_at_most_as_suspected(self):
+        self.data["finding"].append({"id": "f9", "kind": "connected", "about": ["d1", "e1"], "standing": "probable",
+                                     "basis": "cited", "at": ["S1:L1", "S3:L3"]})
+        found = [p for p in self.problems(person_authored=False) if "f9" in p]
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("different sources", found[0])
+        self.data["finding"][-1]["standing"] = "suspected"
+        self.assertEqual([p for p in self.problems(person_authored=False) if "f9" in p], [])
+
     def test_a_secret_in_an_ungrounded_value_is_not_repeated(self):
         self.entity("device", hostname="token=abcdef123456", at=["S1:L4"])
         found = self.problems()
