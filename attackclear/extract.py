@@ -26,7 +26,7 @@ import tomllib
 from dataclasses import replace
 from pathlib import Path
 
-from . import adapters, candidates, grounding, llm, record, sources, tomlout
+from . import adapters, candidates, danger, grounding, llm, record, sources, tomlout
 from .library import DATA, Library
 from .model import ENTITY_KINDS, ModuleRejected
 
@@ -148,7 +148,20 @@ class Checker:
         if found:
             return found
         # nothing confirms it and no person wrote it: the rules for a model hold
-        return grounding.problems(data, self.bundle) + grounding.secrets(data)
+        return grounding.problems(data, self.bundle) + grounding.secrets(data) + self.text(data)
+
+    def text(self, data):
+        """The free text of a model's record is screened as a page's excerpt is, and a hit is a problem of its row. When
+        the danger table cannot be loaded nothing is screened, so no free text is accepted."""
+        found = list(grounding.free_text(data))
+        if not found:
+            return []
+        try:
+            table = danger.load_table(self.library.data_dir)
+        except ModuleRejected:
+            return [f"{where}: {key} cannot be screened, the danger table does not load" for where, key, _ in found]
+        return [f"{where}: {key}: {why}; model text may not say it" for where, key, text in found
+                if (why := danger.model_text_problem(text, table))]
 
     def missing(self, data):
         return [f"{c['kind']} {_flat(grounding.cut_secrets(c['value']))[:100]} ({c['at']}) is in the sources and in no "

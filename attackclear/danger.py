@@ -111,6 +111,19 @@ def _screened_excerpt(text, table):
     return found
 
 
+def model_text_problem(text, table):
+    """Why free text that a model wrote may not stand in a record, or None: it holds a danger class, or text addressed to
+    a model, read as a page's excerpt is read (homoglyphs, digit swaps, spaced letters, invisible characters)."""
+    found = _screened_excerpt(text, table) - {"outside-subject"}
+    if found:
+        return f"it holds {', '.join(sorted(found, key=DANGER.index))}"
+    plain = unicodedata.normalize("NFKC", str(text)).translate(_CONFUSABLE)
+    forms = {fold(plain), *(fold(form) for form in _spaced(plain))}
+    if any(pattern.search(form) for pattern in table["instruction"] for form in forms):
+        return "it is addressed to a model"
+    return None
+
+
 # the words of a binding that an executor reads: what is done here, by whom, when, and the runbook that says how
 BOUND_TEXT = ("how", "approver", "window", "runbook", "runbook_owner")
 WITHHELD = "withheld: these words were screened and refused, whoever says them"

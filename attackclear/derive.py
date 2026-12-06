@@ -80,6 +80,11 @@ def moment_of(text):
         return None
 
 
+def _labelled(record, text):
+    """Free text of the record is labelled when a model proposed the record: it is the model's wording, not a finding."""
+    return f"(model text) {text}" if record.data.get("proposed_by") else text
+
+
 def _contradiction(record, findings, kind, members, why):
     """findings: every finding of the record, by id."""
     members = sorted(set(members))
@@ -177,7 +182,7 @@ def contradictions(record, implied=()):
     only a technique tells of is disputed too."""
     data = record.data
     by_id = {f["id"]: f for f in sorted(data.get("finding", []), key=lambda f: f["id"])}
-    listed = (_contradiction(record, by_id, "listed", row["between"], row["why"])
+    listed = (_contradiction(record, by_id, "listed", row["between"], _labelled(record, row["why"]))
               for row in sorted(data.get("contradiction", []), key=lambda r: r["why"]))
     found = {}
     for entry in itertools.chain(_standing(record, by_id), _time(record, by_id, data), _attribute(record, by_id),
@@ -313,6 +318,6 @@ def unknowns(record, consulted):
                                       "matters_for": question, "resolve": []}
     for row in record.data.get("unknown", []):
         key = f"u:{row['matters_for']}:{hashlib.sha256(row['what'].encode('utf-8')).hexdigest()[:8]}"
-        found[key] = {"id": key, "what": row["what"], "matters_for": row["matters_for"],
+        found[key] = {"id": key, "what": _labelled(record, row["what"]), "matters_for": row["matters_for"],
                       "resolve": sorted(row.get("resolve", []))}
     return [found[key] for key in sorted(found)]

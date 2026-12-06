@@ -132,6 +132,34 @@ def _rows(record):
             yield f"{table} {row.get('id') or position}", table, row
 
 
+FREE_TEXT = ("note", "why", "what")
+FREE_TEXT_CAP = 300
+
+
+def free_text(record):
+    """(where, key, text) of every free-text field (note, why, what) of every row."""
+    for where, _, row in _rows(record):
+        for key in FREE_TEXT:
+            if isinstance(row.get(key), str):
+                yield where, key, row[key]
+
+
+def _free_text_problems(record, vouched):
+    out = []
+    for where, _, row in _rows(record):
+        if _mine(vouched, row.get("by")):
+            continue
+        for key in FREE_TEXT:
+            text = row.get(key)
+            if not isinstance(text, str):
+                continue
+            if len(text) > FREE_TEXT_CAP:
+                out.append(f"{where}: {key} is over {FREE_TEXT_CAP} characters; say it shorter")
+            elif not text.isprintable():
+                out.append(f"{where}: {key} must be one printable line, with no newline, control or invisible character")
+    return out
+
+
 def _is_asserted(row):
     return row.get("basis") == "asserted" or (not row.get("at") and "basis" not in row and bool(row.get("by")))
 
@@ -327,7 +355,7 @@ def model_authored_problems(record, bundle=None, vouched=None):
     """What only a person or a hunt may say, found in a model's record. Without the bundle no hunt outcome can be read,
     so every confirmed finding is reported. vouched: the confirming person's name; what is asserted by exactly that name
     passes, save what only code may write."""
-    out = []
+    out = _free_text_problems(record, vouched)
     if (record.get("strategy") == "scope-first" or record.get("strategy_by")) \
             and not _mine(vouched, record.get("strategy_by")):
         out.append("strategy: only a person chooses scope-first")
