@@ -1,0 +1,43 @@
+author = "claude-sonnet-5-5"
+residue = "Application consents and the tokens they gave, and what was read with them."
+blind = "A token that was copied is valid until it is revoked, and what it read is recorded only by the service."
+locate = ["T1078.004", "T1098.001"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:app-consent"
+platform = "Identity Provider"
+why = "The consent is kept as evidence before it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-app-consent"
+target = "persistence:app-consent"
+platform = "Identity Provider"
+why = "The application keeps its access until the consent is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Identity Provider"
+why = "Tokens that were issued stay valid until they are ended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[harden]]
+mitigation = "M1017"
+weakness = "Nobody had been told what a consent request looks like when it is not real."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Any user could grant an application access to their data."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "Nothing limited which applications could be granted access."
+
+[[assess]]
+claim = "A user cannot grant an application access to mail without an administrator."

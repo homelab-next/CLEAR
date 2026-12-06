@@ -1,0 +1,43 @@
+author = "claude-sonnet-5-5"
+residue = "Second factors added or changed on the account, and policy changes that let them be skipped."
+blind = "A factor registered and removed again is visible only in the identity system's own record."
+locate = ["T1078.004", "T1098.001"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:mfa-device"
+platform = "Identity Provider"
+why = "The factor is kept as evidence before it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-factor"
+target = "persistence:mfa-device"
+platform = "Identity Provider"
+why = "A factor the attacker registered lets them sign in again after a reset."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Identity Provider"
+why = "Sessions opened with the factor stay open until they are ended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[harden]]
+mitigation = "M1018"
+weakness = "A person could register a factor without anyone else knowing."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "Registering a factor needed nothing more than the password."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Changes to factors were not audited."
+
+[[assess]]
+claim = "Registering a second factor raises an alert to someone other than its holder."

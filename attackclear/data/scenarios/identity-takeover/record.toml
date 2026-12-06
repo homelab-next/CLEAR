@@ -1,0 +1,163 @@
+# an identity-provider account taken over with a password; the attacker added a second factor, an application consent
+# and a mail rule. All of it is invented. No machine is involved: the system that matters is the identity provider.
+schema = "clear-record/1"
+id = "INC-0048"
+author = "responder-one"
+strategy = "contain-first"
+
+[[user]]
+id = "u1"
+name = "n.okafor"
+type = "person"
+at = ["S1:L1", "S2:L1"]
+
+[[endpoint]]
+id = "e1"
+ip = "203.0.113.9"
+at = ["S2:L1"]
+
+[[product]]
+id = "pi1"
+name = "ExampleID"
+version = "5.2"
+vendor = "examplesoft"
+role = "identity-provider"
+about = ["u1"]
+at = ["S1:L2"]
+
+[[product]]
+id = "pi2"
+name = "ExampleID"
+version = "5.2"
+vendor = "examplesoft"
+role = "identity-provider"
+about = ["incident"]
+at = ["S1:L2"]
+
+[[product]]
+id = "pm1"
+name = "ExampleMail"
+version = "8.0"
+vendor = "examplesoft"
+role = "mail"
+about = ["p3"]
+at = ["S1:L2"]
+
+[[persistence]]
+id = "p1"
+kind = "mfa-device"
+name = "authenticator-b2"
+on = "u1"
+at = ["S1:L3", "S2:L2"]
+
+[[persistence]]
+id = "p2"
+kind = "app-consent"
+name = "MailSyncPro"
+on = "u1"
+at = ["S1:L4", "S2:L3"]
+
+[[persistence]]
+id = "p3"
+kind = "mail-rule"
+name = "ForwardArchive"
+on = "u1"
+at = ["S1:L5", "S2:L4"]
+
+[[ignored]]
+value = "mail.read"
+at = ["S2:L3"]
+why = "the permission the application was given, which its consent stands for"
+
+[[ignored]]
+value = "archive-box@example.net"
+at = ["S1:L5", "S2:L4"]
+why = "the outside address the rule sends mail to, which the rule's finding names"
+
+[[finding]]
+id = "f1"
+kind = "compromised"
+about = ["u1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L1", "S2:L1"]
+time = "2026-03-18T07:52:11Z"
+technique = "T1078.004"
+
+[[finding]]
+id = "f2"
+kind = "persistence-present"
+about = ["p1", "u1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L3", "S2:L2"]
+time = "2026-03-18T07:53:40Z"
+technique = "T1556.006"
+
+[[finding]]
+id = "f3"
+kind = "persistence-present"
+about = ["p2", "u1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L4", "S2:L3"]
+time = "2026-03-18T07:55:02Z"
+technique = "T1528"
+
+[[finding]]
+id = "f4"
+kind = "persistence-present"
+about = ["p3", "u1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L5", "S2:L4"]
+time = "2026-03-18T07:58:15Z"
+technique = "T1114.003"
+
+[[finding]]
+id = "f5"
+kind = "malicious"
+about = ["e1"]
+standing = "probable"
+basis = "cited"
+at = ["S2:L1", "S2:L2"]
+time = "2026-03-18T07:52:11Z"
+
+[[technique]]
+id = "T1078.004"
+standing = "observed"
+platform = "Identity Provider"
+on = ["u1"]
+findings = ["f1"]
+at = ["S2:L1"]
+
+[[technique]]
+id = "T1556.006"
+standing = "observed"
+platform = "Identity Provider"
+on = ["p1"]
+findings = ["f2"]
+at = ["S2:L2"]
+
+[[technique]]
+id = "T1528"
+standing = "observed"
+platform = "Identity Provider"
+on = ["p2"]
+findings = ["f3"]
+at = ["S2:L3"]
+
+[[technique]]
+id = "T1114.003"
+standing = "observed"
+platform = "Office Suite"
+on = ["p3"]
+findings = ["f4"]
+at = ["S2:L4"]
+
+[answers]
+active_harm = "yes"
+active_harm_at = ["S2:L4"]
+data_left = "unknown"
+identity_plane_compromised = "no"
+identity_plane_compromised_by = "responder-one"

@@ -1,0 +1,21 @@
+{
+ "schema": "clear-sources/1",
+ "sources": [
+  {
+   "bytes": 452,
+   "id": "S1",
+   "items": 5,
+   "kind": "report",
+   "name": "helpdesk-note.txt",
+   "sha256": "ffd639e15f8ab6625e60ab0a2e2e3ecfd2e2ca83f6383baa53cd4738d002bfb6"
+  },
+  {
+   "bytes": 434,
+   "id": "S2",
+   "items": 4,
+   "kind": "report",
+   "name": "exampleid.log",
+   "sha256": "c4e5bbb91a69865ed9b13bf161fcb97b58b3a17160c9566bd7fdbc50f7eff914"
+  }
+ ]
+}

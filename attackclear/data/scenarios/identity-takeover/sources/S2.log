@@ -1,0 +1,4 @@
+2026-03-18T07:52:11Z ExampleID SignIn user=n.okafor result=success factor=password src=203.0.113.9
+2026-03-18T07:53:40Z ExampleID FactorAdded user=n.okafor factor=authenticator-b2 src=203.0.113.9
+2026-03-18T07:55:02Z ExampleID ConsentGranted user=n.okafor app=MailSyncPro scope=mail.read src=203.0.113.9
+2026-03-18T07:58:15Z ExampleMail RuleCreated user=n.okafor rule=ForwardArchive forward_to=archive-box@example.net src=203.0.113.9

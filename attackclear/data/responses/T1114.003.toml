@@ -1,0 +1,47 @@
+author = "claude-sonnet-5-5"
+residue = "A rule that forwards or hides mail, and the mail that was forwarded."
+blind = "Mail already forwarded cannot be recalled, and the set of mails read cannot be listed from the rule alone."
+locate = ["T1078.004"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:mail-rule"
+platform = "Office Suite"
+why = "The rule is kept as evidence before it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-mail-rule"
+target = "persistence:mail-rule"
+platform = "Office Suite"
+why = "The rule keeps sending mail out until it is removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-mail"
+target = "incident"
+platform = "Office Suite"
+why = "Mail that carried the way in is pulled from every mailbox."
+basis = "writer"
+when = ["standing:observed"]
+
+[[harden]]
+mitigation = "M1041"
+weakness = "Mail was readable in transit by anyone with a copy."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Forwarding to outside addresses was allowed."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Rules that forward mail were not audited."
+
+[[harden]]
+mitigation = "M1060"
+weakness = "Nothing limited where mail could be sent on to."
+
+[[assess]]
+claim = "A rule that forwards mail outside the organisation cannot be created by a user."

@@ -1,0 +1,116 @@
+# An identity-provider account taken over with a password, with a second factor, an application consent and a mail
+# rule added by the attacker. The account and its sessions are contained at once. Sessions are revoked with the
+# reset. The factor, the consent and the rule are kept and removed before the account is enabled again, and each is
+# removed by an approved procedure whose key names the identity provider (or the mail service), never an operating
+# system: no machine is in this incident.
+research = [
+    "remove-app-consent/exampleid/5.2", "remove-factor/exampleid/5.2",
+    "remove-mail-rule/exampleid/5.2/examplemail/8.0", "reset-credential/exampleid/5.2",
+]
+keyed = ["remove-factor/exampleid/5.2"]
+waits = [
+    ["remove-factor@persistence:mfa-device/authenticator-b2@n.okafor", "remove-factor/exampleid/5.2"],
+    ["remove-app-consent@persistence:app-consent/mailsyncpro@n.okafor", "remove-app-consent/exampleid/5.2"],
+    ["remove-mail-rule@persistence:mail-rule/forwardarchive@n.okafor", "remove-mail-rule/exampleid/5.2/examplemail/8.0"],
+    ["reset-credential@user:n.okafor", "reset-credential/exampleid/5.2"],
+]
+include = [
+    "disable-account@user:n.okafor", "revoke-sessions@user:n.okafor", "block-endpoint@endpoint:203.0.113.9",
+    "quarantine-mail@incident",
+    "preserve-artefact@persistence:mfa-device/authenticator-b2@n.okafor",
+    "preserve-artefact@persistence:app-consent/mailsyncpro@n.okafor",
+    "preserve-artefact@persistence:mail-rule/forwardarchive@n.okafor",
+    "remove-factor@persistence:mfa-device/authenticator-b2@n.okafor",
+    "remove-app-consent@persistence:app-consent/mailsyncpro@n.okafor",
+    "remove-mail-rule@persistence:mail-rule/forwardarchive@n.okafor",
+    "reset-credential@user:n.okafor", "verify-credential-dead@user:n.okafor", "enable-account@user:n.okafor",
+    "establish-data-left@incident",
+]
+exclude = ["rotate-directory-secrets@incident"]
+before = [
+    ["group:containment", "reset-credential@user:n.okafor"],
+    ["remove-factor@persistence:mfa-device/authenticator-b2@n.okafor", "enable-account@user:n.okafor"],
+    ["remove-app-consent@persistence:app-consent/mailsyncpro@n.okafor", "enable-account@user:n.okafor"],
+    ["remove-mail-rule@persistence:mail-rule/forwardarchive@n.okafor", "enable-account@user:n.okafor"],
+    ["verify-credential-dead@user:n.okafor", "enable-account@user:n.okafor"],
+    ["preserve-artefact@persistence:mfa-device/authenticator-b2@n.okafor", "remove-factor@persistence:mfa-device/authenticator-b2@n.okafor"],
+    ["preserve-incident-logs@incident", "remove-factor@persistence:mfa-device/authenticator-b2@n.okafor"],
+    ["approve-procedure@procedure:remove-factor/exampleid/5.2", "remove-factor@persistence:mfa-device/authenticator-b2@n.okafor"],
+    ["decision:scope-settled", "remove-mail-rule@persistence:mail-rule/forwardarchive@n.okafor"],
+]
+unordered = [
+    ["research-procedure@procedure:remove-factor/exampleid/5.2", "disable-account@user:n.okafor"],
+    ["approve-procedure@procedure:reset-credential/exampleid/5.2", "revoke-sessions@user:n.okafor"],
+]
+# the account, its sessions, the address and the mail go at once
+together = [
+    ["disable-account@user:n.okafor", "revoke-sessions@user:n.okafor", "block-endpoint@endpoint:203.0.113.9", "quarantine-mail@incident"],
+]
+decisions = ["scope-settled", "notification"]
+gates = { "remove-factor@persistence:mfa-device/authenticator-b2@n.okafor" = "two-person", "reset-credential@user:n.okafor" = "two-person", "disable-account@user:n.okafor" = "approve" }
+harden = ["M1032", "M1018"]
+
+[[mutation]]
+name = "the account enabled before the factor, the consent and the rule are shown to be gone"
+op = "drop-edge"
+from = "verify-absent@persistence:mfa-device/authenticator-b2@n.okafor"
+to = "enable-account@user:n.okafor"
+expect = "I23"
+
+[[mutation]]
+name = "the account enabled with its old credential never shown to be dead"
+op = "drop-edge"
+from = "verify-credential-dead@user:n.okafor"
+to = "enable-account@user:n.okafor"
+expect = "I27"
+
+[[mutation]]
+name = "the factor removed without an approved procedure"
+op = "drop-procedure-gate"
+step = "remove-factor@persistence:mfa-device/authenticator-b2@n.okafor"
+expect = "I32"
+
+[[mutation]]
+name = "removal with nobody saying the scope is settled"
+op = "drop-edge"
+from = "decision:scope-settled"
+to = "remove-factor@persistence:mfa-device/authenticator-b2@n.okafor"
+expect = "I07"
+
+[[mutation]]
+name = "the factor removed before it is kept"
+op = "drop-edge"
+from = "preserve-artefact@persistence:mfa-device/authenticator-b2@n.okafor"
+to = "remove-factor@persistence:mfa-device/authenticator-b2@n.okafor"
+expect = "I13"
+
+[[mutation]]
+name = "the consent removed while containment is not done"
+op = "drop-edge"
+from = "group:containment:done"
+to = "remove-app-consent@persistence:app-consent/mailsyncpro@n.okafor"
+expect = "I10"
+
+[[mutation]]
+name = "a mail rule removed by one person"
+op = "lower-gate"
+step = "remove-mail-rule@persistence:mail-rule/forwardarchive@n.okafor"
+expect = "I11"
+
+[[mutation]]
+name = "an account disabled behind research"
+op = "research-before"
+step = "disable-account@user:n.okafor"
+expect = "I33"
+
+[[mutation]]
+name = "the notification decision dropped"
+op = "drop-decision"
+decision = "decision:notification"
+expect = "I29"
+
+[[mutation]]
+name = "a request that is not the one the record gives"
+op = "alter-request"
+key = "remove-factor/exampleid/5.2"
+expect = "I39"

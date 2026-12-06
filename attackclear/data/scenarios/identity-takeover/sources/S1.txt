@@ -1,0 +1,5 @@
+Wed 18 Mar about 09:20. N. Okafor (n.okafor) reports a sign-in alert from a country she has not been to.
+The identity system is ExampleID 5.2 and her mail is on ExampleMail 8.0.
+Her profile now lists a second sign-in method, authenticator-b2, that she did not add.
+She also sees an application, MailSyncPro, among her connected applications. She did not approve it.
+A mail rule named ForwardArchive sends a copy of her mail to archive-box@example.net.
