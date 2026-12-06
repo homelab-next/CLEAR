@@ -19,7 +19,7 @@ import tomllib
 
 from . import danger, derive, lint_research
 from . import record as records
-from .model import GATES, ROLES, ModuleRejected
+from .model import EFFECTS, GATES, REVERSIBLE, ROLES, ModuleRejected
 
 # The invariants of which one fault can be that something is missing: the plan holds no step at all, of the very thing it
 # is about, that does what is asked. Such a plan can still be served, INCOMPLETE, with a person in front of all that the step would have preceded
@@ -605,6 +605,7 @@ class _Plan:
                 if isinstance(row, dict) and isinstance(row.get("text"), str) \
                         and (bad := set(danger.classes({"do": row["text"]}, table)) & set(danger.ALWAYS)):
                     out.append(f"I54 {sid}: the guidance says {', '.join(sorted(bad))}, which is refused whoever says it")
+            out += self._binding_screen(sid, step, table)
             found = step.get("supplied")
             if not isinstance(found, dict):
                 continue
@@ -627,6 +628,57 @@ class _Plan:
                 out.append(f"I54 {sid}: the supplied wording or tool changes something and is on a step that only looks")
             elif step.get("gate") == "none" and danger.floor({"do": text}, [], None, table)[0] != "read-only":
                 out.append(f"I54 {sid}: the supplied wording changes something and is on a step with no gate")
+        return out
+
+    def how_floor(self, sid):
+        """(effect, reversible) that the screened words of the binding's how need of a step at least, or None."""
+        how = self.steps[sid].get("how")
+        if not isinstance(how, dict):
+            return None
+        if not hasattr(self, "_danger"):
+            try:
+                self._danger = danger.load_table(self.library.data_dir)
+            except ModuleRejected:
+                self._danger = None
+        table = self._danger
+        if table is None:
+            return None
+        found = set()
+        for key in danger.BOUND_TEXT:
+            if isinstance(how.get(key), str) and how[key]:
+                found |= set(danger.classes({"do": how[key], "command": how[key]}, table)) - set(danger.ALWAYS)
+        if not found:
+            return None
+        return ("destructive", "no") if found & set(danger.DESTROYS) else ("changes", "partly")
+
+    def _binding_screen(self, sid, step, table):
+        """The words of the environment's binding that a step carries are screened as a command is: nothing refused
+        whoever says it is in them, and a step with any other class says at least that it changes something, and has a gate
+        (two people where it destroys, cannot be undone or is a defence)."""
+        how = step.get("how")
+        if not isinstance(how, dict):
+            return []
+        found = set()
+        for key in danger.BOUND_TEXT:
+            if isinstance(how.get(key), str) and how[key]:
+                found |= set(danger.classes({"do": how[key], "command": how[key]}, table))
+        out = []
+        if bad := found & set(danger.ALWAYS):
+            out.append(f"I54 {sid}: the binding's how says {', '.join(sorted(bad))}, which is refused whoever says it")
+        elif found:
+            effect, reversible = step.get("effect"), step.get("reversible")
+            if set(found) & set(danger.DESTROYS):
+                if effect != "destructive" or reversible != "no":
+                    out.append(f"I54 {sid}: the binding's how says {', '.join(sorted(found))} and the step is not "
+                               "labelled destructive and not reversible")
+            elif effect == "read-only" or reversible == "yes":
+                out.append(f"I54 {sid}: the binding's how says {', '.join(sorted(found))} and the step does not say it "
+                           "changes something that cannot simply be undone")
+            if step.get("gate") in (None, "none") or (step.get("gate") != "two-person" and reversible != "yes"
+                                                      and effect == "destructive"):
+                out.append(f"I54 {sid}: the binding's how says {', '.join(sorted(found))} and the step has too weak a gate")
+            elif step.get("gate") != "two-person":
+                out.append(f"I54 {sid}: the binding's how says {', '.join(sorted(found))} and the step needs two people")
         return out
 
     def i49_severity(self):
@@ -1894,6 +1946,10 @@ def problems(plan, record, library, bundle=None, where=None):
     except ModuleRejected as error:
         return [f"I02 the content cannot be read: {str(error)[:300]}"]
     researched = lint_research.prepare(made, bundle, where or {})
+    for sid in sorted(made.steps):
+        if (floor := made.how_floor(sid)) and made.library.actions.get(made.steps[sid].get("action")):
+            own = made.raised.get(sid) or (lambda a: (a.effect, a.reversible))(made.library.actions[made.steps[sid]["action"]])
+            made.raised[sid] = (max((own[0], floor[0]), key=EFFECTS.index), max((own[1], floor[1]), key=REVERSIBLE.index))
     out = made.i01_graph()
     if made.circle():
         return out          # nothing can be said to precede anything

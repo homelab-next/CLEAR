@@ -111,6 +111,48 @@ def _screened_excerpt(text, table):
     return found
 
 
+# the words of a binding that an executor reads: what is done here, by whom, when, and the runbook that says how
+BOUND_TEXT = ("how", "approver", "window", "runbook", "runbook_owner")
+WITHHELD = "withheld: these words were screened and refused, whoever says them"
+
+
+def said(text, table):
+    """The danger classes of free text that may hold a command or a sentence, as a command and a sentence are screened."""
+    return set(classes({"do": text, "command": text}, table)) if isinstance(text, str) and text else set()
+
+
+def screen_binding(binding, table):
+    """(the binding with refused words dropped, {action: (effect, reversible) its words need at least}). Wording of a
+    binding is screened as supplied wording is: a class that is refused whoever says it drops the text, and the entry says
+    which classes; any other class raises the level of the steps of the action, never lowers one. Without a table nothing
+    is screened (the linter says so)."""
+    if not table or not isinstance(binding, dict):
+        return binding, {}
+    floors, out, entries = {}, dict(binding), {}
+    for name, entry in (binding.get("action") or {}).items():
+        entry, found, dropped = dict(entry), set(), set()
+        for key in BOUND_TEXT:
+            if key not in entry:
+                continue
+            if always := said(entry[key], table) & set(ALWAYS):
+                entry[key], dropped = WITHHELD, dropped | always
+            else:
+                found |= said(entry[key], table)
+        if dropped:
+            entry["automated"] = False
+            entry["withheld"] = sorted(dropped, key=DANGER.index)
+        if found:
+            floors[name] = ("destructive", "no") if found & set(DESTROYS) else ("changes", "partly")
+        entries[name] = entry
+    if entries:
+        out["action"] = entries
+    for part, key in (("protected", "why"), ("obligation", "regime")):
+        if isinstance(binding.get(part), list):
+            out[part] = [{**row, key: WITHHELD} if isinstance(row, dict) and said(row.get(key), table) & set(ALWAYS)
+                         else row for row in binding[part]]
+    return out, floors
+
+
 def floor(step, found, reference_effect=None, table=None):
     """(effect, reversible): the strictest of what the answer says, the screen says and the reference says. A command
     that the table does not recognise as only looking changes something, and may not be undone."""

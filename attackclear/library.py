@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import checks, rules, status as statuses
+from . import checks, danger, rules, status as statuses
 from .model import (Action, ModuleRejected, Response, Technique, UnknownAction, UnknownBinding, UnknownTechnique,
                     load_attack, nearest_technique, same)
 
@@ -132,7 +132,16 @@ class Library:
         return None
 
     def binding(self, name):
-        """A binding file's content."""
+        """A binding file's content, its words screened as supplied wording is: refused words are dropped and the entry
+        says so (the level a dangerous word needs is the plan's to raise)."""
+        data = self._binding(name)
+        try:
+            table = danger.load_table(self.data_dir)
+        except ModuleRejected:
+            return data
+        return danger.screen_binding(data, table)[0]
+
+    def _binding(self, name):
         if (held := self._private_binding(name)) is not None:
             return self._environment(name, *held)
         data, broken = checks.load(self._binding_path(name))

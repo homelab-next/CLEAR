@@ -755,7 +755,7 @@ def _prepare(made, bundle, where):
         for sid in sids:
             step, taken = made.steps[sid], made.steps[sid]["procedure"]
             own_action = made.library.actions[step["action"]]
-            floors = list(checked["floors"].values())
+            floors = [*checked["floors"].values(), *filter(None, [made.how_floor(sid)])]
             strict = (max([own_action.effect, *(e for e, _ in floors)], key=EFFECTS.index),
                       max([own_action.reversible, *(r for _, r in floors)], key=REVERSIBLE.index))
             made.raised[sid] = strict

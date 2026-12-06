@@ -13,9 +13,9 @@ import hashlib
 import json
 import re
 
-from . import __version__, comms, derive, handover, lint, order, procedure, request, rules, select, severity, status
+from . import __version__, comms, danger, derive, handover, lint, order, procedure, request, rules, select, severity, status
 from . import record as records
-from .model import PHASES, PlanRejected, same
+from .model import PHASES, ModuleRejected, PlanRejected, same
 
 SCHEMA = "clear-plan/1"
 RANK = {"external": 0, "skeleton": 0, "drafted": 1, "reviewed": 2, "tested": 3}
@@ -380,6 +380,11 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
         raise PlanRejected("the confirmation is of another record")
     loaded = library.ruleset()
     binding = None if binding_name is None else library.binding(binding_name)
+    try:
+        table = danger.load_table(library.data_dir) if binding is not None else None
+    except ModuleRejected:
+        table = None            # the linter says so (I02)
+    binding, bound_floors = danger.screen_binding(binding, table)
     store = procedure.Store(binding=binding) if store is None else store
     implied = derive.implied(record, library)
     contradictions = derive.contradictions(record, implied)
@@ -399,7 +404,14 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
         ordered = order.apply(steps, record, library, loaded, implied, contradictions, protected, confirmed=said,
                               store=store, labels=labels)
         research = _research(library, record, implied, ordered, store, bundle, requests)
-        if (found := _raised(library, ordered, store, research)) == labels:
+        found = _raised(library, ordered, store, research)
+        for step in ordered.steps:
+            if step.action in bound_floors:
+                action = library.actions[step.action]
+                pair = procedure.strictest(action, [bound_floors[step.action], *([found[step.id]] if step.id in found else [])])
+                if pair != (action.effect, action.reversible):
+                    found[step.id] = pair
+        if found == labels:
             break
         labels = found
     procedures = _approved(library, ordered, store, research)
