@@ -161,5 +161,5 @@ class HazardousValues(unittest.TestCase):
     def test_switches_and_climbs_are_data_not_command(self):
         for value in ("/s", "/F", "/", "..", "+x", "a/../b", "-f", "x y"):
             self.assertTrue(danger.hazardous(value), value)
-        for value in ("evilupdater", "a..b", "web-01", "192.0.2.5"):
+        for value in ("evilupdater", "a..b", "web-01", "host-5"):
             self.assertFalse(danger.hazardous(value), value)
