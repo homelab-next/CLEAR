@@ -2,7 +2,8 @@
 
 Date: 2026-12-05. Status: sections 1 to 6 are built through the planner engine (plan tasks 1 to 20). Amended the same
 day for the owner's later decisions (`decisions.md`, which still overrides this file): section 2.6 (partial containment;
-an identity plane with no foothold), section 7 (research) and section 8 (the command reference). Those three are not built.
+an identity plane with no foothold), section 7 (research) and section 8 (the command reference). Sections 2.6 and 7.1 to 7.9 and 7.12 (I32 to I39, I42) are built
+(plan tasks 21 to 39); 7.10 and 8 are not.
 
 ## Intent
 

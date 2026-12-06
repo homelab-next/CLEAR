@@ -300,3 +300,24 @@ class Shown(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WhatTheLinterFindsDifferent(Base):
+    def test_a_plan_is_never_refused_for_what_research_says(self):
+        """Were the folder to read differently to the linter than to the planner, nothing of it is believed and the
+        plan is served, waiting."""
+        from attackclear import lint_research
+
+        self.put()
+        self.both()
+        real = lint_research.prepare
+
+        def disagrees(made, bundle, where):
+            found = real(made, bundle, where)
+            return [*found, "I34 the folder reads differently now"] if where.get("incident") else found
+
+        lint_research.prepare = disagrees
+        self.addCleanup(setattr, lint_research, "prepare", real)
+        found = self.build()
+        self.waits(found, "needed")
+        self.assertEqual(sorted(by_id(found)), sorted(by_id(self.before)))

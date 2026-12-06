@@ -11,6 +11,7 @@ and goes through the linter once more. Nothing is taken out and no edge is dropp
 import dataclasses
 import hashlib
 import json
+import re
 
 from . import derive, handover, lint, order, procedure, request, rules, select, status
 from . import record as records
@@ -20,6 +21,8 @@ SCHEMA = "clear-plan/1"
 RANK = {"external": 0, "skeleton": 0, "drafted": 1, "reviewed": 2, "tested": 3}
 MINIMUM = ("drafted", "reviewed", "tested")
 GATE_ORDER = ("none", "approve", "two-person")
+# what the linter says of research alone (design 7.12)
+RESEARCHED = re.compile(r"I(?:3[2-9]|42) ")
 LABELS = ("phase", "domain", "effect", "reversible", "approver", "needs", "do", "breaks", "verify", "rollback",
           "visible", "visible_how")
 AGAIN = "Add it to the record and plan again."
@@ -448,6 +451,11 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
 
     found = assemble([])
     problems = lint.problems(found, record, library, bundle=bundle, where=where)
+    if problems and store.incident is not None and all(RESEARCHED.match(line) for line in problems):
+        # the folder is not what the linter finds it to be: nothing of it is believed, and what waits for research goes
+        # on waiting. A plan is never refused for what research says: containment does not wait for it.
+        return build(record, library, binding_name, confirmed, min_status,
+                     procedure.Store(binding=binding, as_of=store.as_of), bundle, requests)
     if problems and all(isinstance(line, lint.Missing) for line in problems):
         found = assemble(_leave_to_a_person(ordered, problems, library, confirmed))
         problems = lint.problems(found, record, library, bundle=bundle, where=where)

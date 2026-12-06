@@ -595,3 +595,58 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   adm.kline's disabling and session ending are held out. Confirmed, containment is one group of all of it, nothing held
   out and no longer "partial"; `decision:c:listed:d1+f5` still stands before the rebuild, the task's removal and the
   resets.
+
+## Tasks 32 to 39: research answers (Stage 4)
+Built: `answer.py` (the folder and its form, grounding), `trust.py`, `danger.py`, `approval.py`, the planner's reading of
+an approved procedure (`procedure.Store.judge`, `plan._approved`), lint I34 to I38 and I42 (in `lint_research.py`,
+which reads the folder again through `answer`, `trust`, `danger` and `approval` and never through `Store`), the command
+line (`research capture|new-answer|locate|check|show|compare|approve|status`), `docs/research.md`, and the scenario
+`unknown-removal`. Rules files added: `rules/sources.toml` (invented hosts), `rules/danger.toml`.
+
+**Where the design was read strictly, and why (each can be loosened by the owner; none was loosened here).**
+- **The pair stays in the graph when its procedure is approved.** The edges, step ids and waves do not change; the
+  pair is marked `done = {by, date, procedure_sha256}` and the removal carries the procedure. So `diff` shows a step
+  unblocked and `ledger` needs nothing new.
+- **Labels reach the rules.** A procedure's floor can make a step more than its action says (a destructive step in a
+  changing action). The order is made again with those labels (`order.apply(labels=)`) until they settle, so a rule
+  that asks "irreversible?" sees the raised label; the linter holds each step to the strictest of its action and its
+  procedure (`lint.action`).
+- **A procedure never covers what the record does not say.** If the record lacks the product or version of what a step
+  acts on (or the version of the product it is "of"), an approval does not unblock it, whatever version the approver
+  states; the plan says what to add. The design's "the approver states the version" for an unknown version is read as
+  "and the plan is then made again once the record says it".
+- **Trust is judged on the sources that bear a thing out.** A weaker source cited beside a strong one carries nothing:
+  the command and every technical word must be in the strong span. Two `established` publishers must each bear the
+  command out, on two hosts with two publishers. A step called read-only that has a command is held to the level of a
+  changing step (nothing checks that a command only reads); a verification with a command and a rollback likewise; no
+  step is held to less than its action. `applies` is held to the action's level. `weakens-defence` and `grants-access`
+  need the class to be in the excerpt of a vendor or local source, and every cited source to be one.
+- **A source's address is the researcher's word.** Code never fetches it. The host is computed from the URL (https, a
+  host of at least two labels ending in letters; no user, port, address, punycode, non-ASCII letter, backslash);
+  suffixes match whole labels. The approver is told to open each address. This is the main residual risk of the stage.
+- **`local` is a claim too** (the researcher writes the provenance). A local source must be acknowledged by name
+  (`local:S3`) by both approvers, which also makes two approvers necessary.
+- **A person's asserted step stands only if that person is among those who approve.** A model that writes
+  `basis = "asserted", by = "someone"` cannot make that someone say it. `--model` names are refused as approvers.
+- **A conflict names the position its steps follow** (`followed`); an approval choosing another is refused: the answer
+  is written again. Each approver carries every acknowledgement, choice and clearance, not just one of them.
+- **Danger screen**: after folding (NFKC, case, no hidden characters). One plain command per step: `; & | < > backtick
+  $( ${` in a command are `obscured`. A letter outside ASCII in the answer's own words is refused (it can pass for one of
+  ours). A verification only looks: any class in it is refused. Classes found in what a cited page says beside the
+  statement are acknowledged by name. A tool may be obtained only as a prerequisite with `tool` and the vendor's `hash`.
+- **No command reference yet (Task 43).** Every command is `no-reference`, unverified, and listed to be acknowledged;
+  that alone needs two people. I41 is not built.
+- **The tripwire is read only for cited sources.** A captured page that holds text for a model and is cited by nothing
+  changes nothing. One that is cited grounds nothing until each approver clears it by name.
+- **A broken or hostile folder never stops a plan.** Any failure reading a folder makes that key `refused` (or
+  `checked`), and the plan is served with the steps waiting. If the linter reads the folder differently from the
+  planner, nothing of it is believed and the plan is built again without the folder (`plan.RESEARCHED`).
+- **Not done:** the incident folder is not taken before a binding's runbook (design 7.1 order): a runbook key has no
+  request, so no folder is looked for. Libraries, staleness of library procedures, recheck, promotion (Tasks 44 and 45).
+  `--procedures`, `--reference` are not offered. Staleness is judged for the incident folder only when `--as-of` is
+  given. `research compare` takes one other `answer.toml` and writes nothing.
+
+**Fuzz** (`tests/test_fuzz_research.py`, `CLEAR_FUZZ=<n>`, default 150): every random record whose keys can be researched
+has a generated answer approved by two people; the plan is built again, linted, and judged from its edges alone
+(waves rise along every edge, nothing that contains, keeps or looks has research above it, no label went down, gates
+follow labels, a carried procedure has its approval done as it, same step ids).
