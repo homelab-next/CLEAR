@@ -1,0 +1,1735 @@
+{
+ "clear-plan/1 plan": {
+  "": [
+   "dict"
+  ],
+  "as_of": [
+   "NoneType"
+  ],
+  "assumptions": [
+   "list"
+  ],
+  "assumptions[]": [
+   "dict"
+  ],
+  "assumptions[].assumed": [
+   "str"
+  ],
+  "assumptions[].kind": [
+   "str"
+  ],
+  "assumptions[].question": [
+   "str"
+  ],
+  "attack_version": [
+   "str"
+  ],
+  "binding": [
+   "NoneType"
+  ],
+  "binding_sha256": [
+   "NoneType"
+  ],
+  "content_sha256": [
+   "str"
+  ],
+  "contradictions": [
+   "list"
+  ],
+  "decisions": [
+   "list"
+  ],
+  "decisions[]": [
+   "dict"
+  ],
+  "decisions[].about": [
+   "list"
+  ],
+  "decisions[].about[]": [
+   "str"
+  ],
+  "decisions[].decider": [
+   "str"
+  ],
+  "decisions[].default": [
+   "str"
+  ],
+  "decisions[].id": [
+   "str"
+  ],
+  "decisions[].informed_by": [
+   "list"
+  ],
+  "decisions[].informed_by[]": [
+   "str"
+  ],
+  "decisions[].one_step": [
+   "bool"
+  ],
+  "decisions[].options": [
+   "list"
+  ],
+  "decisions[].options[]": [
+   "dict"
+  ],
+  "decisions[].options[].answer": [
+   "str"
+  ],
+  "decisions[].options[].blocks": [
+   "list"
+  ],
+  "decisions[].options[].blocks[]": [
+   "str"
+  ],
+  "decisions[].options[].means": [
+   "str"
+  ],
+  "decisions[].options[].unblocks": [
+   "list"
+  ],
+  "decisions[].options[].unblocks[]": [
+   "str"
+  ],
+  "decisions[].question": [
+   "str"
+  ],
+  "decisions[].rules": [
+   "list"
+  ],
+  "decisions[].rules[]": [
+   "str"
+  ],
+  "decisions[].wave": [
+   "int"
+  ],
+  "decisions[].why": [
+   "str"
+  ],
+  "done_unmatched": [
+   "list"
+  ],
+  "earliest_compromise": [
+   "str"
+  ],
+  "edges": [
+   "list"
+  ],
+  "edges[]": [
+   "dict"
+  ],
+  "edges[].from": [
+   "str"
+  ],
+  "edges[].kind": [
+   "str"
+  ],
+  "edges[].rule": [
+   "str"
+  ],
+  "edges[].to": [
+   "str"
+  ],
+  "edges[].why": [
+   "str"
+  ],
+  "groups": [
+   "list"
+  ],
+  "groups[]": [
+   "dict"
+  ],
+  "groups[].done_wave": [
+   "int"
+  ],
+  "groups[].gate": [
+   "str"
+  ],
+  "groups[].held_out": [
+   "list"
+  ],
+  "groups[].id": [
+   "str"
+  ],
+  "groups[].if_not_at_once": [
+   "dict"
+  ],
+  "groups[].if_not_at_once.order": [
+   "list"
+  ],
+  "groups[].if_not_at_once.order[]": [
+   "dict"
+  ],
+  "groups[].if_not_at_once.order[].steps": [
+   "list"
+  ],
+  "groups[].if_not_at_once.order[].steps[]": [
+   "str"
+  ],
+  "groups[].if_not_at_once.order[].tier": [
+   "str"
+  ],
+  "groups[].if_not_at_once.warning": [
+   "str"
+  ],
+  "groups[].members": [
+   "list"
+  ],
+  "groups[].members[]": [
+   "str"
+  ],
+  "groups[].partial": [
+   "bool"
+  ],
+  "groups[].rule": [
+   "str"
+  ],
+  "groups[].wave": [
+   "int"
+  ],
+  "groups[].why": [
+   "str"
+  ],
+  "groups[].window": [
+   "str"
+  ],
+  "handover": [
+   "dict"
+  ],
+  "handover.assess": [
+   "dict"
+  ],
+  "handover.assess.claims": [
+   "list"
+  ],
+  "handover.assess.claims[]": [
+   "dict"
+  ],
+  "handover.assess.claims[].after_step": [
+   "str"
+  ],
+  "handover.assess.claims[].claim": [
+   "str"
+  ],
+  "handover.assess.claims[].target": [
+   "str"
+  ],
+  "handover.assess.monitor": [
+   "dict"
+  ],
+  "handover.assess.monitor.also_watch": [
+   "list"
+  ],
+  "handover.assess.monitor.days": [
+   "int"
+  ],
+  "handover.assess.monitor.exit": [
+   "list"
+  ],
+  "handover.assess.monitor.exit[]": [
+   "str"
+  ],
+  "handover.assess.monitor.watched": [
+   "list"
+  ],
+  "handover.assess.monitor.watched[]": [
+   "str"
+  ],
+  "handover.assess.undetected": [
+   "list"
+  ],
+  "handover.harden": [
+   "list"
+  ],
+  "handover.hunt": [
+   "list"
+  ],
+  "handover.if_confirmed": [
+   "list"
+  ],
+  "handover.open_research": [
+   "list"
+  ],
+  "handover.open_research[]": [
+   "dict"
+  ],
+  "handover.open_research[].key": [
+   "str"
+  ],
+  "handover.open_research[].steps": [
+   "list"
+  ],
+  "handover.open_research[].steps[]": [
+   "str"
+  ],
+  "handover.temporary": [
+   "list"
+  ],
+  "handover.temporary[]": [
+   "str"
+  ],
+  "handover.temporary_with_no_lift": [
+   "list"
+  ],
+  "incomplete": [
+   "list"
+  ],
+  "library": [
+   "str"
+  ],
+  "min_status": [
+   "NoneType"
+  ],
+  "missing_here": [
+   "list"
+  ],
+  "no_group": [
+   "NoneType"
+  ],
+  "not_planned": [
+   "list"
+  ],
+  "procedures_sha256": [
+   "str"
+  ],
+  "record_confirmed": [
+   "bool"
+  ],
+  "record_id": [
+   "str"
+  ],
+  "record_sha256": [
+   "str"
+  ],
+  "reference_sha256": [
+   "NoneType"
+  ],
+  "repeated": [
+   "list"
+  ],
+  "research": [
+   "list"
+  ],
+  "research[]": [
+   "dict"
+  ],
+  "research[].key": [
+   "str"
+  ],
+  "research[].missing": [
+   "list"
+  ],
+  "research[].missing[]": [
+   "str"
+  ],
+  "research[].refused": [
+   "list"
+  ],
+  "research[].request": [
+   "str"
+  ],
+  "research[].request_sha256": [
+   "str"
+  ],
+  "research[].sha256": [
+   "NoneType",
+   "str"
+  ],
+  "research[].state": [
+   "str"
+  ],
+  "research[].steps": [
+   "list"
+  ],
+  "research[].steps[]": [
+   "str"
+  ],
+  "research[].why": [
+   "list"
+  ],
+  "return_to_hunt": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "sha256": [
+   "str"
+  ],
+  "standing": [
+   "dict"
+  ],
+  "standing.counts": [
+   "dict"
+  ],
+  "standing.counts.*": [
+   "int"
+  ],
+  "standing.rules": [
+   "str"
+  ],
+  "standing.weakest": [
+   "str"
+  ],
+  "steps": [
+   "list"
+  ],
+  "steps[]": [
+   "dict"
+  ],
+  "steps[].action": [
+   "str"
+  ],
+  "steps[].action_effect": [
+   "str"
+  ],
+  "steps[].after": [
+   "list"
+  ],
+  "steps[].after[]": [
+   "str"
+  ],
+  "steps[].approver": [
+   "str"
+  ],
+  "steps[].because": [
+   "list"
+  ],
+  "steps[].because[]": [
+   "str"
+  ],
+  "steps[].breaks": [
+   "str"
+  ],
+  "steps[].do": [
+   "str"
+  ],
+  "steps[].domain": [
+   "str"
+  ],
+  "steps[].done": [
+   "NoneType",
+   "dict"
+  ],
+  "steps[].done.by": [
+   "str"
+  ],
+  "steps[].done.date": [
+   "str"
+  ],
+  "steps[].done.procedure_sha256": [
+   "str"
+  ],
+  "steps[].effect": [
+   "str"
+  ],
+  "steps[].evidence": [
+   "dict"
+  ],
+  "steps[].evidence.*": [
+   "list"
+  ],
+  "steps[].evidence.*[]": [
+   "str"
+  ],
+  "steps[].gate": [
+   "str"
+  ],
+  "steps[].group": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].held": [
+   "bool"
+  ],
+  "steps[].how": [
+   "NoneType"
+  ],
+  "steps[].id": [
+   "str"
+  ],
+  "steps[].needs": [
+   "list"
+  ],
+  "steps[].needs[]": [
+   "str"
+  ],
+  "steps[].phase": [
+   "str"
+  ],
+  "steps[].procedure": [
+   "NoneType",
+   "dict"
+  ],
+  "steps[].procedure.applies": [
+   "dict"
+  ],
+  "steps[].procedure.applies.not_for": [
+   "list"
+  ],
+  "steps[].procedure.applies.not_for[]": [
+   "str"
+  ],
+  "steps[].procedure.applies.product": [
+   "str"
+  ],
+  "steps[].procedure.applies.versions": [
+   "list"
+  ],
+  "steps[].procedure.applies.versions[]": [
+   "str"
+  ],
+  "steps[].procedure.approved": [
+   "dict"
+  ],
+  "steps[].procedure.approved.by": [
+   "list"
+  ],
+  "steps[].procedure.approved.by[]": [
+   "str"
+  ],
+  "steps[].procedure.approved.date": [
+   "str"
+  ],
+  "steps[].procedure.approved.version": [
+   "str"
+  ],
+  "steps[].procedure.automated": [
+   "bool"
+  ],
+  "steps[].procedure.blind": [
+   "list"
+  ],
+  "steps[].procedure.breaks": [
+   "list"
+  ],
+  "steps[].procedure.breaks[]": [
+   "dict"
+  ],
+  "steps[].procedure.breaks[].excerpt": [
+   "list"
+  ],
+  "steps[].procedure.breaks[].excerpt[]": [
+   "dict"
+  ],
+  "steps[].procedure.breaks[].excerpt[].at": [
+   "str"
+  ],
+  "steps[].procedure.breaks[].excerpt[].host": [
+   "str"
+  ],
+  "steps[].procedure.breaks[].excerpt[].level": [
+   "str"
+  ],
+  "steps[].procedure.breaks[].excerpt[].retrieved": [
+   "str"
+  ],
+  "steps[].procedure.breaks[].excerpt[].text": [
+   "str"
+  ],
+  "steps[].procedure.breaks[].excerpt[].url": [
+   "str"
+  ],
+  "steps[].procedure.breaks[].text": [
+   "str"
+  ],
+  "steps[].procedure.conflicts": [
+   "list"
+  ],
+  "steps[].procedure.conflicts[]": [
+   "dict"
+  ],
+  "steps[].procedure.conflicts[].about": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].chosen": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].id": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].positions": [
+   "list"
+  ],
+  "steps[].procedure.conflicts[].positions[]": [
+   "dict"
+  ],
+  "steps[].procedure.conflicts[].positions[].excerpt": [
+   "list"
+  ],
+  "steps[].procedure.conflicts[].positions[].excerpt[]": [
+   "dict"
+  ],
+  "steps[].procedure.conflicts[].positions[].excerpt[].at": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].positions[].excerpt[].host": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].positions[].excerpt[].level": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].positions[].excerpt[].retrieved": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].positions[].excerpt[].text": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].positions[].excerpt[].url": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].positions[].id": [
+   "str"
+  ],
+  "steps[].procedure.conflicts[].positions[].says": [
+   "str"
+  ],
+  "steps[].procedure.gaps": [
+   "list"
+  ],
+  "steps[].procedure.gaps[]": [
+   "dict"
+  ],
+  "steps[].procedure.gaps[].item": [
+   "str"
+  ],
+  "steps[].procedure.gaps[].searched": [
+   "str"
+  ],
+  "steps[].procedure.harsher_than_action": [
+   "bool"
+  ],
+  "steps[].procedure.key": [
+   "str"
+  ],
+  "steps[].procedure.origin": [
+   "str"
+  ],
+  "steps[].procedure.prerequisites": [
+   "list"
+  ],
+  "steps[].procedure.prerequisites[]": [
+   "dict"
+  ],
+  "steps[].procedure.prerequisites[].excerpt": [
+   "list"
+  ],
+  "steps[].procedure.prerequisites[].excerpt[]": [
+   "dict"
+  ],
+  "steps[].procedure.prerequisites[].excerpt[].at": [
+   "str"
+  ],
+  "steps[].procedure.prerequisites[].excerpt[].host": [
+   "str"
+  ],
+  "steps[].procedure.prerequisites[].excerpt[].level": [
+   "str"
+  ],
+  "steps[].procedure.prerequisites[].excerpt[].retrieved": [
+   "str"
+  ],
+  "steps[].procedure.prerequisites[].excerpt[].text": [
+   "str"
+  ],
+  "steps[].procedure.prerequisites[].excerpt[].url": [
+   "str"
+  ],
+  "steps[].procedure.prerequisites[].hash": [
+   "NoneType"
+  ],
+  "steps[].procedure.prerequisites[].text": [
+   "str"
+  ],
+  "steps[].procedure.prerequisites[].tool": [
+   "NoneType"
+  ],
+  "steps[].procedure.rollback": [
+   "list"
+  ],
+  "steps[].procedure.rollback[]": [
+   "dict"
+  ],
+  "steps[].procedure.rollback[].command": [
+   "NoneType"
+  ],
+  "steps[].procedure.rollback[].excerpt": [
+   "list"
+  ],
+  "steps[].procedure.rollback[].excerpt[]": [
+   "dict"
+  ],
+  "steps[].procedure.rollback[].excerpt[].at": [
+   "str"
+  ],
+  "steps[].procedure.rollback[].excerpt[].host": [
+   "str"
+  ],
+  "steps[].procedure.rollback[].excerpt[].level": [
+   "str"
+  ],
+  "steps[].procedure.rollback[].excerpt[].retrieved": [
+   "str"
+  ],
+  "steps[].procedure.rollback[].excerpt[].text": [
+   "str"
+  ],
+  "steps[].procedure.rollback[].excerpt[].url": [
+   "str"
+  ],
+  "steps[].procedure.rollback[].of": [
+   "int"
+  ],
+  "steps[].procedure.rollback[].shell": [
+   "NoneType"
+  ],
+  "steps[].procedure.rollback[].text": [
+   "str"
+  ],
+  "steps[].procedure.sha256": [
+   "str"
+  ],
+  "steps[].procedure.state": [
+   "str"
+  ],
+  "steps[].procedure.steps": [
+   "list"
+  ],
+  "steps[].procedure.steps[]": [
+   "dict"
+  ],
+  "steps[].procedure.steps[].at": [
+   "list"
+  ],
+  "steps[].procedure.steps[].at[]": [
+   "str"
+  ],
+  "steps[].procedure.steps[].basis": [
+   "NoneType"
+  ],
+  "steps[].procedure.steps[].breaks": [
+   "str"
+  ],
+  "steps[].procedure.steps[].by": [
+   "NoneType"
+  ],
+  "steps[].procedure.steps[].check": [
+   "str"
+  ],
+  "steps[].procedure.steps[].command": [
+   "str"
+  ],
+  "steps[].procedure.steps[].danger": [
+   "list"
+  ],
+  "steps[].procedure.steps[].do": [
+   "str"
+  ],
+  "steps[].procedure.steps[].effect": [
+   "str"
+  ],
+  "steps[].procedure.steps[].excerpt": [
+   "list"
+  ],
+  "steps[].procedure.steps[].excerpt[]": [
+   "dict"
+  ],
+  "steps[].procedure.steps[].excerpt[].at": [
+   "str"
+  ],
+  "steps[].procedure.steps[].excerpt[].host": [
+   "str"
+  ],
+  "steps[].procedure.steps[].excerpt[].level": [
+   "str"
+  ],
+  "steps[].procedure.steps[].excerpt[].retrieved": [
+   "str"
+  ],
+  "steps[].procedure.steps[].excerpt[].text": [
+   "str"
+  ],
+  "steps[].procedure.steps[].excerpt[].url": [
+   "str"
+  ],
+  "steps[].procedure.steps[].n": [
+   "int"
+  ],
+  "steps[].procedure.steps[].reversible": [
+   "str"
+  ],
+  "steps[].procedure.steps[].shell": [
+   "str"
+  ],
+  "steps[].procedure.steps[].visible": [
+   "bool"
+  ],
+  "steps[].procedure.values": [
+   "dict"
+  ],
+  "steps[].procedure.values.device": [
+   "dict"
+  ],
+  "steps[].procedure.values.device.hazardous": [
+   "bool"
+  ],
+  "steps[].procedure.values.device.value": [
+   "str"
+  ],
+  "steps[].procedure.values.persistence_name": [
+   "dict"
+  ],
+  "steps[].procedure.values.persistence_name.hazardous": [
+   "bool"
+  ],
+  "steps[].procedure.values.persistence_name.value": [
+   "str"
+  ],
+  "steps[].procedure.verification": [
+   "list"
+  ],
+  "steps[].procedure.verification[]": [
+   "dict"
+  ],
+  "steps[].procedure.verification[].command": [
+   "str"
+  ],
+  "steps[].procedure.verification[].excerpt": [
+   "list"
+  ],
+  "steps[].procedure.verification[].excerpt[]": [
+   "dict"
+  ],
+  "steps[].procedure.verification[].excerpt[].at": [
+   "str"
+  ],
+  "steps[].procedure.verification[].excerpt[].host": [
+   "str"
+  ],
+  "steps[].procedure.verification[].excerpt[].level": [
+   "str"
+  ],
+  "steps[].procedure.verification[].excerpt[].retrieved": [
+   "str"
+  ],
+  "steps[].procedure.verification[].excerpt[].text": [
+   "str"
+  ],
+  "steps[].procedure.verification[].excerpt[].url": [
+   "str"
+  ],
+  "steps[].procedure.verification[].shell": [
+   "str"
+  ],
+  "steps[].procedure.verification[].text": [
+   "str"
+  ],
+  "steps[].responses": [
+   "dict"
+  ],
+  "steps[].restore_before": [
+   "NoneType"
+  ],
+  "steps[].reversible": [
+   "str"
+  ],
+  "steps[].rollback": [
+   "str"
+  ],
+  "steps[].standing": [
+   "str"
+  ],
+  "steps[].status": [
+   "str"
+  ],
+  "steps[].target": [
+   "str"
+  ],
+  "steps[].title": [
+   "str"
+  ],
+  "steps[].verify": [
+   "str"
+  ],
+  "steps[].visible": [
+   "bool"
+  ],
+  "steps[].visible_how": [
+   "str"
+  ],
+  "steps[].wave": [
+   "int"
+  ],
+  "stop": [
+   "list"
+  ],
+  "stop[]": [
+   "dict"
+  ],
+  "stop[].halts": [
+   "str"
+  ],
+  "stop[].then": [
+   "str"
+  ],
+  "stop[].when": [
+   "str"
+  ],
+  "strategy": [
+   "str"
+  ],
+  "unknowns": [
+   "list"
+  ],
+  "unknowns[]": [
+   "dict"
+  ],
+  "unknowns[].id": [
+   "str"
+  ],
+  "unknowns[].matters_for": [
+   "str"
+  ],
+  "unknowns[].resolve": [
+   "list"
+  ],
+  "unknowns[].what": [
+   "str"
+  ],
+  "unmet": [
+   "list"
+  ],
+  "untouched": [
+   "list"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 action": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.action_effect": [
+   "str"
+  ],
+  "data.approver": [
+   "str"
+  ],
+  "data.breaks": [
+   "str"
+  ],
+  "data.classes": [
+   "list"
+  ],
+  "data.classes[]": [
+   "str"
+  ],
+  "data.do": [
+   "str"
+  ],
+  "data.domain": [
+   "str"
+  ],
+  "data.id": [
+   "str"
+  ],
+  "data.needs": [
+   "list"
+  ],
+  "data.phase": [
+   "str"
+  ],
+  "data.platforms": [
+   "list"
+  ],
+  "data.platforms[]": [
+   "str"
+  ],
+  "data.reversible": [
+   "str"
+  ],
+  "data.rollback": [
+   "str"
+  ],
+  "data.target": [
+   "str"
+  ],
+  "data.title": [
+   "str"
+  ],
+  "data.verify": [
+   "str"
+  ],
+  "data.visible": [
+   "bool"
+  ],
+  "data.visible_how": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "dict"
+  ],
+  "trust.line": [
+   "str"
+  ],
+  "trust.scope": [
+   "NoneType"
+  ],
+  "trust.status": [
+   "str"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 candidates": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.items": [
+   "list"
+  ],
+  "data.items[]": [
+   "dict"
+  ],
+  "data.items[].at": [
+   "str"
+  ],
+  "data.items[].count": [
+   "int"
+  ],
+  "data.items[].kind": [
+   "str"
+  ],
+  "data.items[].value": [
+   "str"
+  ],
+  "data.more": [
+   "int"
+  ],
+  "data.total": [
+   "int"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 get": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.id": [
+   "str"
+  ],
+  "data.missing": [
+   "list"
+  ],
+  "data.platform": [
+   "NoneType"
+  ],
+  "data.section": [
+   "str"
+  ],
+  "data.text": [
+   "str"
+  ],
+  "data.title": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "dict"
+  ],
+  "trust.line": [
+   "str"
+  ],
+  "trust.scope": [
+   "str"
+  ],
+  "trust.status": [
+   "dict"
+  ],
+  "trust.status.*": [
+   "str"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 hash": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.of": [
+   "str"
+  ],
+  "data.sha256": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 list": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.items": [
+   "list"
+  ],
+  "data.items[]": [
+   "dict"
+  ],
+  "data.items[].id": [
+   "str"
+  ],
+  "data.items[].status": [
+   "dict"
+  ],
+  "data.items[].status.*": [
+   "str"
+  ],
+  "data.items[].title": [
+   "str"
+  ],
+  "data.more": [
+   "int"
+  ],
+  "data.total": [
+   "int"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 record check": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.problems": [
+   "list"
+  ],
+  "data.record_id": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 record show": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.answers": [
+   "dict"
+  ],
+  "data.answers.active_harm": [
+   "str"
+  ],
+  "data.answers.backups_clean": [
+   "str"
+  ],
+  "data.answers.data_left": [
+   "str"
+  ],
+  "data.answers.identity_plane_compromised": [
+   "str"
+  ],
+  "data.answers.management_plane_compromised": [
+   "str"
+  ],
+  "data.answers.privileged_credential_exposed": [
+   "str"
+  ],
+  "data.author": [
+   "str"
+  ],
+  "data.confirmed": [
+   "NoneType"
+  ],
+  "data.contradictions": [
+   "list"
+  ],
+  "data.contradictions[]": [
+   "dict"
+  ],
+  "data.contradictions[].id": [
+   "str"
+  ],
+  "data.contradictions[].why": [
+   "str"
+  ],
+  "data.entities": [
+   "list"
+  ],
+  "data.entities[]": [
+   "dict"
+  ],
+  "data.entities[].id": [
+   "str"
+  ],
+  "data.entities[].target": [
+   "str"
+  ],
+  "data.findings": [
+   "list"
+  ],
+  "data.findings[]": [
+   "dict"
+  ],
+  "data.findings[].about": [
+   "list"
+  ],
+  "data.findings[].about[]": [
+   "str"
+  ],
+  "data.findings[].id": [
+   "str"
+  ],
+  "data.findings[].kind": [
+   "str"
+  ],
+  "data.findings[].standing": [
+   "str"
+  ],
+  "data.findings[].time": [
+   "NoneType",
+   "str"
+  ],
+  "data.id": [
+   "str"
+  ],
+  "data.strategy": [
+   "str"
+  ],
+  "data.techniques": [
+   "list"
+  ],
+  "data.techniques[]": [
+   "dict"
+  ],
+  "data.techniques[].id": [
+   "str"
+  ],
+  "data.techniques[].platform": [
+   "str"
+  ],
+  "data.techniques[].standing": [
+   "str"
+  ],
+  "data.timeline": [
+   "bool"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-catalogue/1 catalogue": {
+  "": [
+   "dict"
+  ],
+  "content_sha256": [
+   "str"
+  ],
+  "items": [
+   "list"
+  ],
+  "items[]": [
+   "dict"
+  ],
+  "items[].action_effect": [
+   "str"
+  ],
+  "items[].id": [
+   "str"
+  ],
+  "items[].kind": [
+   "str"
+  ],
+  "items[].response_sha256": [
+   "str"
+  ],
+  "items[].reversible": [
+   "str"
+  ],
+  "items[].sections": [
+   "list"
+  ],
+  "items[].sections[]": [
+   "str"
+  ],
+  "items[].sha256": [
+   "str"
+  ],
+  "items[].status": [
+   "dict",
+   "str"
+  ],
+  "items[].status.*": [
+   "str"
+  ],
+  "items[].title": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "schema": [
+   "str"
+  ],
+  "version": [
+   "str"
+  ],
+  "vocab": [
+   "dict"
+  ]
+ },
+ "library-describe/1 describe": {
+  "": [
+   "dict"
+  ],
+  "commands": [
+   "list"
+  ],
+  "commands[]": [
+   "dict"
+  ],
+  "commands[].arguments": [
+   "list"
+  ],
+  "commands[].arguments[]": [
+   "str"
+  ],
+  "commands[].emits": [
+   "str"
+  ],
+  "commands[].example": [
+   "list"
+  ],
+  "commands[].example[]": [
+   "str"
+  ],
+  "commands[].name": [
+   "str"
+  ],
+  "commands[].unknown": [
+   "list"
+  ],
+  "commands[].unknown[]": [
+   "str"
+  ],
+  "contract": [
+   "int"
+  ],
+  "exit": [
+   "dict"
+  ],
+  "exit.0": [
+   "str"
+  ],
+  "exit.1": [
+   "str"
+  ],
+  "exit.2": [
+   "str"
+  ],
+  "exit.3": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "limits": [
+   "dict"
+  ],
+  "limits.list": [
+   "int"
+  ],
+  "limits.text": [
+   "int"
+  ],
+  "private_inputs": [
+   "list"
+  ],
+  "private_inputs[]": [
+   "str"
+  ],
+  "schema": [
+   "str"
+  ],
+  "schemas": [
+   "dict"
+  ],
+  "schemas.clear-plan/1": [
+   "dict"
+  ],
+  "schemas.clear-plan/1.hash": [
+   "dict"
+  ],
+  "schemas.clear-plan/1.hash.field": [
+   "str"
+  ],
+  "schemas.clear-plan/1.hash.without": [
+   "list"
+  ],
+  "schemas.clear-plan/1.hash.without[]": [
+   "str"
+  ],
+  "schemas.clear-plan/1.legacy_keys": [
+   "list"
+  ],
+  "schemas.clear-plan/1.legacy_keys[]": [
+   "str"
+  ],
+  "schemas.clear-plan/1.maps": [
+   "list"
+  ],
+  "schemas.clear-plan/1.maps[]": [
+   "str"
+  ],
+  "schemas.clear-plan/1.private": [
+   "bool"
+  ],
+  "schemas.clear-record/1": [
+   "dict"
+  ],
+  "schemas.clear-record/1.form": [
+   "str"
+  ],
+  "schemas.clear-record/1.hash": [
+   "NoneType"
+  ],
+  "schemas.clear-record/1.private": [
+   "bool"
+  ],
+  "schemas.library-answer/1": [
+   "dict"
+  ],
+  "schemas.library-answer/1.hash": [
+   "NoneType"
+  ],
+  "schemas.library-answer/1.maps": [
+   "list"
+  ],
+  "schemas.library-answer/1.maps[]": [
+   "str"
+  ],
+  "schemas.library-answer/1.private": [
+   "bool"
+  ],
+  "schemas.library-catalogue/1": [
+   "dict"
+  ],
+  "schemas.library-catalogue/1.hash": [
+   "dict"
+  ],
+  "schemas.library-catalogue/1.hash.field": [
+   "str"
+  ],
+  "schemas.library-catalogue/1.hash.without": [
+   "list"
+  ],
+  "schemas.library-catalogue/1.hash.without[]": [
+   "str"
+  ],
+  "schemas.library-catalogue/1.maps": [
+   "list"
+  ],
+  "schemas.library-catalogue/1.maps[]": [
+   "str"
+  ],
+  "schemas.library-catalogue/1.private": [
+   "bool"
+  ],
+  "schemas.library-describe/1": [
+   "dict"
+  ],
+  "schemas.library-describe/1.hash": [
+   "NoneType"
+  ],
+  "schemas.library-describe/1.private": [
+   "bool"
+  ],
+  "title": [
+   "str"
+  ],
+  "tools": [
+   "list"
+  ],
+  "tools[]": [
+   "dict"
+  ],
+  "tools[].command": [
+   "str"
+  ],
+  "tools[].name": [
+   "str"
+  ],
+  "version": [
+   "str"
+  ],
+  "vocab": [
+   "dict"
+  ],
+  "vocab.action_effect": [
+   "list"
+  ],
+  "vocab.action_effect[]": [
+   "str"
+  ],
+  "vocab.finding_standing": [
+   "list"
+  ],
+  "vocab.finding_standing[]": [
+   "str"
+  ],
+  "vocab.gates": [
+   "list"
+  ],
+  "vocab.gates[]": [
+   "str"
+  ],
+  "vocab.kinds": [
+   "list"
+  ],
+  "vocab.kinds[]": [
+   "str"
+  ],
+  "vocab.phases": [
+   "list"
+  ],
+  "vocab.phases[]": [
+   "str"
+  ],
+  "vocab.reversible": [
+   "list"
+  ],
+  "vocab.reversible[]": [
+   "str"
+  ],
+  "vocab.sections": [
+   "list"
+  ],
+  "vocab.sections[]": [
+   "dict"
+  ],
+  "vocab.sections[].name": [
+   "str"
+  ],
+  "vocab.sections[].per_platform": [
+   "bool"
+  ],
+  "vocab.sections[].title": [
+   "str"
+  ],
+  "vocab.status": [
+   "list"
+  ],
+  "vocab.status[]": [
+   "dict"
+  ],
+  "vocab.status[].means": [
+   "str"
+  ],
+  "vocab.status[].tier": [
+   "str"
+  ],
+  "vocab.status[].word": [
+   "str"
+  ],
+  "vocab.status_scope": [
+   "str"
+  ],
+  "vocab.technique_standing": [
+   "list"
+  ],
+  "vocab.technique_standing[]": [
+   "str"
+  ]
+ }
+}

@@ -20,6 +20,8 @@ TITLES = {"summary": "Summary", "mitigations": "MITRE mitigations", "residue": "
           "blind": "Blind spots", "sources": "Sources"}
 
 INCIDENT = "attackclear/data/scenarios/phished-workstation"
+# a plan that carries an approved procedure, so that the shape of a procedure's steps is held too
+PLANNED = "attackclear/data/scenarios/unknown-removal"
 
 SCHEMAS = {
     "library-catalogue/1": {"private": False, "maps": ["items[].status"],
@@ -54,7 +56,7 @@ COMMANDS = (
      "example": ["record", "show", INCIDENT, "--json"]},
     {"name": "plan", "emits": "clear-plan/1",
      "arguments": ["folder", "binding", "min-status", "as-of", "sources", "model", "person-authored", "model-author"],
-     "example": ["plan", INCIDENT, "--json", "--person-authored"]},
+     "example": ["plan", PLANNED, "--json", "--person-authored"]},
 )
 
 # the MCP server's tools, each with the command it answers as
