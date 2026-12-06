@@ -14,8 +14,9 @@ from pathlib import Path
 
 from .model import (ANSWERS, BASES, DEVICE_FUNCTIONS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES,
                     IDENTITY_ROLES, PERSISTENCE_KINDS, PRODUCT_ROLES, PROTECTED_KINDS, QUESTIONS, STANDINGS, STRATEGIES,
-                    USER_TYPES,
+                    USER_TYPES, RecordRejected,
                     nearest_technique)
+from . import checks, principal
 from .sources import _LOCATOR, MAX_LINES, MAX_SOURCE, read_regular
 
 SCHEMA = "clear-record/1"
@@ -627,6 +628,31 @@ def confirmations(folder):
             for row in rows):
         raise ValueError("confirmations.toml does not hold confirmations")
     return rows
+
+
+def confirmation(data, by, date, proposers=(), model_author=None):
+    """The row that confirms this record as it is: {"record_sha256", "by", "date"}. It writes nothing and reads no
+    clock, environment or file: the person is the principal the host passes in (person:NAME, or a bare name).
+
+    A model does not confirm a record: not one named as a model (model:NAME, or --model-author), and not one whose
+    proposals the record holds. The record's own checks (form, grounding) are the caller's, as they read the folder.
+    """
+    name = confirming(by, date, model_author)
+    if name in [principal.name_of(p) for p in proposers]:
+        raise RecordRejected("a model does not confirm a record: a person does")
+    return {"record_sha256": sha256(data), "by": str(by).strip(), "date": date}
+
+
+def confirming(by, date, model_author=None):
+    """The bare name of whoever confirms, once the principal and the date are sound; else the reason, raised."""
+    if not principal.sound(by) or not principal.name_of(by):
+        raise ValueError("--by is a person's name")
+    if checks.as_date(date) is None:
+        raise ValueError("--date is a real calendar date, YYYY-MM-DD")
+    name = principal.name_of(by)
+    if principal.kind_of(by) == "model" or (model_author is not None and name == model_author):
+        raise RecordRejected("a model does not confirm a record: a person does")
+    return name
 
 
 def confirmed(folder):

@@ -770,16 +770,10 @@ def run_scenarios(args):
 
 
 def confirm(args):
-    name = args.by.strip()
-    if not name or len(name) > 100 or not name.isprintable():
-        raise ValueError("--by is a person's name")
-    if checks.as_date(args.date) is None:
-        raise ValueError("--date is a real calendar date, YYYY-MM-DD")
-    if args.model_author is not None and name == args.model_author:
-        raise RecordRejected("a model does not confirm a record: a person does")
+    # the checks of the principal, the date and a model come first, as the function makes them; the record's own after
+    name = record.confirming(args.by, args.date, args.model_author)
     data, found, notes = _check(Library(args.data), args.folder, args.model_author, args.person_authored, name)
-    if name in _proposers(data):
-        raise RecordRejected("a model does not confirm a record: a person does")
+    row = record.confirmation(data, args.by, args.date, _proposers(data), args.model_author)
     if found:
         _problems(found)
         _notes(notes[:1])
@@ -791,10 +785,9 @@ def confirm(args):
     path = Path(args.folder, "confirmations.toml")
     if path.is_symlink():
         raise RecordRejected("confirmations.toml is a link")
-    row = {"record_sha256": record.sha256(data), "by": name, "date": args.date}
     path.write_text(tomlout.dumps({"confirmation": [*rows, row]}), encoding="utf-8")
     _notes(notes)
-    _say(f"confirmed {row['record_sha256']} by {name} on {args.date}")
+    _say(f"confirmed {row['record_sha256']} by {row['by']} on {args.date}")
     return 0
 
 

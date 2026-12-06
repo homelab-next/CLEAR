@@ -11,7 +11,7 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
-from . import answer, checks, danger, request, sources, tomlout, trust
+from . import answer, checks, danger, principal, request, sources, tomlout, trust
 from .model import ROLES, ProcedureRejected
 
 MAX_APPROVALS = 1_000_000
@@ -25,8 +25,9 @@ _COMMANDS = ("step", "verification", "rollback")
 
 
 def person(name):
-    """A name as one person's, however it is written: letters and digits, whatever the case."""
-    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", str(name)).casefold())
+    """A name as one person's, however it is written: letters and digits, whatever the case. Of a principal
+    (person:NAME), the name."""
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", principal.name_of(name)).casefold())
 
 
 def checks_of(research, asked, library, record=None, bundle=None, table=None, models=()):
@@ -160,6 +161,8 @@ def _row_problems(research, row, action, checked, models):
                    *(person(p.get("by", "")) for p in research.provenance.values() if p.get("origin") == "local")}
     if person(name) in researchers:
         out.append(f"{name[:100]} did the research, and whoever looked does not approve")
+    if principal.kind_of(name) == "model":
+        out.append(f"{name[:100]} is a model: a model approves nothing")
     if person(name) in {person(m) for m in models}:
         out.append(f"{name[:100]} is a model's name: a model approves nothing")
     if row["role"] not in ROLES or row["role"] not in (action.approver, LEAD):
