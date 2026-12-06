@@ -536,34 +536,38 @@ class _Plan:
                 out.append(f"I11 the group {name}: its gate is below its members'")
         return out
 
-    def i49_severity(self):
-        """Severity only adds caution. Read again from the record and rules/severity.toml, with no help from the planner:
-        the plan states the severity the record's factors give, and no step that changes something has a gate below
-        the floor of that severity."""
+    def severity(self):
+        """(the parsed rules/severity.toml or None, the severity word the record gives), read again from the record with
+        no help from the planner. Raises ValueError, KeyError, TypeError, LookupError or OSError."""
         path = self.library.data_dir / "rules" / "severity.toml"
+        table = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        if not table:
+            return None, "LOW"
+        names = [b["word"] for b in sorted(table["band"], key=lambda b: b["from"])]
+        word = table["default"]
+        if self.data.get("declared") is not None:
+            score = sum(table["factor"][name]["points"][value] for name, value in self.data.get("risk", {}).items())
+            for band in sorted(table["band"], key=lambda b: b["from"]):
+                if score >= band["from"] and names.index(band["word"]) > names.index(word):
+                    word = band["word"]
+        return table, word
+
+    def i49_severity(self):
+        """Severity only adds caution: the plan states the severity the record's factors give, and no step that changes
+        something has a gate below the floor of that severity."""
         try:
-            table = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
-            bands = sorted(table["band"], key=lambda b: b["from"]) if table else []
-            declared = self.data.get("declared")
-            word = table["default"] if table else "LOW"
-            score = 0
-            if declared is not None and table:
-                for name, value in self.data.get("risk", {}).items():
-                    score += table["factor"][name]["points"][value]
-                for band in bands:
-                    if score >= band["from"] and [b["word"] for b in bands].index(band["word"]) \
-                            > [b["word"] for b in bands].index(word):
-                        word = band["word"]
+            table, word = self.severity()
             floor = table["effect"][word]["gate_floor"] if table else "none"
         except (OSError, ValueError, KeyError, TypeError, LookupError) as error:
             return [f"I49 the severity cannot be read again: {str(error)[:200]}"]
-        out = []
+        out, declared = [], self.data.get("declared")
         found = self.plan.get("declaration")
         if found is None:
             if word != (table["default"] if table else "LOW"):
                 out.append("I49 the plan does not state the declaration and severity of the record")
         else:
-            if not isinstance(found, dict) or found.get("severity") != word or found.get("declared") != (declared is not None):
+            if not isinstance(found, dict) or found.get("severity") != word \
+                    or found.get("declared") != (declared is not None):
                 out.append(f"I49 the severity of the plan is not {word}, which the record and rules/severity.toml give")
             elif declared is not None and any(found.get(k) != declared.get(k) for k in ("by", "at", "category")):
                 out.append("I49 the declaration in the plan is not the record's")
@@ -573,6 +577,84 @@ class _Plan:
                     and GATE.get(str(step.get("gate")), -1) < GATE[floor]:
                 out.append(f"I49 {sid}: the severity {word} needs a gate of at least {floor}")
         return out
+
+    def i50_comms(self):
+        """The communications decision points are those the rules list for the declaration, each for the role the rules
+        name, each with the deadline the declaration, the private obligations table and the severity give and none later,
+        and none holds anything but its decision: no wording of a message."""
+        try:
+            table, word = self.severity()
+            path = self.library.data_dir / "rules" / "comms.toml"
+            rules = tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+            names = [b["word"] for b in sorted(table["band"], key=lambda b: b["from"])] if table else []
+            percent = table["effect"][word]["deadline_percent"] if table else 100
+            binding = self.plan.get("binding")
+            obligations = self.library.binding(binding).get("obligation", []) if binding else []
+        except (OSError, ValueError, KeyError, TypeError, LookupError, ModuleRejected) as error:
+            return [f"I50 the communications cannot be read again: {str(error)[:200]}"]
+        declared = self.data.get("declared")
+        shown = self.plan.get("comms")
+        if not isinstance(shown, list):
+            return [] if declared is None and "comms" not in self.plan else ["I50 the plan has no comms list"]
+        out, listed = [], {}
+        for point in shown:
+            if not isinstance(point, dict) or not isinstance(point.get("id"), str):
+                out.append("I50 a decision point is malformed")
+                continue
+            if set(point) - {"id", "role", "question", "why", "answers", "concerns", "due", "hours", "obligations",
+                             "deadline"}:
+                out.append(f"I50 {point['id']}: it holds more than a decision: no wording of a message is shipped")
+            listed[point["id"]] = point
+        if declared is None or not rules:
+            return out + ([f"I50 {name}: listed with no declaration" for name in sorted(listed)] if declared is None
+                          else [f"I50 {name}: listed with no comms rules" for name in sorted(listed)])
+        wanted = {}
+        for name, row in rules["point"].items():
+            everyone = "categories" not in row and "min_severity" not in row
+            by_word = row.get("min_severity") in names and names.index(word) >= names.index(row["min_severity"])
+            if everyone or declared["category"] in row.get("categories", []) or by_word:
+                wanted[f"comms:{name}"] = row
+        out += [f"I50 {name} is not listed, and the rules list it for this incident" for name in sorted(set(wanted) - set(listed))]
+        out += [f"I50 {name} is listed, and the rules do not list it for this incident" for name in sorted(set(listed) - set(wanted))]
+        for name, point in sorted(listed.items()):
+            row = wanted.get(name)
+            if row is None:
+                continue
+            if point.get("role") not in ROLES or point.get("role") != row["role"] or point.get("answers") != row["answers"]:
+                out.append(f"I50 {name}: its role or its answers are not the rules'")
+            dues = [(datetime.datetime.strptime(declared["at"], "%Y-%m-%dT%H:%M:%SZ")
+                     + datetime.timedelta(minutes=o["hours"] * 60 * percent // 100)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    for o in obligations if o["point"] == name.removeprefix("comms:")]
+            if point.get("due") != (min(dues) if dues else None):
+                out.append(f"I50 {name}: the deadline is not {min(dues) if dues else 'none'}, which the declaration, "
+                           f"the obligations table and the severity {word} give")
+        return out
+
+    def i51_recovery_order(self):
+        """What is restored or returned is listed by business priority only where the record states one, within each wave,
+        and nothing else: no step is added and none is moved across a wave."""
+        found = self.plan.get("recovery_order")
+        if found is None:
+            return []
+        words = ("critical", "high", "medium", "low")
+        mine = {sid: step for sid, step in self.steps.items()
+                if (action := self.action(sid)) is not None and {"restore", "return"} & set(action.classes)}
+        rank = {}
+        for kind, row in self.entities.values():
+            word = row.get("criticality")
+            if kind in ("device", "resource") and isinstance(word, str) and word.lower() in words:
+                rank[self.record.step_target(row["id"])] = words.index(word.lower())
+        stated = [sid for sid, step in mine.items() if step["target"] in rank]
+        rows = found.get("order") if isinstance(found, dict) else None
+        if not isinstance(rows, list):
+            return ["I51 the recovery order is malformed"]
+        if not stated:
+            return [] if not rows and found.get("stated") is False else \
+                ["I51 the recovery order is given, and the record states no business priority"]
+        expected = [sid for sid in sorted(mine, key=lambda sid: (mine[sid]["wave"], rank.get(mine[sid]["target"], 4), sid))]
+        if found.get("stated") is not True or [r.get("id") for r in rows if isinstance(r, dict)] != expected:
+            return ["I51 the recovery order is not the order of the wave and the business priority the record states"]
+        return []
 
     def borne_out(self, sid):
         """The strongest standing the record gives the reasons of a step, about what it acts on."""

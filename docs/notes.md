@@ -675,3 +675,11 @@ product); shipped `pins.toml` has commits but no archive hashes until the owner 
 effect labels in `effects.toml` are drafted by a model and unreviewed. Real samples fetched and indexed in a private
 temp folder (STS model, one Azure locks spec, the KMS discovery document, two cmdlet pages, one Windows command page,
 three local manual pages) parsed correctly; nothing was kept.
+
+## Declaration, communications and recovery order (I49 to I51)
+These are not rules of order: they are things the linter holds true of what the plan adds, each read again from the
+record, the rules and the binding without the planner's help.
+- I49: the plan's severity is the one the record's declaration, risk factors and `rules/severity.toml` give, and no step that changes anything has a gate below that severity's floor.
+- I50: `comms[]` holds the decision points the rules list for the declaration, each for its role and answers, with the deadline the declaration, the private obligations table and the severity give, and nothing but the decision (no wording of a message).
+- I51: `recovery_order` is the order of wave and stated business priority of the steps that restore or return, or a gap note where the record states no priority.
+Nothing here adds an edge or a decision to the plan, so no order rule, gate or invariant is changed by a declaration.

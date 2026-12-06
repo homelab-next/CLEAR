@@ -38,7 +38,7 @@ QUESTIONS = ("active_harm", "identity_plane_compromised", "privileged_credential
 # not only in the rules file, so that no rules file widens what a model may say.
 CAUTIOUS = {q: "no" if q == "backups_clean" else "yes" for q in QUESTIONS}
 ROLES = ("incident-lead", "system-owner", "identity-admin", "network-admin", "cloud-admin", "forensics", "legal",
-         "executive")
+         "executive", "public-affairs", "hr", "provider")
 SOURCE_KINDS = ("ocsf", "json", "hunt-outcome", "log", "report", "capture", "reference")
 # what a step of a procedure can be that a responder must not be talked into (design 7.7)
 DANGER = ("wipe", "fetch-and-run", "obscured", "weakens-defence", "grants-access", "boot-or-firmware",

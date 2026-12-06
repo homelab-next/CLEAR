@@ -13,7 +13,7 @@ import hashlib
 import json
 import re
 
-from . import __version__, derive, handover, lint, order, procedure, request, rules, select, severity, status
+from . import __version__, comms, derive, handover, lint, order, procedure, request, rules, select, severity, status
 from . import record as records
 from .model import PHASES, PlanRejected, same
 
@@ -428,6 +428,14 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
         planned = {s.id for s in ordered.steps}
         consulted = {*ordered.consulted, *select.consulted(record, library, loaded)}
 
+        concerned = {}
+        for s in made:
+            for name in library.actions[s["action"]].classes:
+                concerned.setdefault(name, []).append(s["id"])
+        points, comms_note, _ = comms.build(record.declared, declaration["severity"], loaded.comms, loaded.severity,
+                                            (binding or {}).get("obligation", []), concerned)
+        priorities = {record.step_target(eid): row for kind, row in record.entities() for eid in [row["id"]]
+                      if kind in ("device", "resource") and row.get("criticality")}
         found = {
             "schema": SCHEMA,
             "library": "clear",
@@ -442,6 +450,11 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
             "binding_sha256": None if binding_name is None else library.binding_hash(binding_name),
             "strategy": record.strategy,
             "declaration": _declaration(record, declaration, effects, raised),
+            "comms": points,
+            "comms_note": comms_note,
+            "recovery_order": comms.recovery(
+                [(s["id"], s["target"], library.actions[s["action"]].classes) for s in made],
+                {t: row.get("criticality") for t, row in priorities.items()}, {s["id"]: s["wave"] for s in made}),
             "earliest_compromise": earliest,
             "min_status": min_status,
             "standing": _standing(library, made),

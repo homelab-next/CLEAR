@@ -153,7 +153,9 @@ def record_problems(data, tests=True):
     return out + _denied(data)
 
 
-BINDING_KEYS = ("action", "protected", "defaults", "research")
+BINDING_KEYS = ("action", "protected", "defaults", "research", "obligation")
+OBLIGATION_KEYS = ("point", "regime", "hours")
+MAX_HOURS = 24 * 366
 BOUND_KEYS = ("how", "approver", "automated", "window", "runbook", "runbook_owner")
 # how much of a product's version a research request may say
 VERSIONS = ("exact", "major", "none")
@@ -192,6 +194,13 @@ def binding_problems(data, actions):
         _one_of(row, "kind", PROTECTED_KINDS, out, f"{where} kind")
         for key in ("name", "why"):
             _text(row, key, out, f"{where} {key}", BINDING_CAPS[key])
+    # the private table of how soon a communications decision point must be decided: optional, and never shipped
+    for where, row in _rows(data, "obligation", OBLIGATION_KEYS, out):
+        if not isinstance(row.get("point"), str) or not _NAME.fullmatch(row["point"]):
+            out.append(f"{where} point must be the name of a communications point")
+        _text(row, "regime", out, f"{where} regime", BINDING_CAPS["name"])
+        if type(row.get("hours")) is not int or not 1 <= row["hours"] <= MAX_HOURS:
+            out.append(f"{where} hours must be a whole number from 1 to {MAX_HOURS}")
     research = data.get("research", {})
     if not isinstance(research, dict):
         out.append("research must be a table")
@@ -843,6 +852,38 @@ def severity_problems(data):
     return out
 
 
+COMMS = "comms"
+POINT_KEYS = ("role", "question", "why", "answers", "categories", "min_severity", "concerns")
+
+
+def comms_problems(data, severity=None):
+    """What is wrong with rules/comms.toml. severity: the parsed severity.toml, to know the words min_severity may be."""
+    from .model import CATEGORIES
+    out = []
+    for name, table in _tables_by_name(data, "point", POINT_KEYS, out):
+        if not _NAME.fullmatch(name):
+            out.append(f"point {name!r} is not a name")
+        _one_of(table, "role", ROLES, out, f"point {name} role")
+        _prose(table, "question", out, f"point {name} question")
+        _prose(table, "why", out, f"point {name} why")
+        answers = table.get("answers")
+        if not isinstance(answers, list) or not 2 <= len(answers) <= 4 \
+                or not all(isinstance(a, str) and _NAME.fullmatch(a.replace(" ", "-")) for a in answers) \
+                or len(set(answers)) != len(answers):
+            out.append(f"point {name} answers must be two to four different short words")
+        for key, valid in (("categories", CATEGORIES), ("concerns", CLASSES)):
+            found = table.get(key, [])
+            if not isinstance(found, list) or not all(isinstance(v, str) and v in valid for v in found):
+                out.append(f"point {name} {key} must be a list of: {', '.join(valid)}")
+        word = table.get("min_severity")
+        if word is not None and (not isinstance(word, str) or (
+                severity is not None and word not in [b["word"] for b in severity.get("band", [])])):
+            out.append(f"point {name} min_severity must be one of the severity words")
+    if not data.get("point"):
+        out.append("no point")
+    return out
+
+
 def _research_problems(data):
     out = []
     _unknown(data, ("author", "handling", "must_answer", "placeholders", "least", "limits"), "", out)
@@ -940,6 +981,11 @@ def research_rules_problems(data_dir):
     return [f"rules/{path.name}: {p}" for p in found]
 
 
+def _severity_of(data_dir):
+    path = Path(data_dir, "rules", "severity.toml")
+    return load(path)[0] if path.is_file() else None
+
+
 def rules_problems(data_dir, actions):
     """"rules/<file>: <problem>" for the rules folder. actions: the sound action files, by id."""
     data_dir = Path(data_dir)
@@ -950,8 +996,9 @@ def rules_problems(data_dir, actions):
     problems_of[RESEARCH] = _research_problems
     problems_of[SOURCES] = sources_problems
     problems_of[SEVERITY] = severity_problems
+    problems_of[COMMS] = lambda data: comms_problems(data, _severity_of(data_dir))
     problems_of[DANGER_TABLE] = danger_problems
-    out = _folder(data_dir, "rules", (*RULE_FILES, RESEARCH, SOURCES, DANGER_TABLE, SEVERITY),
+    out = _folder(data_dir, "rules", (*RULE_FILES, RESEARCH, SOURCES, DANGER_TABLE, SEVERITY, COMMS),
                   "not a rules file",
                   lambda name, data: problems_of[name](data) + _denied(data))
     order, _ = load(data_dir / "rules" / "order.toml") if (data_dir / "rules" / "order.toml").is_file() else ({}, None)

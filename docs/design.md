@@ -222,6 +222,31 @@ recoverability". The record may carry both, and nothing requires either.
   the file), which adds no caution. Risk factors without a declaration are not computed from. No file, no severity:
   the same default, said so.
 
+### 1.7 Communications decision points, legal hold and recovery order
+NIST SP 800-61r3 RS.CO-02.R2 asks for "what must be reported to whom and at what times (e.g., initial notification,
+regular status updates)", and RS.CO-02.R5 for law enforcement and regulators "based on criteria ... and management
+approval". CLEAR decides none of it. For a declared incident the plan carries `comms[]`: decision points, each a
+question for a role, with the answers it takes, and no wording of any message.
+
+- **The points** are in `rules/comms.toml`: leadership (`executive`), legal, regulators and the legal hold (`legal`),
+  providers (`provider`), public affairs (`public-affairs`) and, for an insider, human resources (`hr`). A point lists
+  for every declared incident, or for given categories, or from a severity word upward. The roles are the one
+  vocabulary, `model.ROLES` and `rules/roles.toml`: `public-affairs`, `hr` and `provider` are the three added to the
+  eight.
+- **The legal hold** is `comms:legal-hold`, answered `hold` or `release` by `legal`, and names the steps that destroy
+  what is on a disk or in memory (`concerns`). It is a question, not a gate: no ordering rule is added.
+- **Deadlines** come from an optional private table in the binding, `[[obligation]]` (`point`, `regime`, `hours`), and
+  from the declaration time: `due` is `declared.at` plus the hours, taken as the share the severity gives (design 1.6).
+  With no table a point is listed with no deadline, and `comms_note` says that no table was supplied. With no
+  declaration there are no points and the note says so. The ledger may answer a point (`state` `answered`, the answer one
+  of its own); nothing waits for it.
+- **Recovery by business priority.** `recovery_order` lists what is restored or returned by the `criticality` the record
+  states for a device or resource (`critical`, `high`, `medium`, `low`), within each wave. It adds no edge and moves
+  nothing across a wave. Where the record states none, it is a gap note and the plan's own order stands.
+- The linter reads the rules, the binding and the record again and refuses a point that is missing, extra, for another
+  role, with a deadline other than the one they give, or with anything beyond its decision (I50); and a recovery order
+  that is not the priority's (I51).
+
 ---
 
 ## 2. Order of operations

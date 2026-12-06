@@ -4,7 +4,8 @@ It reads no data folder, so it is public and the same wherever it is asked.
 """
 
 from . import __version__, contract
-from .model import EFFECTS, GATES, PHASES, REVERSIBLE, SECTIONS, STANDINGS
+from .model import (CATEGORIES, DECLARED_STATUS, EFFECTS, GATES, PHASES, RISK, REVERSIBLE, ROLES, SECTIONS,
+                    STANDINGS)
 from .record import TECHNIQUE_STANDINGS
 
 # weakest first: (word, tier, what it means); the words are model.STATUSES
@@ -83,6 +84,10 @@ def build():
             "phases": list(PHASES),
             "finding_standing": list(STANDINGS),
             "technique_standing": list(TECHNIQUE_STANDINGS),
+            "incident_category": list(CATEGORIES),
+            "declared_status": list(DECLARED_STATUS),
+            "risk_factors": {name: list(words) for name, words in RISK.items()},
+            "roles": list(ROLES),
         },
         # no value of an incident folder or a table of hosts is ever an argument of a reading command's answer
         "private_inputs": ["--data", "--sources", "an incident folder"],

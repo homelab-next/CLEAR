@@ -35,7 +35,7 @@ def _research(step):
     return step["target"].startswith("procedure:") and step["phase"] == "locate"
 
 
-def _line_problems(row, steps, decisions):
+def _line_problems(row, steps, decisions, comms=None):
     if not isinstance(row, dict) or not all(isinstance(v, str) for v in row.values()) or set(row) - set(LINE):
         return ["is not a ledger line"]
     out = [f"has no {name}" for name in ("node", "state", "by", "at") if not row.get(name)]
@@ -45,6 +45,11 @@ def _line_problems(row, steps, decisions):
     if state not in STATES:
         return [f"unknown state {state[:40]!r}"]
     if steps is None:
+        return []
+    if comms and node in comms:
+        # a communications decision point: answered by the role that decides it, in the words the plan gives
+        if state != "answered" or row.get("answer") not in comms[node]:
+            return [f"{node}: a communications decision is answered: {', '.join(comms[node])}"]
         return []
     if node in decisions:
         if state != "answered" or row.get("answer") not in ANSWERS:
@@ -69,6 +74,7 @@ def load(path, plan=None):
         raise ValueError("the ledger is not text") from None
     steps = None if plan is None else {s["id"]: s for s in plan["steps"]}
     decisions = set() if plan is None else {d["id"] for d in plan["decisions"]}
+    comms = {} if plan is None else {p["id"]: p["answers"] for p in plan.get("comms", [])}
     state, problems = {"plan_sha256": None, "nodes": {}}, []
     for number, line in enumerate((x for x in text.split("\n") if x.strip()), 1):
         try:
@@ -82,7 +88,7 @@ def load(path, plan=None):
             else:
                 problems.append(f"line 1: must be {{\"schema\": \"{SCHEMA}\", \"plan_sha256\": ...}}")
             continue
-        found = _line_problems(row, steps, decisions)
+        found = _line_problems(row, steps, decisions, comms)
         problems += [f"line {number}: {p}" for p in found]
         if not found:
             state["nodes"][row["node"]] = row

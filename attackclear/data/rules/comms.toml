@@ -1,0 +1,53 @@
+# The decision points of communication and notification, listed in the plan of a declared incident. Each is a question
+# for the role that decides it; nothing here is wording for a message, and nothing here is a law. How soon a point must
+# be decided comes from the obligations table of a private binding, never from this file.
+#
+# categories: the incident types the point is listed for; min_severity: or a severity at least this word; with neither
+# it is listed for every declared incident. concerns: the classes of step the decision is about.
+author = "claude-sonnet-5-5"
+
+[point.leadership]
+role = "executive"
+question = "Does senior leadership need to be told now, and how often are they to be updated?"
+why = "Leadership decides what risk the organisation takes, and cannot while it does not know."
+answers = ["required", "not required"]
+
+[point.legal]
+role = "legal"
+question = "Is any person, customer or other party owed a notice under a law, a contract or a policy, and who sends it?"
+why = "A duty to notify has a start time and an owner, and both are decided by someone who can read the duty."
+answers = ["required", "not required"]
+
+[point.regulators]
+role = "legal"
+question = "Is a regulator or law enforcement to be told, and by when?"
+why = "Whether to report outside the organisation is a decision of the organisation, with management's approval."
+answers = ["required", "not required"]
+
+[point.providers]
+role = "provider"
+question = "Is an outside provider to be engaged or told, and what may it do on the organisation's behalf?"
+why = "A provider acts only on what it is asked and permitted to do."
+answers = ["required", "not required"]
+
+[point.public]
+role = "public-affairs"
+question = "Is anything to be said to the public, the press or customers, and who approves it?"
+why = "What is said in public is approved before it is said."
+answers = ["required", "not required"]
+categories = ["data-breach", "ransomware", "denial-of-service"]
+min_severity = "HIGH"
+
+[point.hr]
+role = "hr"
+question = "Is a member of staff involved, and is human resources to be told?"
+why = "Where the activity is an insider's, what is done about the person is not decided by responders."
+answers = ["required", "not required"]
+categories = ["insider"]
+
+[point.legal-hold]
+role = "legal"
+question = "Is the evidence to be held for a legal purpose, or released from preservation?"
+why = "Evidence that is destroyed or released cannot be got back, and whether to keep it for a proceeding is a legal decision."
+answers = ["hold", "release"]
+concerns = ["destroys-disk", "destroys-volatile"]

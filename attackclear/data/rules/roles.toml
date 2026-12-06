@@ -31,3 +31,15 @@ decides = "Whether and whom to notify, and by when."
 [role.executive]
 title = "Executive"
 decides = "Business risk that no one else may accept."
+
+[role.public-affairs]
+title = "Public affairs"
+decides = "Whether and when anything is said to the public, the press or customers."
+
+[role.hr]
+title = "Human resources"
+decides = "What is done about a member of staff, and when staff are told."
+
+[role.provider]
+title = "Provider contact"
+decides = "What an outside provider (an incident response retainer, a host, a security or network service) is asked or allowed to do."

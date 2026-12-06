@@ -38,6 +38,10 @@ Each other says what became of one node; the latest line of a node counts:
 - `failed`, `rolled-back`, `plan again` and `stop` halt everything. So does a line saying a step ran before what it
   waits for was done.
 
+A communications decision point of the plan (`comms[]`, design 1.7) may be answered in the ledger like a decision, with
+`state` `answered` and one of the answers the plan lists for it (`hold` or `release` for the legal hold; `required` or
+`not required` for the others). Nothing waits for it, and a plan's `due` is the time by which it should be answered.
+
 A new plan needs a new ledger. What was done goes into the record as `[[done]]`, by a person, so that the new plan says
 so; what was done out of order is planned again.
 

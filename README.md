@@ -49,6 +49,9 @@ data folder you would run.
 - Optional incident declaration and risk factors in the record, and `rules/severity.toml` (LOW, MODERATE, HIGH, CRITICAL)
   computing a severity that only adds caution: more approvers on steps that change something, never a changed order
   (design 1.6, I49). Not declared: the plan says so and names the default.
+- For a declared incident, `comms[]`: decision points owned by a role (leadership, legal, regulators, providers, public
+  affairs, human resources, and the legal hold), with a deadline only where a private `[[obligation]]` table in the
+  binding gives one; no wording of a message. And a recovery order by the business priority a record states (design 1.7).
 - The planner: an incident record in, an ordered plan out (design 2; rules R01 to R24, invariants I01 to I44), with
   the linter written apart from it and the plan byte-identical on every run.
 - Response modules for 20 ATT&CK techniques and 63 actions, all `drafted` (a model wrote them; no person has reviewed

@@ -417,6 +417,27 @@ def _decision(plan, decision):
     return lines
 
 
+def _communications(plan):
+    """The decision points of communication of a declared incident, and the order of recovery where the record states
+    priorities. Nothing for a plan that has neither."""
+    out = []
+    if plan.get("comms"):
+        out += ["## Communications decisions", "", plain(plan["comms_note"]), ""]
+        for point in plan["comms"]:
+            out += [f"- {ident(point['id'])}: decided by {point['role']}: {plain(point['question'])} "
+                    f"Answers: {', '.join(point['answers'])}. Deadline: {plain(point['deadline'])}."
+                    + (f" About: {_listed(point['concerns'])}." if point["concerns"] else "")]
+        out.append("")
+    order = plan.get("recovery_order") or {}
+    if not order.get("stated") and order.get("note", "").startswith("gap") and plan.get("declaration", {}).get("declared"):
+        out += ["## Recovery by business priority", "", plain(order["note"]), ""]
+    if order.get("stated"):
+        out += ["## Recovery by business priority", "", plain(order["note"]), "",
+                *(f"- {ident(row['id'])}: {plain(row['priority'] or 'no priority stated')}, wave {row['wave']}"
+                  for row in order["order"]), ""]
+    return out
+
+
 def _fallback(group):
     fallback = group["if_not_at_once"]
     return [plain(fallback["warning"]), "",
@@ -473,6 +494,7 @@ def markdown(plan):
     out += ["## Decisions", ""]
     for decision in plan["decisions"]:
         out += [f"### {names[decision['id']]} {ident(decision['id'])}", "", *_decision(plan, decision), ""]
+    out += _communications(plan)
     out += ["## Groups", ""]
     for group in plan["groups"]:
         out += [f"- {ident(group['id'])}: one move in {plain(group['window'])}; gate {group['gate']}; "

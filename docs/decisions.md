@@ -26,3 +26,8 @@ Dated 2026-12-05.
 ## Added 2026-12-05: which contradictions hold containment
 - **only contradictions about WHICH machine or account this is, or WHETHER the activity happened, hold containment. Contradictions about details (times, time zones, sizes and the like) are still put to a person, but containment steps that are contain-phase AND fully reversible AND not destructive go ahead while harm may be active; removal, reset, rebuild, restore and anything not fully reversible still wait for every contradiction.**
 - Safeguards: a contradiction counts as a detail only if explicitly classified so (an explicit kind in the record, or a derived kind where code can prove it is only about time or detail); unclassified or unknown kind holds everything; a `detail` mark proposed by a model takes effect only when a person has confirmed that exact record; identity contradictions and same-named accounts are never details; a contradiction on a finding's occurrence, status or technique is "whether it happened". `active_harm = no` keeps holding everything.
+
+## Added 2026-12-06
+- **Severity words** LOW, MODERATE, HIGH, CRITICAL, tweakable in `rules/severity.toml`. Severity only adds caution: more approvers, tighter communications deadlines. It never relaxes an ordering rule or a gate.
+- **Three roles** beside the eight, in `rules/roles.toml`: `public-affairs`, `hr`, `provider`.
+- Everything about a declaration, a communications obligation, an after-action report or an improvement is optional input: nothing is required or refused for lack of it, and the plan states the default it used.
