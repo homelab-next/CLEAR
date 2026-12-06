@@ -55,6 +55,11 @@ so; what was done out of order is planned again.
 
 `next` is a pure function of the plan and the ledger. `lint PLAN --record DIR` checks a plan again before it is used.
 
+## After the incident
+`clearplan afteraction --plan plan.json --ledger ledger.jsonl` prints the skeleton of an after-action report from the
+plan and its ledger: what the ledger recorded, with its times, and nothing else. A person completes it, and what a
+library's content should learn goes back as an `improvement/1` record.
+
 ## Research
 `clearplan research request DIR` writes one request for each key the plan researches (`--show` prints the exact bytes
 first and writes nothing). **A request is all a researcher is given**: no record, no plan, no source, no name. The

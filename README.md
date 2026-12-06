@@ -55,6 +55,9 @@ data folder you would run.
 - `improvement/1`, the hand-off record of what an incident taught about a library's content (lessons, what the plan
   lacked, changes proposed for CLEAR, HUNT or HARDEN): `clearplan improvement new` prints a template and
   `improvement check FILE [--plan PLAN] [--json]` checks it (`docs/contract.md`, 16).
+- `clearplan afteraction --plan P --ledger L`: the skeleton of an after-action report, a pure function of a plan and its
+  executor's ledger (timeline, step and decision outcomes, refusals, timings between recorded times, gaps; nothing
+  invented), for people to complete (design 1.8).
 - The planner: an incident record in, an ordered plan out (design 2; rules R01 to R24, invariants I01 to I44), with
   the linter written apart from it and the plan byte-identical on every run.
 - Response modules for 20 ATT&CK techniques and 63 actions, all `drafted` (a model wrote them; no person has reviewed

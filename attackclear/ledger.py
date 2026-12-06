@@ -75,7 +75,7 @@ def load(path, plan=None):
     steps = None if plan is None else {s["id"]: s for s in plan["steps"]}
     decisions = set() if plan is None else {d["id"] for d in plan["decisions"]}
     comms = {} if plan is None else {p["id"]: p["answers"] for p in plan.get("comms", [])}
-    state, problems = {"plan_sha256": None, "nodes": {}}, []
+    state, problems = {"plan_sha256": None, "nodes": {}, "lines": []}, []
     for number, line in enumerate((x for x in text.split("\n") if x.strip()), 1):
         try:
             row = json.loads(line)
@@ -92,6 +92,7 @@ def load(path, plan=None):
         problems += [f"line {number}: {p}" for p in found]
         if not found:
             state["nodes"][row["node"]] = row
+            state["lines"].append({**row, "line": number})
     if state["plan_sha256"] is None and not problems:
         problems.append("the ledger is empty: its first line names the plan")
     return state, problems

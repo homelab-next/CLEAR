@@ -21,7 +21,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import adapters, answer, answers, candidates, catalogue, checks, contract, derive, describe, grounding, ledger
+from . import adapters, afteraction, answer, answers, candidates, catalogue, checks, contract, derive, describe, grounding, ledger
 from . import improvement, lint, proclib, procedure, record
 from . import approval as approving
 from . import reference as reference_
@@ -887,6 +887,20 @@ def next_steps(args):
     return 0
 
 
+def after_action(args):
+    made = _plan_file(args.plan)
+    state, problems = ledger.load(args.ledger, made)
+    if problems:
+        _problems(problems)
+        return 1
+    sha = None
+    if args.record is not None:
+        _, data = _record(args.record)
+        sha = record.sha256(data)
+    print(afteraction.dumps(afteraction.build(made, state, sha)), end="")
+    return 0
+
+
 def differences(args):
     _json(ledger.diff(_plan_file(args.old), _plan_file(args.new)))
     return 0
@@ -1154,7 +1168,7 @@ def refuse_arguments(argv, message):
 
 
 COMMANDS = ("get", "action", "list", "check", "describe", "catalogue", "hash", "intake", "candidates", "plan", "lint",
-            "next", "diff", "approval", "handover", "scenarios", "research", "record", "improvement")
+            "next", "diff", "approval", "handover", "scenarios", "research", "record", "improvement", "afteraction")
 
 
 def parser(kind=argparse.ArgumentParser):
@@ -1348,6 +1362,11 @@ def parser(kind=argparse.ArgumentParser):
     confirmed.add_argument("folder")
     confirmed.add_argument("--by", required=True)
     confirmed.add_argument("--date", required=True, help="YYYY-MM-DD")
+    of_after = command("afteraction", help="the skeleton of an after-action report, from a plan and its ledger")
+    of_after.add_argument("--plan", required=True)
+    of_after.add_argument("--ledger", required=True)
+    of_after.add_argument("--record", help="the incident folder: only to say that it is the record of the plan")
+    of_after.add_argument("--json", action="store_true", help="as JSON (it always is)")
     of_improvement = command("improvement", help="the hand-off record of what an incident taught about a library")
     parts = of_improvement.add_subparsers(dest="step", required=True)
     made = parts.add_parser("new", parents=[shared], help="a template to fill in by hand")
@@ -1406,7 +1425,7 @@ def main(argv=None):
                     "approve-library": research_approve_library, "recheck": research_recheck,
                     "renew": research_renew, "used": research_used}[args.step](args)
         others = {"lint": linted, "next": next_steps, "diff": differences, "approval": approval,
-                  "handover": handed_over, "scenarios": run_scenarios}
+                  "handover": handed_over, "scenarios": run_scenarios, "afteraction": after_action}
         if args.command in others:
             return others[args.command](args)
         if args.command == "improvement":

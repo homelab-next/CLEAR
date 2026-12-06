@@ -247,6 +247,23 @@ question for a role, with the answers it takes, and no wording of any message.
   role, with a deadline other than the one they give, or with anything beyond its decision (I50); and a recovery order
   that is not the priority's (I51).
 
+### 1.8 After the incident: the after-action skeleton
+NIST SP 800-61r3 RC.RP-06.R1 asks for an "after-action report", and ID.IM-03 that lessons from execution feed
+improvement. `clearplan afteraction --plan P --ledger L [--record DIR]` prints `clear-afteraction/1`: a pure function
+of the plan and the ledger that names it (`attackclear/afteraction.py`), the skeleton of a report for people and for
+CASE's after-action loop to complete.
+
+- **Structure**: the ledger's timeline in time order; every step with the state it ended in, who, when, or "not
+  started"; every decision and communications point with its answer, who, when, and its deadline; what was refused,
+  failed, skipped or rolled back; the stop conditions the ledger hit; the plan's own gaps (not declared, no obligations
+  table, no business priority stated, incomplete places, unknowns); the plan's hand-over.
+- **Timings**: only between times the ledger, the declaration or the plan gave. An interval is `null` where either end
+  is not recorded, the containment group counts as done only when every member is recorded done, and a decision is
+  `late` only where the plan gave a deadline and the answer's time is recorded.
+- **Nothing invented**: no lesson, no cause, no judgement. `to_complete` lists what a person writes, and what is to
+  change in a library's content goes back as an `improvement/1` record (`docs/contract.md`, 16).
+- It reads no clock and no environment, repeats no path, and is the same bytes every time (`sha256` is of its body).
+
 ---
 
 ## 2. Order of operations
