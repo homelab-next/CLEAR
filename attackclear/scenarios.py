@@ -12,7 +12,7 @@ from .model import PlanConflict, PlanRejected
 
 KEYS = ("include", "exclude", "before", "unordered", "together", "decisions", "gates", "repeated", "harden",
         "not_planned", "held_out", "partial", "mutation", "binding", "research", "no_research", "waits", "runbook",
-        "return_to_hunt", "behind_decision", "keyed")
+        "return_to_hunt", "behind_decision", "keyed", "variant")
 OPS = ("drop-edge", "reverse-edge", "drop-step", "leave-group", "drop-approver", "drop-rollback", "lower-gate",
        "drop-decision", "skip-end", "drop-procedure-gate", "research-before", "alter-request", "forge-approval",
        "shift-excerpt", "raise-level", "lower-effect", "automate", "foreign-value")
@@ -237,6 +237,26 @@ def _expectations(made, data, expect, library):
     return out
 
 
+def _variant(variant, data, bundle, library, binding, folder):
+    """The same incident with one more finding a person asserts: what the plan of that record must hold. The record must
+    still be a good record, and the plan must still pass its linter."""
+    name = variant.get("name", "variant")
+    changed = copy.deepcopy(data)
+    changed.setdefault("finding", []).append({"basis": "asserted", **variant["add_finding"]})
+    found = record.problems(changed, library.skeletons, library.actions) \
+        or grounding.problems(changed, bundle, person_authored=True)
+    if found:
+        return [f"variant {name}: the record is not good: {found[0]}"]
+    made_record = record.Record(changed)
+    try:
+        made = plan.build(made_record, library, binding, bundle=bundle, store=procedure.Store(incident=Path(folder)))
+    except (PlanRejected, PlanConflict) as error:
+        return [f"variant {name}: no plan: {error}"]
+    out = [f"variant {name}: lint: {line}" for line in
+           lint.problems(made, made_record, library, bundle=bundle, where={"incident": Path(folder)})]
+    return out + [f"variant {name}: {line}" for line in _expectations(made, changed, variant.get("expect", {}), library)]
+
+
 def run(folder, library):
     """The problems of one scenario; an empty list is a pass."""
     data, bundle, expect = read(folder)
@@ -268,6 +288,8 @@ def run(folder, library):
             continue
         if not any(line.startswith(mutation["expect"] + " ") for line in lines):
             out.append(f"mutation {mutation['name']}: no {mutation['expect']} line; got {lines[:3]}")
+    for variant in expect.get("variant", []):
+        out += _variant(variant, data, bundle, library, binding, folder)
     for seed in (0, 1, 2):
         again = plan.build(record.Record(shuffled(data, seed)), library, binding, bundle=bundle, store=store())
         if plan.dumps(again) != plan.dumps(made):

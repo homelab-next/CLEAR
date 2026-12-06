@@ -49,6 +49,19 @@ class Keys(unittest.TestCase):
         self.assertEqual(self.lines(keyed=["remove-scheduled-task/other/1"]),
                          ["keyed: remove-scheduled-task/other/1 is not the key of the research"])
 
+    def test_a_variant_is_planned_with_its_finding_and_held_to_what_it_expects(self):
+        # one more finding a person asserts: the reset of the example's second account is planned the same way
+        row = {"name": "x", "add_finding": {"id": "f99", "kind": "compromised", "about": ["u1"], "standing": "probable",
+                                            "by": "responder-one"}, "expect": {"include": [f"isolate-host@{WS}"]}}
+        self.assertEqual(scenarios._variant(row, self.data, scenarios.read(PHISHED)[1], self.library,
+                                            "synthetic-stack", PHISHED), [])
+        row["expect"] = {"include": ["nothing@here"]}
+        found = scenarios._variant(row, self.data, scenarios.read(PHISHED)[1], self.library, "synthetic-stack", PHISHED)
+        self.assertEqual(found, ["variant x: include: nothing@here is not there"])
+        row["add_finding"] = {"id": "f99", "kind": "compromised", "about": ["nobody"], "standing": "probable", "by": "x"}
+        self.assertIn("the record is not good", scenarios._variant(row, self.data, scenarios.read(PHISHED)[1],
+                                                                  self.library, "synthetic-stack", PHISHED)[0])
+
     def test_an_unknown_key_is_refused(self):
         self.assertTrue(self.lines(nonsense=1))
 

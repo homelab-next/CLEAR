@@ -1,0 +1,83 @@
+# the directory's own ticket was forged, and nothing identifies where the attacker is; all of it is invented. The plan
+# does not rotate or reset anything: it sends the hunt back to find the foothold, and a person decides when it is found.
+schema = "clear-record/1"
+id = "INC-0051"
+author = "responder-one"
+strategy = "contain-first"
+
+[[device]]
+id = "d1"
+hostname = "WS-0412"
+ip = ["192.0.2.112"]
+function = "workstation"
+os_type = "Windows"
+os_name = "ExampleOS"
+os_version = "11.2"
+at = ["S1:L3", "S2:L2"]
+
+[[device]]
+id = "d2"
+hostname = "DC-02"
+function = "directory"
+os_type = "Windows"
+os_name = "ExampleOS Server"
+os_version = "12.4"
+at = ["S1:L2", "S2:L1"]
+
+[[user]]
+id = "u1"
+name = "krbtgt"
+domain = "corp.example"
+at = ["S1:L1", "S2:L1"]
+
+[[product]]
+id = "pd1"
+name = "ExampleDir"
+version = "4.0"
+vendor = "examplesoft"
+role = "directory"
+about = ["incident"]
+at = ["S1:L2"]
+
+[[ignored]]
+value = "corp.example"
+at = ["S1:L1", "S2:L1"]
+why = "the domain of the account, which the account's entry says"
+
+[[ignored]]
+value = 'C:\Users\Public\exmem.exe'
+at = ["S2:L2"]
+why = "the tool on the workstation, which nothing yet says more of"
+
+[[finding]]
+id = "f1"
+kind = "credential-exposed"
+about = ["u1"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L1", "S2:L1"]
+time = "2026-03-24T09:58:12Z"
+technique = "T1558.001"
+
+[[finding]]
+id = "f2"
+kind = "compromised"
+about = ["d1"]
+standing = "suspected"
+basis = "cited"
+at = ["S1:L3", "S2:L2"]
+time = "2026-03-24T10:03:40Z"
+
+[[technique]]
+id = "T1558.001"
+standing = "observed"
+platform = "Windows"
+on = ["u1"]
+findings = ["f1"]
+at = ["S2:L1"]
+
+[answers]
+active_harm = "unknown"
+data_left = "unknown"
+identity_plane_compromised = "yes"
+identity_plane_compromised_at = ["S1:L1", "S1:L2"]

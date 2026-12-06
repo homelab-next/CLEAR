@@ -8,9 +8,9 @@ from attackclear import scenarios
 from attackclear.library import DATA, Library
 
 SCENARIOS = DATA / "scenarios"
-NEW = ("ransomware-in-progress", "leaked-cloud-key", "identity-takeover", "web-shell-data-loss", "directory-compromise")
-# a scenario that asks for no research says so
-NO_RESEARCH = ("hunt-outcome-only",)
+NEW = ("ransomware-in-progress", "leaked-cloud-key", "identity-takeover", "web-shell-data-loss", "directory-compromise", "identity-no-foothold")
+# a scenario that asks for no research says so; one that holds it back gives it in a variant
+NO_RESEARCH = ("hunt-outcome-only", "identity-no-foothold")
 # invented addresses and names only: documentation ranges, example domains, and nothing that is a person's
 ADDRESS = re.compile(r"\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b")
 DOCUMENTATION = (("192", "0", "2"), ("198", "51", "100"), ("203", "0", "113"))
@@ -35,6 +35,11 @@ class Set(unittest.TestCase):
                 self.assertGreaterEqual(len({m["expect"] for m in expect["mutation"]}), 3)
                 if name not in NO_RESEARCH:
                     self.assertTrue(expect.get("research"), "a procedural step and its expected key")
+                elif name == "identity-no-foothold":
+                    self.assertTrue(expect["no_research"])
+                    self.assertTrue(expect["variant"][0]["expect"]["research"])
+                else:
+                    self.assertTrue(expect["no_research"])
 
     def test_each_host_says_its_system_and_version_unless_it_is_known_by_address_only(self):
         for name in NEW:

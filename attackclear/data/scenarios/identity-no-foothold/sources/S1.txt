@@ -1,0 +1,3 @@
+Tue 24 Mar about 10:30. The identity team found a ticket for the directory's own account, krbtgt of corp.example, that the controllers say they did not issue.
+They think someone has been in the directory but do not know where. The directory is ExampleDir 4.0 and its controller DC-02 runs ExampleOS Server 12.4.
+Workstation WS-0412, which runs ExampleOS 11.2, showed a tool that reads memory in the same hour. Nobody has looked at it yet.

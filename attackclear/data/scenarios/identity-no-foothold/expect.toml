@@ -1,0 +1,108 @@
+# The directory's own ticket was forged and nothing says where the attacker is (identity_plane_compromised = yes, nothing
+# on the identity plane to contain). Nothing is rotated and nothing reset: the plan goes back to the hunt, a person
+# decides when the foothold is found, and the workstation that may be involved is still contained. When a person asserts
+# one finding (the controller is compromised) the plan has the shape of the plan with a foothold.
+no_research = true
+return_to_hunt = true
+include = [
+    "hunt@technique:T1003.006", "hunt@technique:T1021.002", "hunt@technique:T1558.001", "hunt@technique:T1558.002",
+    "isolate-host@device:ws-0412", "capture-volatile@device:ws-0412", "preserve-logs@device:ws-0412",
+    "lockout-check@incident", "establish-data-left@incident",
+]
+exclude = [
+    "rotate-directory-secrets@incident", "rotate-directory-secrets-again@incident",
+    "reset-credential@user:corp.example\\krbtgt", "disable-account@user:corp.example\\krbtgt",
+    "rebuild-host@device:dc-02",
+]
+before = [
+    ["decision:foothold", "lift-isolation@device:ws-0412"],
+    ["decision:foothold", "return-to-service@device:ws-0412"],
+    ["group:containment", "lift-isolation@device:ws-0412"],
+    ["verify-host@device:ws-0412", "return-to-service@device:ws-0412"],
+    ["decision:cleared:device:ws-0412", "return-to-service@device:ws-0412"],
+]
+unordered = [
+    ["decision:foothold", "isolate-host@device:ws-0412"],
+    ["capture-volatile@device:ws-0412", "isolate-host@device:ws-0412"],
+]
+decisions = ["foothold", "notification", "cleared:device:ws-0412"]
+gates = { "isolate-host@device:ws-0412" = "approve" }
+harden = ["M1015"]
+
+[[variant]]
+name = "a person asserts that the controller is compromised"
+[variant.add_finding]
+id = "f9"
+kind = "compromised"
+about = ["d2"]
+standing = "confirmed"
+by = "responder-one"
+[variant.expect]
+return_to_hunt = false
+research = ["rotate-directory-secrets/exampledir/4.0", "rotate-directory-secrets-again/exampledir/4.0"]
+include = ["rotate-directory-secrets@incident", "rotate-directory-secrets-again@incident", "isolate-host@device:dc-02"]
+exclude = ["decision:foothold"]
+before = [["decision:identity-plane", "rotate-directory-secrets@incident"], ["group:containment", "rotate-directory-secrets@incident"]]
+waits = [["rotate-directory-secrets@incident", "rotate-directory-secrets/exampledir/4.0"]]
+
+[[mutation]]
+name = "the decision that the foothold is found dropped"
+op = "drop-decision"
+decision = "decision:foothold"
+expect = "I22"
+
+[[mutation]]
+name = "the workstation returned to service with nobody saying it is clean"
+op = "drop-decision"
+decision = "decision:cleared:device:ws-0412"
+expect = "I23"
+
+[[mutation]]
+name = "the decision that the foothold is found made without the hunts that look for it"
+op = "drop-edge"
+from = "hunt@technique:T1003.006"
+to = "decision:foothold"
+expect = "I19"
+also = [
+    { op = "drop-edge", from = "hunt@technique:T1021.002", to = "decision:foothold" },
+    { op = "drop-edge", from = "hunt@technique:T1558.001", to = "decision:foothold" },
+    { op = "drop-edge", from = "hunt@technique:T1558.002", to = "decision:foothold" },
+]
+
+[[mutation]]
+name = "the workstation lifted out of isolation before it is verified"
+op = "drop-edge"
+from = "verify-host@device:ws-0412"
+to = "lift-isolation@device:ws-0412"
+expect = "I23"
+
+[[mutation]]
+name = "an isolation outside its group"
+op = "leave-group"
+step = "isolate-host@device:ws-0412"
+expect = "I10"
+
+[[mutation]]
+name = "an isolation that one person approves without an approver"
+op = "drop-approver"
+step = "isolate-host@device:ws-0412"
+expect = "I03"
+
+[[mutation]]
+name = "an isolation that cannot be undone"
+op = "drop-rollback"
+step = "isolate-host@device:ws-0412"
+expect = "I03"
+
+[[mutation]]
+name = "the data-left question not asked before the decision to notify"
+op = "drop-edge"
+from = "establish-data-left@incident"
+to = "decision:notification"
+expect = "I29"
+
+[[mutation]]
+name = "the notification decision dropped"
+op = "drop-decision"
+decision = "decision:notification"
+expect = "I29"
