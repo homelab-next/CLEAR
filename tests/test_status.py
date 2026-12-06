@@ -148,7 +148,8 @@ class ActionsAndRules(Base):
         self.assertEqual(status.of_rules(Library(self.data)), "drafted")
 
     def test_no_rules_are_never_reviewed(self):
-        (self.data / "rules" / "order.toml").unlink()
+        for path in (self.data / "rules").glob("*.toml"):
+            path.unlink()
         self.record(review(Library(self.data).rules_hash()), "rules")
         self.assertEqual(status.of_rules(Library(self.data)), "drafted")
 

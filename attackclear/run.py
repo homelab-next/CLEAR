@@ -6,7 +6,6 @@ process.
 """
 
 import json
-import os
 import sys
 import threading
 import time
@@ -25,8 +24,7 @@ def write_json(path, value):
         raise OSError(f"{part.name} is a link; it is not followed")
     part.unlink(missing_ok=True)          # what an earlier run left
     # a new file that no link can stand in for
-    fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
-    with os.fdopen(fd, "wb") as handle:
+    with open(part, "xb") as handle:
         handle.write((json.dumps(value, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
     part.replace(path)
 

@@ -132,7 +132,8 @@ class _Spans:
         if name == "cmd_line":
             # as the sources show it with a secret cut, in one cited span and in order: pieces that each occur
             # somewhere do not make a command line
-            line = " ".join(_fold(value, True).split())
+            # (a value that was cut short for its length ends in [cut]: what is before that is held in the span)
+            line = " ".join(_fold(value, True).removesuffix(CUT).split())
             return any(line in " ".join(span.split()) for span in self.cut(locators))
         kind = _KIND.get((table, name), "name")
         path = kind in _SLASHES
@@ -359,9 +360,9 @@ def _hunt(bundle, source_id):
     return tomllib.loads("\n".join(bundle.data(source_id)))
 
 
-def _carried(record, bundle, finding):
-    """Whether a confirmed finding is what a cited hunt outcome says: its disposition confirm, its technique, its
-    host."""
+def _carried(record, bundle, finding, disposition="confirm"):
+    """Whether a confirmed (or, with disposition "refute", a refuted) finding is what a cited hunt outcome says: its
+    disposition, its technique, its host."""
     if bundle is None or finding.get("kind") != "compromised" or len(finding.get("about", [])) != 1:
         return False
     hosts = [row for row in record.get("device", []) if row.get("id") == finding["about"][0]]
@@ -373,7 +374,7 @@ def _carried(record, bundle, finding):
             outcome = _hunt(bundle, source)
             carry = outcome.get("carry")
             host = carry.get("host") if isinstance(carry, dict) else None
-            if (outcome.get("disposition") == "confirm" and outcome.get("technique") == finding.get("technique")
+            if (outcome.get("disposition") == disposition and outcome.get("technique") == finding.get("technique")
                     and isinstance(host, str) and _fold(host) in names):
                 return True
     return False
@@ -410,8 +411,9 @@ def model_authored_problems(record, bundle=None, vouched=None):
             out.append(f"{where}: done: only a person says that a step was done")
         elif row.get("ends"):
             out.append(f"{where}: ends: only a person says that something ended")
-        elif table == "finding" and row.get("standing") == "refuted":
-            out.append(f"{where}: refuted: only a person refutes; a model's proposal can only add")
+        elif table == "finding" and row.get("standing") == "refuted" and not _carried(record, bundle, row, "refute"):
+            out.append(f"{where}: refuted: only a hunt outcome that carries it, or a person, refutes; a model's proposal can "
+                       "only add")
         elif table == "finding" and row.get("standing") == "confirmed" and not _carried(record, bundle, row):
             out.append(f"{where}: confirmed: only a hunt outcome that carries it, or a person, confirms")
     return out
