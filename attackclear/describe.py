@@ -1,0 +1,70 @@
+"""What CLEAR emits, as library-describe/1: its schemas, commands, tools and words.
+
+It reads no data folder, so it is public and the same wherever it is asked.
+"""
+
+from . import __version__, contract
+from .model import EFFECTS, GATES, PHASES, REVERSIBLE, SECTIONS, STANDINGS
+from .record import TECHNIQUE_STANDINGS
+
+# weakest first: (word, tier, what it means); the words are model.STATUSES
+STATUS = (
+    ("skeleton", "none", "MITRE's structure only: nothing is written for it"),
+    ("external", "none", "happens outside the defender's own systems: reconnaissance or resource development"),
+    ("drafted", "draft", "written; no review of this version by someone other than its author has passed"),
+    ("reviewed", "checked", "someone other than its author passed this version; no recorded run has proven it"),
+    ("tested", "proven", "a recorded run in a real environment did what it said and left nothing behind"),
+)
+TITLES = {"summary": "Summary", "mitigations": "MITRE mitigations", "residue": "Residue", "uses": "Actions",
+          "implies": "What it implies", "locate": "Where else to look", "harden": "Hardening", "assess": "Assessment",
+          "blind": "Blind spots", "sources": "Sources"}
+
+SCHEMAS = {
+    "library-catalogue/1": {"private": False, "maps": ["items[].status"],
+                            "hash": {"field": "content_sha256", "without": ["content_sha256", "taken"]}},
+    contract.DESCRIBE: {"private": False, "hash": None},
+    # "private" here is of the schema; each answer says its own
+    contract.ANSWER: {"private": False, "hash": None,
+                      "maps": ["trust.status", "data.items[].status"]},
+    "clear-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]},
+                     "maps": ["steps[].evidence", "steps[].responses", "standing.counts"],
+                     "legacy_keys": ["steps[].effect", "steps[].procedure.steps[].effect"]},
+    "clear-record/1": {"private": True, "form": "toml", "hash": None},
+}
+
+COMMANDS = (
+    {"name": "describe", "emits": contract.DESCRIBE, "arguments": [], "example": ["describe", "--json"]},
+    {"name": "catalogue", "emits": "library-catalogue/1", "arguments": ["date"], "example": ["catalogue", "--json"]},
+)
+
+# the MCP server's tools, each with the command it answers as
+TOOLS = ()
+
+LIMITS = {"text": 60_000, "list": 200}
+
+
+def build():
+    return {
+        "schema": contract.DESCRIBE, "contract": contract.CONTRACT, "library": contract.TOKEN,
+        "version": __version__, "title": "Response plans for MITRE ATT&CK techniques",
+        "schemas": {name: dict(rule) for name, rule in SCHEMAS.items()},
+        "commands": [dict(command) for command in COMMANDS],
+        "tools": [{"name": f"{contract.TOKEN}_{command}", "command": command} for command in TOOLS],
+        "vocab": {
+            "status": [{"word": word, "tier": tier, "means": means} for word, tier, means in STATUS],
+            "status_scope": "platform",
+            "sections": [{"name": name, "title": TITLES[name], "per_platform": name == "uses"} for name in SECTIONS],
+            "kinds": ["response", "action"],
+            "action_effect": list(EFFECTS),
+            "reversible": list(REVERSIBLE),
+            "gates": list(GATES),
+            "phases": list(PHASES),
+            "finding_standing": list(STANDINGS),
+            "technique_standing": list(TECHNIQUE_STANDINGS),
+        },
+        # no value of an incident folder or a table of hosts is ever an argument of a reading command's answer
+        "private_inputs": ["--data", "--sources", "an incident folder"],
+        "exit": {"0": "done", "1": "refused or a failed check", "2": "input it does not know",
+                 "3": "served, incomplete"},
+        "limits": dict(LIMITS),
+    }

@@ -15,7 +15,8 @@ import json
 import sys
 from pathlib import Path
 
-from . import adapters, answer, candidates, catalogue, checks, derive, grounding, ledger, lint, procedure, record
+from . import adapters, answer, candidates, catalogue, checks, contract, derive, describe, grounding, ledger, lint
+from . import procedure, record
 from . import approval as approving
 from . import render, request, scenarios, sources, status, tomlout, trust
 from . import plan as planner
@@ -623,6 +624,17 @@ def write_catalogue(args):
     return 0
 
 
+def emit(document):
+    """Printed as UTF-8 whatever the locale says."""
+    text, binary = contract.dumps(document), getattr(sys.stdout, "buffer", None)
+    if binary is None:
+        sys.stdout.write(text)
+    else:
+        sys.stdout.flush()
+        binary.write(text.encode("utf-8"))
+        binary.flush()
+
+
 def _json(value):
     # ASCII: nothing of a source reaches a terminal as it was written
     print(json.dumps(value, sort_keys=True, indent=1))
@@ -765,6 +777,8 @@ def parser():
     many.add_argument("--status", help=", ".join(STATUSES))
     many.add_argument("--action", help="whose response uses this action")
     command("check", help="check the written files")
+    said = command("describe", help="what this library emits, for a program that has never seen it")
+    said.add_argument("--json", action="store_true", required=True, help="as library-describe/1")
     shot = command("catalogue", help="every response and action, for another library to match against")
     shot.add_argument("--json", action="store_true", required=True, help="as library-catalogue/1")
     shot.add_argument("--date", help="the day the snapshot is taken, YYYY-MM-DD; without it none is written")
@@ -892,6 +906,10 @@ def main(argv=None):
             problems = checks.check(args.data or DATA)
             print("\n".join(problems) or "clean")
             return 1 if problems else 0
+        if args.command == "describe":
+            # before a library: it reads no data folder
+            emit(describe.build())
+            return 0
         if args.command == "catalogue":
             return write_catalogue(args)
         if args.command == "intake":
