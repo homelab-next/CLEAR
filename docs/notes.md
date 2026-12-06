@@ -486,12 +486,14 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   way back); the questions `attacker_active`, `regulated_data_involved`, `responder_channel_trusted` (nothing read
   them; a record naming one is now refused). A `[[default]]` takes a list of findings, and `persistence` with no kind
   for what does not remove; the selection is the same, in 43 rows.
-- **Containment is doubtful only where a contradiction bears on it** (design 2.6, the owner's approval of the review).
-  This narrows two things that held before. R22 and I21 no longer ask a decision before a containment step that the
-  contradiction does not bear on, only while `active_harm` is not `no`, only for a step that is wholly reversible and
-  not destructive, and never for the engine's own dispute about the identity plane. So two uids for one hostname isolate
-  at once. A model can still write a `[[contradiction]]` naming every finding about a host, and so hold its isolation for
-  a person; the plan lists contradictions first. I18 and I21 compute "bears" on their own, from the step's reasons.
+- **R22 restored** (design 2.6). An earlier change narrowed R22 and I21 to containment steps a contradiction "bears
+  on", by the step's reasons, and said the owner had approved that. The owner had not: the one approved exception is that
+  intake's two uids for one hostname are isolated at once while harm may be active. R22 and I21 also cover, which they
+  never did, changes to anything living on a disputed entity. The record keeps no mark of who derived a contradiction,
+  so engine and linter, each on its own, take it for intake's only if every listed row about just that device is word
+  for word what intake writes, cites a source and names no person; a hand or a model that writes exactly that gets the
+  isolation, and nothing else, at once. A record holds one entry for a hostname, so there is one isolation step, on the
+  hostname.
 - Every `[[technique]]` not wholly refuted is hunted (`hunt@technique:<its id>`), observed or not, written for or not,
   and no `locate` entry is skipped because the record holds it. Such a hunt for what was seen does not suppress the
   fixed list of hunts that look for a foothold when the record leads to none.

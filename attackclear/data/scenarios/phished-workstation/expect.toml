@@ -1,6 +1,6 @@
 # What the plan of the design's worked example must hold, and the wrong plans the linter must refuse.
-# Harm is unknown, so it is taken as active (R04). The contradiction about when WS-0142 left the network bears on no
-# containment step (each rests on something it does not dispute), so all of containment goes at once (design 2.6).
+# Harm is unknown, so it is taken as active (R04): what the contradiction about WS-0142 touches is held out for a
+# person and the rest of containment goes at once (design 2.6).
 include = [
     "isolate-host@device:ws-0142", "isolate-host@device:fs-02",
     "disable-account@user:adm.kline", "disable-account@user:m.ortiz",
@@ -20,7 +20,7 @@ before = [
     ["isolate-host@device:ws-0142", "reset-credential@user:adm.kline"],
     ["disable-account@user:adm.kline", "reset-credential@user:adm.kline"],
     ["decision:scope-settled", "remove-scheduled-task@persistence:scheduled-task/\\exampleupdater@fs-02"],
-    ["decision:c:listed:d1+f5", "rebuild-host@device:ws-0142"],
+    ["decision:c:listed:d1+f5", "isolate-host@device:ws-0142"],
     ["group:containment", "hand-over@incident"],
     ["decision:scope-settled", "decision:unconfirmed:persistence:scheduled-task/\\exampleupdater@fs-02"],
     ["verify-host@device:fs-02", "return-to-service@device:fs-02"],
@@ -28,12 +28,14 @@ before = [
     ["verify-credential-dead@user:adm.kline", "hand-over@incident"],
 ]
 together = [
-    ["isolate-host@device:ws-0142", "isolate-host@device:fs-02", "disable-account@user:adm.kline",
-     "disable-account@user:m.ortiz", "revoke-sessions@user:adm.kline", "revoke-sessions@user:m.ortiz",
-     "block-endpoint@endpoint:updates.example.net", "quarantine-mail@incident"],
+    ["disable-account@user:m.ortiz", "revoke-sessions@user:m.ortiz", "block-endpoint@endpoint:updates.example.net",
+     "quarantine-mail@incident"],
     ["reset-credential@user:adm.kline", "reset-credential@user:m.ortiz"],
 ]
-held_out = []
+held_out = [
+    "disable-account@user:adm.kline", "revoke-sessions@user:adm.kline",
+    "isolate-host@device:ws-0142", "isolate-host@device:fs-02",
+]
 decisions = ["c:listed:d1+f5", "scope-settled", "identity-plane", "notification"]
 gates = { "rebuild-host@device:ws-0142" = "two-person", "isolate-host@device:fs-02" = "approve" }
 repeated = ["reset-credential@user:m.ortiz"]
@@ -123,5 +125,5 @@ name = "a follower that skips the group's end node"
 op = "skip-end"
 group = "containment"
 from = "disable-account@user:m.ortiz"
-to = "group:resets"
+to = "isolate-host@device:ws-0142"
 expect = "I09"

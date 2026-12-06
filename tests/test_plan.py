@@ -81,18 +81,8 @@ def answered(**answers):
     return change
 
 
-def bearing(data):
-    """A contradiction that bears on both isolations and on adm.kline: it disputes all that those steps rest on. The
-    example's own, about when WS-0142 left the network, bears on no containment step."""
-    data["contradiction"].append({"between": ["f1", "f2", "f4", "f6"], "why": "Another account of all of it.",
-                                  "by": "a"})
-
-
 class Building(Base):
     def test_the_example(self):
-        group = next(g for g in self.build()["groups"] if g["id"] == "containment")
-        self.assertIn(f"isolate-host@{WS}", group["members"])
-        self.assertEqual((group["partial"], group["held_out"]), (False, []))
         found = self.build()
         self.assertEqual((found["schema"], found["record_id"], found["strategy"], found["record_confirmed"]),
                          ("clear-plan/1", "INC-0001", "contain-first", False))
@@ -101,7 +91,9 @@ class Building(Base):
         self.assertEqual(found["attack_version"], "20.1")
         self.assertEqual(found["sha256"], plan.plan_sha256(found))
         group = next(g for g in found["groups"] if g["id"] == "containment")
+        # the contradiction about the machines and adm.kline holds those steps out while harm may be active
         self.assertIn("disable-account@user:m.ortiz", group["members"])
+        self.assertIn(f"isolate-host@{WS}", [r["step"] for r in group["held_out"]])
         self.assertEqual(group["if_not_at_once"]["order"][0]["tier"], "identity")
         self.assertEqual(found["repeated"], ["reset-credential@user:m.ortiz"])
         self.assertIn(f"capture-volatile@{WS}", ancestors(found, f"rebuild-host@{WS}"))
@@ -143,7 +135,7 @@ class Building(Base):
         self.assertEqual(by_id[f"isolate-host@{FS}"]["gate"], "two-person")
         self.assertEqual(by_id[f"isolate-host@{WS}"]["gate"], "approve")
         self.assertIn("lockout-check@incident", ancestors(found, f"isolate-host@{FS}"))
-        # all of one move when harm is known not to be active
+        # held out while harm may be active (the contradiction); all of one move when it is known not to be
         found = self.build(answered(active_harm="no"), binding_name="lab")
         self.assertEqual(next(g for g in found["groups"] if g["id"] == "containment")["gate"], "two-person")
 
@@ -377,11 +369,20 @@ class SmallIncident(Base):
         self.assertLessEqual({"I15", "I19", "I20"}, refused)
 
 
+class DisputedDevice(Base):
+    def test_a_person_s_doubt_about_a_server_holds_the_task_removed_from_it(self):
+        def doubt(data):
+            data["contradiction"].append({"between": ["d2"], "why": "Which file server is it?", "by": "a"})
+        found = self.build(doubt)
+        for sid in (f"remove-scheduled-task@{TASK}", f"isolate-host@{FS}"):
+            self.assertIn("decision:c:listed:d2", ancestors(found, sid), sid)
+
+
 class Partial(Base):
-    """The example with a contradiction that bears on both machines and one account; harm is not known to be off."""
+    """The example has a contradiction about both machines and one account, and harm is not known to be off."""
 
     def test_built_and_linted(self):
-        found = self.build(bearing)
+        found = self.build()
         group = next(g for g in found["groups"] if g["id"] == "containment")
         held = [r["step"] for r in group["held_out"]]
         self.assertEqual(held, ["disable-account@user:adm.kline", f"isolate-host@{FS}", f"isolate-host@{WS}",

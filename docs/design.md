@@ -256,7 +256,7 @@ spread over eighty files and never reviewed as a whole).
 | R19 | A device with weak identity gets read-only steps until identified | isolating the wrong machine |
 | R20 | While `data_left` is not `no`: preserve the transfer evidence, establish what left, and put the notification decision to the named role before handover; secrets inside that data are rotated | unmanaged data loss |
 | R21 | Strategy `scope-first` (a person's explicit choice, refused when `active_harm = yes`): locate precedes the containment group | a wide intrusion answered piecemeal |
-| R22 | A contradiction is decided before any changing step on the entities it touches (but see 2.6: containment it does not bear on goes at once while harm may be active) | acting on the wrong version |
+| R22 | A contradiction is decided before any changing step on the entities it touches, and on what lives on them. One exception (2.6): two uids for one hostname, as intake derived it | acting on the wrong version |
 | R23 | A `[[done]]` action that the rules would have ordered later is planned again | false comfort |
 | R24 | A step that removes, resets, rebuilds or restores has an **approved procedure** for its product and version before it; where none is trusted, the research that looks one up and a person's approval of what came back precede it. Research waits for nothing, and nothing in containment, preservation or locating waits for research (7.9) | an improvised removal; a wrong or hostile instruction carried out |
 
@@ -341,10 +341,9 @@ is working from; `next` refuses a ledger and a plan that do not match.
 
 **Partial containment (R07).** A containment step is **doubtful** when a decision about its own target stands in front
 of it and the doubt is about which thing the target is (a device with weak identity, R19), a contradiction listed in the
-plan that **bears** on the step (R22), or the step not being wholly reversible (R18). A contradiction bears on a step only
-if settling it one way would take the step away: every finding among the step's reasons is a member of the contradiction
-or is implied only from members. A disputed entity alone makes nothing doubtful. While harm may be active, a wholly
-reversible containment step that no contradiction bears on does not wait for the contradiction's decision. A merely suspected device is **not**
+plan that touches the step (R22), or the step not being wholly reversible (R18). A contradiction touches a step when one
+of its members, or an entity a member finding is about, is the step's target or what that lives on, or when the step
+destroys what such an entity lives on. A merely suspected device is **not**
 doubtful: it is isolated. Content below `--min-status` and a protected target are not doubts about the target either:
 the `min-status` decision of a member, and the lock-out check of a protected one, precede the whole group like any other
 predecessor, so nothing is held out for them. A held-out step keeps its own such decision and check.
@@ -353,6 +352,12 @@ predecessor, so nothing is held out for them. A held-out step keeps its own such
 |---|---|
 | `yes`, or unknown (taken as yes, R04) | The certain members form the group and go at once. Each doubtful step is **held out**: it keeps its step id, is not a member, and follows both its own decision and the group. The group carries `partial = true`, `held_out = [step ids, each with the doubt]` and the warning "containment is partial; the attacker may notice". |
 | `no` | As before: one group, and all of it waits for the doubt to be settled. |
+
+The owner approved **one exception** to R22. Where all that is disputed of a device is that intake derived two uids for
+its one hostname (the `[[contradiction]]` it writes for a second `uid`, with a place in a source and no person's name),
+and harm may be active, the device is isolated at once, by its hostname. Only its own, wholly
+reversible containment goes; every other change to it and to what lives on it waits for the decision, and so does the
+isolation once anything else is said of the device.
 
 When an account is held out while machines are isolated, the warning also says that this is the worst signal to the
 attacker, who can use the account the moment a machine drops. The tiers of the fallback order list members only.

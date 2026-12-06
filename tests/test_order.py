@@ -33,8 +33,8 @@ class Base(unittest.TestCase):
         made = record.Record(data or example.record())
         implied = derive.implied(made, library)
         fields = step_fields.get("fields", {})
-        steps = [Step(i, i.split("@")[0], i.split("@", 1)[1], **{"because": [], "standing": "confirmed",
-                                                               **fields.get(i, {})}) for i in ids]
+        steps = [Step(i, i.split("@")[0], i.split("@", 1)[1], [], **{"standing": "confirmed", **fields.get(i, {})})
+                 for i in ids]
         given = copy.deepcopy(steps)
         found = order.apply(steps, made, library, rules.load(library.data_dir), implied,
                             derive.contradictions(made) if contradictions is None else contradictions,
@@ -229,7 +229,7 @@ class PartialContainment(Base):
 
     A, B, C = "isolate-host@device:app-a", "isolate-host@device:app-b", "isolate-host@device:app-c"
 
-    def three(self, harm=None, between=(("f3", "f4"),), extra=(), because=None, actions=None):
+    def three(self, harm=None, between=("f3",), extra=()):
         data = {"schema": "clear-record/1", "id": "INC-0005", "author": "a", "answers": {},
                 "device": [{"id": f"d{n}", "hostname": f"APP-{c}", "basis": "asserted", "by": "a"}
                            for n, c in enumerate("ABC", 1)],
@@ -238,21 +238,14 @@ class PartialContainment(Base):
                              "basis": "asserted", "by": "a"} for n in (1, 2, 3)]
                 + [{"id": "f4", "kind": "logged-on", "about": ["u1", "d3"], "standing": "confirmed",
                     "basis": "asserted", "by": "a"}],
-                # each entry of between is one contradiction: a finding or entity, or several of them
-                "contradiction": [{"between": [one] if isinstance(one, str) else list(one),
-                                   "why": "Two accounts of it.", "by": "a"} for one in between]}
+                "contradiction": [{"between": [one], "why": "Two accounts of it.", "by": "a"} for one in between]}
         if harm:
             data["answers"] = {"active_harm": harm, "active_harm_by": "a"}
         rows = [TOGETHER, before("R06", "contain", "attacker-visible", "incident"),
                 before("R30", "responder-access", "contain", "incident"),
                 gate("R12", "scope-settled", "any", where=["then:eradication"]), *DOUBTS]
-        # what each step rests on
-        rests = {self.A: ["f1"], self.B: ["f2"], self.C: ["f3"], f"disable-account@{MO}": ["f4"], **(because or {})}
-        data["finding"].append({"id": "f5", "kind": "malicious", "about": ["d3"], "standing": "confirmed",
-                                "basis": "asserted", "by": "a"})
         return self.apply(rows, [self.A, self.B, self.C, "test-responder-access@incident",
-                                 f"reset-credential@{MO}", *extra], data=data, actions=actions,
-                          fields={sid: {"because": why} for sid, why in rests.items()})
+                                 f"reset-credential@{MO}", *extra], data=data)
 
     def test_the_certain_go_and_the_doubtful_is_held_out(self):
         for harm in ("yes", None):
@@ -282,39 +275,47 @@ class PartialContainment(Base):
         for member in group["members"]:
             self.assertTrue(found.graph.reaches(decision, member))
 
-    def at_once(self, found):
-        """Nothing is held out, and no containment step waits for a decision about a contradiction."""
-        (group,) = [g for g in found.groups if g["id"] == "containment"]
-        self.assertEqual((group["members"], group["held_out"]), ([self.A, self.B, self.C], []))
-        self.assertFalse(group["partial"])
-        for node in (d["id"] for d in found.decisions if d["id"].startswith("decision:c:")):
-            for member in group["members"]:
-                self.assertFalse(found.graph.reaches(node, member), (node, member))
+    # the one owner-approved exception (design 2.6): intake found two uids for one hostname
+    UIDS = {"between": ["d3"], "why": "uid: 'u-1' and 'u-2'", "at": ["S1:L1"]}
 
-    def test_a_second_finding_that_nothing_disputes_keeps_the_step_in_the_move(self):
-        rebuild = "rebuild-host@device:app-c"
-        found = self.three("yes", extra=[rebuild], because={self.C: ["f3", "f5"], rebuild: ["f3"]})
-        self.at_once(found)
+    def uids(self, harm="yes", more=(), actions=None, **row):
+        data = {"schema": "clear-record/1", "id": "INC-0006", "author": "a",
+                "answers": {"active_harm": harm, "active_harm_by": "a"} if harm else {},
+                "device": [{"id": "d3", "hostname": "APP-C", "uid": "u-1", "basis": "asserted", "by": "a"}],
+                "persistence": [{"id": "p1", "kind": "scheduled-task", "name": "x", "on": "d3", "basis": "asserted",
+                                 "by": "a"}],
+                "contradiction": [{**self.UIDS, **row}, *more]}
+        remove = "remove-scheduled-task@persistence:scheduled-task/x@app-c"
+        found = self.apply([TOGETHER, *DOUBTS], [self.C, remove], data=data, actions=actions)
         (decision,) = [d["id"] for d in found.decisions if d["id"].startswith("decision:c:")]
-        # the decision still stands before what cannot be undone
-        self.assertTrue(found.graph.reaches(decision, rebuild))
+        return found, found.graph.reaches(decision, self.C), found.graph.reaches(decision, remove)
 
-    def test_a_disputed_entity_never_makes_its_containment_doubtful_by_itself(self):
-        # two values of one thing (two uids of one hostname): isolate at once
-        self.at_once(self.three("yes", between=("d3",)))
-        self.at_once(self.three(None, between=("d3",)))
+    def test_two_uids_for_one_hostname_are_isolated_at_once_and_nothing_else(self):
+        for harm in ("yes", None):
+            with self.subTest(harm=harm):
+                found, isolation, removal = self.uids(harm)
+                self.assertEqual((isolation, removal), (False, True))
+                self.assertEqual([(g["members"], g["held_out"]) for g in found.groups], [([self.C], [])])
 
-    def test_what_cannot_be_wholly_undone_still_waits_for_the_decision(self):
+    def test_the_exception_is_no_wider_than_that(self):
+        held = (True, True)
+        self.assertEqual(self.uids("no")[1:], held)
+        self.assertEqual(self.uids(by="a")[1:], held)                   # a person says so
+        self.assertEqual(self.uids(why="Which APP-C is it?")[1:], held)
+        self.assertEqual(self.uids(why="uid: 'u-1' and 'u-2', and is it taken?")[1:], held)
+        self.assertEqual(self.uids(why="os_type: 'Linux' and 'Windows'")[1:], held)
+        # anything else said of the same device holds it
+        self.assertEqual(self.uids(more=[{"between": ["d3"], "why": "Doubt.", "by": "a"}])[1:], held)
         actions = dict(planning.ACTIONS)
         actions["isolate-host"] = actions["isolate-host"].replace('reversible = "yes"', 'reversible = "partly"')
-        found = self.three("yes", between=("d3",), actions=actions)
-        self.assertEqual([r["step"] for r in found.groups[0]["held_out"]], [self.C])
+        self.assertEqual(self.uids(actions=actions)[1:], held)
 
-    def test_with_harm_known_not_active_a_disputed_entity_holds_all_of_it(self):
-        found = self.three("no", between=("d3",))
-        (decision,) = [d["id"] for d in found.decisions if d["id"].startswith("decision:c:")]
-        for sid in (self.A, self.B, self.C):
-            self.assertTrue(found.graph.reaches(decision, sid), sid)
+    def test_a_doubt_about_a_device_holds_what_lives_on_it(self):
+        self.assertEqual(self.uids(why="Is it this machine?", by="a")[1:], (True, True))
+
+    def test_a_person_s_doubt_about_an_entity_holds_its_containment(self):
+        found = self.three("yes", between=("d3",))
+        self.assertEqual([r["step"] for r in found.groups[0]["held_out"]], [self.C])
 
     def test_all_doubtful_leaves_no_group_and_the_plan_says_so(self):
         found = self.three("yes", between=("f1", "f2", "f3"))

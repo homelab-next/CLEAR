@@ -8,6 +8,7 @@ a rule asks for that cannot exist is returned in `unmet`. Nothing here depends o
 Owner changes (docs/decisions.md): R04 is in rules.holds; R07 is the group's "if_not_at_once"; R12 is small().
 """
 
+import re
 from dataclasses import dataclass, field, replace
 
 from . import derive
@@ -17,6 +18,8 @@ from .model import PlanConflict
 from .select import HOSTILE, RANK, Step, View, done_rows, strongest
 
 SCOPE = "scope-settled"
+# what follows the first uid where intake writes that one device was seen with two (adapters: a quoted string, whole)
+_SECOND_UID = re.compile(r"""'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*\"""")
 DEFAULT = "do not proceed"
 # a step of one of these loses what lives on its target
 DESTROYING = ("rebuild", "destroys-disk", "destroys-volatile")
@@ -177,31 +180,38 @@ class _Order:
                    and not self.view.entities[e][1].get("uid") for e in self._with_host(eid))
 
     def touches(self, contradiction, step):
-        """Whether a contradiction stands in the way of a step. A disputed "the identity plane is clean" stands in the
+        """Whether a contradiction stands in the way of a step: it is about the step's target or what that lives on,
+        or the step destroys what a disputed thing lives on (R22). A disputed "the identity plane is clean" stands in the
         way of every reset, and of changing the directory (device or account) or what lives on it, but not of cutting
         it off."""
         if contradiction["kind"] != "answer":
-            return step.target in contradiction["entities"] or self.destroys(step, contradiction["entities"])
+            near = {step.target, *(self.view.targets[e] for e in self._with_host(self.entity(step)))}
+            return bool(near & set(contradiction["entities"])) or self.destroys(step, contradiction["entities"])
         classes = self.action(step).classes
         on_it = any(self.view.targets[e] in contradiction["entities"] for e in self._with_host(self.entity(step)))
         return "credential-reset" in classes or (on_it and "contain" not in classes)
 
-    def bears(self, contradiction, step):
-        """Whether settling the contradiction one way would take the step away: the step rests on findings, and each of
-        them is a member of the contradiction or is implied only from members. A disputed entity is not a finding the
-        step rests on."""
-        members = set(contradiction["between"]) & {f["id"] for f in self.view.recorded}
-        findings = {f["id"]: f for f in self.view.findings}
-        reasons = [findings[why] for why in step.because if why in findings]
-        return bool(reasons) and all(f["id"] in members or (f["basis"] == "inferred" and set(f["from"]) <= members)
-                                     for f in reasons)
+    def two_uids(self, contradiction):
+        """The target of the device where all a contradiction says is what intake derived: one hostname was seen with
+        two uids. None for anything else, whatever a person says of that device included."""
+        if contradiction["kind"] != "listed" or len(contradiction["between"]) != 1:
+            return None
+        (eid,) = contradiction["between"]
+        kind, row = self.view.entities.get(eid, (None, {}))
+        if kind != "device" or not (row.get("hostname") and row.get("uid")):
+            return None
+        first = f"uid: {row['uid'][:200]!r} and "
+        derived = all("by" not in said and said.get("at") and said["why"].startswith(first)
+                      and _SECOND_UID.fullmatch(said["why"][len(first):])
+                      for said in self.record.data.get("contradiction", []) if set(said["between"]) == {eid})
+        return self.view.targets[eid] if derived else None
 
     def goes_at_once(self, contradiction, step):
-        """Whether a containment step does not wait for this contradiction's decision: harm may be active, so what is
-        certain goes at once; the step can be wholly undone; and the contradiction does not bear on it."""
+        """The one exception to R22 the owner approved (design 2.6): a device intake saw under two uids for one
+        hostname is isolated at once while harm may be active. Only its own containment, wholly reversible."""
         action = self.action(step)
-        if contradiction["kind"] == "answer" or action.reversible != "yes" or action.effect == "destructive" \
-                or self.bears(contradiction, step):
+        if "contain" not in action.classes or action.reversible != "yes" or action.effect == "destructive" \
+                or step.target != self.two_uids(contradiction):
             return False
         for rule in self.rules:
             if rule["kind"] == "together" and "partial_when" in rule and "then:contradicted" in rule["doubtful"] \
