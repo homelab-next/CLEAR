@@ -5,3 +5,7 @@ build/
 reference-cache/
 _sources/
 refcache-out/
+.venv/
+*.pyc
+dist/
+.env

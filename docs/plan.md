@@ -1,5 +1,7 @@
 # CLEAR Implementation Plan
 
+> Internal work plan for the agents that built this library, kept as a record. It is not user documentation; where it differs from `design.md` or `decisions.md`, those win.
+
 > **For agentic workers (Sonnet):** one task per agent, in order within a stage. Steps use checkbox (`- [ ]`) syntax.
 > Read `design.md` (beside this file) first; it is the specification. Where this plan and the design disagree, stop
 > and report: do not pick one.
