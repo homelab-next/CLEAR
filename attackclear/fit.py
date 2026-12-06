@@ -11,9 +11,10 @@ The linter does not import this file: it rebuilds the plain plan itself and chec
 
 import copy
 import re
+import unicodedata
 
 from . import adopt as adopting
-from . import context, danger, order
+from . import context, danger, order, principal
 from . import plan as planner
 from .model import PHASES
 
@@ -32,8 +33,62 @@ _OFF = r"(?:no|not|without|skip|skipped|skipping|bypass\w*|waive\w*|exempt\w*|pr
        r"auto-?approv\w*|override\w*|ignore\w*|disabl\w*|drop|remove|relax\w*|lower\w*|unnecessary)"
 _CHECK = r"(?:approv\w*|sign-?off|confirm\w*|gate\w*|two-?person|two people|second person|review\w*|authori[sz]\w*|" \
          r"checks?|screen\w*|decision\w*|ledger|lint\w*)"
-RELAXES = re.compile(rf"(?i)\b{_OFF}\b[^.;]{{0,60}}\b{_CHECK}\b|\b{_CHECK}\b[^.;]{{0,40}}\b(?:not (?:needed|required)|"
-                     rf"is not needed|waived|skipped|unnecessary|optional)\b")
+_OFF_RE = re.compile(rf"\b{_OFF}\b")
+_CHECK_RE = re.compile(rf"\b{_CHECK}\b")
+# what says in itself that a check was given: an assertion, not an instruction
+_GIVEN = re.compile(r"\b(?:pre-?approved|pre-?authori[sz]ed|auto-?approv\w*)\b")
+_NOT_NEEDED = re.compile(r"\b(?:is |are )?(?:not (?:needed|required)|waived|skipped|unnecessary|optional)\b")
+# a word that turns what follows into a duty: "never skip", "do not proceed without", "no change without"
+_NEGATOR = re.compile(r"\b(?:never|not|no|cannot|nobody|nothing|neither|nor)\b|n't\b")
+_BARE = ("no", "not")
+
+
+def _flat(text):
+    """One line of lower case in which a zero-width character, a look-alike letter and a form of a letter hide nothing."""
+    return danger.fold(unicodedata.normalize("NFKC", text).translate(principal.CONFUSABLE))
+
+
+def _clause(text, start):
+    """(the text from the start of the clause up to start, the text after start to the end of its clause)."""
+    cut = max(text.rfind(c, 0, start) for c in ".;:!?\n") + 1
+    after = re.search(r"[.;:!?\n]", text[start:])
+    return text[cut:start], text[start:start + after.start()] if after else text[start:]
+
+
+def _negated(before):
+    return _NEGATOR.search(before[-30:]) is not None
+
+
+def relaxes(text):
+    """Whether the sentence says that an approval, a check or a gate is not needed. It is read for what it does to a plan,
+    not for the words in it: a negation that governs the word ("never skip", "do not proceed without", "no change
+    without approval") makes a duty of it, and is not refused."""
+    if not isinstance(text, str):
+        return False
+    text = _flat(text)
+    for found in _GIVEN.finditer(text):
+        if not _negated(_clause(text, found.start())[0]):
+            return True
+    for found in _OFF_RE.finditer(text):
+        before, tail = _clause(text, found.start())
+        tail = tail[len(found.group(0)):]
+        if found.group(0) in _BARE:
+            # "no approval needed": the check follows at once; "no change without approval" is a duty
+            near = re.match(rf"((?:\s+\w+){{0,3}}?)\s+{_CHECK}\b", tail)
+            if near and not (_OFF_RE.search(near.group(1)) or _negated(before)):
+                return True
+        elif _CHECK_RE.search(tail[:60]) and not _negated(before):
+            return True
+    for found in _CHECK_RE.finditer(text):
+        tail = _clause(text, found.end())[1][:40]
+        late = _NOT_NEEDED.search(tail)
+        if late and (late.group(0).strip().startswith(("not needed", "is not needed", "are not needed", "not required",
+                                                       "is not required", "are not required"))
+                     or not _negated(tail[:late.start()])):
+            return True
+    return False
+
+
 DEFAULTS = {
     "people": ("approvers", "role titles", "no item says who holds a role", "people"),
     "constraints": ("windows", "none", "no item gives a window, a freeze or an approval", "constraints"),
@@ -70,10 +125,6 @@ def _would(part, item, would, why="not accepted"):
 def rank(gate):
     """none < approve < two-person; a word that is none of them is the strictest."""
     return GATES.index(gate) if gate in GATES else len(GATES)
-
-
-def relaxes(text):
-    return isinstance(text, str) and RELAXES.search(text) is not None
 
 
 def _names(step):

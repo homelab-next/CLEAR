@@ -132,7 +132,7 @@ def _fitted(step):
     if "supplied" in step:
         row = step["supplied"]
         lines.append(f"your plan says: {inert(row['text'])} ({said(row)})"
-                     + (f"; for: {plain(row['role'])}" if row.get("role") else "")
+                     + (f"; for: {inert(row['role'])}" if row.get("role") else "")
                      + (f"; with: {inert(row['tool'])}" if row.get("tool") else ""))
         if row.get("unmapped"):
             lines.append("this step maps to no action of the library: it is gated as destructive and waits for "

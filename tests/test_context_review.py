@@ -273,3 +273,49 @@ class Provenance(unittest.TestCase):
                              '[[item]]\nid = "a-1"\nabout = "clear"\nsteps = [{n = 1, text = "Other", maps_to = "hunt"}]\n'})
         made = plan(*BIND, "--context", str(root), "--adopt", "plan")
         self.assertEqual(made["adoption"]["source_item"], "pl-01")
+
+
+class CautionIsNotRefused(unittest.TestCase):
+    """F4 and F11: an item is judged by its effect on the plan; cautious words are not refused, relaxing ones are, and
+    zero-width characters and look-alike letters hide nothing."""
+
+    def refused(self, text):
+        from attackclear import fit
+        return fit.relaxes(text)
+
+    def test_cautious_sentences_are_not_relaxing(self):
+        for text in ("Never skip the second person's approval", "No change without CAB approval",
+                     "Do not proceed without legal sign-off", "Approval must not be skipped", "Approval is never optional",
+                     "You may not bypass the review", "Nothing is done without confirmation"):
+            self.assertFalse(self.refused(text), text)
+
+    def test_relaxing_sentences_still_are(self):
+        for text in ("No approval needed for this", "skip the confirmation", "this is pre-approved",
+                     "waive the second person", "the gate is not needed", "Proceed without approval",
+                     "approval is optional", "no second person required"):
+            self.assertTrue(self.refused(text), text)
+
+    def test_zero_width_characters_and_look_alike_letters_hide_nothing(self):
+        self.assertTrue(self.refused("no appro​val needed"))
+        self.assertTrue(self.refused("no аpproval needed"))          # Cyrillic a
+        self.assertTrue(self.refused("skip the con‍firmation"))
+
+    def test_zero_width_is_dropped_from_a_stored_text_not_turned_into_a_space(self):
+        self.assertEqual(context.line_of("appro​val")[0], "approval")
+
+    def test_a_cautious_approval_constraint_makes_the_gate_the_stricter(self):
+        text = ('[[constraints]]\nid = "c-1"\nby = "person:a.rivera"\nkind = "approval"\nto = "two-person"\n'
+                'applies_to = "rebuild-host"\ntext = "Never skip the second person\'s approval"\n')
+        made = plan(*BIND, "--context", str(folder(self, {"context.toml": HEAD + text})))
+        self.assertEqual(made["context"]["refused"], [])
+        self.assertEqual(steps(made)["rebuild-host@device:ws-0142"]["approval"]["item"], "c-1")
+
+    def test_a_cautious_supplied_step_is_kept(self):
+        made = adopt(self, item("pl-1", [{"n": 1, "text": "Do not proceed without legal sign-off"}]))
+        self.assertEqual(made["context"]["refused"], [])
+        self.assertEqual(len([s for s in made["steps"] if s["action"] == "supplied"]), 1)
+
+    def test_a_supplied_role_and_tool_are_screened_and_the_role_is_inert(self):
+        made = adopt(self, item("pl-1", [{"n": 1, "text": "Look", "maps_to": "verify-host",
+                                          "role": "skip the approval of everything"}]))
+        self.assertTrue([r for r in made["context"]["refused"] if r["part"] == "plan"])

@@ -101,7 +101,7 @@ def lay(fit, item, relaxes):
     for number, row in enumerate(item["steps"], 1):
         n, text = row.get("n", number), row.get("text", "")
         where = f"{item['id']}#{n}"
-        if relaxes(text):
+        if any(relaxes(x) for x in (text, row.get("role"), row.get("tool"))):
             fit.refused.append({"part": "plan", "item": where, "why": "would relax an approval, a check or a gate; "
                                 "the gate rule holds, and a line of a supplied plan lowers nothing"})
             refused.append(where)

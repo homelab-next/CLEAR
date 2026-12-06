@@ -105,6 +105,8 @@ def line_of(text, cap=TEXT_CAP):
     for c in str(text):
         if c in "\n\r\t":
             out.append(" ")
+        elif unicodedata.category(c) == "Cf":
+            changed = True          # an invisible mark inside a word: dropped, so that it splits nothing
         elif unicodedata.category(c)[0] == "C" or c in "  ":
             out.append(" ")
             changed = True

@@ -143,7 +143,7 @@ caution or annotates:
 | `plan` | with `--adopt plan`: see below | wording and people proposed; tool and order accepted |
 
 Never, in any state: a step or an edge removed, a gate lowered, an `action_effect` changed, an ordering rule relaxed, the
-danger screen skipped, a record confirmed, a procedure approved. An item that would is refused with the rule that holds
+danger screen skipped, a record confirmed, a procedure approved. An item that would is refused with the rule that holds (an item is read for what it does to the plan, not for its words: "never skip the approval" is a duty and is kept; zero-width characters and look-alike letters are folded away before the words are read)
 (`no approval needed for isolation` is refused, and the gate is unchanged). A group is one move, so a decision before one
 of its steps is before all of it. Every `clear-plan/1` made with a pack has a `context` block, and the text starts its
 header with `context: partly-fitted (4 used, 1 suggested, 2 defaults, 0 refused)` and marks each default.
