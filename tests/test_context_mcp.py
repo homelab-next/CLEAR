@@ -113,7 +113,15 @@ class ContextTools(unittest.TestCase):
         plain = one("clear_plan", {}, env)["structuredContent"]["data"]
         self.assertNotIn("context", plain)
         fit = REPO / "tests" / "fixtures" / "context" / "fit"
-        fitted = one("clear_plan", {}, {**env, "FAMILY_PRIVATE_DIR": str(fit)})["structuredContent"]["data"]
+        held = one("clear_plan", {}, {**env, "FAMILY_PRIVATE_DIR": str(fit)})["structuredContent"]["data"]
+        self.assertEqual(held, plain)           # the pack forbids remote models: none of it is laid over the plan
+        copy = self.tmp / "fit"
+        shutil.copytree(fit, copy)
+        path = copy / "context.toml"
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            'schema = "library-context/1"\n', 'schema = "library-context/1"\nforbid_remote_models = false\n', 1),
+            encoding="utf-8")
+        fitted = one("clear_plan", {}, {**env, "FAMILY_PRIVATE_DIR": str(copy)})["structuredContent"]["data"]
         self.assertEqual(fitted["context"]["fit"], "partly-fitted")
         self.assertNotEqual(fitted["sha256"], plain["sha256"])
 
