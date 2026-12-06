@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .model import (ANSWERS, CLASSES, DEVICE_FUNCTIONS, DOMAINS, EFFECTS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS,
                     PHASES, PROTECTED_KINDS, QUESTIONS, REVERSIBLE,
-                    ROLES, STRATEGIES, USER_TYPES, is_external, load_attack, same)
+                    ROLES, STRATEGIES, TRUST, USER_TYPES, is_external, load_attack, same)
 
 # written text names evidence, never a security product, a SIEM or a vendor's field. Operating-system artefacts and
 # attacker tools are allowed. An entry ending in "." or "_" is a field prefix.
@@ -495,6 +495,12 @@ def check(data_dir):
 
 
 RULE_FILES = ("order", "select", "roles", "questions")
+# what a research request asks and how an answer is judged (design 7.3): needed only where a step needs a procedure
+RESEARCH = "research"
+MUST_ANSWER = ("applies", "prerequisites", "steps", "verify", "rollback", "breaks", "blind", "conflicts")
+EFFECT_LEVELS = ("read-only", "changes", "irreversible")
+LIMITS = ("max_age_days", "advisory_age_days", "span_lines", "span_chars", "excerpt_public", "per_source_public")
+_PLACEHOLDER = re.compile(r"[a-z][a-z_]{1,39}")
 RULE_KINDS = ("before", "together", "gate")
 RELATE = ("same", "incident", *FINDING_RELATIONS)
 # (required, optional) keys of a rule of each kind, besides the ones every rule has
@@ -721,6 +727,49 @@ def _question_problems(data):
     return out
 
 
+def _research_problems(data):
+    out = []
+    _unknown(data, ("author", "handling", "must_answer", "placeholders", "least", "limits"), "", out)
+    _text(data, "handling", out, cap=2000)
+    rows = list(_rows(data, "must_answer", ("id", "ask"), out))
+    for where, row in rows:
+        _text(row, "ask", out, f"{where} ask", RESPONSE_CAP)
+    if tuple(row.get("id") for _, row in rows) != MUST_ANSWER:
+        out.append(f"must_answer must hold, in this order: {', '.join(MUST_ANSWER)}")
+    names = data.get("placeholders")
+    if not isinstance(names, dict):
+        out.append("missing placeholders")
+    else:
+        for kind, listed in names.items():
+            if kind not in ACTION_TARGETS:
+                out.append(f"placeholders: {kind!r} is no target of an action")
+            if not isinstance(listed, list) or not all(isinstance(n, str) and _PLACEHOLDER.fullmatch(n)
+                                                       for n in listed):
+                out.append(f"placeholders {kind} must list names of a-z and _")
+    for table, keys in (("least", EFFECT_LEVELS), ("limits", LIMITS)):
+        value = data.get(table)
+        if not isinstance(value, dict):
+            out.append(f"missing {table}")
+            continue
+        _unknown(value, keys, f" in {table}", out)
+        for key in keys:
+            if table == "least":
+                _one_of(value, key, TRUST[:-1], out, f"least {key}")
+            elif type(value.get(key)) is not int or value[key] < 1:
+                out.append(f"limits {key} must be a whole number, at least 1")
+    return out
+
+
+def research_rules_problems(data_dir):
+    """"rules/research.toml: <problem>" for each fault of it; an absent file has none."""
+    path = Path(data_dir, "rules", f"{RESEARCH}.toml")
+    if not path.is_file():
+        return []
+    data, broken = load(path)
+    found = [broken] if broken else _research_problems(data) + _denied(data)
+    return [f"rules/{path.name}: {p}" for p in found]
+
+
 def rules_problems(data_dir, actions):
     """"rules/<file>: <problem>" for the rules folder. actions: the sound action files, by id."""
     data_dir = Path(data_dir)
@@ -728,7 +777,8 @@ def rules_problems(data_dir, actions):
     problems_of = {"order": lambda d: _order_problems(d, actions, skeletons),
                    "select": lambda d: _select_problems(d, actions), "roles": _role_problems,
                    "questions": _question_problems}
-    out = _folder(data_dir, "rules", RULE_FILES, "not a rules file",
+    problems_of[RESEARCH] = _research_problems
+    out = _folder(data_dir, "rules", (*RULE_FILES, RESEARCH), "not a rules file",
                   lambda name, data: problems_of[name](data) + _denied(data))
     order, _ = load(data_dir / "rules" / "order.toml") if (data_dir / "rules" / "order.toml").is_file() else ({}, None)
     path = data_dir / "rules" / "questions.toml"

@@ -19,6 +19,8 @@ CLASSES = ("coordinate", "confirm-record", "responder-access", "preserve-volatil
 # what a product named in a record is to the incident (design 7.2)
 PRODUCT_ROLES = ("operating-system", "identity-provider", "directory", "mail", "hypervisor", "backup", "application",
                  "network-device", "malware-family", "other")
+# how far a source of a procedure is trusted, strongest first (design 7.6)
+TRUST = ("local", "vendor", "authority", "established", "community", "refused")
 # the roles of a product that says where accounts live
 IDENTITY_ROLES = ("identity-provider", "directory")
 ENTITY_KINDS = ("device", "user", "process", "file", "endpoint", "resource", "persistence", "dataset")

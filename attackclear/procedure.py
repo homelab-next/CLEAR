@@ -84,7 +84,9 @@ def facts(record, target):
     if str(found["platform"]).casefold() == "unknown":
         found["platform"] = None
     missing = [name for name in MISSING[kind] if not found[name]]
-    return {**found, **other, "kind": kind, "establish": establish, "of": of, "also": also, "missing": missing}
+    planted = entities[eid][1].get("kind") if target != "incident" and own == "persistence" else None
+    return {**found, **other, "kind": kind, "establish": establish, "of": of, "also": also, "missing": missing,
+            "persistence": planted}
 
 
 def key(action_name, found):
