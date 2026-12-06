@@ -220,6 +220,12 @@ def problems(record, bundle, person_authored=False, confirmed=False, vouched=Non
         kind, row = entities[eid]
         return any(spans.hold(at, kind, name, value) for name, value in _values(row, (*IDENTITY[kind], "aliases")))
 
+    for position, row in enumerate(record.get("ignored", []), 1):
+        at, value = row.get("at", []), row.get("value")
+        if isinstance(value, str) and any(spans(at)) and not (spans.hold(at, "ignored", "value", value)
+                                                  or spans.hold(at, "file", "path", value)):
+            out.append(f"ignored {position}: value {_shown(value)} is in no cited span ({', '.join(at)[:200]})")
+
     for position, row in enumerate(record.get("done", []), 1):
         at, target = row.get("at"), row.get("target")
         if at and target in entities and not mentioned(target, at):
@@ -342,6 +348,8 @@ def model_authored_problems(record, bundle=None, vouched=None):
             continue
         elif row.get("basis") == "asserted" or row.get("by"):
             out.append(f"{where}: asserted: a model asserts nothing; cite the place")
+        elif table == "ignored":
+            out.append(f"{where}: ignored: only a person sets a value aside; a model adds the entity or leaves a gap")
         elif table == "done":
             out.append(f"{where}: done: only a person says that a step was done")
         elif row.get("ends"):

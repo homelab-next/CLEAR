@@ -268,6 +268,20 @@ class Coverage(Base):
         del self.data["ignored"][0]["why"]
         self.assertTrue(any("missing why" in p for p in record.problems(self.data, SKELETONS, example.ACTIONS)))
 
+    def test_an_ignored_row_cites_a_span_that_holds_its_value(self):
+        self.data["endpoint"] = []
+        self.data["ignored"] = [{"value": "203.0.113.50", "why": "benign", "at": ["S1:L1"]}]
+        self.one("203.0.113.50", "S1:L1")
+        self.data["ignored"][0]["at"] = ["S3:L3"]
+        self.assertEqual(self.problems(), [])
+
+    def test_a_model_sets_nothing_aside(self):
+        self.data["endpoint"] = []
+        self.data["ignored"] = [{"value": "203.0.113.50", "why": "benign", "at": ["S3:L3"]}]
+        found = grounding.model_authored_problems(self.data, self.bundle)
+        self.assertTrue(any("only a person sets a value aside" in p for p in found), found)
+        self.assertEqual(grounding.model_authored_problems(self.data, self.bundle, vouched="x"), found)
+
     def test_a_path_and_a_technique_left_out(self):
         self.data["file"], self.data["technique"] = [], []
         for finding in self.data["finding"]:
