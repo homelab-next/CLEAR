@@ -295,8 +295,9 @@ def procedure(plan, research, key, checked):
             said = row.get("do") or row.get("text") or row.get("says") or ""
             out += ["", f"## {inert(title)}", "", f"- statement: {inert(said, EXCERPT)}"]
             if "command" in row:
-                out.append(f"- command: {inert(row['command'], EXCERPT)}; check: no-reference (unverified); "
-                           + ("UNRECOGNISED: not read-only, whatever the answer says"
+                out.append(f"- command ({plain(row.get('shell', 'shell not said'))}): {inert(row['command'], EXCERPT)}; "
+                           "check: no-reference (unverified); "
+                           + ("UNRECOGNISED: not known to only look, so not read-only whatever the answer says"
                               if f"{name}-{row.get('n', number)}" in checked.get("unrecognised", ())
                               else "recognised as only looking"))
             if name == "prerequisite" and (row.get("tool") or row.get("hash")):

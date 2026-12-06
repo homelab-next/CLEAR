@@ -8,8 +8,9 @@ import unittest
 
 import researching
 import test_plan_research as planned
+import test_approval
 import test_scenario_unknown_removal as scenario
-from attackclear import answer, danger, tomlout, trust
+from attackclear import answer, approval, danger, render, tomlout, trust
 from attackclear.library import Library
 
 # R13: commands the deny-list screen of the first fix let through as read-only
@@ -174,6 +175,23 @@ class PathsAreNormalised(unittest.TestCase):
         self.assertEqual(self.level("https://support.example.com/exampleweb/docs"), "vendor")
         self.assertEqual(self.level("https://support.example.com/exampleweb/docs%78/x"), "community")
         self.assertEqual(self.level("https://support.example.com/exampleweb/docsx"), "community")
+
+
+class ShowPrintsTheShell(test_approval.Base):
+    """N5: the executor runs a command with its shell, the hash binds it, and the approver reads it."""
+
+    def test_each_command_row_names_its_shell(self):
+        def change(found):
+            found["step"][0]["shell"] = "powershell"
+            found["verification"][0]["shell"] = "cmd"
+            found.setdefault("rollback", []).append({"of": 2, "text": "Restore the task.", "command": "cat {file_path}",
+                                                     "shell": "posix"})
+        self.made(change)
+        text = render.procedure({}, self.research, researching.KEY, self.checked)
+        self.assertIn("- command (powershell): ", text)
+        self.assertIn("- command (cmd): ", text)
+        self.assertIn("- command (posix): ", text)
+        self.assertNotIn("- command: ", text)
 
 
 if __name__ == "__main__":
