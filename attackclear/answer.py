@@ -14,7 +14,7 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
-from . import sources, tomlout
+from . import request, sources, tomlout
 from .checks import MUST_ANSWER
 from .model import EFFECTS, REVERSIBLE, SHELLS, ProcedureRejected
 
@@ -441,3 +441,256 @@ result = "partly"          # found, partly, not-found
 # item = ""                # {", ".join(MUST_ANSWER)}
 # searched = ""
 '''
+
+
+# --- grounding (design 7.5) ---
+
+SPAN_LINES, SPAN_CHARS = 12, 1200
+PLACEHOLDER = re.compile(r"\{([a-z][a-z_]{1,39})\}")
+_LINES = re.compile(r"S[1-9][0-9]{0,5}:L([1-9][0-9]{0,8})(?:-([1-9][0-9]{0,8}))?")
+# the rows that must cite a source; a blind spot may, and one that names a detail has to
+CITED = ("prerequisite", "step", "verification", "rollback", "breaks", "position")
+# a [[gap]] item -> the table that answers it
+ANSWERS_ITEM = {"prerequisites": "prerequisite", "steps": "step", "verify": "verification", "rollback": "rollback",
+                "breaks": "breaks", "blind": "blind", "conflicts": "conflict", "applies": "applies"}
+# what a statement says that has to be in a source it cites: an address, a path, a registry key, an option, a file or
+# dotted name, an identifier, a number with its unit, a version
+TECHNICAL = tuple(re.compile(pattern) for pattern in (
+    r"[A-Za-z][A-Za-z0-9+.-]{1,20}://\S+",
+    r"(?<![\w])[A-Za-z]:\\[^\s,;\"']*",
+    r"\\\\[\w$.-]+\\[^\s,;\"']*",
+    r"\bHK(?:LM|CU|CR|CC|U|EY_[A-Z_]+)\\[^\s,;\"']*",
+    r"(?<![\w-])(?:--?|/)[A-Za-z][\w./-]*",
+    r"(?<![\w.-])[A-Za-z_][\w-]*(?:\.[A-Za-z0-9_-]{2,})+",
+    r"\b[A-Za-z0-9]+_[A-Za-z0-9_]+\b",
+    r"\b\d+(?:\.\d+)?\s?(?:ms|seconds?|minutes?|hours?|days?|weeks?|months?|[KMGT]i?B|%)(?![\w])",
+    r"(?<![\w.])\d+(?:\.\d+)+(?![\w])",
+))
+# the value a source shows where a placeholder stands: one word, one quoted name or one <name>
+_VALUE = r"""(?:"[^"]{1,100}"|'[^']{1,100}'|<[^<>]{1,60}>|\{[a-z_]{1,40}\}|[^\s"'<>|;&]{1,100})"""
+
+
+def _norm(text):
+    return " ".join(str(text).split()).casefold()
+
+
+def lines_cited(research, locator):
+    """The lines a locator names; ValueError where it is none, or over the caps of a citation."""
+    found = _LINES.fullmatch(locator) if isinstance(locator, str) else None
+    if found is None:
+        raise ValueError(f"{str(locator)[:40]!r} is not a locator of lines")
+    first, last = int(found[1]), int(found[2] or found[1])
+    if last - first >= SPAN_LINES:
+        raise ValueError(f"{locator}: over {SPAN_LINES} lines")
+    text = research.bundle.span(locator) if research.entries else None
+    if text is None:
+        raise ValueError(f"{locator}: there is no such source")
+    if len(text) > SPAN_CHARS:
+        raise ValueError(f"{locator}: over {SPAN_CHARS} characters")
+    return text.split("\n")
+
+
+def excerpt(research, locator):
+    """The text a locator names, read out of the capture: nobody writes an excerpt."""
+    return "\n".join(lines_cited(research, locator))
+
+
+def locate(research, text):
+    """The locators of the lines that hold a pasted excerpt, whatever its runs of space."""
+    wanted, out = _norm(text), []
+    if not wanted:
+        return out
+    for entry in research.entries:
+        lines = research.lines(entry["id"])
+        words, at = [], []
+        for number, line in enumerate(lines, 1):
+            found = _norm(line)
+            if found:
+                at.append((sum(len(w) + 1 for w in words), number))
+                words.append(found)
+        joined, start = " ".join(words), 0
+        while len(out) < 20 and (start := joined.find(wanted, start)) >= 0:
+            first = max(n for offset, n in at if offset <= start)
+            last = max(n for offset, n in at if offset < start + len(wanted))
+            out.append(f"{entry['id']}:L{first}" + (f"-{last}" if last > first else ""))
+            start += len(wanted)
+    return out
+
+
+def technical(text):
+    """The details a statement states, placeholders aside."""
+    text, found = PLACEHOLDER.sub(" ", text), set()
+    for pattern in TECHNICAL:
+        found.update(word.rstrip(".,:;)(") for word in pattern.findall(text))
+    return sorted(word for word in found if word)
+
+
+def holds_word(text, word):
+    return re.search(rf"(?<![\w-]){re.escape(_norm(word))}(?![\w]|\.\w)", _norm(text)) is not None
+
+
+def command_in(command, lines):
+    """Whether one line holds this command: every piece in order, each placeholder standing for one value, nothing of a
+    longer word cut away, and no option, redirect or further command left off its end."""
+    pieces = PLACEHOLDER.split(command.strip())[::2]
+    parts = [r"[ \t]+".join(re.escape(word) for word in re.split(r"[ \t]+", piece)) for piece in pieces]
+    pattern = re.compile(r"(?<![^\s`'\"(:])" + _VALUE.join(parts)
+                         + r"""(?=$|[\s`'")]|[.,:;](?:\s|$))(?![ \t]+(?:-|/|\||>|<|;|&))""")
+    return any(pattern.search(line) for line in lines)
+
+
+def rows(answer):
+    """(table, where, row) of every row of a well formed answer, applies among them."""
+    if "applies" in answer:
+        yield "applies", "applies", answer["applies"]
+    for table in ROWS:
+        for number, row in enumerate(answer.get(table, []), 1):
+            yield table, label(table, row, number), row
+
+
+def _citations(research, where, row, out):
+    """The lines a row cites, one list for each locator; the problems go to out."""
+    found = []
+    for locator in row.get("at", []):
+        try:
+            lines = lines_cited(research, locator)
+        except ValueError as error:
+            out.append(f"{where}: {str(error)[:200]}")
+            continue
+        if any(hidden(line) for line in lines):
+            out.append(f"{where}: {locator} holds a hidden, control or direction-changing character")
+        found.append(lines)
+    return found
+
+
+def _same_name(one, other):
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", str(one)).casefold()) \
+        == re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", str(other)).casefold())
+
+
+def _row_grounding(research, request_, table, where, row, out):
+    asserted = table == "step" and row.get("basis") == "asserted"
+    if asserted and _same_name(row["by"], research.answer["researcher"]):
+        out.append(f"{where}: the researcher asserts nothing: a step no source gives is a person's own")
+    needs = (table in CITED or table == "applies") and not asserted
+    if needs and not row.get("at"):
+        out.append(f"{where}: cites nothing")
+        return
+    before = len(out)
+    cited = _citations(research, where, row, out)
+    if len(out) > before:
+        return          # what a bad citation holds up is not judged
+    command = row.get("command")
+    if command:
+        if unknown := sorted(set(PLACEHOLDER.findall(command)) - set(request_["placeholders"])):
+            out.append(f"{where}: command uses {', '.join('{' + n + '}' for n in unknown)}, which the request does "
+                       f"not name")
+        elif not asserted and not any(command_in(command, lines) for lines in cited):
+            out.append(f"{where}: command is in no span it cites, as it is written")
+    if asserted:
+        return
+    words = set()
+    for key in PROSE:
+        if key in row and not (table == "gap") and not (table == "conflict"):
+            words.update(technical(row[key]))
+            if unknown := sorted(set(PLACEHOLDER.findall(row[key])) - set(request_["placeholders"])):
+                out.append(f"{where}: {key} uses a placeholder the request does not name: {unknown[0]}")
+    text = "\n".join(line for lines in cited for line in lines)
+    if missing := sorted(word for word in words if not holds_word(text, word)):
+        out.append(f"{where}: not in what it cites: {', '.join(missing)[:200]}")
+
+
+def _applies(research, request_, out):
+    applies = research.answer.get("applies")
+    if applies is None:
+        return
+    text = []
+    for locator in applies.get("at", []):
+        try:
+            text.append(excerpt(research, locator))
+        except ValueError:
+            return          # already said
+    text = "\n".join(text)
+    out += [f"applies: version {v[:40]} is in no span it cites" for v in applies["versions"] if not holds_word(text, v)]
+    if not holds_word(text, applies["product"]):
+        out.append(f"applies: the product {applies['product'][:60]!r} is in no span it cites")
+    named = [p for p in (request_["of"], request_["product"]) if p]
+    product = next((p for p in named if _norm(p["name"]) == _norm(applies["product"])), None)
+    if named and product is None:
+        out.append(f"applies: {applies['product'][:60]!r} is not a product of the request")
+        return
+    version = product and product["version"]
+    if version and version not in applies["versions"] and research.answer["result"] != "partly":
+        out.append(f"applies: the request's version {version} is not among the versions, and result is not partly")
+    if version and version in applies.get("not_for", []):
+        out.append(f"applies: the request's version {version} is listed as one it does not apply to")
+
+
+def _completeness(answer, out):
+    gaps = {row["item"] for row in answer.get("gap", [])}
+    if answer["result"] == "not-found":
+        if answer.get("step"):
+            out.append("result is not-found and there are steps")
+        else:
+            out.append("result is not-found: there is no procedure here")
+        return
+    if not answer.get("step"):
+        out.append("steps: an answer with no step is no procedure")
+    undone = {row["of"] for row in answer.get("rollback", [])}
+    short = len(out)
+    for step in answer.get("step", []):
+        if step["effect"] == "read-only" or step["n"] in undone or 0 in undone:
+            continue
+        if step["reversible"] == "yes":
+            out.append(f"step {step['n']}: says it can be undone, and no rollback says how")
+        elif "rollback" not in gaps:
+            out.append(f"step {step['n']}: no rollback of it and no [[gap]] for rollback")
+    short = len(out) > short
+    for item, table in ANSWERS_ITEM.items():
+        if not answer.get(table) and item not in gaps and item != "steps" and not (item == "rollback" and short):
+            out.append(f"{item}: neither answered nor a [[gap]]")
+
+
+def notes(research):
+    """What a reader must be told of a well formed answer that is no problem of it."""
+    answer = research.answer or {}
+    undone = {row["of"] for row in answer.get("rollback", [])}
+    return [f"step {s['n']}: not fully reversible, no rollback found" for s in answer.get("step", [])
+            if s["effect"] != "read-only" and s["n"] not in undone and 0 not in undone]
+
+
+def _strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
+
+
+def _instance_values(research, record, bundle, out):
+    """Nothing of the incident is in an answer: the researcher was never given any of it."""
+    forbidden = request._of_the_incident(record, bundle)
+    for where, table, found in [("answer", None, {k: v for k, v in research.answer.items()
+                                                  if k not in ("schema", "request", "request_sha256")}),
+                                ("provenance", None, list(research.provenance.values()))]:
+        hits = {value for text in _strings(found) for words, value in forbidden.items() if request._holds(text, words)}
+        out += [f"{where}: holds {value[:100]!r}, which is of the incident" for value in sorted(hits)]
+
+
+def grounding_problems(research, request_, record=None, bundle=None, limits=None):
+    """Why this answer to this request is not offered for approval; [] where nothing says so. The form and the
+    provenance first: what is not well formed is not read further."""
+    out = format_problems(research.answer, request_) + provenance_problems(research)
+    if out:
+        return out
+    for table, where, row in rows(research.answer):
+        if table != "gap" and table != "conflict":
+            _row_grounding(research, request_, table, where, row, out)
+    _applies(research, request_, out)
+    _completeness(research.answer, out)
+    if record is not None:
+        _instance_values(research, record, bundle, out)
+    return out
