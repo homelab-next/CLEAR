@@ -1,0 +1,5 @@
+Wed 25 Mar late. The finance manager writes: S. Brandt (s.brandt) opened a bad attachment on Tuesday about 15:00, and her account was used for odd things afterwards.
+IT says the laptop was FIN-LT-22. The finance team says it was FIN-LT-23. Both are the same model and sit on the same desk.
+The shared file server FILES-09 may have been touched too. Some say on Monday and some say on Wednesday.
+Nobody has said what system any of these machines run.
+A strange address, 192.0.2.140, was seen talking to FILES-09.

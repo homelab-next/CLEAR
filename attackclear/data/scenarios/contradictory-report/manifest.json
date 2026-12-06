@@ -1,0 +1,13 @@
+{
+ "schema": "clear-sources/1",
+ "sources": [
+  {
+   "bytes": 512,
+   "id": "S1",
+   "items": 5,
+   "kind": "report",
+   "name": "manager-email.txt",
+   "sha256": "0609a425a7f14cdcc3c098f953fd64f11ba1c90b758c9d291b554673f531e410"
+  }
+ ]
+}

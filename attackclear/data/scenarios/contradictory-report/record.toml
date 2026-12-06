@@ -1,0 +1,99 @@
+# a report in prose only: which laptop is disputed, when the file server was touched is disputed, one address has no
+# name, and nobody has said what any machine runs; all of it is invented. Most answers are unknown.
+schema = "clear-record/1"
+id = "INC-0053"
+author = "responder-one"
+strategy = "contain-first"
+
+[[device]]
+id = "d1"
+hostname = "FIN-LT-22"
+function = "workstation"
+at = ["S1:L2"]
+
+[[device]]
+id = "d2"
+hostname = "FIN-LT-23"
+function = "workstation"
+at = ["S1:L2"]
+
+[[device]]
+id = "d3"
+hostname = "FILES-09"
+function = "server"
+at = ["S1:L3", "S1:L5"]
+
+# known by its address only: a weak identity
+[[device]]
+id = "d4"
+ip = ["192.0.2.140"]
+at = ["S1:L5"]
+
+[[user]]
+id = "u1"
+name = "s.brandt"
+type = "person"
+at = ["S1:L1"]
+
+[[finding]]
+id = "f1"
+kind = "compromised"
+about = ["u1"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L1"]
+technique = "T1566.001"
+
+[[finding]]
+id = "f2"
+kind = "compromised"
+about = ["d1"]
+standing = "suspected"
+basis = "cited"
+at = ["S1:L1", "S1:L2"]
+
+[[finding]]
+id = "f3"
+kind = "compromised"
+about = ["d2"]
+standing = "suspected"
+basis = "cited"
+at = ["S1:L1", "S1:L2"]
+
+[[finding]]
+id = "f4"
+kind = "compromised"
+about = ["d3"]
+standing = "suspected"
+basis = "cited"
+at = ["S1:L3"]
+
+[[finding]]
+id = "f5"
+kind = "compromised"
+about = ["d4"]
+standing = "suspected"
+basis = "cited"
+at = ["S1:L5"]
+
+[[technique]]
+id = "T1566.001"
+standing = "suspected"
+platform = "Windows"
+on = ["u1", "d1"]
+findings = ["f1"]
+at = ["S1:L1"]
+
+# the report cannot say which laptop it was
+[[contradiction]]
+between = ["d1", "d2"]
+why = "IT says the laptop was FIN-LT-22 and the finance team says it was FIN-LT-23."
+at = ["S1:L2"]
+
+# the report cannot say when the server was touched: a difference of detail, which only releases containment once a person
+# has confirmed the record
+[[contradiction]]
+kind = "detail"
+between = ["d3", "f4"]
+why = "Some say FILES-09 was touched on Monday and some say on Wednesday."
+at = ["S1:L3"]

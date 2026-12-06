@@ -40,8 +40,7 @@ class TheScenario(Base):
         self.assertTrue(group["partial"])
         self.assertEqual(sorted(group["members"]), sorted(CERTAIN))
         self.assertEqual([row["step"] for row in group["held_out"]], [UNNAMED])
-        self.assertIn("weak-identity", group["held_out"][0]["why"] if "why" in group["held_out"][0]
-                      else str(group["held_out"][0]))
+        self.assertEqual(group["held_out"][0]["doubt"], "weak-identity")
         self.assertNotIn(UNNAMED, group["members"])
         self.assertEqual(self.steps[UNNAMED]["gate"], "approve")
 

@@ -1,0 +1,118 @@
+# A report in prose only. Which laptop it was is disputed, so is when the file server was touched, one address has no
+# name, nobody says what any machine runs, and most answers are unknown (harm is taken as active). What is certain (the
+# account that was used, and the mail that carried the attachment) is contained at once. Every machine is doubtful and is
+# held out for a person's decision, and containment is partial. Nothing is removed or reset before the
+# decisions the contradictions put in front of it. The reset of the account waits for research, and research waits for
+# the account's system to be established.
+behind_decision = true
+research = ["reset-credential/unknown/unknown"]
+keyed = ["reset-credential/unknown/unknown"]
+waits = [["reset-credential@user:s.brandt", "reset-credential/unknown/unknown"]]
+include = [
+    "disable-account@user:s.brandt", "revoke-sessions@user:s.brandt", "quarantine-mail@incident",
+    "establish-product-of-account@user:s.brandt",
+    "capture-volatile@device:fin-lt-22", "capture-volatile@device:fin-lt-23", "capture-volatile@device:files-09",
+    "capture-volatile@device:192.0.2.140", "check-network@device:files-09",
+    "isolate-host@device:fin-lt-22", "isolate-host@device:fin-lt-23", "isolate-host@device:files-09",
+    "isolate-host@device:192.0.2.140", "hunt@technique:T1566.001", "hunt@technique:T1204.002",
+    "reset-credential@user:s.brandt",
+]
+exclude = ["rebuild-host@device:fin-lt-22", "rebuild-host@device:fin-lt-23", "rebuild-host@device:files-09"]
+before = [
+    ["establish-product-of-account@user:s.brandt", "research-procedure@procedure:reset-credential/unknown/unknown"],
+    ["research-procedure@procedure:reset-credential/unknown/unknown", "approve-procedure@procedure:reset-credential/unknown/unknown"],
+    ["approve-procedure@procedure:reset-credential/unknown/unknown", "reset-credential@user:s.brandt"],
+    ["decision:c:listed:d1+d2", "isolate-host@device:fin-lt-22"],
+    ["decision:c:listed:d1+d2", "isolate-host@device:fin-lt-23"],
+    ["decision:c:listed:d3+f4", "isolate-host@device:files-09"],
+    ["decision:identify", "isolate-host@device:192.0.2.140"],
+    ["group:containment", "isolate-host@device:fin-lt-22"],
+    ["group:containment", "reset-credential@user:s.brandt"],
+    ["decision:unconfirmed:user:s.brandt", "reset-credential@user:s.brandt"],
+    ["decision:identity-plane", "reset-credential@user:s.brandt"],
+    ["decision:scope-settled", "reset-credential@user:s.brandt"],
+]
+# what is certain waits for no contradiction, no research and no naming of the machines
+unordered = [
+    ["decision:c:listed:d1+d2", "disable-account@user:s.brandt"],
+    ["decision:c:listed:d3+f4", "disable-account@user:s.brandt"],
+    ["decision:identify", "disable-account@user:s.brandt"],
+    ["establish-product-of-account@user:s.brandt", "disable-account@user:s.brandt"],
+    ["research-procedure@procedure:reset-credential/unknown/unknown", "revoke-sessions@user:s.brandt"],
+    ["capture-volatile@device:fin-lt-22", "disable-account@user:s.brandt"],
+]
+together = [["disable-account@user:s.brandt", "revoke-sessions@user:s.brandt", "quarantine-mail@incident"]]
+held_out = [
+    "isolate-host@device:fin-lt-22", "isolate-host@device:fin-lt-23", "isolate-host@device:files-09",
+    "isolate-host@device:192.0.2.140",
+]
+partial = ["containment"]
+decisions = ["c:listed:d1+d2", "c:listed:d3+f4", "identify", "identity-plane", "scope-settled", "unconfirmed:user:s.brandt", "notification"]
+gates = { "reset-credential@user:s.brandt" = "two-person", "disable-account@user:s.brandt" = "approve" }
+harden = []
+
+[[mutation]]
+name = "a laptop isolated before anyone settles which laptop it was"
+op = "drop-edge"
+from = "decision:c:listed:d1+d2"
+to = "isolate-host@device:fin-lt-22"
+expect = "I21"
+
+[[mutation]]
+name = "the server isolated with the question of when it was touched open"
+op = "drop-edge"
+from = "decision:c:listed:d3+f4"
+to = "isolate-host@device:files-09"
+expect = "I21"
+
+[[mutation]]
+name = "the unnamed address isolated with nobody deciding which machine it is"
+op = "drop-edge"
+from = "decision:identify"
+to = "isolate-host@device:192.0.2.140"
+expect = "I14"
+
+[[mutation]]
+name = "a held-out isolation that does not wait for the end of containment"
+op = "drop-edge"
+from = "group:containment:done"
+to = "isolate-host@device:fin-lt-23"
+expect = "I10"
+
+[[mutation]]
+name = "a reset of an account that nothing says is certainly taken"
+op = "drop-edge"
+from = "decision:unconfirmed:user:s.brandt"
+to = "reset-credential@user:s.brandt"
+expect = "I12"
+
+[[mutation]]
+name = "the reset without an approved procedure"
+op = "drop-procedure-gate"
+step = "reset-credential@user:s.brandt"
+expect = "I32"
+
+[[mutation]]
+name = "a reset before the clean admin path is checked"
+op = "drop-edge"
+from = "check-clean-admin-path@incident"
+to = "group:resets"
+expect = "I25"
+
+[[mutation]]
+name = "the scope never settled"
+op = "drop-decision"
+decision = "decision:scope-settled"
+expect = "I07"
+
+[[mutation]]
+name = "an account disable behind research"
+op = "research-before"
+step = "disable-account@user:s.brandt"
+expect = "I33"
+
+[[mutation]]
+name = "the notification decision dropped"
+op = "drop-decision"
+decision = "decision:notification"
+expect = "I29"

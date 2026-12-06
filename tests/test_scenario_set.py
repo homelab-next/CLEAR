@@ -8,9 +8,11 @@ from attackclear import scenarios
 from attackclear.library import DATA, Library
 
 SCENARIOS = DATA / "scenarios"
-NEW = ("ransomware-in-progress", "leaked-cloud-key", "identity-takeover", "web-shell-data-loss", "directory-compromise", "identity-no-foothold", "hunt-outcome-only")
+NEW = ("ransomware-in-progress", "leaked-cloud-key", "identity-takeover", "web-shell-data-loss", "directory-compromise", "identity-no-foothold", "hunt-outcome-only", "contradictory-report")
 # a scenario that asks for no research says so; one that holds it back gives it in a variant
-NO_RESEARCH = ("hunt-outcome-only", "identity-no-foothold", "hunt-outcome-only")
+NO_RESEARCH = ("hunt-outcome-only", "identity-no-foothold")
+# the report says no system anywhere: that is what the scenario is about
+NO_SYSTEM = ("contradictory-report",)
 # invented addresses and names only: documentation ranges, example domains, and nothing that is a person's
 ADDRESS = re.compile(r"\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b")
 DOCUMENTATION = (("192", "0", "2"), ("198", "51", "100"), ("203", "0", "113"))
@@ -46,7 +48,9 @@ class Set(unittest.TestCase):
             data, _, _ = scenarios.read(SCENARIOS / name)
             for row in data.get("device", []):
                 with self.subTest(name=name, device=row["id"]):
-                    if row.get("hostname") or row.get("uid"):
+                    if name in NO_SYSTEM:
+                        self.assertFalse(row.get("os_version"))
+                    elif row.get("hostname") or row.get("uid"):
                         self.assertTrue(row.get("os_type") and row.get("os_name") and row.get("os_version")
                                         or row.get("os_unknown_why"), row)
 
