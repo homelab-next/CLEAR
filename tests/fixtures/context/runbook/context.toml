@@ -1,0 +1,16 @@
+schema = "library-context/1"
+
+[[plan]]
+id = "rb-01"
+origin = "supplied"
+by = "person:a.rivera"
+basis = "cited"
+title = "Remove a planted scheduled task"
+about = "clear"
+maps_to = "remove-scheduled-task"
+cites = ["S1:L1-3"]
+quote = "Delete the task from the scheduler."
+steps = [
+  { n = 1, text = "List the task and save what is printed." },
+  { n = 2, text = "Delete the task from the scheduler." },
+]

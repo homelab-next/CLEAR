@@ -20,13 +20,15 @@ A flag, or an environment variable of the server, that names the same thing wins
 import hashlib
 import json
 import os
+import shutil
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
-from . import __version__, context, contract, describe
+from . import __version__, answer, approval, context, contract, describe, procedure, proclib, request, tomlout
 from .library import Library
-from .model import ROLES
+from .model import ROLES, ProcedureRejected
 
 COMMAND = "context"
 OWN = "clear"                       # the library's own subfolder of the private folder
@@ -317,8 +319,60 @@ def accept(args, vocab):
     return {"accepted": [r["item"] for r in rows]}, notes, 0
 
 
+def promote(args, vocab):
+    """Offer a supplied runbook (a `plan` item that maps to one action) to a procedure library, as a revision to be
+    approved. It goes through the checks `research check` runs: grounding in the lines the pack's source holds, the
+    danger screen and the command reference. It is never approved here: that is the existing approval, by hash, by the
+    people the action needs."""
+    library = Library(args.data)
+    pack = load_pack(args.dir, vocab)
+    item = next((i for i in pack.items("plan") if i["id"] == args.item), None)
+    if item is None:
+        raise Refused(f"no plan item {context.line_of(args.item, 40)[0]!r} in this pack: nothing was written")
+    action = library.actions.get(item.get("maps_to"))
+    if action is None or not item.get("steps"):
+        raise Refused("only a plan item that maps to one action of the library, and has steps, is offered")
+    if not procedure.procedural(action):
+        raise Refused(f"{action.id} is not an action that has a procedure library")
+    sourced = {c.partition(":")[0] for c in item.get("cites", [])}
+    if item.get("basis") != "cited" or len(sourced) != 1 or sourced - set(pack.sources):
+        raise Refused("a runbook is offered only when it cites the lines of one source of the pack, and quotes them")
+    sid = sourced.pop()
+    if not args.product or not args.version:
+        raise Refused("--product and --version say what the runbook is for")
+    key = proclib.key_of(action.id, args.product, args.version)
+    spans = [c.partition(":")[2] for c in item["cites"]]
+    work = Path(tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None))
+    try:
+        folder = work / "research"
+        folder.mkdir()
+        text = work / f"{sid}.txt"
+        text.write_text("\n".join(pack.sources[sid]["lines"]) + "\n", encoding="utf-8")
+        answer.capture(folder, text, None, f"{args.date}T00:00:00Z", args.by, "", pack.sources[sid]["title"], "local")
+        facts = {"kind": action.target, "platform": args.platform, "product": args.product, "version": args.version,
+                 "vendor": None, "edition": None, "role": None, "of": None, "persistence": []}
+        rules_ = request.load_rules(library.data_dir)
+        if rules_ is None:
+            raise Refused("there are no research rules")
+        asked = request.build(key, action, facts, [], rules_, "exact")
+        said = proclib.runbook_answer({**item, "spans": spans}, action, asked, "S1", args.date, args.by)
+        (folder / "answer.toml").write_text(tomlout.dumps(said), encoding="utf-8")
+        research = answer.Research(folder)
+        checked = approval.checks_of(research, asked, library, None, None, None, [])
+        if checked["problems"]:
+            raise Refused("refused, nothing was written: " + "; ".join(checked["problems"][:5]))
+        try:
+            entry = proclib.promote(research, asked, key, {}, "", [], library, Path(args.to))
+        except ProcedureRejected as error:
+            raise Refused(f"refused, nothing was written: {error}") from None
+    finally:
+        shutil.rmtree(work)
+    return {"item": item["id"], "key": key, "revision": entry.name, "sha256": entry.sha256, "state": "proposed",
+            "approved": False}, ["not approved: approving for a library is its own act (research approve-library)"], 0
+
+
 ACTIONS = {"new": new, "intake": intake, "candidates": candidates, "brief": brief, "check": check, "show": show,
-           "accept": accept}
+           "accept": accept, "promote": promote}
 
 
 # ---- as text
@@ -348,6 +402,8 @@ def text_of(action, data):
         return "\n".join(lines or ["nothing to check"])
     if action == "accept":
         return "accepted: " + (", ".join(data["accepted"]) or "nothing")
+    if action == "promote":
+        return f"promoted {data['item']} to {data['revision']} sha256 {data['sha256']}: {data['state']}, not approved"
     return ""
 
 

@@ -1410,7 +1410,8 @@ def parser(kind=argparse.ArgumentParser):
                        ("brief", "a library-brief/1 for an interpreter, for one part"),
                        ("check", "check context.toml, or a proposal FILE, item by item"),
                        ("show", "the pack as CLEAR reads it"),
-                       ("accept", "a person's act: record an acceptance of items, by hash")):
+                       ("accept", "a person's act: record an acceptance of items, by hash"),
+                       ("promote", "offer a supplied runbook to a procedure library, to be approved by hash")):
         part = parts.add_parser(name, parents=[shared], help=text)
         part.add_argument("--json", action="store_true", help="as a library-answer/1")
         if name == "new":
@@ -1424,6 +1425,14 @@ def parser(kind=argparse.ArgumentParser):
             part.add_argument("--page", type=int, default=1)
         elif name == "check":
             part.add_argument("file", nargs="?", help="a proposal, or a context file; default: the folder's own")
+        elif name == "promote":
+            part.add_argument("item")
+            part.add_argument("--to", required=True, help="the library folder: the environment's own")
+            part.add_argument("--product", help="the product the runbook is for")
+            part.add_argument("--version", help="and its version")
+            part.add_argument("--platform", help="the ATT&CK platform, where it matters")
+            part.add_argument("--by", required=True, help="who offers it: a person's name")
+            part.add_argument("--date", required=True, help="YYYY-MM-DD")
         elif name == "accept":
             part.add_argument("items", nargs="+")
             part.add_argument("--by", required=True, help="person:name")

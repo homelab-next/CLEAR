@@ -1,0 +1,4 @@
+Example Org runbook for ExampleOS Server 12.4: remove a planted scheduled task
+List the task and save what is printed.
+Delete the task from the scheduler.
+Check that the task is gone.

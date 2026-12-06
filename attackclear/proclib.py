@@ -783,3 +783,36 @@ def used(root, key, library, outcome, date, version, *, sha256):
         raise ProcedureRejected(f"{top.name} is not approved on {date}, so no use of it is recorded")
     append(root, top.key, "use", {"sha256": top.sha256, "date": date, "version": version, "outcome": outcome})
     return top
+
+
+# --- a supplied runbook, offered to the library as an answer to be checked and approved ---
+
+def key_of(action, product, version):
+    """The key of a procedure for an action on a product and a version, as the plan names it."""
+    return f"{action}/{slug_of(product)}/{slug_of(version)}"
+
+
+def runbook_answer(item, action, request_, source, date, who):
+    """(the answer's data) of a supplied runbook: its steps as the person's own words, quoted from the lines of the pack
+    source that say them, with the labels of the action itself and never lower. What the runbook does not say is a gap,
+    said so: nothing is invented to fill a place."""
+    at = [f"{source}:{span}" for span in item["spans"]]
+    steps = []
+    for number, row in enumerate(item["steps"], 1):
+        text = row["text"]
+        entry = {"n": number, "do": text, "effect": action.effect, "reversible": action.reversible,
+                 "breaks": "not stated by the runbook", "visible": bool(action.visible), "at": at}
+        # a command in backticks is a command of the answer, so the danger screen and the reference see it
+        commands = re.findall(r"`([^`\n]{1,300})`", text)
+        if commands:
+            entry["command"] = commands[0]
+            entry["shell"] = "posix"
+        steps.append(entry)
+    said = {"schema": answer.SCHEMA, "request": request_["id"], "request_sha256": request_["sha256"],
+            "researcher": who, "result": "partly",
+            "applies": {"product": request_["product"]["name"], "versions": [request_["product"].get("version") or "unknown"],
+                        "not_for": [], "at": at},
+            "step": steps,
+            "gap": [{"item": name, "searched": "the runbook supplied by the organisation does not say"}
+                    for name in ("prerequisites", "verify", "rollback", "breaks", "blind", "conflicts")]}
+    return said
