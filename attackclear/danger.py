@@ -67,7 +67,15 @@ def classes(step, table, waived=False):
     return sorted(found, key=DANGER.index)
 
 
+# letters of other scripts that look like a letter of ours, as a page can use them to slip a word past the screen
+_CONFUSABLE = str.maketrans({
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d",
+    "ɡ": "g", "һ": "h", "к": "k", "м": "m", "н": "h", "т": "t", "в": "b", "ο": "o", "α": "a", "ν": "v", "ι": "i",
+    "ρ": "p", "τ": "t", "κ": "k", "χ": "x", "υ": "u", "ε": "e", "ℓ": "l"})
+
+
 def _in_excerpt(text, table):
+    text = unicodedata.normalize("NFKC", str(text)).translate(_CONFUSABLE)
     return set(classes({"do": text, "command": text}, table)) - {"obscured"} \
         | set(classes({"do": text}, table))
 

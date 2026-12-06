@@ -348,7 +348,7 @@ class WhoPlacedALocalSourceDoesNotApprove(unittest.TestCase):
             provenance = {"S1": {"id": "S1", "origin": "local", "by": "j.doe"}}
 
         checked = {"versions": ["3.1"], "conflicts": {}, "unverified": [], "gaps": [], "danger": [], "local": ["S1"],
-                   "opened": [], "asserted": {}, "asserted_items": [], "flagged": [], "floors": {}, "classes": {}}
+                   "opened": [], "foreign": [], "asserted": {}, "asserted_items": [], "flagged": [], "floors": {}, "classes": {}}
         row = {"by": "j.doe", "role": "system-owner", "date": "2026-03-12", "version": "3.1", "chose": [],
                "acknowledged": ["local:S1"], "cleared": []}
         found = approval._row_problems(R, row, A, checked, ())
@@ -364,7 +364,7 @@ class WhoPlacedALocalSourceDoesNotApprove(unittest.TestCase):
                                          provenance={"S1": {"id": "S1", "origin": "local", "by": "j.doe"}})
         action = types.SimpleNamespace(approver="system-owner", effect="changes", reversible="yes")
         checked = {"versions": ["3.1"], "request_sha256": "r", "danger": [], "local": ["S1"], "opened": [],
-                   "flagged": [], "floors": {}, "classes": {}, "levels": {"S1": "local"}}
+                   "foreign": [], "flagged": [], "floors": {}, "classes": {}, "levels": {"S1": "local"}}
 
         def row(by, role="system-owner"):
             return {"procedure_sha256": lint_research.answer.sha256(research), "request_sha256": "r",
@@ -374,3 +374,19 @@ class WhoPlacedALocalSourceDoesNotApprove(unittest.TestCase):
         for by, wanted in (("j.doe", None), ("a.chief", "3.1")):
             self.assertEqual(lint_research._approved_by(made, research, [row(by), lead], action, checked, ())[0],
                              wanted)
+
+
+class ForeignLettersAreShown(test_approval.Base):
+    """Finding 11: a letter of another script in a cited span is acknowledged by name, and cannot hide a danger."""
+
+    def test_the_cyrillic_o_does_not_hide_a_defence_and_is_acknowledged(self):
+        table = danger.load_table(Library().data_dir)
+        self.assertEqual(danger._in_excerpt("First turn оff the security agent.", table), {"weakens-defence"})
+        text = (researching.FOLDER / "vendor.txt").read_text().replace("Applies to", "Appliеs to", 1)
+        self.made(captures={"vendor.txt": text})
+        self.assertEqual(self.checked["foreign"], ["S1"])
+        self.assertIn("foreign:S1", approval.needed(self.research, self.action, self.checked)["acknowledge"])
+        shown = render.procedure({}, self.research, researching.KEY, self.checked)
+        self.assertIn("HOLDS LETTERS THAT ARE NOT ASCII", shown)
+        self.assertIn("foreign:S1", shown)
+        self.refused(dict(test_approval.FIRST), "not acknowledged: foreign:S1")

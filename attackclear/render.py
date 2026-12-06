@@ -257,7 +257,9 @@ def procedure(plan, research, key, checked):
                 text = "\n".join(research.bundle.span(locator).split("\n")[:12])
             except (ValueError, AttributeError):
                 text = "(this place is not in the captures)"
-            out.append(f"  - {ident(locator)} ({plain(str(checked['levels'].get(sid)))}, retrieved "
+            note = " HOLDS LETTERS THAT ARE NOT ASCII;" if sid in checked.get("foreign", ()) and \
+                any(ord(c) > 127 for c in text) else ""
+            out.append(f"  - {ident(locator)}{note} ({plain(str(checked['levels'].get(sid)))}, retrieved "
                        f"{inert(source.get('retrieved', 'not said'))}) address as the researcher gives it: "
                        f"{inert(source.get('url', 'none: a local source'), EXCERPT)}: {inert(text, EXCERPT)}")
         return out
@@ -317,7 +319,7 @@ def procedure(plan, research, key, checked):
     out += [f"- {inert(item)}" for item in sorted({
         *(f"unverified:{n}" for n in checked["unverified"]), *(f"gap:{g}" for g in checked["gaps"]),
         *checked["danger"], *(f"local:{s}" for s in checked["local"]),
-        *(f"opened:{s}" for s in checked["opened"]),
+        *(f"opened:{s}" for s in checked["opened"]), *(f"foreign:{s}" for s in checked["foreign"]),
         *checked["asserted_items"]})] or ["- nothing"]
     return "\n".join(out) + "\n"
 

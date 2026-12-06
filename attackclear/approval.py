@@ -32,7 +32,7 @@ def person(name):
 def checks_of(research, asked, library, record=None, bundle=None, table=None, models=()):
     """What this answer passes against this request: {"problems", "levels", "flagged", "floors": {step n: (effect,
     reversible)}, "classes": {step n: [danger]}, "unverified", "gaps", "danger", "local", "asserted": {step n: name},
-    "opened": [S<n> of a cited web source of a level a person must have opened], "conflicts": {id: the position followed}, "versions", "request_sha256", "procedure_sha256", "record_id": the incident, "notes"}. table: the trust table (None:
+    "opened": [S<n> of a cited web source of a level a person must have opened], "foreign": [S<n> of a source whose cited span holds a letter that is not ASCII], "conflicts": {id: the position followed}, "versions", "request_sha256", "procedure_sha256", "record_id": the incident, "notes"}. table: the trust table (None:
     the shipped one); models: names that are a model's."""
     rules = request.load_rules(library.data_dir)
     if rules is None:
@@ -40,7 +40,7 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     table = table or trust.load_table(library.data_dir)
     screen = danger.load_table(library.data_dir)
     out = {"problems": [], "levels": {}, "flagged": [], "floors": {}, "classes": {}, "unverified": [], "gaps": [],
-           "danger": [], "local": [], "opened": [], "asserted": {}, "asserted_items": [], "conflicts": {}, "versions": [], "notes": [],
+           "danger": [], "local": [], "opened": [], "foreign": [], "asserted": {}, "asserted_items": [], "conflicts": {}, "versions": [], "notes": [],
            "request_sha256": asked["sha256"], "procedure_sha256": None,
            "record_id": record.id if record is not None else None}
     if research.answer is None:
@@ -69,6 +69,7 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     out["flagged"] = [sid for sid in danger.flagged(research, screen) if sid in cited]
     out["local"] = sorted(sid for sid in cited if levels.get(sid) == "local")
     out["opened"] = sorted(sid for sid in cited if levels.get(sid) in OPENED)
+    out["foreign"] = foreign_in(research, found)
     for name in _COMMANDS:
         out["unverified"] += [f"{name}-{row.get('n', number)}"
                               for number, row in enumerate(found.get(name, []), 1) if "command" in row]
@@ -80,6 +81,19 @@ def checks_of(research, asked, library, record=None, bundle=None, table=None, mo
     out["notes"] = answer.notes(research)
     out["asserted_items"] = asserted_items(out)
     return out
+
+
+def foreign_in(research, found):
+    """The sources one of whose cited spans holds a letter that is not ASCII: it can look like one of ours."""
+    out = set()
+    for _, _, row in answer.rows(found):
+        for locator in row.get("at", []):
+            try:
+                if answer.foreign_letter(answer.excerpt(research, locator)):
+                    out.add(locator.partition(":")[0])
+            except ValueError:
+                continue        # grounding says so
+    return sorted(out)
 
 
 def asserted_items(checked):
@@ -98,6 +112,7 @@ def needed(research, action, checked):
         *checked["danger"],
         *(f"local:{sid}" for sid in checked["local"]),
         *(f"opened:{sid}" for sid in checked["opened"]),
+        *(f"foreign:{sid}" for sid in checked["foreign"]),
         *asserted_items(checked),
     })
     two = (action.effect == "destructive" or action.reversible != "yes"

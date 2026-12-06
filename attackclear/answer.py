@@ -67,7 +67,7 @@ def hidden(text):
                for c in text)
 
 
-def _foreign_letter(text):
+def foreign_letter(text):
     """A letter outside ASCII: it can look like one of ours and slip a word past the screen."""
     return any(ord(c) > 127 and unicodedata.category(c)[0] in "LMN" for c in text)
 
@@ -292,7 +292,7 @@ def _value_problems(where, key, value):
         return [f"{where}: {key} is over {cap} characters"]
     if hidden(value) or "\n" in value or "\t" in value:
         return [f"{where}: {key} holds a control, zero-width or direction-changing character"]
-    if key in PROSE and _foreign_letter(value):
+    if key in PROSE and foreign_letter(value):
         return [f"{where}: {key} holds a letter that is not ASCII"]
     return []
 

@@ -290,6 +290,16 @@ def _opened(found, checked):
     return sorted(sid for sid in cited if checked["levels"].get(sid) in ("vendor", "authority", "established"))
 
 
+def _foreign(research):
+    """The sources one of whose cited spans holds a letter that is not ASCII, found here again."""
+    out = set()
+    for _, _, row in answer.rows(research.answer):
+        for at in row.get("at", []):
+            if any(ord(c) > 127 and unicodedata.category(c)[0] in "LMN" for c in answer.excerpt(research, at)):
+                out.add(at.partition(":")[0])
+    return sorted(out)
+
+
 def _approved_by(made, research, rows, action, checked, models):
     """I34, stated here again: (the version, the names, the rows that approve it) of the rows that approve this procedure
     for this request; (None, set(), []) where they do not."""
@@ -304,7 +314,7 @@ def _approved_by(made, research, rows, action, checked, models):
     asserted = {row["n"]: row["by"] for row in found.get("step", []) if row.get("basis") == "asserted"}
     said = {*(f"unverified:{n}" for n in commands), *(f"gap:{g['item']}" for g in found.get("gap", [])),
             *checked["danger"], *(f"local:{s}" for s in checked["local"]),
-            *(f"opened:{sid}" for sid in _opened(found, checked)),
+            *(f"opened:{sid}" for sid in _opened(found, checked)), *(f"foreign:{sid}" for sid in _foreign(research)),
             *(f"asserted:step-{n}:{_name(by)}" for n, by in asserted.items()),
             *(f"danger:{c}:step-{n}" for n in asserted for c in checked["classes"].get(n, [])
               if c in danger.DEFENCE)}
