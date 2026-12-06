@@ -9,7 +9,7 @@ import unittest
 import researching
 import test_plan_research as planned
 import test_scenario_unknown_removal as scenario
-from attackclear import answer, danger, tomlout
+from attackclear import answer, danger, tomlout, trust
 from attackclear.library import Library
 
 # R13: commands the deny-list screen of the first fix let through as read-only
@@ -148,6 +148,32 @@ class OneBudgetForAPlan(scenario.Base):
         self.assertLess(time.monotonic() - began, 10)
         self.assertEqual(next(r for r in made["research"] if r["key"] == scenario.KEY)["state"], "refused")
         self.assertTrue(any(s["id"].startswith(("contain", "isolate")) for s in made["steps"]))
+
+
+class PathsAreNormalised(unittest.TestCase):
+    """N4 (R15): a path prefix is matched on the path as the server reads it, and a path that climbs is refused."""
+
+    @classmethod
+    def setUpClass(cls):
+        table = trust.load_table(Library().data_dir)
+        cls.table = {"host": table["host"] + [{"host": "support.example.com", "level": "vendor",
+                                               "vendor": "examplesoft", "path": "/exampleweb/docs"}],
+                     "deny": table["deny"]}
+
+    def level(self, url):
+        return trust.level({"url": url}, self.table, "examplesoft")
+
+    def test_a_climb_in_any_spelling_is_refused(self):
+        for tail in ("../../community/t/1", "%2e%2e/%2e%2e/community/t/1", "..%2f..%2fcommunity/x",
+                     "%2E%2E/x", "./x", "a/%2e/x", "a%2fb", "a%5Cb", "a%5cb", "%252e%252e/x", "a%25", "..\\x",
+                     "x/.."):
+            self.assertEqual(self.level(f"https://support.example.com/exampleweb/docs/{tail}"), "refused", tail)
+
+    def test_a_plain_path_under_the_prefix_is_the_vendors(self):
+        self.assertEqual(self.level("https://support.example.com/exampleweb/docs/x"), "vendor")
+        self.assertEqual(self.level("https://support.example.com/exampleweb/docs"), "vendor")
+        self.assertEqual(self.level("https://support.example.com/exampleweb/docs%78/x"), "community")
+        self.assertEqual(self.level("https://support.example.com/exampleweb/docsx"), "community")
 
 
 if __name__ == "__main__":

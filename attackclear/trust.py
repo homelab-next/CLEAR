@@ -5,6 +5,7 @@ The address itself is the researcher's word: nothing here fetches it. An approve
 
 import re
 from pathlib import Path
+from urllib.parse import unquote
 
 from . import answer, checks, sources
 from .model import TRUST, ModuleRejected
@@ -46,7 +47,15 @@ def _under(host, suffix):
 
 
 def _path_of(url):
-    return "/" + url.partition("://")[2].partition("/")[2].partition("?")[0].partition("#")[0]
+    """The path of an address as the server reads it: decoded once. None where it cannot be told what the path is: an
+    encoded dot, slash or backslash, a second encoding, or a dot segment (`.` or `..`, which climb out of a prefix)."""
+    raw = "/" + url.partition("://")[2].partition("/")[2].partition("?")[0].partition("#")[0]
+    if re.search(r"(?i)%(?:2e|2f|5c)", raw):
+        return None
+    path = unquote(raw)
+    if "%" in path or any(part in (".", "..") for part in re.split(r"[/\\]", path)):
+        return None
+    return path
 
 
 def _covers(row, name, url):
@@ -56,7 +65,8 @@ def _covers(row, name, url):
         return False
     prefix = row.get("path")
     path = _path_of(url)
-    return prefix is None or path == prefix or path.startswith(prefix.rstrip("/") + "/")
+    return prefix is None or (path is not None
+                              and (path == prefix or path.startswith(prefix.rstrip("/") + "/")))
 
 
 def host(row):
@@ -69,6 +79,7 @@ def level(row, table, product_vendor):
         return "local" if row.get("by") else "refused"
     name = host(row)
     if name is None or any(_under(name, d["host"]) for d in table["deny"]) or _SEARCH.search(row["url"]) \
+            or _path_of(row["url"]) is None \
             or _REDIRECT.search("/" + row["url"].partition("://")[2].partition("/")[2]):
         return "refused"
     found = [h for h in table["host"] if _covers(h, name, row["url"])]
