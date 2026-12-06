@@ -178,3 +178,71 @@ class NumbersOfSteps(unittest.TestCase):
         two = self.made([{"n": 1, "text": "A"}, {"n": 2, "text": "B"}])
         ids = lambda m: [s["id"] for s in m["steps"] if s["action"] == "supplied"]
         self.assertEqual(sorted(ids(one)), sorted(ids(two)))
+
+
+class ContainmentIsNeverHeld(unittest.TestCase):
+    """F8: an item no person accepted never holds, delays or gates containment."""
+    HOLD = ('[[constraints]]\nid = "c-1"\nby = "model:helper"\norigin = "interpreted"\nbasis = "inferred"\nkind = "freeze"\n'
+            'applies_to = "*"\ntext = "Freeze everything"\n')
+
+    def before(self, made, node):
+        after, seen, waiting = {}, set(), [node]
+        for edge in made["edges"]:
+            after.setdefault(edge["from"], set()).add(edge["to"])
+        while waiting:
+            for other in after.get(waiting.pop(), ()):
+                if other not in seen:
+                    seen.add(other)
+                    waiting.append(other)
+        return seen
+
+    def test_an_unaccepted_freeze_on_everything_holds_no_containment_but_holds_eradication(self):
+        root = folder(self, {"context.toml": HEAD + self.HOLD.replace('by = "model:helper"\norigin = "interpreted"\n'
+                                                                      'basis = "inferred"', 'by = "person:a.rivera"')})
+        made = plan(*BIND, "--context", str(root))
+        held = self.before(made, "decision:freeze:c-1")
+        mine = steps(made)
+        self.assertTrue(held)
+        self.assertFalse([sid for sid in held & set(mine) if mine[sid]["phase"] in ("contain", "preserve", "coordinate")])
+        direct = [e["to"] for e in made["edges"] if e["from"] == "decision:freeze:c-1"]
+        self.assertTrue(all(mine[sid]["phase"] in ("eradicate", "restore") for sid in direct))
+        for step in made["steps"]:
+            if step["phase"] in ("contain", "preserve"):
+                self.assertNotIn("decision:freeze:c-1", step["after"], step["id"])
+        self.assertTrue([s for s in made["context"]["suggested"] if s["item"] == "c-1"])
+
+    def test_a_model_proposal_of_a_freeze_holds_no_containment(self):
+        root = folder(self, {"context.toml": HEAD, "proposals/m.toml": 'schema = "library-proposal/1"\nmode = "constraints"\n'
+                             'by = "model:helper"\n[[item]]\nid = "m-1"\nkind = "freeze"\napplies_to = "*"\ntext = "Freeze"\n'})
+        made = plan(*BIND, "--context", str(root))
+        for step in made["steps"]:
+            if step["phase"] in ("contain", "preserve"):
+                self.assertFalse([a for a in step["after"] if a.startswith("decision:freeze")], step["id"])
+
+    def test_a_person_may_accept_a_freeze_that_holds_containment(self):
+        root = folder(self, {"context.toml": HEAD + self.HOLD.replace('by = "model:helper"\norigin = "interpreted"\n'
+                                                                      'basis = "inferred"', 'by = "person:a.rivera"')},
+                      accept=("c-1",))
+        made = plan(*BIND, "--context", str(root))
+        self.assertIn("decision:freeze:c-1", steps(made)["isolate-host@device:ws-0142"]["after"])
+
+    def test_a_forbidden_tool_word_in_every_how_does_not_hold_containment_unless_accepted(self):
+        text = '[[tools]]\nid = "t-1"\nby = "person:a.rivera"\nname = "Follow"\nstance = "forbidden"\n'
+        made = plan(*BIND, "--context", str(folder(self, {"context.toml": HEAD + text})))
+        for step in made["steps"]:
+            if step["phase"] in ("contain", "preserve"):
+                self.assertFalse([a for a in step["after"] if a.startswith("decision:tool-forbidden")], step["id"])
+
+    def test_the_linter_refuses_a_plan_whose_unaccepted_item_holds_or_gates_containment(self):
+        from attackclear import lint
+        plain = plan(*BIND)
+        made = plan(*BIND, "--context", str(folder(self, {"context.toml": HEAD + self.HOLD.replace(
+            'by = "model:helper"\norigin = "interpreted"\nbasis = "inferred"', 'by = "person:a.rivera"')})))
+        self.assertEqual(lint.monotonic(made, plain), [])
+        made["edges"].append({"from": "decision:freeze:c-1", "to": "isolate-host@device:ws-0142", "kind": "gate",
+                              "rule": "C-freeze", "why": "x"})
+        self.assertTrue([f for f in lint.monotonic(made, plain) if "holds isolate-host" in f])
+        made = plan(*BIND)
+        step = next(s for s in made["steps"] if s["action"] == "isolate-host" and s["gate"] == "approve")
+        step["gate"] = "two-person"
+        self.assertTrue([f for f in lint.monotonic(made, plain) if "no person accepted" in f])

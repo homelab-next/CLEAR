@@ -64,10 +64,16 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(item["state"], "proposed")
             fitted = json.loads(run("plan", str(SCENARIO), "--json", "--person-authored", "--context", str(pack))[1])
             self.assertEqual([u["item"] for u in fitted["context"]["used"]], ["inv-1"])
-            self.assertEqual({s["gate"] for s in fitted["steps"] if s["target"] == "device:fs-02"}, {"two-person"})
+            # proposed: what eradicates or restores is gated, and containment and evidence are not (F8)
+            on = [s for s in fitted["steps"] if s["target"] == "device:fs-02"]
+            self.assertEqual({s["gate"] for s in on if s["phase"] in ("eradicate", "restore")} | {"two-person"},
+                             {"two-person"})
+            self.assertFalse([s for s in on if s["phase"] in ("contain", "preserve") and s.get("target_protected")])
             row = {**context.acceptance(item, "person:test", "2026-12-06"), "item": "inv-1"}
             context_cli.append_acceptances(pack, [row])
             self.assertEqual(context.load(pack).items("inventory")[0]["state"], "accepted")
+            kept = json.loads(run("plan", str(SCENARIO), "--json", "--person-authored", "--context", str(pack))[1])
+            self.assertEqual({s["gate"] for s in kept["steps"] if s["target"] == "device:fs-02"}, {"two-person"})
         finally:
             shutil.rmtree(folder)
 

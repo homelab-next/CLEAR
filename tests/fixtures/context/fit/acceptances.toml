@@ -1,4 +1,4 @@
-# Acceptances of the invented test pack.
+# Acceptances of the invented test pack: what holds or gates containment is accepted by a person.
 
 [[acceptance]]
 item = "pe-02"
@@ -21,5 +21,23 @@ date = "2026-12-02"
 [[acceptance]]
 item = "inv-02"
 item_sha256 = "a48a2d384b37b9a7b63023e0d119084dea2f4b9c28178ce9aaacd6f9eda5c733"
+by = "person:b.chen"
+date = "2026-12-02"
+
+[[acceptance]]
+item = "t-01"
+item_sha256 = "22d04409acd38225083c05fb92fa06d3767c59d8393da2c0bdce917e1f2918c1"
+by = "person:b.chen"
+date = "2026-12-02"
+
+[[acceptance]]
+item = "inv-01"
+item_sha256 = "5b86a5258ff122f469d73e93351fb994e680c9b61a94ce20e1a42abb98a8ab7b"
+by = "person:b.chen"
+date = "2026-12-02"
+
+[[acceptance]]
+item = "c-03"
+item_sha256 = "8e2b2d113a250616cf640b9d7bb4e87240db3d1027e4723772de33bd97d72439"
 by = "person:b.chen"
 date = "2026-12-02"

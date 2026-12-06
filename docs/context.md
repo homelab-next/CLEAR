@@ -152,6 +152,15 @@ header with `context: partly-fitted (4 used, 1 suggested, 2 defaults, 0 refused)
 it, has a weaker gate, or a changed `action_effect`, `effect` or `reversible`. `clearplan scenarios --context DIR` has a
 pack column: every scenario passes with the pack.
 
+### Containment is never held by an item no person accepted
+
+A freeze, a forbidden tool, an approval constraint and a protected target hold or gate steps. In an intrusion that is going
+on, containment, keeping evidence, opening a channel and looking are emergency steps: an item that is only proposed (and
+above all one a model proposed) never puts a decision before them, never delays them and never raises their gate. Such an
+item holds and gates only the steps that eradicate or restore (eradication, rebuild, restore, return). A person who has
+accepted the item by its hash may hold or gate any step. What an unaccepted item would have done to an emergency step is
+listed in `context.suggested` with the reason. The linter holds it (I52).
+
 ### A supplied response plan
 
 `plan --context DIR --adopt plan` lays the pack's `plan` item (about `clear`, with `steps[]` each with the action it

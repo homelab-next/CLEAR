@@ -23,6 +23,10 @@ GATHER = {order.RESEARCH, order.ESTABLISH}
 READ = ("people", "constraints", "tools", "inventory", "guidance")
 ADOPTING = (*READ, "plan")
 CAP = 20
+# the phases whose steps an item that no person accepted may hold or gate: what eradicates and what restores. Containment
+# (and what preserves, locates or verifies) is never held or delayed by an item no person accepted, in an intrusion that
+# is going on
+HOLDABLE = ("eradicate", "restore")
 # words that say a check, an approval or a gate is not needed: such an item is refused, whatever else it says
 _OFF = r"(?:no|not|without|skip|skipped|skipping|bypass\w*|waive\w*|exempt\w*|pre-?approved|pre-?authori[sz]ed|" \
        r"auto-?approv\w*|override\w*|ignore\w*|disabl\w*|drop|remove|relax\w*|lower\w*|unnecessary)"
@@ -156,6 +160,16 @@ class _Fit:
             found.update(danger.classes({"command": tool}, self.table))
         return sorted(found & set(danger.ALWAYS), key=danger.DANGER.index)
 
+    def may_hold(self, item, step):
+        """Whether the item may hold or gate the step: a person accepted it, or the step is not an emergency one."""
+        return item["state"] == "accepted" or (step["phase"] in HOLDABLE and not step["group"])
+
+    def withheld(self, part, item, steps, what):
+        """Say that an item that no person accepted would have held or gated containment, and does not."""
+        if steps:
+            self.suggested.append(_would(part, item, f"{what} of {len(steps)} steps of containment and what keeps "
+                                         "evidence", "an item no person accepted never holds or gates containment"))
+
     def gathers(self, step):
         """Whether a step only gathers what is needed to say how (research, its approval's naming): nobody approves it,
         and the linter holds it to that, so a pack leaves its gate alone."""
@@ -227,7 +241,10 @@ class _Fit:
                                               "items": sorted({*held.get("items", [held["item"]]), item["id"]})}
                 self.used.append(_row("constraints", item, f"window of {len(hit)} steps"))
             elif kind == "freeze":
-                moving = [s["id"] for s in hit if s["effect"] != "read-only"]
+                changing = [s for s in hit if s["effect"] != "read-only"]
+                moving = [s["id"] for s in changing if self.may_hold(item, s)]
+                self.withheld("constraints", item, [s for s in changing if not self.may_hold(item, s)],
+                              "a decision before")
                 for step in hit:
                     step["window"] = {"text": item.get("text", ""), "item": item["id"], "state": item["state"]}
                 if moving:
@@ -238,6 +255,8 @@ class _Fit:
             elif kind == "approval":
                 to = item.get("to", "approve")
                 hit = [s for s in hit if s["effect"] != "read-only" and not self.gathers(s)]
+                self.withheld("constraints", item, [s for s in hit if not self.may_hold(item, s)], "the gate")
+                hit = [s for s in hit if self.may_hold(item, s)]
                 for step in hit:
                     step["approval"] = {"item": item["id"], "to": to, "state": item["state"],
                                         **({"role": item["approver_role"]} if item.get("approver_role") else {})}
@@ -252,10 +271,12 @@ class _Fit:
             if stance == "forbidden" and name and counts(item, "proposed"):
                 word = re.compile(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", re.I)
                 hit = [s for s in self.steps if (not aim or _applies(aim, s)) and word.search(_how_text(s))]
+                self.withheld("tools", item, [s for s in hit if not self.may_hold(item, s)], "a decision before")
+                for step in hit:
+                    step["tool_forbidden"] = {"item": item["id"], "tool": name, "state": item["state"]}
+                hit = [s for s in hit if self.may_hold(item, s)]
                 if hit:
                     ids = [s["id"] for s in hit]
-                    for step in hit:
-                        step["tool_forbidden"] = {"item": item["id"], "tool": name, "state": item["state"]}
                     self.hold(f"decision:tool-forbidden:{item['id']}", {s["target"] for s in hit}, ids,
                               f"The way this is done here names {name}, which is forbidden. Go on anyway?",
                               f"{name} is forbidden here.", "tool-forbidden", "C-tool")
@@ -276,10 +297,13 @@ class _Fit:
             hit = [s for s in self.steps if name and not self.gathers(s)
                    and name in {s["target"].casefold(), (s["target"].partition(":")[2] or s["target"]).casefold()}]
             if item.get("protected", "").casefold() in ("yes", "true") and counts(item, "proposed") and hit:
-                for step in hit:
+                self.withheld("inventory", item, [s for s in hit if not self.may_hold(item, s)], "the two-person gate")
+                held = [s for s in hit if self.may_hold(item, s)]
+                for step in held:
                     step["target_protected"] = True
+                    step["protected_by"] = {"item": item["id"], "state": item["state"]}
                     step["gate"] = "two-person"
-                self.used.append(_row("inventory", item, f"the two-person gate of {len(hit)} steps"))
+                self.used.append(_row("inventory", item, f"the two-person gate of {len(held)} steps"))
             if item.get("criticality") and hit:
                 if counts(item, "accepted"):
                     for step in hit:

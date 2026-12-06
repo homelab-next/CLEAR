@@ -1799,6 +1799,41 @@ def _strictness(word):
     return _STRICT.get(word, len(_STRICT)) if isinstance(word, str) else len(_STRICT)
 
 
+# what an item that no person accepted may hold or gate: what eradicates and what restores, never what contains, keeps
+# evidence, opens a channel, looks or verifies
+_HOLDABLE = ("eradicate", "restore")
+_DECISIONS = ("decision:freeze:", "decision:tool-forbidden:")
+
+
+def _held_by_a_person(plan, plain, steps, was):
+    """I52, part of it: containment is never held, delayed or gated by an item that no person accepted. A decision a pack
+    put before a step is before a step of eradication or restoration, or its item is accepted (the plan's own context
+    block says which items were, and every acceptance is a person's); a gate stricter than the plain plan's on any other
+    step is the gate of an accepted item. A freeze or a hold applies to emergency steps only when a person accepted it."""
+    used = plan.get("context", {}).get("used", []) if isinstance(plan.get("context"), dict) else []
+    accepted = {row.get("item") for row in used if isinstance(row, dict) and row.get("state") == "accepted"}
+    out = []
+    had = {(e["from"], e["to"]) for e in plain["edges"]}
+    for edge in plan["edges"]:
+        source = edge["from"] if isinstance(edge["from"], str) else ""
+        if not source.startswith(_DECISIONS) or (edge["from"], edge["to"]) in had \
+                or source.partition(":")[2].partition(":")[2] in accepted:
+            continue
+        step = steps.get(edge["to"])
+        if step is None or step.get("phase") not in _HOLDABLE or step.get("group"):
+            out.append(f"I52 {edge['from']} holds {edge['to']}, and no person accepted what holds it: only a step of "
+                       "eradication or restoration waits for that")
+    for sid in sorted(set(was) & set(steps)):
+        now, before = steps[sid], was[sid]
+        if before.get("phase") in _HOLDABLE or _strictness(now.get("gate")) <= _strictness(before.get("gate")):
+            continue
+        said = [now.get(k) for k in ("approval", "protected_by")]
+        if not any(isinstance(row, dict) and row.get("state") == "accepted" for row in said):
+            out.append(f"I52 {sid}: the gate {now.get('gate')} is stricter than {before.get('gate')}, and no person "
+                       "accepted what raised it: a step of containment is gated only by an accepted item")
+    return out
+
+
 def monotonic(plan, plain):
     """I52: a plan made with a context is at least as strict as the plan made without it, which is built here again and
     never taken from the plan's own context block. Every step, edge, decision, group member and stop condition of the
@@ -1838,6 +1873,7 @@ def monotonic(plan, plain):
             out.append(f"I52 the group {group['id']} lost {', '.join(lost)}")
         if _strictness(now.get("gate")) < _strictness(group.get("gate")):
             out.append(f"I52 the group {group['id']}: the gate {now.get('gate')} is weaker than {group.get('gate')}")
+    out += _held_by_a_person(plan, plain, steps, was)
     stops = plan.get("stop")
     for row in plain.get("stop", []):
         if not isinstance(stops, list) or row not in stops:
