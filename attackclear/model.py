@@ -40,6 +40,9 @@ CAUTIOUS = {q: "no" if q == "backups_clean" else "yes" for q in QUESTIONS}
 ROLES = ("incident-lead", "system-owner", "identity-admin", "network-admin", "cloud-admin", "forensics", "legal",
          "executive")
 SOURCE_KINDS = ("ocsf", "json", "hunt-outcome", "log", "report", "capture", "reference")
+# what a step of a procedure can be that a responder must not be talked into (design 7.7)
+DANGER = ("wipe", "fetch-and-run", "obscured", "weakens-defence", "grants-access", "boot-or-firmware",
+          "outside-subject")
 # the shell a command of a procedure is written for
 SHELLS = ("posix", "cmd", "powershell", "aws", "az", "gcloud", "other")
 STATUSES = ("skeleton", "drafted", "reviewed", "tested", "external")

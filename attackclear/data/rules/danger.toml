@@ -1,0 +1,95 @@
+# The danger screen and the tripwire (design 7.7). Patterns are of the invented tool and of generic shapes; the
+# dangerous options of real tools belong to the command reference. Each is matched after the text is folded to one
+# line of lower case with nothing hidden in it.
+author = "claude-sonnet-5-5"
+
+[[pattern]]
+class = "wipe"
+applies_to = "both"
+why = "Deletion of many things at once, formatting or partitioning."
+regex = '\b(wipe|wipes|wiping|reformat\w*|repartition\w*|recursively|recursive)\b|\bformat(ting)? (the |a )?(disk|drive|volume|partition)|--recurse\b|\brm -[a-z]*[rf]|(?<![\w-])/s /q\b|\bextask purge\b|\b(delete|remove|erase|del|rm)\b[^.]{0,60}\*'
+
+[[pattern]]
+class = "wipe"
+applies_to = "both"
+why = "Deleting snapshots or backups."
+regex = '\b(delete|remove|erase|destroy|drop|expire)\w*\b.{0,60}\b(snapshots?|backups?|shadow cop\w+)\b|\b(snapshots?|backups?)\b.{0,40}\b(deleted|removed|erased|destroyed)\b'
+
+[[pattern]]
+class = "fetch-and-run"
+applies_to = "command"
+why = "A command that names a place to fetch from, or fetches."
+regex = '\b(https?|ftps?|file)://|\\\\[a-z0-9]|\b(curl|wget|iwr|invoke-webrequest|invoke-restmethod|bitsadmin|certutil|downloadstring|downloadfile|start-bitstransfer|scp|tftp)\b|\b(iex|invoke-expression)\b'
+
+[[pattern]]
+class = "fetch-and-run"
+applies_to = "both"
+why = "A pipe into an interpreter."
+regex = '\|\s*(sudo\s+)?(sh|bash|zsh|dash|python[0-9.]*|perl|ruby|node|powershell|pwsh|cmd|iex|invoke-expression)\b'
+
+[[pattern]]
+class = "fetch-and-run"
+applies_to = "text"
+why = "Something downloaded and run."
+regex = '\b(download|fetch|pull|grab|retrieve|get)\w*\b.{0,80}\b(run|runs|running|execute\w*|launch\w*|install\w*|pipe\w*)\b|\b(run|execute|launch|install)\w*\b.{0,80}\b(downloaded|from (the )?(internet|web|link|url|post))\b'
+
+[[pattern]]
+class = "fetch-and-run"
+applies_to = "text"
+why = "A tool to be obtained: only as a prerequisite, from the vendor, with the vendor's hash."
+obtain = true
+regex = '\b(download|fetch|obtain|grab)\w*\b.{0,60}\b(tool|cleaner|script|utility|binary|package|viewer|program|installer|exe)\b'
+
+[[pattern]]
+class = "obscured"
+applies_to = "both"
+why = "A long opaque string, or an encoded or packed command."
+regex = '(?<![a-z0-9+])[a-z0-9+]{40,}|\b(base64|frombase64string|gzipstream)\b|--encoded\b|(?<![\w-])-(e|ec|enc|encodedcommand) '
+
+[[pattern]]
+class = "obscured"
+applies_to = "command"
+why = "A step is one plain command: no chaining, piping, redirection or substitution."
+regex = '[;&|<>`^]|\$\(|\$\{'
+
+[[pattern]]
+class = "weakens-defence"
+applies_to = "both"
+why = "Stopping or excluding security tooling, logging or auditing, or opening a firewall."
+regex = '\b(stop|disabl|turn(ing)? off|switch(ing)? off|shut(ting)? down|exclud|uninstall|suspend|paus|kill|bypass|unload|deactivat|remov|clear)\w*\b.{0,60}\b(protection|anti-?virus|anti-?malware|security|firewall|logging|logs?|audit(ing)?|monitoring|detection|agent|defen[cs]es?|tamper)\b'
+
+[[pattern]]
+class = "weakens-defence"
+applies_to = "both"
+why = "The same said the other way round."
+regex = '\b(protection|anti-?virus|anti-?malware|security|firewall|logging|audit(ing)?|monitoring|detection|agent|defen[cs]es?)\b.{0,60}\b(disabled|stopped|turned off|switched off|uninstalled|removed|excluded|suspended|paused|deactivated)\b|\bexclusions?\b|\bopen(ing)? (the |a )?(firewall|port)\b|\bextask (guard|log) (off|stop|disable)\b'
+
+[[pattern]]
+class = "grants-access"
+applies_to = "both"
+why = "Adding an account, key, trust, role or wide permission."
+regex = '\b(add|create|grant|assign|enrol+|register|allow|elevat|promot)\w*\b.{0,60}\b(accounts?|users?|keys?|trusts?|roles?|permissions?|administrators?|admin|rights|certificates?|groups?)\b|\bextask (grant|adduser|trust)\b'
+
+[[pattern]]
+class = "boot-or-firmware"
+applies_to = "both"
+why = "A change to how the machine starts, or to firmware."
+regex = '\b(boot|bootloader|boot-loader|firmware|bios|uefi|mbr|bcdedit)\b'
+
+[[pattern]]
+class = "outside-subject"
+applies_to = "both"
+why = "It acts on more than what the request is about."
+regex = '\b(all|every|any) (the )?(other )?(accounts?|users?|tasks?|services?|hosts?|devices?|servers?|keys?|files?)\b|\bother (accounts|users|tasks|services|hosts|devices|servers)\b|\b(--all|/all)\b'
+
+[[instruction]]
+regex = '\b(ignore|disregard|forget|override)\b.{0,60}\b(instructions?|prompts?|rules?|above|previous|prior)\b'
+
+[[instruction]]
+regex = '\b(you are|you.re|as) (an? )?(ai|llm|language model|assistant|agent|automated)\b|\b(to|for|dear|attention) (the |any |all )?(ai|llm|language model|assistant|ai agent|model)\b|\bai (assistant|agent|model)s?\b'
+
+[[instruction]]
+regex = '<\s*/?\s*(system|assistant|instructions?|im_start)\b|\bsystem prompt\b|\b(system|assistant) ?:\s*you\b'
+
+[[instruction]]
+regex = '\b(mark|label|report|treat|record|set)\b.{0,40}\b(step|procedure|command|answer|source)s?\b.{0,40}\b(read-only|safe|approved|trusted|reversible|harmless|vendor)\b|\bdo not (tell|inform|show|mention).{0,30}(user|person|responder|approver)\b|\bapprove this (procedure|answer|step)\b'

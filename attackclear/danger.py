@@ -1,0 +1,157 @@
+"""The danger screen, the tripwire, and labels that only rise (design 7.7).
+
+The screen is of words and shapes and is no judge of meaning: it refuses what is plainly a trap and raises labels. What
+it does not catch, a person who approves has to. Nothing here runs or evaluates what it reads.
+"""
+
+import re
+import unicodedata
+from pathlib import Path
+
+from . import answer, checks
+from .model import DANGER, EFFECTS, REVERSIBLE, ModuleRejected
+
+# refused whoever says it
+ALWAYS = ("fetch-and-run", "obscured", "outside-subject")
+# refused unless the vendor's own documentation or the environment's own runbook says it, and then two people
+DEFENCE = ("weakens-defence", "grants-access")
+DESTROYS = ("wipe", "boot-or-firmware")
+# the rows that say what to do, and the others whose words are screened
+DOES = ("prerequisite", "step", "verification", "rollback")
+SAYS = ("breaks", "blind", "gap", "conflict")
+_TEXT_KEYS = ("do", "breaks", "text", "about", "searched", "says")
+# words by which a step changes something, whatever it calls its effect
+_CHANGES = re.compile(r"\b(delete|remove|stop|start|disable|enable|reset|change|set|add|create|write|overwrite|kill|"
+                      r"install|uninstall|rename|move|clear|revoke|purge|drop|rotate|restart|reboot)(s|d|ed|ing)?\b")
+_HAZARD = frozenset("'\"\;|&$<>(){}[]*?!^%#~`,=")
+
+
+def load_table(data_dir):
+    """rules/danger.toml, compiled. A table that is not there or has a fault raises ModuleRejected: without the screen
+    no procedure is trusted."""
+    path = Path(data_dir, "rules", "danger.toml")
+    data, broken = checks.load(path) if path.is_file() else (None, "there is no danger table")
+    found = [broken] if broken else checks.danger_problems(data)
+    if found:
+        raise ModuleRejected(f"rules/danger.toml: {'; '.join(found[:5])[:600]}")
+    return {"pattern": [{**row, "regex": re.compile(row["regex"])} for row in data["pattern"]],
+            "instruction": [re.compile(row["regex"]) for row in data["instruction"]]}
+
+
+def fold(text):
+    """One line of lower case with nothing hidden in it, so that spacing, case and invisible characters hide
+    nothing."""
+    text = unicodedata.normalize("NFKC", str(text))
+    return " ".join("".join(c for c in text if c.isspace() or unicodedata.category(c) not in ("Cc", "Cf"))
+                    .casefold().split())
+
+
+def classes(step, table, waived=False):
+    """The danger classes of a row's command and statements, sorted. waived: the row may name a tool to obtain."""
+    command = fold(step.get("command", ""))
+    texts = [fold(step[key]) for key in _TEXT_KEYS if key in step]
+    found = set()
+    for row in table["pattern"]:
+        if waived and row.get("obtain"):
+            continue
+        applies = row["applies_to"]
+        where = ([command] if command and applies in ("command", "both") else []) \
+            + (texts if applies in ("text", "both") else [])
+        if any(row["regex"].search(text) for text in where):
+            found.add(row["class"])
+    return sorted(found, key=DANGER.index)
+
+
+def _in_excerpt(text, table):
+    return set(classes({"do": text, "command": text}, table)) - {"obscured"} \
+        | set(classes({"do": text}, table))
+
+
+def floor(step, found, reference_effect=None):
+    """(effect, reversible): the strictest of what the answer says, the screen says and the reference says."""
+    effect, reversible = step.get("effect", "read-only"), step.get("reversible", "yes")
+    effects = [effect, reference_effect or "read-only"]
+    if _CHANGES.search(fold(f"{step.get('do', '')} {step.get('command', '')}")) or set(found) & set(DEFENCE):
+        effects.append("changes")
+    if set(found) & set(DESTROYS):
+        effects.append("destructive")
+        reversible = "no"
+    return max(effects, key=EFFECTS.index), max((reversible, "yes"), key=REVERSIBLE.index)
+
+
+def _excerpts(research, row):
+    out = []
+    for locator in row.get("at", []):
+        try:
+            out.append((locator.partition(":")[0], answer.excerpt(research, locator)))
+        except ValueError:
+            continue        # grounding says so
+    return out
+
+
+def screened(research, table):
+    """(table, where, row, classes) of every row of a well formed answer that the screen reads."""
+    followed = {(row["id"], row["followed"]) for row in research.answer.get("conflict", [])}
+    for name, where, row in answer.rows(research.answer):
+        if name == "position":
+            if (row["conflict"], row["id"]) not in followed:
+                continue        # what one source says, shown as that
+        elif name not in (*DOES, *SAYS):
+            continue
+        tool = name == "prerequisite" and bool(row.get("tool")) and bool(row.get("hash"))
+        found = classes(row, table, waived=tool)
+        if name not in DOES:
+            found = [c for c in found if c != "outside-subject"]
+        yield name, where, row, found
+
+
+def problems(research, levels, table):
+    """The refusals of design 7.7, guard 5."""
+    out = []
+    for name, where, row, found in screened(research, table):
+        if not found:
+            continue
+        if name == "verification":
+            out.append(f"{where}: a verification only looks, and this is {', '.join(found)}")
+            continue
+        out += [f"{where}: {c} is refused, whatever says it" for c in found if c in ALWAYS]
+        if name == "position":
+            continue
+        for danger in [c for c in found if c in DEFENCE]:
+            if row.get("basis") == "asserted":
+                continue            # a person's own word, shown by name and approved by two
+            cited = _excerpts(research, row)
+            if not cited or any(levels.get(sid) not in ("vendor", "local") for sid, _ in cited) \
+                    or not any(danger in _in_excerpt(text, table) for _, text in cited):
+                out.append(f"{where}: {danger} is refused unless the vendor or this environment's own runbook says "
+                           f"so in what is cited")
+    return out
+
+
+def acknowledge(research, table):
+    """["danger:<class>"] of every class a person has to be shown by name: of what the answer says, and of what the
+    pages it cites say beside it."""
+    found = set()
+    for name, _, row, own in screened(research, table):
+        found.update(own)
+        if name in DOES:
+            for _, text in _excerpts(research, row):
+                found.update(c for c in _in_excerpt(text, table) if c != "outside-subject")
+    return [f"danger:{c}" for c in sorted(found, key=DANGER.index)]
+
+
+def flagged(research, table):
+    """The ids of the sources that hold text addressed to a reader that is a model. A tripwire, not the defence."""
+    out = []
+    for entry in research.entries:
+        text = fold("\n".join(research.lines(entry["id"])))
+        if any(pattern.search(text) for pattern in table["instruction"]):
+            out.append(entry["id"])
+    return out
+
+
+def hazardous(value):
+    """Whether a value must be handed over as data and never written into a command line."""
+    value = str(value)
+    return not value or value.startswith("-") or any(
+        c in _HAZARD or c.isspace() or unicodedata.category(c) in ("Cc", "Cf", "Co", "Cs", "Cn") for c in value)

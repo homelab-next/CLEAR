@@ -5,7 +5,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from .model import (ANSWERS, CLASSES, DEVICE_FUNCTIONS, DOMAINS, EFFECTS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS,
+from .model import (ANSWERS, CLASSES, DANGER, DEVICE_FUNCTIONS, DOMAINS, EFFECTS, ENTITY_KINDS, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS,
                     PHASES, PROTECTED_KINDS, QUESTIONS, REVERSIBLE,
                     ROLES, STRATEGIES, TRUST, USER_TYPES, is_external, load_attack, same)
 
@@ -506,6 +506,9 @@ _PLACEHOLDER = re.compile(r"[a-z][a-z_]{1,39}")
 SOURCES = "sources"
 HOST_LEVELS = ("vendor", "authority", "established", "community")
 _SUFFIX = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}")
+# the danger screen and the tripwire (design 7.7)
+DANGER_TABLE = "danger"
+APPLIES_TO = ("command", "text", "both")
 RULE_KINDS = ("before", "together", "gate")
 # procedure: the first step is on the procedure the then step needs
 RELATE = ("same", "incident", "procedure", *FINDING_RELATIONS)
@@ -790,6 +793,31 @@ def sources_problems(data):
     return out
 
 
+def danger_problems(data):
+    out = []
+    _unknown(data, ("author", "pattern", "instruction"), "", out)
+    for name, required, optional in (("pattern", ("class", "regex", "why", "applies_to"), ("obtain",)),
+                                     ("instruction", ("regex",), ())):
+        rows = data.get(name)
+        if not isinstance(rows, list) or not rows or not all(isinstance(row, dict) for row in rows):
+            out.append(f"{name} is a list of tables")
+            continue
+        for number, row in enumerate(rows, 1):
+            where = f"{name} {number}"
+            out += [f"{where}: needs {key}" for key in required if not isinstance(row.get(key), str) or not row[key]]
+            out += [f"{where}: unknown key {key!r}" for key in row if key not in (*required, *optional)]
+            try:
+                re.compile(str(row.get("regex", "")))
+            except (re.error, RecursionError):
+                out.append(f"{where}: regex does not compile")
+            if name == "pattern" and (row.get("class") not in DANGER or row.get("applies_to") not in APPLIES_TO):
+                out.append(f"{where}: class or applies_to is none of them")
+    if not out:
+        missing = sorted(set(DANGER) - {row["class"] for row in data["pattern"]})
+        out += [f"no pattern for the class {name}" for name in missing]
+    return out
+
+
 def research_rules_problems(data_dir):
     """"rules/research.toml: <problem>" for each fault of it; an absent file has none."""
     path = Path(data_dir, "rules", f"{RESEARCH}.toml")
@@ -809,7 +837,8 @@ def rules_problems(data_dir, actions):
                    "questions": _question_problems}
     problems_of[RESEARCH] = _research_problems
     problems_of[SOURCES] = sources_problems
-    out = _folder(data_dir, "rules", (*RULE_FILES, RESEARCH, SOURCES), "not a rules file",
+    problems_of[DANGER_TABLE] = danger_problems
+    out = _folder(data_dir, "rules", (*RULE_FILES, RESEARCH, SOURCES, DANGER_TABLE), "not a rules file",
                   lambda name, data: problems_of[name](data) + _denied(data))
     order, _ = load(data_dir / "rules" / "order.toml") if (data_dir / "rules" / "order.toml").is_file() else ({}, None)
     path = data_dir / "rules" / "questions.toml"
