@@ -28,7 +28,7 @@ own). It is named by `--context DIR` or by the environment variable `FAMILY_PRIV
 private-folder/
   context.toml  sources/  acceptances.toml     the shared top level: the pack, read by every library
   clear/                                       CLEAR's own: what it reads, below
-  hunt/  strat2task/  harden/  assess/ ...     each library's own subfolder, read by that library only
+  hunt/  strat2task/  harden/  assess/ (planned) ...     each library's own subfolder, read by that library only
 ```
 
 A library reads the shared top level and its own subfolder, and nothing else. It never writes into the folder; the

@@ -2,6 +2,8 @@
 
 Turns an incident into an ordered response plan. It takes no action: a person, CASE or another executor does.
 
+CLEAR is a public library; owner-specific data lives in a separate private overlay (`FAMILY_PRIVATE_DIR` / `--context`).
+
 > Status: built through the scenarios and the library of approved procedures; not yet safe to give real approvers
 > (see "Status" below). See `docs/design.md`, `docs/plan.md`, `docs/decisions.md` and `docs/testing.md`.
 

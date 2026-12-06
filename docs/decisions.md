@@ -2,7 +2,7 @@
 
 Dated 2026-12-05.
 
-- Package `attackclear`, command `clearplan`. Licence Apache-2.0. Private repository to start.
+- Package `attackclear`, command `clearplan`. Licence Apache-2.0. Public library; owner-specific data lives in a separate private overlay (`FAMILY_PRIVATE_DIR` / `--context`).
 - The ordering rules R01–R23 are approved, with these changes:
   - **R12:** a small incident (one machine, no sign of spread, no identity involvement) lets the incident lead settle scope in
     one step. A hunt result showing spread reopens it.

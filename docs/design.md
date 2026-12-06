@@ -8,7 +8,7 @@ an identity plane with no foothold), section 7 (research) and section 8 (the com
 ## Intent
 
 CLEAR turns what is known about an intrusion into an **ordered response plan**. It is the second of four libraries:
-HUNT finds it, CLEAR plans its removal, HARDEN closes the route, ASSESS checks the result. CLEAR **takes no action**.
+HUNT finds it, CLEAR plans its removal, HARDEN closes the route, ASSESS (planned, not yet built) checks the result. CLEAR **takes no action**.
 An executor (CASE, another agent framework, or a person) carries the plan out and asks people for approval.
 
 Two things are hard and are the whole design:
@@ -590,7 +590,7 @@ agent graphs and SOAR playbooks all take; `get`, `plan`, `lint` and `next` are f
   spot of a response).
 - **To HARDEN:** per mitigation ID, the techniques that used the weakness, where, the finding that shows it, and the
   **temporary measures still in force** (blocks, disabled accounts, isolation) that someone must make permanent or lift.
-- **To ASSESS:** every verification claim as a re-testable statement ("no scheduled task named X on host H";
+- **To ASSESS (planned):** every verification claim as a re-testable statement ("no scheduled task named X on host H";
   "account A cannot sign in with a credential issued before T"), techniques that were found with no alert of their
   own, and the monitoring period with its exit criteria.
 
@@ -667,7 +667,7 @@ data loss; directory controller compromise; a hunt outcome alone, low confidence
 | **Incident data leaks through research** | 7.3: the request is built from a closed list of fields and checked against every identity value and candidate of the incident; promotion to a library runs the same check; uses are recorded without an incident id |
 | **A procedure for one version is run on another** | the key holds product and version; `applies` must be cited; commands are validated per target OS family and version (8.5) |
 | **Private data reaches the public folder** | records, bundles, plans and bindings live outside it; the hygiene test; scenarios are invented |
-| **The closure is premature** | R15, R16; monitoring with exit criteria; the ASSESS handover |
+| **The closure is premature** | R15, R16; monitoring with exit criteria; the ASSESS (planned) handover |
 
 ---
 
@@ -1279,7 +1279,7 @@ The executor returns three captures. From `docs.example.com` (listed as the vend
 **Handover.** HUNT: the six locate items with hosts, accounts and the window from 10:12 UTC. HARDEN: M1026
 (an administrative account signing in to a workstation), M1043 (credential access protection on workstations),
 M1035 and M1042 (remote desktop to a file server from a workstation), M1028 (who may create scheduled tasks); and
-the temporary block on the endpoint. ASSESS: the three verification claims; T1003.001 was found by a hunt and not by
+the temporary block on the endpoint. ASSESS (planned): the three verification claims; T1003.001 was found by a hunt and not by
 any alert; monitoring exit criteria.
 
 ---

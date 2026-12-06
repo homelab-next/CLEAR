@@ -29,7 +29,7 @@ attackclear/data/bindings/ocsf.toml and the OCSF names in the documents are even
 Cybersecurity Schema Framework (OCSF), https://github.com/ocsf/ocsf-schema (Apache-2.0).
 
 What CLEAR itself includes: its own code, the response, action, rule and scenario text it wrote, and the ATT&CK text
-above. It cites NIST SP 800-61r3 and NIST CSF 2.0 by identifier (US Government works, not copyrighted). No text of the
+above. It cites NIST SP 800-61r3 by identifier (a US Government work, not copyrighted). No text of the
 sources below is committed.
 
 The optional command reference (tools/refcache/) is built on the user's machine from these sources, pinned by commit in
