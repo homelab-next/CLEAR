@@ -455,7 +455,7 @@
   "code": 0,
   "n": 69009,
   "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "stdout_sha256": "595519a7d980680e29b2e98c229989d8e33c73142e5c5fc3aa2a40f15630a198"
+  "stdout_sha256": "31f36d92a8eda915358fd691c1a42697945d2623510b3eefdf11936fbd1ae7e6"
  },
  "plan-web-shell-data-loss-json": {
   "argv": [
@@ -467,7 +467,7 @@
   "code": 0,
   "n": 64672,
   "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "stdout_sha256": "31133002f4c5c4aa0284cb3de288c724339a2ab415d88c5253dce365b4302a96"
+  "stdout_sha256": "20c9447917516c57ae98124b9de63c1187505edb76b52066a9ac42e761ad8e22"
  },
  "plan-web-shell-data-loss-md": {
   "argv": [
@@ -480,7 +480,7 @@
   "code": 0,
   "n": 38379,
   "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "stdout_sha256": "d10c984d8ce5e9b7e26f9a0c8b133f01b24824eb1c9d89d9efd6aa9f25244bf9"
+  "stdout_sha256": "883ede93ebbc6afac6913b1843d326d6fc5261b535ca4b8d5e6fc7c91980ece3"
  },
  "record-check-contradictory-report": {
   "argv": [
