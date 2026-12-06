@@ -112,25 +112,25 @@ def _cited(research, row):
     return found
 
 
-def _bears(spans, command, words):
+def _bears(spans, command, words, budget):
     text = "\n".join(line for lines in spans for line in lines)
-    return (command is None or any(answer.command_in(command, lines) for lines in spans)) \
+    return (command is None or any(answer.command_in(command, lines, budget) for lines in spans)) \
         and all(answer.holds_word(text, word) for word in words)
 
 
-def _enough(research, cited, found, need, command, words):
+def _enough(research, cited, found, need, command, words, budget):
     """Whether what a row says is borne out by sources of the level it needs. A weaker source cited beside a strong one
     carries nothing: the command and every detail have to be in the strong ones."""
     if RANK[need] <= RANK["community"]:
         return any(found.get(sid, "refused") != "refused" for sid in cited)
     strong = [span for sid, spans in cited.items() if found.get(sid) in STRONG for span in spans]
-    if strong and _bears(strong, command, words):
+    if strong and _bears(strong, command, words, budget):
         return True
     if RANK[need] > RANK["established"]:
         return False
     # two publishers on two hosts, each of which says it alike
     alike = [research.provenance[sid] for sid, spans in cited.items()
-             if found.get(sid) == "established" and _bears(spans, command, words)]
+             if found.get(sid) == "established" and _bears(spans, command, words, budget)]
     return any(host(a) != host(b) and a.get("publisher", "").casefold() != b.get("publisher", "").casefold()
                for a in alike for b in alike)
 
@@ -157,7 +157,7 @@ def problems(research, request_, table, least, floors=None):
     """Why the sources of a well formed answer do not carry it. floors: {step n: (effect, reversible)} as the danger
     screen raised them."""
     found = levels(research, table, vendors(request_))
-    out = []
+    out, budget = [], [answer.WORK]
     for name, where, row in answer.rows(research.answer):
         if name in ("conflict", "gap") or row.get("basis") == "asserted":
             continue
@@ -176,7 +176,9 @@ def problems(research, request_, table, least, floors=None):
             continue
         need = need_of(request_, name, row, least, (floors or {}).get(row.get("n")))
         words = [w for key in answer.PROSE if key in row for w in answer.technical(row[key])]
-        if not _enough(research, cited, found, need, row.get("command"), words):
+        if not _enough(research, cited, found, need, row.get("command"), words, budget):
             levels_cited = ", ".join(f"{sid} {found.get(sid, 'refused')}" for sid in sorted(cited))
             out.append(f"{where}: needs a source of level {need} that bears it out; cited: {levels_cited}")
+    if budget[0] < 0:
+        out.append("matching work over its bound: too many commands, places and long lines to match them all")
     return out

@@ -82,7 +82,17 @@ _CONFUSABLE = str.maketrans({
     "ρ": "p", "τ": "t", "κ": "k", "χ": "x", "υ": "u", "ε": "e", "ℓ": "l"})
 
 
-def _in_excerpt(text, table):
+def _in_excerpt(text, table, seen=None):
+    """The classes of what a cited page says. seen: {text: classes} of one pass, since rows cite the same places."""
+    if seen is not None and text in seen:
+        return seen[text]
+    found = _screened_excerpt(text, table)
+    if seen is not None:
+        seen[text] = found
+    return found
+
+
+def _screened_excerpt(text, table):
     text = unicodedata.normalize("NFKC", str(text)).translate(_CONFUSABLE)
     return set(classes({"do": text, "command": text}, table)) - {"obscured"} \
         | set(classes({"do": text}, table))
@@ -134,7 +144,7 @@ def screened(research, table):
 
 def problems(research, levels, table):
     """The refusals of design 7.7, guard 5."""
-    out = []
+    out, seen = [], {}
     for name, where, row, found in screened(research, table):
         if name == "verification" and row.get("command") and not recognised(row["command"], table):
             out.append(f"{where}: a verification only looks, and this command is not recognised as only looking")
@@ -151,7 +161,7 @@ def problems(research, levels, table):
                 continue            # a person's own word, shown by name and approved by two
             cited = _excerpts(research, row)
             if not cited or any(levels.get(sid) not in ("vendor", "local") for sid, _ in cited) \
-                    or not any(danger in _in_excerpt(text, table) for _, text in cited):
+                    or not any(danger in _in_excerpt(text, table, seen) for _, text in cited):
                 out.append(f"{where}: {danger} is refused unless the vendor or this environment's own runbook says "
                            f"so in what is cited")
     return out
@@ -160,12 +170,12 @@ def problems(research, levels, table):
 def acknowledge(research, table):
     """["danger:<class>"] of every class a person has to be shown by name: of what the answer says, and of what the
     pages it cites say beside it."""
-    found = set()
+    found, seen = set(), {}
     for name, _, row, own in screened(research, table):
         found.update(own)
         if name in DOES:
             for _, text in _excerpts(research, row):
-                found.update(c for c in _in_excerpt(text, table) if c != "outside-subject")
+                found.update(c for c in _in_excerpt(text, table, seen) if c != "outside-subject")
     return [f"danger:{c}" for c in sorted(found, key=DANGER.index)]
 
 

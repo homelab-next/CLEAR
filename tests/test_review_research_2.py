@@ -2,11 +2,14 @@
 A command that is not positively recognised as read-only is never read-only."""
 
 import copy
+import time
+import tomllib
 import unittest
 
 import researching
 import test_plan_research as planned
-from attackclear import danger
+import test_scenario_unknown_removal as scenario
+from attackclear import answer, danger, tomlout
 from attackclear.library import Library
 
 # R13: commands the deny-list screen of the first fix let through as read-only
@@ -101,6 +104,50 @@ class InThePlan(planned.Base):
     def test_a_verification_that_is_not_recognised_is_refused(self):
         self.put(lambda a: a["verification"][0].update(command="ipconfig /all"))
         self.assertEqual(self.entry(self.build())["state"], "refused")
+
+
+class OneBudgetForAPlan(scenario.Base):
+    """N2 (R14): 60 rows of each kind, each citing 60 places of 800 lines of colons, cost 187 s of matching."""
+
+    def test_the_budget_is_shared_and_spent(self):
+        budget = [10]
+        lines = ["x " + "a" * 40 + " y"] * 5
+        self.assertFalse(answer.command_in("x {device} z", lines, budget))
+        self.assertLess(budget[0], 0)
+        self.assertFalse(answer.command_in("x {device} y", ["x a y"], budget))     # spent: nothing matches any more
+
+    def test_a_row_cites_twelve_places_at_most(self):
+        found = tomllib.loads(self.answer_path().read_text())
+        found["step"][0]["at"] = [f"S1:L{n}" for n in range(1, 14)]
+        self.assertTrue([p for p in answer.format_problems(found, self.asked()) if "13 places" in p])
+
+    def asked(self):
+        from attackclear import request
+        return next(iter(self.requests().values()))
+
+    def requests(self):
+        asked = {}
+        self.planned(requests=asked)
+        return asked
+
+    def test_a_folder_of_sixty_by_sixty_plans_at_once_and_still_contains(self):
+        out = self.folder / "research" / self.rid
+        page = self.folder.parent / "colons.txt"
+        page.write_text("\n".join(":" * 1199 for _ in range(800)) + "\n")
+        answer.capture(out, page, "https://forum.example.org/t/9", "2026-03-11T08:20:00Z", "researcher-one")
+        found = tomllib.loads(self.answer_path().read_text())
+        at = [f"S4:L{i + 1}" for i in range(12)]
+        row = {"command": "{persistence_name} x", "shell": "posix", "at": at}
+        found["step"] = [dict(row, n=i + 1, do="Delete the web file.", effect="changes", reversible="yes")
+                         for i in range(60)]
+        found["verification"] = [dict(row, text="Nothing is listed.") for _ in range(60)]
+        found["rollback"] = [dict(row, of=1, text="Restore the file.") for _ in range(60)]
+        self.answer_path().write_text(tomlout.dumps(found))
+        began = time.monotonic()
+        made = self.planned()
+        self.assertLess(time.monotonic() - began, 10)
+        self.assertEqual(next(r for r in made["research"] if r["key"] == scenario.KEY)["state"], "refused")
+        self.assertTrue(any(s["id"].startswith(("contain", "isolate")) for s in made["steps"]))
 
 
 if __name__ == "__main__":

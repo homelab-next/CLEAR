@@ -284,6 +284,8 @@ def _value_problems(where, key, value):
     if key in LISTS:
         if not isinstance(value, list) or len(value) > MAX_STEPS or not all(isinstance(v, str) for v in value):
             return [f"{where}: {key} is a list of text"]
+        if key == "at" and len(value) > MAX_AT:
+            return [f"{where}: at names {len(value)} places, and {MAX_AT} are the most a row cites"]
         return [p for item in value for p in _value_problems(where, f"{key} entry", item)]
     cap = COMMAND if key == "command" else TEXT
     if not isinstance(value, str) or not value.strip():
@@ -488,8 +490,11 @@ _TAIL = re.compile(r"""(?=$|[\s`'")]|[.,:;](?:\s|$))(?![ \t]+(?:-|/|\||>|<|;|&))
 _HEAD = r"""(?<![^\s`'"(:])"""
 # a command holds at most this many placeholders, and no two of them with nothing but value characters between
 MAX_PLACEHOLDERS = 6
-# the steps one match may take before it is given up as no match: a line cannot make this program wait
-_WORK = 200_000
+# the steps that all the matching of one pass over one answer may take, shared by every command, line and row of it,
+# before it is given up: a folder cannot make this program wait, however many rows and places it has
+WORK = 2_000_000
+# the places one row may cite
+MAX_AT = 12
 
 
 def _norm(text):
@@ -572,6 +577,7 @@ def _holds(line, pieces, budget):
     """Whether one line holds the pieces in order with a value between each; the positions reached are kept as a set,
     so that the work is that of the line's length times the pieces, and never of the ways to divide it."""
     reached = set()
+    budget[0] -= len(line)
     for start in range(len(line)):
         if (found := pieces[0].match(line, start)) is not None:
             reached.add(found.end())
@@ -590,15 +596,15 @@ def _holds(line, pieces, budget):
     return any(_TAIL.match(line, end) for end in reached)
 
 
-def command_in(command, lines):
+def command_in(command, lines, budget=None):
     """Whether one line holds this command: every piece in order, each placeholder standing for one value, nothing of a
-    longer word cut away, and no option, redirect or further command left off its end. The work is bounded: a line that
-    would take longer is no match."""
+    longer word cut away, and no option, redirect or further command left off its end. The work is bounded: what would
+    take longer is no match. budget: [steps left], shared by the caller's whole pass; below 0 it is spent."""
     pieces = PLACEHOLDER.split(command.strip())[::2]
     parts = [re.compile(r"[ \t]+".join(re.escape(word) for word in re.split(r"[ \t]+", piece))) for piece in pieces]
     parts[0] = re.compile(_HEAD + parts[0].pattern)
-    budget = [_WORK]
-    return any(_holds(line, parts, budget) for line in lines)
+    budget = [WORK] if budget is None else budget
+    return any(budget[0] >= 0 and _holds(line, parts, budget) for line in lines)
 
 
 def rows(answer):
@@ -630,7 +636,7 @@ def _same_name(one, other):
         == re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", str(other)).casefold())
 
 
-def _row_grounding(research, request_, table, where, row, out):
+def _row_grounding(research, request_, table, where, row, out, budget):
     asserted = table == "step" and row.get("basis") == "asserted"
     if asserted and _same_name(row["by"], research.answer["researcher"]):
         out.append(f"{where}: the researcher asserts nothing: a step no source gives is a person's own")
@@ -647,7 +653,7 @@ def _row_grounding(research, request_, table, where, row, out):
         if unknown := sorted(set(PLACEHOLDER.findall(command)) - set(request_["placeholders"])):
             out.append(f"{where}: command uses {', '.join('{' + n + '}' for n in unknown)}, which the request does "
                        f"not name")
-        elif not asserted and not any(command_in(command, lines) for lines in cited):
+        elif not asserted and not any(command_in(command, lines, budget) for lines in cited):
             out.append(f"{where}: command is in no span it cites, as it is written")
     if asserted:
         return
@@ -748,9 +754,12 @@ def grounding_problems(research, request_, record=None, bundle=None, limits=None
     out = format_problems(research.answer, request_) + provenance_problems(research)
     if out:
         return out
+    budget = [WORK]
     for table, where, row in rows(research.answer):
         if table != "gap" and table != "conflict":
-            _row_grounding(research, request_, table, where, row, out)
+            _row_grounding(research, request_, table, where, row, out, budget)
+    if budget[0] < 0:
+        return out + ["grounding work over its bound: too many commands, places and long lines to match them all"]
     _applies(research, request_, out)
     _completeness(research.answer, out)
     if record is not None:
