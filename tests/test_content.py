@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 import randomrecords
+import scenarios
 from attackclear import checks, derive, lint, plan, record, render, rules, status
 from attackclear.library import DATA, Library
 from attackclear.model import (CLASSES, FINDING_RELATIONS, FINDING_STATES, PERSISTENCE_KINDS, QUESTIONS, ModuleRejected,
@@ -363,6 +364,30 @@ class TheTraps(Shipped):
                 self.assertIn("preserve-incident-logs@incident", ancestors(found, removal))
 
 
+class Research(Shipped):
+    """R24 and the research actions, as shipped."""
+
+    def test_every_kind_is_planned_with_research(self):
+        found = self.of(every_kind(active_harm="yes", identity_plane_compromised="no"))
+        self.assertEqual(found["incomplete"], [])
+        self.assertTrue(found["research"])
+        for entry in found["research"]:
+            self.assertEqual(entry["refused"], [], entry["key"])
+            for sid in entry["steps"]:
+                self.assertIn(f"approve-procedure@procedure:{entry['key']}", ancestors(found, sid), sid)
+
+    def test_the_synthetic_stack_has_a_runbook_for_the_rebuild(self):
+        binding = self.library.binding("synthetic-stack")
+        self.assertIn("runbook", binding["action"]["rebuild-host"])
+        data = scenarios.read(DATA / "scenarios" / "phished-workstation")[0]
+        found = plan.build(record.Record(data), self.library, "synthetic-stack")
+        rebuilds = [s for s in steps(found).values() if s["action"] == "rebuild-host"]
+        self.assertTrue(rebuilds)
+        for step in rebuilds:
+            self.assertEqual(set(step["procedure"]), {"runbook"})
+        self.assertFalse([r for r in found["research"] if r["key"].startswith("rebuild-host/")])
+
+
 class ALargeIncident(Shipped):
     """A group is one node to go through and one to leave by: the plan grows with the incident, not with its square."""
 
@@ -396,7 +421,7 @@ class RandomRecords(Shipped):
 
     def test_none_refused_none_incomplete_but_the_named_case(self):
         self.loaded()
-        planned, wrong, named = 0, [], 0
+        planned, wrong, named, researched = 0, [], 0, 0
         for seed in range(self.COUNT):
             data = randomrecords.valid(seed, self.library)
             if data is None:
@@ -408,6 +433,8 @@ class RandomRecords(Shipped):
                 wrong.append((seed, str(error).splitlines()[:2]))
                 continue
             planned += 1
+            researched += bool(found["research"])
+            wrong += [(seed, line) for line in self.research_order(found)]
             expected = self.unplaced(made)
             rows = {(r["target"], lack) for r in found["incomplete"] for lack in r["lacks"]}
             named += bool(expected)
@@ -419,6 +446,38 @@ class RandomRecords(Shipped):
         self.assertEqual(wrong[:8], [], f"{len(wrong)} of {planned}")
         self.assertGreater(planned, self.COUNT * 0.9)
         self.assertGreater(named, 0)
+        self.assertGreater(researched, self.COUNT * 0.3)
+
+    def research_order(self, found):
+        """R24 and design 7.9, judged from the edges alone: every removal, rebuild, reset and restore has an approval
+        before it and research before that; nothing that contains, keeps or looks has either."""
+        before = {}
+        for edge in found["edges"]:
+            before.setdefault(edge["to"], []).append(edge["from"])
+        memo = {}
+
+        def above(node):
+            if node not in memo:
+                seen, waiting = set(), [node]
+                while waiting:
+                    for other in before.get(waiting.pop(), ()):
+                        if other not in seen:
+                            seen.add(other)
+                            waiting.append(other)
+                memo[node] = {n.partition("@")[0] for n in seen}
+            return memo[node]
+
+        out = []
+        for step in found["steps"]:
+            classes = set(self.library.actions[step["action"]].classes)
+            pair = {"research-procedure", "approve-procedure"}
+            if classes & {"remove", "rebuild", "credential-reset", "second-reset", "restore"}:
+                if not pair <= above(step["id"]):
+                    out.append(f"{step['id']} does not wait for research and approval")
+            if classes & {"contain", "preserve-volatile", "preserve-durable", "preserve-logs", "responder-access",
+                          "confirm-record", "locate", "lockout-check"} and pair & above(step["id"]):
+                out.append(f"{step['id']} waits for research")
+        return out
 
 
 if __name__ == "__main__":

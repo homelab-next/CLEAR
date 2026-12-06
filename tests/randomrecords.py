@@ -4,7 +4,8 @@ contradictions, protected accounts. For holding the shipped content to "never re
 import random
 
 from attackclear import record
-from attackclear.model import (DEVICE_FUNCTIONS, FINDING_STATES, PERSISTENCE_KINDS, QUESTIONS, STANDINGS, USER_TYPES)
+from attackclear.model import (DEVICE_FUNCTIONS, FINDING_STATES, PERSISTENCE_KINDS, PRODUCT_ROLES, QUESTIONS, STANDINGS,
+                               USER_TYPES)
 
 BY = {"basis": "asserted", "by": "a"}
 USERS = ("m.ortiz", "adm.kline", "svc-backup", "root.lee", "k.ng")
@@ -105,6 +106,8 @@ def made(seed, techniques=TECHNIQUES, actions=()):
     if answers.get("active_harm") != "yes" and rng.random() < 0.1:
         data.update(strategy="scope-first", strategy_by="a", strategy_why="Wide and quiet.")
 
+    _facts(random.Random(seed + 1_000_003), data, devices, ids(devices + users + persistence + files + resources))
+
     kinds = {eid: name for name, rows_ in tables.items() for eid in ids(rows_)}
     done = []
     for name, target in (rng.sample(list(actions), min(len(actions), 4)) if rng.random() < 0.15 else ()):
@@ -114,6 +117,27 @@ def made(seed, techniques=TECHNIQUES, actions=()):
     if done:
         data["done"] = done
     return data
+
+
+def _facts(rng, data, devices, about):
+    """What research is built from, by a chance of its own so that the rest of a record stays what it was: operating
+    systems, and products, some of them named after something of the incident."""
+    for row in devices:
+        if rng.random() < 0.6:
+            row.update(os_type=rng.choice(("Windows", "Linux")), os_name=rng.choice(("ExampleOS", row.get("hostname")
+                       or "ExampleOS Server")))
+            if rng.random() < 0.7:
+                row["os_version"] = rng.choice(("11.2", "12.4"))
+    products = []
+    for n in range(rng.choice((0, 0, 0, 1, 2))):
+        row = {"id": f"o{n}", **BY, "name": rng.choice(("Examplemail", "ExampleDirectory", "Exampleworm")),
+               "about": [rng.choice(about)] if about and rng.random() < 0.7 else ["incident"],
+               "role": rng.choice(PRODUCT_ROLES)}
+        if rng.random() < 0.5:
+            row["version"] = "3.1"
+        products.append(row)
+    if products:
+        data["product"] = products
 
 
 def valid(seed, library, **more):

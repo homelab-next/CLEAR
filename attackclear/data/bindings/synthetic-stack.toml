@@ -137,6 +137,9 @@ automated = false
 how = "Follow the example runbook for: rebuild the device from a trusted source."
 approver = "example platform team"
 automated = false
+# this environment's own tested way: the rebuild needs no research
+runbook = "Example build pipeline"
+runbook_owner = "example platform team"
 
 [action.remove-account]
 how = "Follow the example runbook for: remove the account the attacker made."

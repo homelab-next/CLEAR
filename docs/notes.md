@@ -398,10 +398,8 @@ Before this the planner selected, and I18 demanded, disabling and revoking the s
 ## Task 27: the shipped rules and actions
 All of it is `drafted`, written by claude-sonnet-5-5.
 
-**Not shipped, because Tasks 23 to 26 are not built** (the order of work asked for 27 and 28 next): R24's two rules,
-`rules/research.toml`, `research-procedure`, `approve-procedure`, the three `establish-product*` actions, and the
-runbook mark on `rebuild-host` in `synthetic-stack`. The format cannot say any of them yet (no `procedure` relation or
-target, no `then:procedural`, no `runbook` key, none of the classes). No rule kind was added.
+R24, `rules/research.toml`, the research and establish actions came with Task 26, and `synthetic-stack` gives
+`rebuild-host` a runbook.
 
 **The rules.** `why` begins with the design rule's number; ids from R50 are further rows of one design rule. R23 has no
 row (the engine does it). One class is new (`second-reset`, see the directory account). R04 has no `ensure`: an
