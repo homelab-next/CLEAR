@@ -299,6 +299,11 @@ something about (NIST SP 800-61r3 ID.IM-03: lessons from execution "are fed into
 - one subject to a file: `library` (`clear`, `hunt` or `harden`, whose content the subject belongs to), `kind`
   (`plan-defect`, `order-defect`, `procedure-defect`, `detection-gap`, `control-gap`, `comms-gap`) and `subject` (a
   technique, action, rule or section id);
+- `phase` (optional) is where in the lifecycle it was learned: `hunt`, `clear`, `harden`, `assess` or `other`. A
+  dedicated lessons-learned repository receives lessons from every phase, so a reader that wants to sort by phase can.
+  It is not `library`: `library` is whose content the subject belongs to and stays one of `clear`, `hunt` or `harden`,
+  while a lesson learned in `assess` may concern the content of any of them. A record without `phase` is as valid as
+  ever;
 - it names what it rests on by hash (`plan_sha256`, optional) and where it comes from by step id (`steps`), ledger line
   number (`ledger`) and locator (`evidence`); a plan that has changed since is a note (`check --plan`), never an error;
 - `lessons` (required) is what was learned, `lacked` what the plan did not have, and each `[[proposal]]` (`library`,

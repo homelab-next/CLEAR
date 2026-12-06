@@ -9,8 +9,10 @@ import re
 
 SCHEMA = "improvement/1"
 LIBRARIES = ("clear", "hunt", "harden")
+# where in the lifecycle it was learned, for a lessons repository that receives them from every phase
+PHASES = ("hunt", "clear", "harden", "assess", "other")
 KINDS = ("plan-defect", "order-defect", "procedure-defect", "detection-gap", "control-gap", "comms-gap")
-KEYS = ("schema", "id", "author", "library", "kind", "subject", "plan_sha256", "steps", "ledger", "evidence", "lessons",
+KEYS = ("schema", "id", "author", "library", "kind", "phase", "subject", "plan_sha256", "steps", "ledger", "evidence", "lessons",
         "lacked", "proposal")
 PROPOSAL_KEYS = ("library", "change")
 CAP = 1_000
@@ -59,6 +61,8 @@ def problems(data):
     for name, values in (("library", LIBRARIES), ("kind", KINDS)):
         if data.get(name) not in values:
             out.append(f"{name} must be one of: {', '.join(values)}")
+    if "phase" in data and data["phase"] not in PHASES:
+        out.append(f"phase must be one of: {', '.join(PHASES)}")
     _text(data.get("subject"), "subject", out)
     _text(data.get("lessons"), "lessons", out)
     _text(data.get("lacked"), "lacked", out, required=False)
@@ -103,6 +107,7 @@ id = "IMP-0001"
 author = "your name"
 library = "{library}"            # whose content the subject belongs to: {", ".join(LIBRARIES)}
 kind = "{kind}"                  # {", ".join(KINDS)}
+# phase = "{library if library in PHASES else "other"}"  # optional: where it was learned: {", ".join(PHASES)}
 subject = "a technique, action, rule or section id"
 # plan_sha256 = ""               # the plan it rests on
 # steps = []                     # the steps it comes from

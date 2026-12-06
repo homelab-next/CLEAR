@@ -37,6 +37,29 @@ class Form(unittest.TestCase):
         del data["subject"]
         self.assertTrue(improvement.problems(data))
 
+    def test_the_phase_is_optional_and_one_of_five_words(self):
+        for phase in ("hunt", "clear", "harden", "assess", "other"):
+            self.assertEqual(improvement.problems({**good(), "phase": phase}), [], phase)
+        for phase in ("respond", "", "Clear", 1):
+            self.assertTrue(improvement.problems({**good(), "phase": phase}), phase)
+        self.assertNotIn("phase", good())
+        self.assertEqual(improvement.PHASES, ("hunt", "clear", "harden", "assess", "other"))
+
+    def test_the_phase_is_in_the_template_as_a_comment_and_in_the_contract(self):
+        self.assertIn("phase", improvement.template())
+        self.assertEqual(improvement.problems(tomllib.loads(improvement.template())), [])
+        text = (REPO / "docs" / "contract.md").read_text(encoding="utf-8")
+        self.assertIn("`phase`", text)
+        for word in improvement.PHASES:
+            self.assertIn(f"`{word}`", text)
+
+    def test_a_phase_is_not_a_library(self):
+        # a lessons repository receives lessons from every phase: `phase` is where it was learned, `library` whose
+        # content the subject belongs to, and a phase of assess or other is not a library of this contract
+        data = {**good(), "phase": "assess"}
+        self.assertEqual(improvement.problems(data), [])
+        self.assertTrue(improvement.problems({**data, "library": "assess"}))
+
     def test_no_path_on_a_disk(self):
         for text in ("/etc/passwd", "see ~/notes", "C:\\Users\\user\\a.txt", "in \\\\host\\share"):
             self.assertTrue(improvement.problems({**good(), "evidence": [text]}), text)
