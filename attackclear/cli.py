@@ -343,7 +343,9 @@ def _planned(args, requests=None):
         raise ValueError("--as-of is a real calendar date, YYYY-MM-DD")
     # the sources too: nothing in them goes into a research request
     return planner.build(record.Record(data), library, args.binding, record.confirmed(args.folder),
-                         getattr(args, "min_status", None), store=procedure.Store(binding=binding, as_of=as_of),
+                         getattr(args, "min_status", None),
+                         store=procedure.Store(incident=args.folder, binding=binding, as_of=as_of,
+                                               models=[args.model_author] if args.model_author else []),
                          bundle=_bundle(args.folder), requests=requests)
 
 
@@ -429,7 +431,8 @@ def linted(args):
         try:
             if not isinstance(made, dict) or made.get("sha256") != planner.plan_sha256(made):
                 found = ["the plan's sha256 is not that of its content: it was changed"]
-            found += lint.problems(made, record.Record(data), library, bundle=_bundle(args.record))
+            found += lint.problems(made, record.Record(data), library, bundle=_bundle(args.record),
+                                   where={"incident": args.record})
             # what a confirmation releases is released only where the folder holds one
             if made.get("record_confirmed") is True and record.confirmed(args.record) is None:
                 found.append("I08 the plan says the record is confirmed and the folder holds no confirmation of it")

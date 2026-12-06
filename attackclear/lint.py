@@ -12,6 +12,7 @@ restated.
 """
 
 import ast
+import dataclasses
 import datetime
 import re
 
@@ -164,6 +165,7 @@ class _Plan:
         # the edges that something other than a group's barrier drew
         self.direct = {(e["from"], e["to"]) for e in plan["edges"] if e.get("kind") != "group"}
         self._ancestors = {}
+        self.raised, self.approved = {}, {}
 
     # --- the graph ---
 
@@ -199,7 +201,11 @@ class _Plan:
     # --- what the steps are ---
 
     def action(self, sid):
-        return self.library.actions.get(self.steps[sid]["action"])
+        """A step's action, with the labels that the folder's approved procedure raises (lint_research works them
+        out), so that every invariant holds the step to them."""
+        found = self.library.actions.get(self.steps[sid]["action"])
+        raised = self.raised.get(sid)
+        return dataclasses.replace(found, effect=raised[0], reversible=raised[1]) if found and raised else found
 
     def of_class(self, *classes):
         """The ids of the steps whose action is of one of these classes, sorted."""
@@ -328,7 +334,8 @@ class _Plan:
                 out.append(f"I02 {sid}: {name} applies to {action.target}, not {kind}")
             out += [f"I02 {sid}: its reason {why} is nowhere" for why in step["because"] if why not in known]
             confirm = "confirm-record" in action.classes and self.plan.get("record_confirmed") is True
-            if step.get("done") and sid not in done and not confirm:
+            approved = target.removeprefix("procedure:") in self.approved
+            if step.get("done") and sid not in done and not confirm and not approved:
                 out.append(f"I02 {sid}: marked done, and the record does not say it was")
             out += [f"I02 {sid}: {label} is not what the action {name} says" for label in LABELS
                     if step.get(label) != getattr(action, label)]
@@ -1503,17 +1510,20 @@ class _Plan:
         return out
 
 
-def problems(plan, record, library, store=None, bundle=None):
-    """What is wrong with a plan, each line starting with its invariant; an empty list is clean."""
+def problems(plan, record, library, bundle=None, where=None):
+    """What is wrong with a plan, each line starting with its invariant; an empty list is clean. where: {"incident": the
+    folder, "sources": a private trust table, "models": names}, for what a plan says is approved; without it nothing
+    that says so is believed."""
     if out := _shape(plan):
         return out
     try:
         made = _Plan(plan, record, library)
     except ModuleRejected as error:
         return [f"I02 the content cannot be read: {str(error)[:300]}"]
+    researched = lint_research.prepare(made, bundle, where or {})
     out = made.i01_graph()
     if made.circle():
         return out          # nothing can be said to precede anything
     for name in sorted(n for n in dir(made) if n[:1] == "i" and n[1:3].isdigit() and n[1:3] != "01"):
         out += getattr(made, name)()
-    return out + lint_research.problems(made, bundle)
+    return out + lint_research.problems(made, bundle, researched)

@@ -1,19 +1,26 @@
 """The invariants of research (design 7.12), written out in code beside lint.py's.
 
-I32: what removes, resets, rebuilds or restores has the binding's runbook, or an approval step directly before it with
-research before that. I33: nothing that contains, keeps or looks waits for research or approval, and research waits for
+I32: what removes, resets, rebuilds or restores has the binding's runbook, a procedure approved for it, or an open
+approval step directly before it with research before that. I33: nothing that contains, keeps or looks waits for research or approval, and research waits for
 nothing but the naming of what is researched. I39: the plan lists each researched key once, with the request the record
 gives, and nothing of the incident is in a request.
 
 Which step needs a procedure and what its key is are worked out here again, without the planner's code for it. The
 request's own bytes are rebuilt with request.build from facts whose key must be the one worked out here, and what of
 the incident must not be in them is gathered here again.
+
+I34 to I38 and I42 are of a procedure a plan carries: the folder is read again here, through answer, trust, danger
+and approval and never through the planner's store, and who approved, what the excerpts say, the levels, the labels and
+the values are worked out again.
 """
 
+import datetime
 import re
+import unicodedata
+from pathlib import Path
 
-from . import procedure, request
-from .model import ENTITY_KINDS, ModuleRejected
+from . import answer, approval, danger, procedure, request, trust
+from .model import EFFECTS, ENTITY_KINDS, REVERSIBLE, ModuleRejected
 
 NEEDS = {"remove", "rebuild", "credential-reset", "second-reset", "restore"}
 # never wait for research, whatever else they are (design 7.12, I33)
@@ -105,13 +112,15 @@ def _needing(made):
             if step.get("procedure") != {"runbook": runbooks[step["action"]]}:
                 out.append(f"I32 {sid} does not carry the binding's runbook as it is")
             continue
-        if step.get("procedure") is not None:
-            out.append(f"I32 {sid} carries a procedure that nothing here trusts")
         key = keys.key(step["action"], step["target"], made.entity(sid))
         if key is None:
             out.append(f"I32 {sid} needs a procedure and has no key")
         else:
             found.setdefault(key, []).append(sid)
+            if step.get("procedure") is not None and key not in made.approved:
+                out.append(f"I32 {sid} carries a procedure that nothing here trusts")
+            if step.get("procedure") is None and key in made.approved:
+                out.append(f"I32 {sid} does not carry the approved procedure of {key}")
     return found, out
 
 
@@ -124,7 +133,7 @@ def i32(made, needing):
     for key, steps in sorted(needing.items()):
         approvals, researched = _of_class(made, APPROVAL, key), _of_class(made, RESEARCH, key)
         for sid in steps:
-            waits = [a for a in approvals if a in _directly(made, sid) and not made.done(a)
+            waits = [a for a in approvals if a in _directly(made, sid) and made.done(a) == (key in made.approved)
                      and any(r in made.before[a] for r in researched)]
             if not waits:
                 out.append(f"I32 {sid} has no open approval of procedure:{key} directly before it, with research before "
@@ -133,7 +142,7 @@ def i32(made, needing):
         key = made.steps[sid]["target"].removeprefix("procedure:")
         if key not in needing:
             out.append(f"I32 {sid} is for a procedure that no step needs")
-        if made.done(sid):
+        if made.done(sid) and key not in made.approved:
             out.append(f"I32 {sid} is marked done, and nothing here has an approved procedure")
     return out
 
@@ -173,6 +182,29 @@ def _forbidden(made, bundle):
     return found
 
 
+def _versions(made):
+    if not made.plan.get("binding"):
+        return "exact"
+    return made.library.binding(str(made.plan["binding"])).get("research", {}).get("versions", "exact")
+
+
+def _asked(made, keys, key, steps, rules, versions):
+    """The request this record gives for a key and the steps that wait for it, or None."""
+    facts = [procedure.facts(made.record, made.steps[sid]["target"]) for sid in steps]
+    if any(procedure.key(made.steps[sid]["action"], f) != key for sid, f in zip(steps, facts)) \
+            or any(keys.key(made.steps[sid]["action"], made.steps[sid]["target"], made.entity(sid)) != key
+                   for sid in steps) or rules is None:
+        return None
+    first = dict(facts[0], persistence=sorted({f["persistence"] for f in facts if f["persistence"]}))
+    if len({f["platform"] for f in facts}) > 1:
+        first["platform"] = None
+    named = {f["id"]: f.get("technique") for f in made.findings.values()}
+    numbers = {n for sid in steps for why in made.steps[sid]["because"] for n in (why, named.get(why))
+               if n in made.library.skeletons}
+    return request.build(key, made.library.actions[made.steps[steps[0]]["action"]], first,
+                         [{"id": n, "name": made.library.name_of(n)} for n in numbers], rules, versions)
+
+
 def i39(made, needing, bundle):
     out = []
     entries = made.plan.get("research")
@@ -184,11 +216,8 @@ def i39(made, needing, bundle):
         out.append(f"I39 the researched keys listed are not those the steps need: {', '.join(sorted(needing))}")
     rules = request.load_rules(made.library.data_dir)
     forbidden = _forbidden(made, bundle)
-    versions = "exact"
-    if made.plan.get("binding"):
-        versions = made.library.binding(str(made.plan["binding"])).get("research", {}).get("versions", "exact")
+    versions = _versions(made)
     keys = _Keys(made.data)
-    named = {f["id"]: f.get("technique") for f in made.findings.values()}
     for entry in entries:
         key, steps = entry["key"], needing.get(entry["key"])
         if steps is None:
@@ -199,19 +228,10 @@ def i39(made, needing, bundle):
             if not entry.get("refused") or entry.get("request_sha256") is not None:
                 out.append(f"I39 {key}: no request and no reason why")
             continue
-        facts = [procedure.facts(made.record, made.steps[sid]["target"]) for sid in steps]
-        if any(procedure.key(made.steps[sid]["action"], f) != key for sid, f in zip(steps, facts)) \
-                or any(keys.key(made.steps[sid]["action"], made.steps[sid]["target"], made.entity(sid)) != key
-                       for sid in steps) or rules is None:
+        asked = _asked(made, keys, key, steps, rules, versions)
+        if asked is None:
             out.append(f"I39 {key}: its request cannot be rebuilt from the record")
             continue
-        first = dict(facts[0], persistence=sorted({f["persistence"] for f in facts if f["persistence"]}))
-        if len({f["platform"] for f in facts}) > 1:
-            first["platform"] = None
-        numbers = {n for sid in steps for why in made.steps[sid]["because"] for n in (why, named.get(why))
-                   if n in made.library.skeletons}
-        asked = request.build(key, made.action(steps[0]), first,
-                              [{"id": n, "name": made.library.name_of(n)} for n in numbers], rules, versions)
         if (entry["request"], entry.get("request_sha256")) != (asked["id"], asked["sha256"]):
             out.append(f"I39 {key}: the request named is not the one this record gives")
         for table in ("product", "of"):
@@ -224,10 +244,234 @@ def i39(made, needing, bundle):
     return out
 
 
-def problems(made, bundle=None):
-    """made: lint's view of the plan, its record and the library."""
+# --- what a plan says is approved ---
+
+def _name(text):
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", str(text)).casefold())
+
+
+def _holds_all(made, sid, key):
+    """Why the record does not say enough of what a step acts on for any version to cover it, or the version it says."""
+    eid = made.entity(sid)
+    parts = key.split("/")[1:]
+    if made.kind(eid) == "resource" or (eid is not None and made.kind(made.host(eid)) == "resource"):
+        return None if not parts[0].startswith("unknown") and not parts[2:3] == ["unknown"] else "the product"
+    if any(part == "unknown" or part.startswith("unknown-") for part in parts):
+        return "the product and its version"
+    if made.kind(eid) == "device" or made.kind(made.host(eid)) == "device":
+        device = made.entities[eid if made.kind(eid) == "device" else made.host(eid)][1]
+        if str(device.get("os_type", "unknown")).casefold() == "unknown":
+            return "the platform"
+    return None
+
+
+def _own_values(made, sid, placeholders):
+    eid = made.entity(sid)
+    if eid is None:
+        return {}
+    kind, row = made.entities[eid]
+    host = made.host(eid)
+    device = eid if kind == "device" else host if made.kind(host) == "device" else None
+    out = {}
+    for name, of_kind, field in (("account", "user", "name"), ("file_path", "file", "path"),
+                                 ("persistence_name", "persistence", "name"), ("resource", "resource", "uid"),
+                                 ("dataset", "dataset", "name")):
+        if kind == of_kind and row.get(field):
+            out[name] = f"{row['domain']}\\{row[field]}" if kind == "user" and row.get("domain") else row[field]
+    if device is not None:
+        found = made.entities[device][1]
+        out["device"] = found.get("hostname") or found.get("uid") or next(iter(found.get("ip", [])), None)
+    return {name: str(value) for name, value in out.items() if name in placeholders and value}
+
+
+def _approved_by(made, research, rows, action, checked, models):
+    """I34, stated here again: why the rows do not approve this procedure for this request; [] with the names."""
+    digest, found = answer.sha256(research), research.answer
+    never = {_name(found.get("researcher", "")), *(_name(p.get("retrieved_by", "")) for p in
+                                                    research.provenance.values()),
+             *(_name(m) for m in (*models, *made.data.get("proposed_by", []))), ""}
+    followed = {c["id"]: c["followed"] for c in found.get("conflict", [])}
+    commands = [f"{table}-{row.get('n', number)}" for table in ("step", "verification", "rollback")
+                for number, row in enumerate(found.get(table, []), 1) if "command" in row]
+    asserted = {row["n"]: row["by"] for row in found.get("step", []) if row.get("basis") == "asserted"}
+    said = {*(f"unverified:{n}" for n in commands), *(f"gap:{g['item']}" for g in found.get("gap", [])),
+            *checked["danger"], *(f"local:{s}" for s in checked["local"]), *(f"asserted:step-{n}" for n in asserted)}
+    good = [row for row in rows
+            if row["procedure_sha256"] == digest and row["request_sha256"] == checked["request_sha256"]
+            and _name(row["by"]) not in never and row["role"] in (action.approver, "incident-lead")
+            and row["version"] in checked["versions"] and said <= set(row["acknowledged"])
+            and set(checked["flagged"]) <= set(row["cleared"])
+            and all(f"{c}={p}" in row["chose"] for c, p in followed.items())]
+    two = bool(said or followed) or action.effect == "destructive" or action.reversible != "yes" \
+        or any(e == "destructive" or r != "yes" for e, r in checked["floors"].values())
+    for version in sorted({row["version"] for row in good}):
+        these = [row for row in good if row["version"] == version]
+        names = {_name(row["by"]) for row in these}
+        firsts = {_name(row["by"]) for row in these if row["role"] == action.approver}
+        leads = {_name(row["by"]) for row in these if row["role"] == "incident-lead"}
+        enough = any(a != b for a in firsts for b in leads) if two else bool(firsts)
+        if enough and {_name(n) for n in asserted.values()} <= names:
+            return version, names
+    return None, set()
+
+
+def _carried(made, sid, taken, research, checked):
+    """I35 to I38: what one step carries, against the folder read here."""
+    out, found = [], research.answer
+    rows = {row["n"]: row for row in found.get("step", [])}
+    steps = taken.get("steps", [])
+    if [s.get("n") for s in steps] != sorted(rows):
+        return [f"I35 {sid}: the steps of the procedure are not the answer's"]
+    for shown in steps:
+        row = rows[shown["n"]]
+        if any(shown.get(k) != row.get(k) for k in ("do", "command", "shell", "basis", "by")) \
+                or shown.get("at") != row.get("at", []) \
+                or [e.get("at") for e in shown.get("excerpt", [])] != row.get("at", []):
+            out.append(f"I35 {sid}: procedure step {shown['n']} is not what the answer says and cites")
+            continue
+        for excerpt in shown["excerpt"]:
+            place = excerpt["at"].partition(":")[0]
+            if excerpt.get("text") != answer.excerpt(research, excerpt["at"]):
+                out.append(f"I35 {sid}: the excerpt of {excerpt['at']} is not what the capture says")
+            if excerpt.get("level") != checked["levels"].get(place) \
+                    or excerpt.get("host") != trust.host(research.provenance.get(place, {})):
+                out.append(f"I36 {sid}: the level or host of {excerpt['at']} is not what its address gives")
+        effect, reversible = checked["floors"][shown["n"]]
+        for name, scale, least in (("effect", EFFECTS, effect), ("reversible", REVERSIBLE, reversible)):
+            if shown.get(name) not in scale or scale.index(shown[name]) < scale.index(least) \
+                    or scale.index(shown[name]) < scale.index(row[name]):
+                out.append(f"I37 {sid}: procedure step {shown['n']} says less than the screen does of {name}")
+    for name, table in (("verification", "verification"), ("rollback", "rollback"),
+                        ("prerequisites", "prerequisite")):
+        if [(r.get("text"), r.get("command")) for r in taken.get(name, [])] \
+                != [(r.get("text"), r.get("command")) for r in found.get(table, [])]:
+            out.append(f"I35 {sid}: its {name} is not the answer's")
+    if taken.get("automated") is not False:
+        out.append(f"I37 {sid}: a procedure with no verified use is never automated")
+    commands = [r.get("command") for name in ("steps", "verification", "rollback") for r in taken.get(name, [])
+                if r.get("command")]
+    own = [str(row.get(k)) for _, row in made.entities.values() for k in ("hostname", "name", "path", "uid")
+           if row.get(k)]
+    words = [(value, f" {' '.join(re.findall(r'[a-z0-9]+', value.casefold()))} ") for value in own]
+    for command in commands:
+        said = f" {' '.join(re.findall(r'[a-z0-9]+', re.sub(r'[{][a-z_]+[}]', ' ', command).casefold()))} "
+        out += [f"I38 {sid}: a command holds {value!r:.80}, which is a value of the incident"
+                for value, found_ in words if len(found_) > 4 and found_ in said]
+    return out
+
+
+def prepare(made, bundle, where):
+    """The approved procedures the plan carries, verified from the folder: fills made.approved ({key: facts}) and
+    made.raised ({step id: (effect, reversible)}), and returns the lines of I34 to I38."""
+    try:
+        return _prepare(made, bundle, where)
+    except (ModuleRejected, ValueError, OSError, LookupError, TypeError, AttributeError, RecursionError) as error:
+        made.approved, made.raised = {}, {}
+        return [f"I34 an approved procedure cannot be verified: {str(error)[:200]}"]
+
+
+def _prepare(made, bundle, where):
+    carrying = {}
+    for sid, step in sorted(made.steps.items()):
+        taken = step.get("procedure")
+        if isinstance(taken, dict) and "runbook" not in taken:
+            carrying.setdefault(str(taken.get("key")), []).append(sid)
+    marked = {str(step.get("target", "")).removeprefix("procedure:") for step in made.steps.values()
+              if str(step.get("target", "")).startswith("procedure:") and step.get("done")}
+    out = [f"I34 procedure:{key} is marked approved and no step carries its procedure"
+           for key in sorted(marked - set(carrying))]
+    if not carrying:
+        return out
+    if where.get("incident") is None:
+        return out + [f"I34 {key}: there is no folder to find its approval in" for key in sorted(carrying)]
+    rules = request.load_rules(made.library.data_dir)
+    keys, versions = _Keys(made.data), _versions(made)
+    table = trust.load_table(made.library.data_dir, where.get("sources"))
+    for key, sids in sorted(carrying.items()):
+        own = [keys.key(made.steps[s]["action"], made.steps[s]["target"], made.entity(s)) for s in sids]
+        action = made.library.actions.get(made.steps[sids[0]]["action"])
+        if any(found != key for found in own) or action is None:
+            out.append(f"I32 {sids[0]} carries a procedure of another key")
+            continue
+        asked = _asked(made, keys, key, sids, rules, versions)
+        if asked is None or request.leak_problems(asked, made.record, bundle):
+            out.append(f"I34 {key}: the request it answers cannot be made from this record")
+            continue
+        root = Path(where["incident"], "research")
+        if root.is_symlink():
+            raise ValueError("the research folder is a link")
+        research = answer.Research(root / asked["id"])
+        checked = approval.checks_of(research, asked, made.library, made.record, bundle, table,
+                                     where.get("models", ()))
+        if checked["problems"]:
+            levels = [p for p in checked["problems"] if "level" in p or "refused source" in p]
+            out.append(f"{'I36' if levels else 'I35'} {key}: the answer does not pass now: {checked['problems'][0][:200]}")
+            continue
+        models = where.get("models", ())
+        rows = approval.read(root)
+        version, names = _approved_by(made, research, rows, action, checked, models)
+        if version is None or approval.standing(research, rows, action, checked,
+                                                (*models, *made.data.get("proposed_by", []))) != "approved":
+            out.append(f"I34 {key}: no approvals of exactly this answer by the people it needs")
+            continue
+        digest = answer.sha256(research)
+        pair = [s for s, step in made.steps.items() if step.get("target") == f"procedure:{key}"]
+        if any((made.steps[s].get("done") or {}).get("procedure_sha256") != digest
+               or {_name(n) for n in made.steps[s]["done"].get("by", "").split(",")} - names for s in pair):
+            out.append(f"I34 {key}: what is marked done does not name this procedure and its approvers")
+        applies = research.answer["applies"]["product"]
+        for sid in sids:
+            if why := _holds_all(made, sid, key):
+                out.append(f"I32 {sid}: the record does not say {why}, so no version covers it")
+            facts = procedure.facts(made.record, made.steps[sid]["target"])
+            if procedure.covers(facts, version, applies, versions):
+                out.append(f"I32 {sid}: the procedure is not approved for what the record says of it")
+        made.approved[key] = sids
+        as_of = made.plan.get("as_of")
+        if as_of is not None:
+            limits = rules["limits"]
+            for _, _, row in answer.rows(research.answer):
+                for place in {at.partition(":")[0] for at in row.get("at", [])}:
+                    source = research.provenance[place]
+                    age = (datetime.date.fromisoformat(as_of)
+                           - datetime.date.fromisoformat(source.get("retrieved", as_of)[:10])).days
+                    if age > limits["advisory_age_days" if source.get("advisory") else "max_age_days"]:
+                        out.append(f"I32 {key}: the source {place} is stale on {as_of}")
+        for sid in sids:
+            step, taken = made.steps[sid], made.steps[sid]["procedure"]
+            own_action = made.library.actions[step["action"]]
+            floors = list(checked["floors"].values())
+            strict = (max([own_action.effect, *(e for e, _ in floors)], key=EFFECTS.index),
+                      max([own_action.reversible, *(r for _, r in floors)], key=REVERSIBLE.index))
+            made.raised[sid] = strict
+            if (step.get("effect"), step.get("reversible")) != strict:
+                out.append(f"I37 {sid}: its labels are not the strictest of its action's and its procedure's")
+            if taken.get("sha256") != digest:
+                out.append(f"I34 {sid}: the procedure it carries is not the one approved")
+            wanted = _own_values(made, sid, asked["placeholders"])
+            if {n: v.get("value") for n, v in taken.get("values", {}).items()} != wanted \
+                    or any(v.get("hazardous") != danger.hazardous(v.get("value")) for v in taken["values"].values()):
+                out.append(f"I38 {sid}: its values are not those of its own target")
+            out += _carried(made, sid, taken, research, checked)
+    return out
+
+
+def i42(made):
+    """A procedure never marks its own homework: what removes by one is still followed by a verification of the
+    plan."""
+    verifications = made.of_class("verify")
+    return [f"I42 {sid}: no verification of the plan follows what its procedure does" for sid in sorted(made.approved
+            and [s for sids in made.approved.values() for s in sids])
+            if made.action(sid).phase == "eradicate"
+            and not any(sid in made.above(v) for v in verifications)]
+
+
+def problems(made, bundle=None, researched=()):
+    """made: lint's view of the plan, its record and the library; researched: what prepare found."""
     try:
         needing, out = _needing(made)
-        return out + i32(made, needing) + i33(made) + i39(made, needing, bundle)
+        return [*researched, *out, *i32(made, needing), *i33(made), *i39(made, needing, bundle), *i42(made)]
     except (ModuleRejected, ValueError, LookupError) as error:
-        return [f"I32 what research needs cannot be read: {str(error)[:200]}"]
+        return [*researched, f"I32 what research needs cannot be read: {str(error)[:200]}"]
+
+

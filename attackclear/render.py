@@ -5,6 +5,8 @@ one line, capped, with nothing in it that ends the code or a table cell; the wri
 """
 
 CAP = 200
+# an excerpt is the evidence an approver reads, so it is shown whole: its cap is that of a citation
+EXCERPT = 1200
 COLUMNS = ("step", "target", "effect", "gate", "approver", "done", "after")
 
 
@@ -126,7 +128,11 @@ def _before_you_start(plan):
     part("Assumptions", lines)
     # where a false "done" would hide: said before anything else is read as settled
     part("Taken as done, on the record's word",
-         [f"{ident(s['id'])}: {_said_done(s['done'])}" for s in plan["steps"] if s["done"]])
+         [f"{ident(s['id'])}: {_said_done(s['done'])}" for s in plan["steps"]
+          if s["done"] and "procedure_sha256" not in s["done"]])
+    part("Procedures taken as approved, on the word of the approvals file",
+         [f"{ident(s['id'])}: {inert(s['done']['by'])}" for s in plan["steps"]
+          if s["done"] and "procedure_sha256" in s["done"]])
     part("Done already, and to be done again", [ident(s) for s in plan["repeated"]])
     part("Said to be done, and no step of this plan", [ident(s) for s in plan["done_unmatched"]])
     part("Not available here", [plain(a) for a in plan["missing_here"]])
@@ -152,7 +158,9 @@ def _to_research(plan):
                        + "; ".join(inert(why) for why in entry["refused"]))
         else:
             out.append(f"  - request: {plain(entry['request'])}")
-        out.append(f"  - waits on it: {_listed(entry['steps'])}")
+        out.append(f"  - {'approved for' if entry['state'] == 'approved' else 'waits on it'}: "
+                   f"{_listed(entry['steps'])}")
+        out += [f"  - why not approved: {inert(why)}" for why in entry.get("why", [])[:10]]
         if entry["missing"]:
             out.append(f"  - not known and to be established: {', '.join(plain(m) for m in entry['missing'])}")
     return [*out, ""]
@@ -192,6 +200,108 @@ def _evidence(step):
             for why, places in sorted(step["evidence"].items())]
 
 
+def _sources(excerpts):
+    """Each cited place with its host, level and time, and the words of the capture themselves."""
+    return [f"  - {ident(e['at'])} from {inert(e['host'] or 'this environment')} ({plain(str(e['level']))}, "
+            f"retrieved {inert(e['retrieved'] or 'not said')}): {inert(e['text'], EXCERPT)}" for e in excerpts]
+
+
+def _procedure(taken):
+    """An approved procedure: what was approved, statement beside excerpt, every word of it inert. The "- " of the
+    first line is added by whoever lists it."""
+    applies = taken["applies"]
+    out = [f"procedure: approved {ident(taken['sha256'])} by {inert(', '.join(taken['approved']['by']))} on "
+           f"{inert(taken['approved']['date'])} for {inert(applies['product'])} {inert(taken['approved']['version'])}"
+           f"{'; harsher than its action' if taken['harsher_than_action'] else ''}; never automated"]
+    out += [f"pass as data, never inside a command line: {{{name}}} = {inert(v['value'], None)}"
+            + (" (holds characters a command line would read as its own)" if v["hazardous"] else "")
+            for name, v in sorted(taken["values"].items())]
+    for row in taken["prerequisites"]:
+        out += [f"first: {inert(row['text'], EXCERPT)}", *_sources(row["excerpt"])]
+    for row in taken["steps"]:
+        out.append(f"procedure step {row['n']}: {inert(row['do'], EXCERPT)} ({row['effect']}; reversible: "
+                   f"{row['reversible']}; danger: {', '.join(row['danger']) or 'none found'})"
+                   + (f"; asserted by {inert(row['by'])}, with no source" if row["basis"] == "asserted" else ""))
+        if row["command"]:
+            out.append(f"  - command ({plain(row['shell'])}; {row['check']}, so unverified): "
+                       f"{inert(row['command'], EXCERPT)}")
+        out += _sources(row["excerpt"])
+    for name, label in (("verification", "the procedure checks"), ("rollback", "the procedure rolls back"),
+                        ("breaks", "the procedure breaks"), ("blind", "it does not show")):
+        for row in taken[name]:
+            out.append(f"{label}: {inert(row['text'], EXCERPT)}"
+                       + (f"; command {inert(row['command'], EXCERPT)}" if row.get("command") else ""))
+            out += _sources(row["excerpt"])
+    for conflict in taken["conflicts"]:
+        out.append(f"sources disagree ({ident(conflict['id'])}): {inert(conflict['about'])}; chosen: "
+                   f"{inert(conflict['chosen'])}")
+        for position in conflict["positions"]:
+            out.append(f"  - position {ident(position['id'])}: {inert(position['says'])}")
+            out += _sources(position["excerpt"])
+    out += [f"the sources do not say ({plain(g['item'])}): {inert(g['searched'])}" for g in taken["gaps"]]
+    return out
+
+
+def procedure(plan, research, key, checked):
+    """The approver's view of one answer: statement, excerpt, host, level, retrieval time, danger and command check
+    side by side. research: the folder as read (answer.Research); checked: approval.checks_of."""
+    waiting = next((r["steps"] for r in plan.get("research", []) if r["key"] == key), [])
+    found = research.answer
+
+    def shown(row):
+        out = []
+        for locator in row.get("at", []):
+            sid = locator.partition(":")[0]
+            source = research.provenance.get(sid, {})
+            try:
+                text = "\n".join(research.bundle.span(locator).split("\n")[:12])
+            except (ValueError, AttributeError):
+                text = "(this place is not in the captures)"
+            out.append(f"  - {ident(locator)} ({plain(str(checked['levels'].get(sid)))}, retrieved "
+                       f"{inert(source.get('retrieved', 'not said'))}) address as the researcher gives it: "
+                       f"{inert(source.get('url', 'none: a local source'), EXCERPT)}: {inert(text, EXCERPT)}")
+        return out
+
+    out = [f"# Procedure for {ident(key)}", "",
+           f"- steps that wait for it: {_listed(waiting)}",
+           f"- researcher: {inert(found.get('researcher', 'not said'))}; result: {inert(found.get('result', ''))}",
+           "- Open each address yourself: nothing here has fetched it. Whether a statement means what its source "
+           "says is yours to judge.", ""]
+    out += [f"- PROBLEM, so it cannot be approved: {inert(p, EXCERPT)}" for p in checked["problems"]]
+    out += [f"- source {ident(sid)} holds text addressed to a model: it grounds nothing until you clear it"
+            for sid in checked["flagged"]]
+    out += [f"- {plain(note)}" for note in checked["notes"]]
+    if not checked["levels"]:       # not well formed: nothing of it is read out
+        return "\n".join(out) + "\n"
+    for name in ("prerequisite", "step", "verification", "rollback", "breaks", "blind", "position"):
+        rows = found.get(name, [])
+        for number, row in enumerate(rows if isinstance(rows, list) else [], 1):
+            if not isinstance(row, dict):
+                continue
+            title = f"{name} {row.get('n', row.get('id', number))}"
+            said = row.get("do") or row.get("text") or row.get("says") or ""
+            out += ["", f"## {inert(title)}", "", f"- statement: {inert(said, EXCERPT)}"]
+            if "command" in row:
+                out.append(f"- command: {inert(row['command'], EXCERPT)}; check: no-reference (unverified)")
+            if name == "step":
+                floor = checked["floors"].get(row.get("n"), ("not judged", "not judged"))
+                out.append(f"- effect: {floor[0]}; reversible: {floor[1]}; danger: "
+                           f"{', '.join(checked['classes'].get(row.get('n'), [])) or 'none found'}")
+            out += shown(row)
+    out += ["", "## Conflicts", ""]
+    out += [f"- {inert(c.get('id'))}: {inert(c.get('about'))}; the steps follow {inert(c.get('followed'))}"
+            for c in found.get("conflict", []) if isinstance(c, dict)] or ["- none"]
+    out += ["", "## Where the sources say nothing", ""]
+    out += [f"- gap {inert(g.get('item'))}: {inert(g.get('searched'))}" for g in found.get("gap", [])
+            if isinstance(g, dict)] or ["- none"]
+    out += ["", "## Each approver acknowledges", ""]
+    out += [f"- {inert(item)}" for item in sorted({
+        *(f"unverified:{n}" for n in checked["unverified"]), *(f"gap:{g}" for g in checked["gaps"]),
+        *checked["danger"], *(f"local:{s}" for s in checked["local"]),
+        *(f"asserted:step-{n}" for n in checked["asserted"])})] or ["- nothing"]
+    return "\n".join(out) + "\n"
+
+
 def _step(plan, step):
     lines = [f"what: {plain(step['title'])}. {plain(step['do'])}", f"on: {ident(step['target'])}",
              f"effect: {step['effect']}; reversible: {step['reversible']}; gate: {step['gate']}; "
@@ -205,15 +315,20 @@ def _step(plan, step):
     how = step["how"]
     lines.append("how here: not said" if how is None else
                  f"how here: {ident(how['how'])}; approver here: {ident(how['approver'])}")
-    if step.get("procedure"):
-        runbook = step["procedure"]["runbook"]
-        lines.append(f"procedure: this environment's runbook {ident(runbook['title'])}, owned by "
-                     f"{ident(runbook['owner'])}")
+    taken = step.get("procedure")
+    if taken and "runbook" in taken:
+        lines.append(f"procedure: this environment's runbook {ident(taken['runbook']['title'])}, owned by "
+                     f"{ident(taken['runbook']['owner'])}")
+    elif taken:
+        lines += _procedure(taken)
     for name, label in (("breaks", "breaks"), ("verify", "verify"), ("rollback", "roll back"),
                         ("visible_how", "the attacker sees")):
         if step[name]:
             lines.append(f"{label}: {plain(step[name])}")
-    if step["done"]:
+    if step["done"] and "procedure_sha256" in step["done"]:
+        lines.append(f"done by approval of the procedure {ident(step['done']['procedure_sha256'])}: "
+                     f"{inert(step['done']['by'])}, {inert(step['done']['date'])}")
+    elif step["done"]:
         lines.append("done, as the record says: " +
                      "; ".join(f"{k} {inert(v)}" for k, v in sorted(step["done"].items())))
     if step["held"]:

@@ -8,6 +8,7 @@ gets a decision for a person in front of all that the missing step would have pr
 and goes through the linter once more. Nothing is taken out and no edge is dropped, so this only adds waiting.
 """
 
+import dataclasses
 import hashlib
 import json
 
@@ -215,7 +216,7 @@ def _techniques(library, record, implied, steps):
     return [{"id": number, "name": library.name_of(number)} for number in sorted(found)]
 
 
-def _research(library, record, implied, ordered, store, bundle, requests=None):
+def _research(library, record, implied, ordered, store, bundle, requests):
     """One entry for each key that is researched. A request that would carry something of the incident is not written:
     the entry says why, and the steps go on waiting. The rest of the plan is never held up by it."""
     found, rules_ = [], request.load_rules(library.data_dir)
@@ -232,14 +233,52 @@ def _research(library, record, implied, ordered, store, bundle, requests=None):
                                  store.versions())
             refused = request.leak_problems(made, record, bundle)
             asked = None if refused else made
-            if requests is not None and asked is not None:
+            if asked is not None:
                 requests[key] = asked
+        judged = store.judge(key, asked, library.actions[steps[waiting[0]].action], record, bundle, library, facts)
         found.append({
-            "key": key, "steps": waiting, "state": store.state(key),
+            "key": key, "steps": waiting, "state": judged["state"], "why": judged["why"],
+            "sha256": judged["procedure"]["sha256"] if judged["procedure"] else None,
             "request": None if asked is None else asked["id"],
             "request_sha256": None if asked is None else asked["sha256"],
             "missing": sorted({name for f in facts for name in f["missing"]}), "refused": refused})
     return found
+
+
+def _raised(library, ordered, store, research):
+    """{step id: (effect, reversible)} of the steps whose approved procedure says more than their action does."""
+    steps, out = {s.id: s for s in ordered.steps}, {}
+    for entry in research:
+        if entry["state"] != "approved":
+            continue
+        for sid in entry["steps"]:
+            action = library.actions[steps[sid].action]
+            pair = procedure.strictest(action, store.floors(entry["key"]))
+            if pair != (action.effect, action.reversible):
+                out[sid] = pair
+    return out
+
+
+def _approved(library, ordered, store, research):
+    """Mark the research and the approval of each approved procedure done, by the approvals that name its hash, and
+    return {step id: the procedure} of the steps that were waiting."""
+    taken = {e["key"]: (e["steps"], store.trusted(e["key"], None)) for e in research if e["state"] == "approved"}
+    for step in ordered.steps:
+        key = step.target.removeprefix(order.PROCEDURE)
+        classes = set(library.actions[step.action].classes)
+        if step.target.startswith(order.PROCEDURE) and key in taken and classes & {order.RESEARCH, order.APPROVAL}:
+            found = taken[key][1]
+            step.done = {"by": ", ".join(found["approved"]["by"]), "date": found["approved"]["date"],
+                         "procedure_sha256": found["sha256"]}
+    return {sid: found for steps, found in taken.values() for sid in steps}
+
+
+def _taken(step, library, record, found, requests, action):
+    """The procedure as one step carries it: with the values of its own target, beside the commands and never in
+    them."""
+    own = library.actions[step.action]
+    return {**found, "values": procedure.values(record, step.target, requests[found["key"]]["placeholders"]),
+            "harsher_than_action": (action.effect, action.reversible) != (own.effect, own.reversible)}
 
 
 def _answers_for(step, library):
@@ -252,8 +291,11 @@ def _answers_for(step, library):
     return step.action
 
 
-def _step(step, library, record, implied, binding, ordered, waves, held, group_of, earliest, store):
+def _step(step, library, record, implied, binding, ordered, waves, held, group_of, earliest, store, labels,
+          procedures, requests):
     action = library.actions[step.action]
+    if step.id in labels:
+        action = dataclasses.replace(action, effect=labels[step.id][0], reversible=labels[step.id][1])
     bindings = (binding or {}).get("action", {})
     bound, theirs = bindings.get(step.action), bindings.get(_answers_for(step, library))
     if bound and theirs:
@@ -262,9 +304,10 @@ def _step(step, library, record, implied, binding, ordered, waves, held, group_o
         "id": step.id, "action": step.action, "target": step.target, "title": action.title,
         **{name: getattr(action, name) for name in LABELS},
         "approver": library.actions[_answers_for(step, library)].approver,
-        # how it is done, where something is trusted to say: so far only the binding's own runbook
+        # how it is done, where something is trusted to say: the binding's own runbook, or an approved procedure
         "procedure": {"runbook": store.runbook(step.action)}
-        if procedure.procedural(action) and store.runbook(step.action) else None,
+        if procedure.procedural(action) and store.runbook(step.action)
+        else _taken(step, library, record, procedures[step.id], requests, action) if step.id in procedures else None,
         "wave": waves[step.id], "gate": gate(action, step.id in ordered.protected), "group": group_of.get(step.id),
         "after": ordered.graph.before(step.id), "how": dict(bound) if bound else None, "because": step.because,
         "evidence": _evidence(record, implied, step.because), "standing": step.standing,
@@ -322,19 +365,35 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
     steps, not_planned = select.steps(record, library, loaded, implied)
     protected = [{"kind": row["kind"], "name": row["name"]}
                  for row in (*data.get("protected", []), *(binding or {}).get("protected", []))]
-    ordered = order.apply(steps, record, library, loaded, implied, contradictions, protected,
-                          confirmed=None if confirmed is None else {"by": str(confirmed.get("by", ""))}, store=store)
+    requests = {} if requests is None else requests
+    said = None if confirmed is None else {"by": str(confirmed.get("by", ""))}
+    labels = {}
+    # an approved procedure can raise a step's labels, and the rules must then see them: ordered again until the
+    # labels the order was made with are those its procedures give
+    for attempt in range(3):
+        if attempt == 2:
+            store = procedure.Store(binding=binding, as_of=store.as_of)        # believe nothing rather than guess
+            labels = {}
+        requests.clear()
+        ordered = order.apply(steps, record, library, loaded, implied, contradictions, protected, confirmed=said,
+                              store=store, labels=labels)
+        research = _research(library, record, implied, ordered, store, bundle, requests)
+        if (found := _raised(library, ordered, store, research)) == labels:
+            break
+        labels = found
+    procedures = _approved(library, ordered, store, research)
     held = set() if min_status is None else _hold(ordered, library, record, min_status)
 
     # of the whole record, so once for the plan
     earliest = derive.earliest(record)
-    research = _research(library, record, implied, ordered, store, bundle, requests)
+    where = {"incident": store.incident, "sources": store.sources, "models": store.models}
 
     def assemble(incomplete):
         _blocks(ordered)
         waves = ordered.graph.waves()
         group_of = {member: g["id"] for g in ordered.groups for member in g["members"]}
-        made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of, earliest, store)
+        made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of, earliest, store, labels,
+                      procedures, requests)
                 for s in ordered.steps]
         made.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))
         gates = {s["id"]: s["gate"] for s in made}
@@ -388,10 +447,10 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
         return found
 
     found = assemble([])
-    problems = lint.problems(found, record, library, bundle=bundle)
+    problems = lint.problems(found, record, library, bundle=bundle, where=where)
     if problems and all(isinstance(line, lint.Missing) for line in problems):
         found = assemble(_leave_to_a_person(ordered, problems, library, confirmed))
-        problems = lint.problems(found, record, library, bundle=bundle)
+        problems = lint.problems(found, record, library, bundle=bundle, where=where)
     if problems:
         raise PlanRejected("\n".join(problems))
     return found

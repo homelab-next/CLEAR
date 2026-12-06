@@ -141,7 +141,9 @@ def small(record, findings, library):
 
 
 class _Order:
-    def __init__(self, steps, record, library, rules, implied, contradictions, protected, store=None):
+    def __init__(self, steps, record, library, rules, implied, contradictions, protected, store=None,
+                 labels=None):
+        self.labels = labels or {}
         self.store = procedure.Store() if store is None else store
         self.facts, self.establishing = {}, set()
         self.confirmed_by = None        # set by apply: a person's confirmation of exactly this record
@@ -170,13 +172,17 @@ class _Order:
 
     def key_of(self, step):
         """The key of the procedure a step has to wait for; None where it needs none or the binding has a runbook."""
-        if not procedure.procedural(self.action(step)) or self.store.runbook(step.action) \
-                or self.store.trusted(procedure.key(step.action, self.facts_of(step.target)), step.action):
+        if not procedure.procedural(self.action(step)) or self.store.runbook(step.action):
             return None
         return procedure.key(step.action, self.facts_of(step.target))
 
     def action(self, step):
-        return self.library.actions[step.action]
+        """A step's action, with the labels its approved procedure raised, so that every rule sees them."""
+        found = self.library.actions[step.action]
+        if step.id in self.labels:
+            effect, reversible = self.labels[step.id]
+            return replace(found, effect=effect, reversible=reversible)
+        return found
 
     def entity(self, step):
         return self.view.ids.get(step.target)
@@ -1074,10 +1080,12 @@ def close_groups(graph, groups, said_done=()):
             graph.drop(first, then)
 
 
-def apply(steps, record, library, rules, implied, contradictions, protected, confirmed=None, store=None):
+def apply(steps, record, library, rules, implied, contradictions, protected, confirmed=None, store=None,
+          labels=None):
     """Ordered. The steps handed in are not changed. A circle raises PlanConflict. confirmed: what is said of the
-    record's confirmation, or None. store: where a trusted procedure comes from (None: nowhere)."""
-    work = _Order(steps, record, library, rules, implied, contradictions, protected, store)
+    record's confirmation, or None. store: where a trusted procedure comes from (None: nowhere). labels: {step id:
+    (effect, reversible)} as approved procedures raised them."""
+    work = _Order(steps, record, library, rules, implied, contradictions, protected, store, labels)
     work.confirmed_by = confirmed
     work.add_all()
     work.drop_unverifiable()

@@ -151,7 +151,7 @@ def assess(steps, record, library, kinds=None, binding=None, research=()):
                     "exit": list(EXIT), "watched": sorted(watched),
                     # held by the plan and watched by no step of it
                     "also_watch": sorted(t for t in contained - watched if t.startswith(("user:", "endpoint:")))},
-        "open_research": [{"key": r["key"], "steps": r["steps"]} for r in research if r["state"] == "needed"],
+        "open_research": [{"key": r["key"], "steps": r["steps"]} for r in research if r["state"] != "approved"],
     }
 
 

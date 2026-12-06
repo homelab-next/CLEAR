@@ -43,6 +43,8 @@ SOURCE_KINDS = ("ocsf", "json", "hunt-outcome", "log", "report", "capture", "ref
 # what a step of a procedure can be that a responder must not be talked into (design 7.7)
 DANGER = ("wipe", "fetch-and-run", "obscured", "weakens-defence", "grants-access", "boot-or-firmware",
           "outside-subject")
+# what has become of the procedure of a key
+PROCEDURE_STATES = ("needed", "proposed", "refused", "checked", "approved", "proven", "tested", "stale")
 # the shell a command of a procedure is written for
 SHELLS = ("posix", "cmd", "powershell", "aws", "az", "gcloud", "other")
 STATUSES = ("skeleton", "drafted", "reviewed", "tested", "external")
