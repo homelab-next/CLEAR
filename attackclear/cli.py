@@ -76,21 +76,26 @@ def get(library, args):
     return 0
 
 
-def action(library, args):
-    found = library.action(args.name)
-    lines = [f"status: {status.of_action(library, args.name)}", f"{found.id} {found.title}"]
-    for name in ("phase", "domain", "target", "classes", "effect", "reversible", "approver", "platforms", "needs",
-                 "do", "breaks", "verify", "rollback", "visible", "visible_how"):
-        value = getattr(found, name)
-        if name == "visible":
+def action_lines(library, name):
+    """The text of `action`: its status line, then what it says."""
+    found = library.action(name)
+    lines = [f"status: {status.of_action(library, name)}", f"{found.id} {found.title}"]
+    for field in ("phase", "domain", "target", "classes", "effect", "reversible", "approver", "platforms", "needs",
+                  "do", "breaks", "verify", "rollback", "visible", "visible_how"):
+        value = getattr(found, field)
+        if field == "visible":
             value = "yes" if value else "no"
-        elif name == "needs":
+        elif field == "needs":
             value = " / ".join(value)
         elif isinstance(value, list):
             value = ", ".join(value)
         if value:
-            lines.append(f"{name}: {value}")
-    print("\n".join(lines))
+            lines.append(f"{field}: {value}")
+    return lines
+
+
+def action(library, args):
+    print("\n".join(action_lines(library, args.name)))
     return 0
 
 

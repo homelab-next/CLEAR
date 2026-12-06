@@ -1,8 +1,8 @@
 """Who a person is comes from the host: a principal is person:NAME, model:NAME or persona:NAME (a simulated seat).
 
 The library has no sign-in and never asks the machine who is at the keyboard. It applies its own rules to the principal
-it is given: a model does not confirm a record or approve a procedure. It does not check that the principal is real: that
-is the host's seat system. A bare name, as every record written before this holds, is a kind not stated and is left as
+it is given: a model does not confirm a record or approve a procedure. It does not check that the principal is real:
+that is the host's seat system. A bare name, as every record written before this holds, is a kind not stated and is left as
 written; it is never taken for a person's.
 """
 

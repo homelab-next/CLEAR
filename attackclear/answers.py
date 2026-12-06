@@ -76,3 +76,12 @@ def record_show_answer(view, data, confirmation, entities, findings, techniques,
              "answers": {question: view.answer(question) for question in QUESTIONS},
              "contradictions": contradictions}
     return contract.answer("record show", shown, private=True)
+
+
+def actions_answer(library, names, limit=None, private=False):
+    """The actions named, each with its status and action_effect, and no more than limit of them."""
+    shown = names[:limit]
+    items = [{"id": n, "title": library.actions[n].title, "status": status.of_action(library, n),
+              "action_effect": library.actions[n].effect} for n in shown]
+    more = len(names) - len(items)
+    return contract.answer("list", {"total": len(names), "items": items, "more": more}, cut=more > 0, private=private)
