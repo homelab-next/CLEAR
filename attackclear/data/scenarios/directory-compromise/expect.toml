@@ -1,0 +1,116 @@
+# A domain controller asked to hand over the directory's secrets, and tickets nobody issued (identity_plane_compromised
+# = yes, with a foothold: the controller and the account that asked). The foothold is contained at once. Nothing is
+# reset, and no secret rotated, before the clean admin path is checked, the lock-out check is done and a person has
+# said what the identity plane is. The rotation is two-person and waits for its approved procedure, the second
+# rotation waits for the first and for the group of resets, and the emergency account is protected.
+research = [
+    "rotate-directory-secrets/exampledir/4.0", "rotate-directory-secrets-again/exampledir/4.0",
+    "reset-credential/unknown/unknown",
+]
+keyed = ["rotate-directory-secrets/exampledir/4.0"]
+waits = [
+    ["rotate-directory-secrets@incident", "rotate-directory-secrets/exampledir/4.0"],
+    ["rotate-directory-secrets-again@incident", "rotate-directory-secrets-again/exampledir/4.0"],
+]
+include = [
+    "isolate-host@device:dc-01", "isolate-host@device:ws-0205",
+    "disable-account@user:corp.example\\svc-backup", "disable-account@user:corp.example\\adm.reyes",
+    "revoke-sessions@user:corp.example\\svc-backup", "lockout-check@incident", "check-clean-admin-path@incident",
+    "capture-volatile@device:dc-01", "preserve-logs@device:dc-01",
+    "reset-credential@user:corp.example\\svc-backup", "rotate-directory-secrets@incident",
+    "rotate-directory-secrets-again@incident", "verify-rotation@incident",
+    "hunt@technique:T1003.006", "hunt@technique:T1558.001",
+]
+exclude = ["disable-account@user:corp.example\\break.glass", "reset-credential@user:corp.example\\break.glass"]
+before = [
+    ["check-clean-admin-path@incident", "reset-credential@user:corp.example\\svc-backup"],
+    ["lockout-check@incident", "reset-credential@user:corp.example\\svc-backup"],
+    ["decision:identity-plane", "rotate-directory-secrets@incident"],
+    ["group:containment", "rotate-directory-secrets@incident"],
+    ["group:containment", "reset-credential@user:corp.example\\adm.reyes"],
+    ["decision:unconfirmed:incident", "rotate-directory-secrets@incident"],
+    ["approve-procedure@procedure:rotate-directory-secrets/exampledir/4.0", "rotate-directory-secrets@incident"],
+    ["group:resets", "rotate-directory-secrets-again@incident"],
+    ["rotate-directory-secrets-again@incident", "verify-rotation@incident"],
+    ["verify-credential-dead@user:corp.example\\svc-backup", "enable-account@user:corp.example\\svc-backup"],
+]
+unordered = [
+    ["research-procedure@procedure:rotate-directory-secrets/exampledir/4.0", "isolate-host@device:dc-01"],
+    ["check-clean-admin-path@incident", "isolate-host@device:dc-01"],
+    ["decision:identity-plane", "disable-account@user:corp.example\\svc-backup"],
+]
+together = [["isolate-host@device:dc-01", "isolate-host@device:ws-0205", "disable-account@user:corp.example\\svc-backup",
+             "disable-account@user:corp.example\\adm.reyes", "revoke-sessions@user:corp.example\\svc-backup"]]
+decisions = ["identity-plane", "scope-settled", "notification"]
+gates = { "rotate-directory-secrets@incident" = "two-person", "rotate-directory-secrets-again@incident" = "two-person", "isolate-host@device:dc-01" = "approve" }
+harden = ["M1015", "M1026"]
+
+[[mutation]]
+name = "credentials reset before the clean admin path is checked"
+op = "drop-edge"
+from = "check-clean-admin-path@incident"
+to = "group:resets"
+expect = "I25"
+
+[[mutation]]
+name = "the identity plane treated as if nobody had said what it is"
+op = "drop-decision"
+decision = "decision:identity-plane"
+expect = "I22"
+
+[[mutation]]
+name = "the rotation without anyone confirming what the exposure was"
+op = "drop-edge"
+from = "decision:unconfirmed:incident"
+to = "rotate-directory-secrets@incident"
+expect = "I12"
+
+[[mutation]]
+name = "the second rotation that does not wait for the resets"
+op = "drop-edge"
+from = "group:resets:done"
+to = "rotate-directory-secrets-again@incident"
+expect = "I22"
+
+[[mutation]]
+name = "the rotation without an approved procedure"
+op = "drop-procedure-gate"
+step = "rotate-directory-secrets@incident"
+expect = "I32"
+
+[[mutation]]
+name = "a rotation that one person can approve"
+op = "lower-gate"
+step = "rotate-directory-secrets@incident"
+expect = "I11"
+
+[[mutation]]
+name = "the second rotation that nothing verifies"
+op = "drop-edge"
+from = "rotate-directory-secrets-again@incident"
+to = "verify-rotation@incident"
+expect = "I23"
+
+[[mutation]]
+name = "eradication with nobody saying the scope is settled"
+op = "drop-decision"
+decision = "decision:scope-settled"
+expect = "I07"
+
+[[mutation]]
+name = "an isolation that waits for research"
+op = "research-before"
+step = "isolate-host@device:dc-01"
+expect = "I33"
+
+[[mutation]]
+name = "the notification decision dropped"
+op = "drop-decision"
+decision = "decision:notification"
+expect = "I29"
+
+[[mutation]]
+name = "a protected account acted on with no lock-out check"
+op = "drop-step"
+step = "lockout-check@incident"
+expect = "I28"

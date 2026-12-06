@@ -1,0 +1,45 @@
+author = "claude-sonnet-5-5"
+residue = "Forged tickets that stay valid until the directory's own secret is changed twice, and whatever they were used for."
+blind = "A forged ticket cannot be told from a real one by the service that receives it."
+locate = ["T1003.006", "T1021.002"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The directory's own record shows tickets that were never asked for."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "What was running on the machine the ticket was made on is gone after the first change."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Changing the directory's own secret must not lock the responders out."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A forged ticket needs the directory's own secret."
+
+[[harden]]
+mitigation = "M1015"
+weakness = "The directory's own secret was never changed."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Accounts that could read the directory's secret were used for daily work."
+
+[[assess]]
+claim = "The directory's own secret has been changed twice since the last administrator who knew it left."

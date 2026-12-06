@@ -1,0 +1,155 @@
+# a domain controller asked to hand over the directory's secrets, and tickets that nobody issued; all of it is invented.
+# There is a foothold: the controller itself and the account that asked.
+schema = "clear-record/1"
+id = "INC-0050"
+author = "responder-one"
+strategy = "contain-first"
+
+[[device]]
+id = "d1"
+hostname = "DC-01"
+function = "directory"
+os_type = "Windows"
+os_name = "ExampleOS Server"
+os_version = "12.4"
+at = ["S1:L1", "S1:L2", "S2:L1"]
+
+[[device]]
+id = "d2"
+hostname = "WS-0205"
+ip = ["192.0.2.205"]
+function = "workstation"
+os_type = "Windows"
+os_name = "ExampleOS"
+os_version = "11.2"
+at = ["S1:L1", "S1:L2", "S2:L1", "S2:L4"]
+
+[[user]]
+id = "u1"
+name = "svc-backup"
+domain = "corp.example"
+type = "service"
+at = ["S1:L3", "S2:L1"]
+
+[[user]]
+id = "u2"
+name = "adm.reyes"
+domain = "corp.example"
+type = "admin"
+at = ["S1:L4", "S2:L3"]
+
+[[user]]
+id = "u3"
+name = "break.glass"
+domain = "corp.example"
+type = "break-glass"
+at = ["S1:L5"]
+
+[[process]]
+id = "pr1"
+name = "exrepl.exe"
+device = "d2"
+at = ["S2:L4"]
+
+[[file]]
+id = "x1"
+path = 'C:\Users\Public\exrepl.exe'
+device = "d2"
+at = ["S2:L4"]
+
+[[product]]
+id = "pd1"
+name = "ExampleDir"
+version = "4.0"
+vendor = "examplesoft"
+role = "directory"
+about = ["incident"]
+at = ["S1:L2"]
+
+[[ignored]]
+value = "corp.example"
+at = ["S1:L2"]
+why = "the domain of the accounts, which each account entry says"
+
+[[protected]]
+kind = "user"
+name = "adm.reyes"
+why = "the administrator account the responders work with"
+at = ["S1:L4"]
+
+[[protected]]
+kind = "user"
+name = "break.glass"
+why = "the emergency account of the organisation"
+at = ["S1:L5"]
+
+[[finding]]
+id = "f1"
+kind = "compromised"
+about = ["d1"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L1", "S2:L1"]
+time = "2026-03-23T15:41:09Z"
+technique = "T1003.006"
+
+[[finding]]
+id = "f2"
+kind = "compromised"
+about = ["u1"]
+standing = "confirmed"
+basis = "cited"
+at = ["S1:L3", "S2:L1", "S2:L2"]
+time = "2026-03-23T15:41:09Z"
+technique = "T1003.006"
+
+[[finding]]
+id = "f3"
+kind = "compromised"
+about = ["d2"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L1", "S2:L4"]
+time = "2026-03-23T16:02:00Z"
+
+[[finding]]
+id = "f4"
+kind = "credential-exposed"
+about = ["u2"]
+standing = "probable"
+basis = "cited"
+at = ["S1:L4", "S2:L3"]
+time = "2026-03-23T15:58:33Z"
+technique = "T1558.001"
+
+[[finding]]
+id = "f5"
+kind = "executed"
+about = ["pr1", "d2"]
+standing = "probable"
+basis = "cited"
+at = ["S2:L4"]
+time = "2026-03-23T16:02:00Z"
+
+[[technique]]
+id = "T1003.006"
+standing = "observed"
+platform = "Windows"
+on = ["d1", "u1"]
+findings = ["f1", "f2"]
+at = ["S2:L1"]
+
+[[technique]]
+id = "T1558.001"
+standing = "observed"
+platform = "Windows"
+on = ["u2", "d1"]
+findings = ["f4"]
+at = ["S2:L3"]
+
+[answers]
+active_harm = "yes"
+active_harm_at = ["S1:L1", "S2:L2"]
+data_left = "unknown"
+identity_plane_compromised = "yes"
+identity_plane_compromised_at = ["S1:L1", "S2:L1"]

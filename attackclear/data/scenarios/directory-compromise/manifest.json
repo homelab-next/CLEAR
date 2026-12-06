@@ -1,0 +1,21 @@
+{
+ "schema": "clear-sources/1",
+ "sources": [
+  {
+   "bytes": 600,
+   "id": "S1",
+   "items": 5,
+   "kind": "report",
+   "name": "security-note.txt",
+   "sha256": "b704a908f87e296bb8d55226fdd3cafff3526cf0b84bcd1b7ad9787b7406fbb6"
+  },
+  {
+   "bytes": 495,
+   "id": "S2",
+   "items": 4,
+   "kind": "report",
+   "name": "dc01.log",
+   "sha256": "118e0be96955d177dcd54704c7d43ebab38dd5ca6dbd4b7871ac3c837e0453d2"
+  }
+ ]
+}

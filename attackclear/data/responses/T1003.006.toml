@@ -1,0 +1,65 @@
+author = "claude-sonnet-5-5"
+residue = "The account that replicated directory secrets, and every secret it could have read."
+blind = "Which accounts' secrets were read cannot be listed: all of them are taken as known."
+locate = ["T1558.001", "T1021.002", "T1078"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The directory's own record shows who asked to replicate."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "What was running when the replication was asked for is gone after the first change."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "The account that replicated is the way back in."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "Sessions opened with the account stay open until they are ended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Resetting protected accounts must not lock the responders out."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "Directory replication hands over the secrets of every account."
+
+[[harden]]
+mitigation = "M1015"
+weakness = "Directory replication rights were held by an account used for daily work."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Accounts with replication rights were used for administration on ordinary machines."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "Secrets of privileged accounts were reused outside the directory."
+
+[[assess]]
+claim = "Only the domain controllers' own accounts can ask for replication."

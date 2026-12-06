@@ -1,0 +1,4 @@
+2026-03-23T15:41:09Z DC-01 4662 DirectoryReplication SubjectUserName=svc-backup SubjectDomain=corp.example IpAddress=192.0.2.205
+2026-03-23T15:41:10Z DC-01 4662 DirectoryReplication SubjectUserName=svc-backup SubjectDomain=corp.example IpAddress=192.0.2.205
+2026-03-23T15:58:33Z DC-01 4769 TicketIssued=false TargetUserName=adm.reyes TargetDomain=corp.example Service=krbtgt IpAddress=192.0.2.205
+2026-03-23T16:02:00Z WS-0205 4688 NewProcessName=C:\Users\Public\exrepl.exe IpAddress=192.0.2.205

@@ -1,0 +1,5 @@
+Mon 23 Mar about 16:00. The security team saw requests to copy directory secrets, sent from workstation WS-0205 to the domain controller DC-01. WS-0205 is not a controller.
+DC-01 runs ExampleOS Server 12.4 and is a domain controller for corp.example. The directory is ExampleDir 4.0. WS-0205 runs ExampleOS 11.2.
+The requests were made by the account svc-backup of corp.example, which belongs to the backup job.
+Tickets for adm.reyes of corp.example were also seen that the controller says it never issued.
+The account break.glass of corp.example is the emergency account and must not be locked out.
