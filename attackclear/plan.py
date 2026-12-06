@@ -11,7 +11,7 @@ and goes through the linter once more. Nothing is taken out and no edge is dropp
 import hashlib
 import json
 
-from . import derive, lint, order, procedure, request, rules, select, status
+from . import derive, handover, lint, order, procedure, request, rules, select, status
 from . import record as records
 from .model import PHASES, PlanRejected, same
 
@@ -374,6 +374,9 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
             "stop": [dict(entry) for entry in STOP],
             "handover": {},
         }
+        found["handover"] = handover.build(
+            made, record, library, None if bundle is None else {sid: e["kind"] for sid, e in bundle.sources.items()},
+            binding, research, found["return_to_hunt"])
         found["sha256"] = plan_sha256(found)
         return found
 

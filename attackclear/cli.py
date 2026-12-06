@@ -325,7 +325,9 @@ def planned(args):
         _problems(found)
         _notes(notes[:1])
         return 1
-    made = planner.build(record.Record(data), library, args.binding, record.confirmed(args.folder), args.min_status)
+    # the sources too: nothing in them goes into a research request
+    made = planner.build(record.Record(data), library, args.binding, record.confirmed(args.folder), args.min_status,
+                         bundle=_bundle(args.folder))
     print(planner.dumps(made) if args.format == "json" else render.markdown(made), end="")
     return INCOMPLETE if made["incomplete"] else 0
 

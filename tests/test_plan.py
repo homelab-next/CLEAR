@@ -100,7 +100,8 @@ class Building(Base):
         self.assertIn(SCOPE, ancestors(found, f"remove-scheduled-task@{TASK}"))
         self.assertEqual(steps(found)[f"rebuild-host@{WS}"]["gate"], "two-person")
         self.assertTrue(found["contradictions"] and found["unknowns"] and found["stop"])
-        self.assertEqual(found["handover"], {})
+        self.assertEqual(sorted(found["handover"]), ["assess", "harden", "hunt", "if_confirmed", "open_research",
+                                                    "temporary", "temporary_with_no_lift"])
         self.assertEqual(found["earliest_compromise"], "2026-03-03T10:12:44Z")
         self.assertEqual(found["standing"]["weakest"], "drafted")
         self.assertIn({"kind": "cautious", "question": "active_harm", "assumed": "yes"}, found["assumptions"])

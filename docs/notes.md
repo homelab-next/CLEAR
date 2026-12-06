@@ -549,3 +549,14 @@ restricted; `config-changed` and `data-accessed` select no action of their own.
   key must be the linter's. I33 also holds `scope-settled` and `foothold` free of research. 7.12's command check and
   R15 line are renumbered I41 and I42 (I40 was taken).
 - `--min-status` holds nothing in front of research or the establishing of a product.
+
+## Task 29: the handover
+- `plan["handover"]`: `hunt`, `harden`, `if_confirmed`, `temporary`, `temporary_with_no_lift`, `assess` (`claims`,
+  `undetected`, `monitor`), `open_research`.
+- A hunt carries every device, account, resource and address of the incident: it starts from all that is known. A
+  technique already observed has `scope = "elsewhere"` and `known_on`.
+- `claims` are every verification of the plan, and the responses' `[[assess]]` lines of the observed techniques, one
+  per holder of what each was on.
+- `undetected` needs the sources' kinds, so it is null where `plan.build` is given no bundle (the command gives it one).
+- The monitoring period is the binding's `monitor_days`, else 30. Accounts and blocked addresses have no monitoring
+  step; `monitor.also_watch` names them.

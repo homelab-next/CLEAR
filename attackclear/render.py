@@ -242,6 +242,48 @@ def _fallback(group):
             *(f"{n}. {t['tier']}: {_listed(t['steps'])}" for n, t in enumerate(fallback["order"], 1))]
 
 
+def _handover(plan):
+    over = plan.get("handover") or {}
+    if not over:
+        return ["Not written."]
+
+    def mitigation(row):
+        return (f"- {plain(row['mitigation'])} {plain(row['name'])} ({', '.join(plain(n) for n in row['techniques'])}) "
+                f"on {_listed(row['where'])}: {plain(row['weakness'])}")
+
+    out = ["### To HUNT", ""]
+    for row in over["hunt"]:
+        carry = row["carry"]
+        window = f"from {inert(carry.get('from', 'not known'))}" + (f" to {inert(carry['to'])}" if "to" in carry else "")
+        known = f"; known on {_listed(row['known_on'])}, look elsewhere" if row.get("known_on") else ""
+        out.append(f"- {plain(row['technique'])} ({plain(row['why'])}): {_listed(carry['entities'])}; {window}{known}")
+    out += ["", "### To HARDEN", "", *map(mitigation, over["harden"])]
+    if over["if_confirmed"]:
+        out += ["", "Only if what is suspected is confirmed:", "", *map(mitigation, over["if_confirmed"])]
+    if over["temporary"]:
+        left = set(over["temporary_with_no_lift"])
+        out += ["", "Temporary measures, still in force until lifted or kept:", "",
+                *(f"- {ident(sid)}" + (" (nothing in this plan lifts it: someone must own it)" if sid in left else "")
+                  for sid in over["temporary"])]
+    found = over["assess"]
+    out += ["", "### To ASSESS", ""]
+    out += [f"- test again on {ident(r['target'])}: {plain(r['claim'])}"
+            + (f" (after {ident(r['after_step'])})" if r["after_step"] else "") for r in found["claims"]]
+    if found["undetected"] is None:
+        out.append("- which techniques nothing raised cannot be told without the sources")
+    elif found["undetected"]:
+        out.append(f"- shown only by a hunt or a report, so no detection raised it: "
+                   f"{', '.join(plain(n) for n in found['undetected'])}")
+    monitor = found["monitor"]
+    out.append(f"- monitor for {int(monitor['days'])} days: {_listed(monitor['watched'])}"
+               + (f"; watch as well, though no step does: {_listed(monitor['also_watch'])}"
+                  if monitor["also_watch"] else ""))
+    out += [f"- monitoring ends only when: {plain(line)}" for line in monitor["exit"]]
+    out += [f"- still to be researched: {ident(r['key'])}, which blocks {_listed(r['steps'])}"
+            for r in over["open_research"]]
+    return out
+
+
 def markdown(plan):
     names = _numbers(plan)
     out = _header(plan) + _before_you_start(plan) + _to_research(plan) + _waves(plan) + ["## Steps", ""]
@@ -260,8 +302,7 @@ def markdown(plan):
     out += ["", "## Stop conditions", "",
             *(f"- {plain(s['when'])} Halts: {plain(s['halts'])} {plain(s['then'])}" for s in plan["stop"]), "",
             "## Handover", ""]
-    out += [f"- {plain(key)}: {inert(value)}" for key, value in sorted(plan["handover"].items())] \
-        or ["Not written yet."]
+    out += _handover(plan)
     return "\n".join(out) + "\n"
 
 

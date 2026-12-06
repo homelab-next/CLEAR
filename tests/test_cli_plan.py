@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from attackclear import plan, record
+from attackclear import plan, record, sources
 from attackclear.cli import main
 from attackclear.library import DATA, Library
 
@@ -43,7 +43,8 @@ class Checked(Base):
         code, out, err = self.run_command("--person-authored")
         self.assertEqual(code, 0, out[:400] + err)
         data, _ = record.load(self.folder / "record.toml")
-        self.assertEqual(out, plan.dumps(plan.build(record.Record(data), Library())))
+        self.assertEqual(out, plan.dumps(plan.build(record.Record(data), Library(),
+                                                    bundle=sources.Bundle(self.folder))))
 
     def test_without_the_flag_it_is_held_to_the_rules_for_a_model_and_says_so(self):
         out = self.refused()
