@@ -1,0 +1,4 @@
+Advisory of the example response team: planted scheduled tasks
+For ExampleOS Server 12.4.
+We advise that the task is disabled and left in place for a day before it is deleted.
+Copies of the task in other accounts are not found by listing one name.

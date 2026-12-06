@@ -1,0 +1,24 @@
+[[source]]
+id = "S1"
+url = "https://docs.example.com/exampleos-server/tasks"
+retrieved = "2026-03-04T08:00:00Z"
+retrieved_by = "researcher-one"
+publisher = "Examplesoft"
+title = "Scheduled tasks"
+version = "2026-01"
+
+[[source]]
+id = "S2"
+url = "https://cert.example.org/advisories/planted-tasks"
+retrieved = "2026-03-04T08:05:00Z"
+retrieved_by = "researcher-one"
+publisher = "Example response team"
+title = "Planted scheduled tasks"
+
+[[source]]
+id = "S3"
+url = "https://forum.example.org/t/4411"
+retrieved = "2026-03-04T08:09:00Z"
+retrieved_by = "researcher-one"
+publisher = "A forum"
+title = "How do I get rid of this task"

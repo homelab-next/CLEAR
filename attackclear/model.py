@@ -39,7 +39,9 @@ QUESTIONS = ("active_harm", "identity_plane_compromised", "privileged_credential
 CAUTIOUS = {q: "no" if q == "backups_clean" else "yes" for q in QUESTIONS}
 ROLES = ("incident-lead", "system-owner", "identity-admin", "network-admin", "cloud-admin", "forensics", "legal",
          "executive")
-SOURCE_KINDS = ("ocsf", "json", "hunt-outcome", "log", "report")
+SOURCE_KINDS = ("ocsf", "json", "hunt-outcome", "log", "report", "capture", "reference")
+# the shell a command of a procedure is written for
+SHELLS = ("posix", "cmd", "powershell", "aws", "az", "gcloud", "other")
 STATUSES = ("skeleton", "drafted", "reviewed", "tested", "external")
 PERSISTENCE_KINDS = ("scheduled-task", "service", "autostart", "account", "key-or-token", "mfa-device", "app-consent",
                      "mail-rule", "web-shell", "cloud-role", "implant", "other")
@@ -121,6 +123,10 @@ def is_external(tactics):
 
 def same(a, b):
     return a.lower() == b.lower()
+
+
+class ProcedureRejected(ValueError):
+    """A research folder, an answer or an approval that is not taken."""
 
 
 @dataclass

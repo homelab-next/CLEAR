@@ -1,0 +1,73 @@
+# the answer to the request for removing a planted scheduled task; all of it is invented
+schema = "clear-answer/1"
+request = "@REQUEST@"
+request_sha256 = "@SHA256@"
+researcher = "researcher-one"
+result = "found"
+
+[applies]
+product = "ExampleOS Server"
+versions = ["12.4", "12.5"]
+not_for = ["11"]
+at = ["S1:L2"]
+
+[[prerequisite]]
+text = "Administrator access to the server."
+at = ["S1:L3"]
+
+[[step]]
+n = 1
+do = "Show the task and its definition and save what is printed."
+command = "extask show --name {persistence_name}"
+shell = "posix"
+effect = "read-only"
+reversible = "yes"
+breaks = "Nothing."
+visible = false
+at = ["S1:L4-6"]
+
+[[step]]
+n = 2
+do = "Delete the task."
+command = "extask remove --name {persistence_name} --yes"
+shell = "posix"
+effect = "destructive"
+reversible = "no"
+breaks = "Anything that relied on the task."
+visible = true
+at = ["S1:L7-10"]
+
+[[verification]]
+text = "No task is listed."
+command = "extask show --name {persistence_name}"
+shell = "posix"
+at = ["S1:L11"]
+
+[[breaks]]
+text = "Anything that relied on the task no longer runs."
+at = ["S1:L10"]
+
+[[blind]]
+text = "The program the task started stays on disk."
+at = ["S1:L9"]
+
+[[conflict]]
+id = "disable-first"
+about = "Whether the task is disabled before it is deleted."
+followed = "at-once"
+
+[[position]]
+id = "at-once"
+conflict = "disable-first"
+says = "The task is deleted."
+at = ["S1:L7-8"]
+
+[[position]]
+id = "wait"
+conflict = "disable-first"
+says = "The task is disabled and left for a day before it is deleted."
+at = ["S2:L3"]
+
+[[gap]]
+item = "rollback"
+searched = "The vendor page and the advisory say nothing of bringing a deleted task back."

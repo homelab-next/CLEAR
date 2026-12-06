@@ -1,0 +1,11 @@
+Examplesoft documentation: scheduled tasks on ExampleOS Server
+Applies to ExampleOS Server 12.4 and 12.5. It does not apply to ExampleOS Server 11.
+Before you start you need administrator access to the server.
+To see a task and its definition, run:
+    extask show --name <name>
+Save what it prints before anything else.
+To delete a task, run:
+    extask remove --name <name> --yes
+Deleting a task cannot be undone. The program the task started stays on disk.
+Anything that relied on the task no longer runs.
+To check that it is gone, run extask show --name <name> and see that no task is listed.

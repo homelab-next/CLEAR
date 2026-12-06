@@ -1,0 +1,2 @@
+Re: how do I get rid of this task??
+I just deleted it with extask remove --name <name> --yes and it was fine on 12.4.
