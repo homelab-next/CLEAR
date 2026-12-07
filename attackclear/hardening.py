@@ -150,6 +150,26 @@ def _question(target, names, dropped=0):
             f"{'is' if len(names) == 1 and not dropped else 'are'} done and a person has seen that it is. Lift it now?")
 
 
+def _x(text):
+    """HARDEN's name for a text that is not plainly an ID: `x-` and 16 hex digits of the hash of the text."""
+    return "x-" + hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+
+
+def _fold(text):
+    """A lift ID as HARDEN's reader leaves it, compared with the case of its verb and its target folded: nothing else."""
+    verb, at, target = text.partition("@")
+    return verb.casefold() + at + target.casefold()
+
+
+def _names(row, sid, target):
+    """Whether a row names a lift step: by its ID or its target, exactly, with the case of verb and target folded, or by
+    the `x-` form HARDEN gives a text it cannot read as an ID. No other reading is made."""
+    if row["lift"] is not None and (row["lift"] in (sid, _x(sid)) or _fold(row["lift"]) == _fold(sid)):
+        return True
+    return row["target"] is not None and (row["target"] in (target, _x(target))
+                                          or row["target"].casefold() == target.casefold())
+
+
 def lay(plain, rows, notes, digest, library, table=None, extra=None):
     """The plan with a person's decision before each lift step a row names, and a `hardening` block. A pure function of
     the plan and the rows; the plan is copied."""
@@ -158,22 +178,14 @@ def lay(plain, rows, notes, digest, library, table=None, extra=None):
              and "lift" in library.actions[s["action"]].classes}
     held, unmatched, targets = [], [], set()
     extra = extra or {}
-    overflow = extra.get("overflow", 0)
-    if overflow:
-        # The rows past the cap were not read, so which lifts they asked to hold is unknown: every lift waits.
-        every = sorted(sid for sid, s in lifts.items() if s["phase"] == "restore" and not s["group"])
-        if every:
-            maker.hold(OVERFLOW, {lifts[sid]["target"] for sid in every}, every,
-                       f"HARDEN named more hold rows than CLEAR reads, and {overflow} were lost, so which lifts they "
-                       "held is not known. Lift anything in the restore phase now?",
-                       "rows of HARDEN's hold requests were lost past the cap, and a lost row never lets a lift through",
-                       "hardening", RULE)
+    overflow, unreadable = extra.get("overflow", 0), 0
     for row in rows:
-        hits = sorted(sid for sid, s in lifts.items()
-                      if (row["target"] is not None and s["target"] == row["target"]) or sid == row["lift"])
+        hits = sorted(sid for sid, s in lifts.items() if _names(row, sid, s["target"]))
         hits = [sid for sid in hits if lifts[sid]["phase"] == "restore" and not lifts[sid]["group"]]
         if not hits:
             unmatched.append({"target": row["target"] or row["lift"], "wait_for": row["wait_for"]})
+            if any(isinstance(t, str) and t.startswith("x-") for t in (row["target"], row["lift"])):
+                unreadable += 1              # HARDEN could not read the name, and no lift is its: which lift is unknown
             continue
         targets.update(lifts[sid]["target"] for sid in hits)
     for target in sorted(targets):
@@ -191,11 +203,27 @@ def lay(plain, rows, notes, digest, library, table=None, extra=None):
                    "hardening", RULE)
         held.extend({"decision": did, "step": sid, "wait_for": names} | ({"dropped": lost} if lost else {})
                     for sid in sids)
+    if overflow or unreadable:
+        # Rows past the cap were not read, and a name HARDEN made unreadable and nothing here matches is unknown: which
+        # lifts they asked to hold is not known, so every lift of the restore phase waits.
+        every = sorted(sid for sid, s in lifts.items() if s["phase"] == "restore" and not s["group"])
+        if every:
+            lost = f"{overflow} rows were lost" if overflow else f"{unreadable} rows name a lift that cannot be matched"
+            maker.hold(OVERFLOW, {lifts[sid]["target"] for sid in every}, every,
+                       f"HARDEN asked for holds that CLEAR could not place ({lost}), so which lifts they held is not "
+                       "known. Lift anything in the restore phase now?",
+                       "hold requests of HARDEN were lost or cannot be matched, and such a row never lets a lift through",
+                       "hardening", RULE)
+        if unreadable:
+            notes.insert(0, f"{unreadable} rows of HARDEN name a lift or target by a form that matches no lift of this "
+                            "plan: a lift is lost to the match, so every lift of the restore phase is held by " + OVERFLOW)
     maker.settle()
     out = maker.plan
     out["hardening"] = {"source_sha256": digest, "held": held, "hardening_unmatched": unmatched, "notes": notes[:20]}
     if overflow:
         out["hardening"]["overflow_rows"] = overflow
+    if unreadable:
+        out["hardening"]["unmatched_unreadable"] = unreadable
     if any(h != plain.get("sha256") for h in extra.get("made_from", ())):
         # Only adds caution: the hold is laid as read, and a person is told the file may be of another plan. The hash
         # itself is never shown.

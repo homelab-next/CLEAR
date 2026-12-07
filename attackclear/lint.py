@@ -592,6 +592,13 @@ class _Plan:
         held = self.plan.get("hardening")
         rows = held.get("held", []) if isinstance(held, dict) and isinstance(held.get("held"), list) else []
         lost = held.get("overflow_rows") if isinstance(held, dict) else None
+        cannot = held.get("unmatched_unreadable") if isinstance(held, dict) else None
+        loose = held.get("hardening_unmatched") if isinstance(held, dict) else None
+        if isinstance(loose, list) and not isinstance(cannot, int):
+            # a row left unmatched under an `x-` name is a lift that may have escaped: the plan says so, or it is refused
+            cannot = sum(1 for r in loose if isinstance(r, dict) and str(r.get("target")).startswith("x-"))
+        if isinstance(cannot, int) and not isinstance(cannot, bool) and cannot > 0:
+            lost = cannot + (lost if isinstance(lost, int) and not isinstance(lost, bool) else 0)
         every = sorted(sid for sid, step in self.steps.items() if step.get("phase") == "restore"
                        and not step.get("group") and self.action(sid) and "lift" in self.action(sid).classes)
         if isinstance(lost, int) and not isinstance(lost, bool) and lost > 0:

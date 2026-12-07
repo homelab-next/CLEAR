@@ -403,3 +403,50 @@ class TheOtherPlan(Case):
         made = copy.deepcopy(self.hardened(self.doc("handback", "b" * 64)))
         made["hardening"]["warnings"] = ["made from " + "b" * 64]
         self.assertTrue(any(l.startswith("I55 ") and "warnings" in l for l in self.problems(made)))
+
+
+class TheRenamedLift(Case):
+    """HARDEN names a lift it cannot read as an ID by `x-` and a hash of its text: it still holds, or everything waits."""
+    @classmethod
+    def setUpClass(cls):
+        cls.plain = plan(*BIND)
+
+    def x(self, text):
+        import hashlib
+        return "x-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+    def test_the_x_form_of_a_lift_id_or_target_still_holds_that_lift(self):
+        for row in ({"clear_step": self.x("isolate-device@device:fs-02"), "clear_lift": self.x(LIFT)},
+                    {"clear_step": self.x("zz"), "clear_lift": None, "target": self.x("device:fs-02")}):
+            with self.subTest(row=row):
+                made = self.hardened(harden_plan([ROW | row]))
+                self.assertEqual([h["step"] for h in made["hardening"]["held"]], [LIFT])
+                self.assertNotIn("decision:hardening:overflow", json.dumps(made))
+                self.assertEqual(self.problems(made), [])
+                self.assertEqual(lint.monotonic(made, self.plain), [])
+
+    def test_a_case_changed_id_is_matched_by_case_fold_of_verb_and_target(self):
+        made = self.hardened(harden_plan([ROW | {"clear_step": "ISOLATE@Device:FS-02", "clear_lift": "Lift-Isolation@DEVICE:fs-02"}]))
+        self.assertEqual([h["step"] for h in made["hardening"]["held"]], [LIFT])
+
+    def test_an_x_form_nothing_matches_holds_every_restore_lift(self):
+        made = self.hardened(harden_plan([ROW | {"clear_step": "x-0123456789abcdef", "clear_lift": "x-0123456789abcdef"}]))
+        decision = next(d for d in made["decisions"] if d["id"] == "decision:hardening:overflow")
+        self.assertEqual(decision["default"], "do not proceed")
+        held = {e["to"] for e in made["edges"] if e["from"] == decision["id"]}
+        self.assertIn(LIFT, held)
+        self.assertEqual(self.problems(made), [])
+        self.assertEqual(lint.monotonic(made, self.plain), [])
+
+    def test_the_linter_refuses_a_lost_hold_of_an_unmatched_x_form(self):
+        made = copy.deepcopy(self.hardened(harden_plan([ROW | {"clear_step": "x-0123456789abcdef", "clear_lift": "x-0123456789abcdef"}])))
+        made["decisions"] = [d for d in made["decisions"] if d["id"] != "decision:hardening:overflow"]
+        made["edges"] = [e for e in made["edges"] if e["from"] != "decision:hardening:overflow"]
+        self.assertTrue(any(l.startswith("I55 ") and "overflow" in l for l in self.problems(made)))
+
+    def test_the_linter_refuses_an_unmatched_x_form_the_plan_does_not_own_up_to(self):
+        made = copy.deepcopy(self.hardened(harden_plan([ROW | {"clear_step": "x-0123456789abcdef", "clear_lift": "x-0123456789abcdef"}])))
+        del made["hardening"]["unmatched_unreadable"]
+        made["decisions"] = [d for d in made["decisions"] if d["id"] != "decision:hardening:overflow"]
+        made["edges"] = [e for e in made["edges"] if e["from"] != "decision:hardening:overflow"]
+        self.assertTrue(any(l.startswith("I55 ") and "overflow" in l for l in self.problems(made)))
