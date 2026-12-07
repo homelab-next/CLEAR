@@ -21,8 +21,8 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import adapters, afteraction, answer, answers, candidates, catalogue, checks, context_cli, contract, derive, describe
-from . import fit, grounding, ledger
+from . import adapters, afteraction, answer, answers, candidates, catalogue, checks, context_cli, contract, danger, derive, describe
+from . import fit, grounding, hardening, ledger
 from . import improvement, lint, proclib, procedure, record
 from . import approval as approving
 from . import reference as reference_
@@ -469,8 +469,22 @@ def _planned(args, requests=None, parts=None):
                           getattr(args, "min_status", None), store=store, bundle=bundle, requests=requests)
     said = [f"--binding {args.binding} is the binding used, and clear/obligations.toml of the folder is added to its "
             "obligations"] if library.obligations_added(args.binding) else []
-    return plain if family is None else _fitted(plain, family, library, made, bundle, store,
-                                                getattr(args, "adopt", None) == "plan", said)
+    made_plan = plain if family is None else _fitted(plain, family, library, made, bundle, store,
+                                                     getattr(args, "adopt", None) == "plan", said)
+    return made_plan if getattr(args, "hardening", None) is None else _hardened(
+        made_plan, args.hardening, library, made, bundle, store)
+
+
+def _hardened(plan, path, library, made, bundle, store):
+    """The plan with HARDEN's hold requests laid over it as decisions before lifts. A plan the linter refuses is not
+    returned."""
+    rows, notes, digest = hardening.read(path)
+    laid = hardening.lay(plan, rows, notes, digest, library, danger.load_table(library.data_dir))
+    where = {"incident": store.incident, "sources": store.sources, "models": store.models,
+             "reference": store.reference, "effects": store.effects, "library": store.library}
+    if problems := lint.problems(laid, made, library, bundle=bundle, where=where):
+        raise PlanRejected("the plan with the hardening laid over it breaks what the plan keeps:\n" + "\n".join(problems))
+    return laid
 
 
 def _fitted(plain, family, library, made, bundle, store, adopt=False, said=()):
@@ -894,7 +908,7 @@ def linted(args):
             if made.get("record_confirmed") is True and record.confirmed(args.record) is None:
                 found.append("I08 the plan says the record is confirmed and the folder holds no confirmation of it")
             # a plan made with a context is held to the plan of the same record without one, built here again
-            if isinstance(made.get("context"), dict):
+            if isinstance(made.get("context"), dict) or "hardening" in made:
                 found += lint.monotonic(made, _plain_again(args, library, data, made))
         except (TypeError, KeyError, AttributeError) as error:
             found += [f"I01 not a plan: {type(error).__name__}"]
@@ -1284,6 +1298,8 @@ def parser(kind=argparse.ArgumentParser):
     of_plan.add_argument("--binding", help="an environment")
     of_plan.add_argument("--adopt", choices=("plan",), help="with --context: lay the pack's supplied response plan over "
                          "the plan; its wording, people, tools and free order are adopted, and no gate, effect or rule")
+    of_plan.add_argument("--hardening", help="a HARDEN plan (harden-plan/1): where it asks that a lift wait for its "
+                         "verification, a person's decision is put before that lift; it only adds caution")
     of_plan.add_argument("--format", choices=("md", "json"), default="md")
     of_plan.add_argument("--json", action="store_true", help="the plan as JSON, as --format json")
     of_plan.add_argument("--min-status", help="hold steps resting on content below this status")

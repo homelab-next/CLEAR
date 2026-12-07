@@ -353,7 +353,7 @@ class Tools:
         return Namespace(data=None if self.data_dir == DATA else str(self.data_dir), folder=self.incident,
                          model_author=None, person_authored=self.person_authored, binding=None, as_of=None,
                          min_status=None, sources=self.sources, model=None, override=None, reference=None,
-                         context=self.family, procedures=None)
+                         context=self.family, procedures=None, hardening=None)
 
     def made(self, asked=None):
         """(the plan, what it was made from) of the incident folder, or why there is none. asked: filled with the

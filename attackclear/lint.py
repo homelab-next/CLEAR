@@ -19,7 +19,7 @@ import tomllib
 
 from . import danger, derive, lint_research
 from . import record as records
-from .model import EFFECTS, GATES, REVERSIBLE, ROLES, ModuleRejected
+from .model import EFFECTS, GATES, PHASES, REVERSIBLE, ROLES, ModuleRejected
 
 # The invariants of which one fault can be that something is missing: the plan holds no step at all, of the very thing it
 # is about, that does what is asked. Such a plan can still be served, INCOMPLETE, with a person in front of all that the step would have preceded
@@ -582,6 +582,46 @@ class _Plan:
             if groups:
                 out.append(f"I53 {sid} maps to nothing and does not wait for the group {groups[0]}")
         return out
+
+    def i55_hardening(self):
+        """A hold that HARDEN asked for only adds caution: a decision `decision:hardening:<target>` has the default
+        answer, comes before at least one step and only before a step that lifts exactly that target in the restore
+        phase and is in no group, and it is above no step of a phase before restore and no grouped step.
+        What the plan says it held is held. Read from the plan alone."""
+        out = []
+        held = self.plan.get("hardening")
+        rows = held.get("held", []) if isinstance(held, dict) and isinstance(held.get("held"), list) else []
+        for did, decision in sorted(self.decisions.items()):
+            if not did.startswith("decision:hardening:"):
+                continue
+            target = did[len("decision:hardening:"):]
+            if decision.get("default") != "do not proceed":
+                out.append(f"I55 {did}: the default answer is {decision.get('default')!r}, not that the lift waits")
+            if not isinstance(held, dict):
+                out.append(f"I55 {did} is in a plan that says nothing of a hardening plan")
+            before = sorted(e["to"] for e in self.plan["edges"] if e["from"] == did)
+            if not before:
+                out.append(f"I55 {did} holds nothing")
+            for sid in before:
+                step, action = self.steps.get(sid), self.action(sid)
+                if step is None or action is None or "lift" not in action.classes or step.get("phase") != "restore" \
+                        or step.get("group") or step.get("target") != target:
+                    out.append(f"I55 {did} holds {sid}, which is not a lift of {target} in the restore phase")
+            for sid in sorted(self.steps):
+                phase = self.steps[sid].get("phase")
+                if did in self.above(sid) and (self.steps[sid].get("group") or phase not in PHASES
+                                               or PHASES.index(phase) < PHASES.index("restore")):
+                    out.append(f"I55 {did} is above {sid}: a hold of HARDEN never holds anything before the restore "
+                               "phase, containment least of all")
+        for row in rows:
+            if not isinstance(row, dict) or row.get("decision") not in self.decisions \
+                    or row.get("step") not in self.above_of(row.get("decision")):
+                out.append(f"I55 the hardening block says {str(row)[:80]} was held and it is not")
+        return out
+
+    def above_of(self, did):
+        """The steps that wait for a node (below it), as a set."""
+        return {sid for sid in self.steps if did in self.above(sid)}
 
     def i54_screened(self):
         """What a pack or a supplied plan says is screened as a command is, here again and apart from the code that fits
@@ -1856,7 +1896,7 @@ def _strictness(word):
 # what an item that no person accepted may hold or gate: what eradicates and what restores, never what contains, keeps
 # evidence, opens a channel, looks or verifies
 _HOLDABLE = ("eradicate", "restore")
-_DECISIONS = ("decision:freeze:", "decision:tool-forbidden:")
+_DECISIONS = ("decision:freeze:", "decision:tool-forbidden:", "decision:hardening:")
 
 
 def _held_by_a_person(plan, plain, steps, was):
@@ -1870,8 +1910,9 @@ def _held_by_a_person(plan, plain, steps, was):
     had = {(e["from"], e["to"]) for e in plain["edges"]}
     for edge in plan["edges"]:
         source = edge["from"] if isinstance(edge["from"], str) else ""
+        # a hold of a hardening plan is never an accepted item's: it holds a lift of the restore phase, nothing else
         if not source.startswith(_DECISIONS) or (edge["from"], edge["to"]) in had \
-                or source.partition(":")[2].partition(":")[2] in accepted:
+                or (not source.startswith("decision:hardening:") and source.partition(":")[2].partition(":")[2] in accepted):
             continue
         step = steps.get(edge["to"])
         if step is None or step.get("phase") not in _HOLDABLE or step.get("group"):

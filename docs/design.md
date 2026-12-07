@@ -1100,6 +1100,30 @@ Public modules still carry no command line. A validated command lives in exactly
 --reference DIR` validates the commands of a binding's `how` entries the same way and reports; the binding's owner
 decides what to do with the report. The public procedure library holds statements and source locators only.
 
+### 8.8 `plan --hardening FILE`: HARDEN's hold requests
+Dated 2026-12-07. HARDEN (`harden-plan/1`) lists, in `handover.clear[]`, each temporary measure that CLEAR lifts itself,
+with `wait_for` (the verification steps of the measures that replace it, e.g. `verify-rollout@M1018`) and a question asking
+the response to hold the lift until then. `--hardening FILE` (or `clear/hardening.json` of the private folder; the flag
+wins; the MCP `plan` tools take it the same way through the folder) reads such a plan and CLEAR acts on it:
+
+- The file is hostile data: at most 2 MB, one JSON object, `schema` checked as `harden-plan/1` (another number: nothing of
+  it is used, with a note), at most 200 rows and 20 names a row, every name and text one printable line of a fixed form,
+  unknown keys ignored with a note. Nothing is required and nothing is refused: an unreadable or unusable file only adds
+  a note; a file that cannot be read at all fails as any input file does.
+- A row matches a lift step only by exact target: the row's `target` (else what follows `@` in `clear_step`), or the exact
+  step id in `clear_lift`, against the steps whose action has the class `lift` (`lift-isolation`, `lift-restriction`,
+  `enable-account`), in the restore phase and in no group. Rows that ask for no hold (`clear_lifts` false, empty `wait_for`)
+  are skipped.
+- For each match CLEAR puts a person's decision `decision:hardening:<target>` before the lift step; the default answer is
+  "do not proceed" (do not lift), and the question names the HARDEN verification steps. The lift waits for it. A row that
+  matches nothing is listed in `plan["hardening"]["hardening_unmatched"]`. The block `hardening` also holds the file's
+  hash, the holds and the notes; without `--hardening` the plan has no such key and is byte for byte what it was.
+- Only caution is added. No step, edge, gate or rule is removed, lowered or skipped, and a hold never reaches a step
+  before the restore phase: containment is never held by it. The linter holds this twice, apart from the code that lays it:
+  I52 (the plan with the hardening is at least as strict as the plan without it, built again) and I55 (a hardening decision
+  holds only lifts of its own target in the restore phase, has the default answer, is above nothing earlier, and every hold
+  the block states is real).
+
 ---
 
 ## Worked example (invented data)

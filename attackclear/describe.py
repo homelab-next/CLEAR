@@ -117,7 +117,7 @@ COMMANDS = (
      "example": ["improvement", "check", IMPROVEMENT, "--json"]},
     {"name": "plan", "emits": "clear-plan/1",
      "arguments": ["folder", "binding", "min-status", "as-of", "sources", "model", "person-authored", "model-author",
-                   "context", "adopt"],
+                   "context", "adopt", "hardening"],
      "example": ["plan", PLANNED, "--json", "--person-authored"]},
     {"name": "context new", "emits": contract.ANSWER, "arguments": ["mode"], "example": ["context", "new", "--json"]},
     {"name": "context candidates", "emits": contract.ANSWER, "arguments": ["dir"],
@@ -164,13 +164,14 @@ def build():
                     "fit": list(context.FITS),
                     "folder": "--context DIR, else FAMILY_PRIVATE_DIR: the top level and clear/ are read, nothing else",
                     "precedence": "a flag, or CLEAR_SOURCES of the server, wins over clear/ of the folder; "
-                                  "clear/binding.toml, clear/procedures/ and clear/sources.toml stand for --binding, "
-                                  "--procedures and --sources when the flag is absent",
+                                  "clear/binding.toml, clear/procedures/, clear/sources.toml and "
+                                  "clear/hardening.json stand for --binding, --procedures, --sources and --hardening "
+                                  "when the flag is absent",
                     "interpreter": {"brief": ["context", "brief"], "check": ["context", "check"],
                                     "modes": list(CONTEXT_MODES)},
                     "remote_models": "forbidden unless the pack's context.toml says forbid_remote_models = false"},
         # no value of an incident folder or a table of hosts is ever an argument of a reading command's answer
-        "private_inputs": ["--data", "--sources", "--context", "FAMILY_PRIVATE_DIR", "an incident folder"],
+        "private_inputs": ["--data", "--sources", "--hardening", "--context", "FAMILY_PRIVATE_DIR", "an incident folder"],
         "exit": {"0": "done", "1": "refused or a failed check", "2": "input it does not know",
                  "3": "served, incomplete"},
         "limits": dict(LIMITS),

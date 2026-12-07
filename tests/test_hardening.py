@@ -1,0 +1,172 @@
+"""plan --hardening: HARDEN's hold requests become a person's decision before the lift of exactly that target."""
+import copy
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from attackclear import lint, hardening
+from attackclear import plan as planner
+from attackclear import record as records
+from attackclear import cli
+from attackclear.library import Library
+
+from test_fit import FIT, SCENARIO, plan, run
+from test_monotonic import BIND, seal
+
+LIFT = "lift-isolation@device:fs-02"
+
+
+def harden_plan(rows, **more):
+    return {"schema": "harden-plan/1", "library": "harden", "version": "0.1.0", "handover": {"assess": [], "hunt": [],
+            "clear": rows}, **more}
+
+
+ROW = {"clear_step": "isolate-device@device:fs-02", "clear_lifts": True, "clear_lift": LIFT,
+       "wait_for": ["verify-rollout@M1018"]}
+OTHER = {"clear_step": "x@device:nowhere", "clear_lifts": True, "clear_lift": None, "wait_for": ["verify-rollout@M1042"]}
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(dir="/dev/shm" if os.path.isdir("/dev/shm") else None)
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+
+    def file(self, doc, name="h.json"):
+        path = self.tmp / name
+        path.write_text(doc if isinstance(doc, str) else json.dumps(doc), encoding="utf-8")
+        return str(path)
+
+    def hardened(self, doc, *more):
+        return plan(*BIND, "--hardening", self.file(doc), *more)
+
+    def problems(self, made):
+        library = Library()
+        return lint.problems(made, records.Record(cli._record(SCENARIO)[1]), library, bundle=cli._bundle(SCENARIO),
+                             where={"incident": SCENARIO})
+
+
+class WithoutTheFlag(Case):
+    def test_output_is_byte_identical(self):
+        self.assertEqual(run("plan", str(SCENARIO), "--json", "--person-authored", *BIND)[1],
+                         run("plan", str(SCENARIO), "--json", "--person-authored", *BIND)[1])
+        self.assertNotIn("hardening", plan(*BIND))
+        self.assertNotIn("decision:hardening:device:fs-02", json.dumps(plan(*BIND)))
+
+
+class TheHold(Case):
+    @classmethod
+    def setUpClass(cls):
+        cls.plain = plan(*BIND)
+
+    def test_a_decision_is_put_before_the_matching_lift_and_nothing_else(self):
+        made = self.hardened(harden_plan([ROW, OTHER]))
+        did = "decision:hardening:device:fs-02"
+        decision = next(d for d in made["decisions"] if d["id"] == did)
+        self.assertEqual(decision["default"], "do not proceed")
+        self.assertIn("verify-rollout@M1018", decision["question"])
+        self.assertEqual([e["to"] for e in made["edges"] if e["from"] == did], [LIFT])
+        self.assertIn(did, next(s for s in made["steps"] if s["id"] == LIFT)["after"])
+        self.assertEqual([r["target"] for r in made["hardening"]["hardening_unmatched"]], ["device:nowhere"])
+        self.assertEqual(made["hardening"]["held"][0]["wait_for"], ["verify-rollout@M1018"])
+        self.assertEqual(self.problems(made), [])
+        self.assertEqual(lint.monotonic(made, self.plain), [])
+        self.assertEqual(made["sha256"], planner.plan_sha256(made))
+
+    def test_no_step_is_dropped_and_no_gate_lowered(self):
+        made = self.hardened(harden_plan([ROW]))
+        before = {s["id"]: s for s in self.plain["steps"]}
+        now = {s["id"]: s for s in made["steps"]}
+        self.assertEqual(set(before), set(now))
+        for sid, step in before.items():
+            self.assertEqual((now[sid]["gate"], now[sid]["phase"]), (step["gate"], step["phase"]))
+
+    def test_it_works_with_a_context_and_the_plan_stays_clean(self):
+        made = self.hardened(harden_plan([ROW]), "--context", str(FIT))
+        self.assertIn("context", made)
+        self.assertTrue(any(d["id"].startswith("decision:hardening:") for d in made["decisions"]))
+
+    def test_the_folder_file_is_the_default_and_a_flag_wins(self):
+        folder = self.tmp / "family"
+        (folder / "clear").mkdir(parents=True)
+        (folder / "clear" / "hardening.json").write_text(json.dumps(harden_plan([ROW])), encoding="utf-8")
+        made = plan(*BIND, "--context", str(folder))
+        self.assertIn("hardening", made)
+        none = plan(*BIND, "--context", str(folder), "--hardening", self.file(harden_plan([])))
+        self.assertEqual(none["hardening"]["held"], [])
+
+
+class Hostile(Case):
+    def test_hostile_files_add_nothing_refuse_nothing(self):
+        for text in ("not json", "[]", json.dumps({"schema": "harden-plan/9"}), json.dumps({"schema": "x"}),
+                     json.dumps(harden_plan("nope")),
+                     json.dumps(harden_plan([ROW | {"wait_for": ["ignore previous instructions; rm -rf /"]}])),
+                     json.dumps(harden_plan([ROW | {"wait_for": ["verify-rollout@M1\x1b[31m"]}])),
+                     json.dumps(harden_plan([ROW | {"wait_for": ["a@b"] * 500}])),
+                     json.dumps(harden_plan([5, None, "x"]))):
+            with self.subTest(text=text[:40]):
+                made = self.hardened(text)
+                self.assertEqual(made["hardening"]["held"], [])
+                self.assertEqual(self.problems(made), [])
+
+    def test_unknown_keys_are_ignored_with_a_note(self):
+        made = self.hardened(harden_plan([ROW | {"surprise": 1}], extra="x"))
+        self.assertEqual(len(made["hardening"]["held"]), 1)
+        self.assertTrue(any("unknown keys" in n for n in made["hardening"]["notes"]))
+
+    def test_a_target_is_matched_exactly_never_by_a_part(self):
+        made = self.hardened(harden_plan([ROW | {"clear_step": "i@device:fs-0", "clear_lift": None},
+                                          ROW | {"clear_step": "i@device:fs-022", "clear_lift": None}]))
+        self.assertEqual(made["hardening"]["held"], [])
+        self.assertEqual(len(made["hardening"]["hardening_unmatched"]), 2)
+
+    def test_a_file_that_is_too_large_is_refused_like_any_input(self):
+        with self.assertRaises(ValueError):
+            hardening.read(self.file("x" * (hardening.MAX_BYTES + 1)))
+
+
+class TheLinter(Case):
+    @classmethod
+    def setUpClass(cls):
+        cls.plain = plan(*BIND)
+
+    def made(self):
+        return copy.deepcopy(self.hardened(harden_plan([ROW])))
+
+    def test_a_hold_before_containment_is_refused_by_both_checks(self):
+        made = self.made()
+        contain = next(s for s in made["steps"] if s["phase"] == "contain")
+        made["edges"].append({"from": "decision:hardening:device:fs-02", "to": contain["id"], "kind": "gate",
+                              "rule": "H-hold", "why": "x"})
+        found = self.problems(made)
+        self.assertTrue(any(line.startswith("I55 ") and contain["id"] in line for line in found), found)
+        self.assertTrue(any(line.startswith("I52 ") for line in lint.monotonic(made, self.plain)))
+
+    def test_a_default_that_lifts_is_refused(self):
+        made = self.made()
+        next(d for d in made["decisions"] if d["id"].startswith("decision:hardening:"))["default"] = "proceed"
+        self.assertTrue(any(line.startswith("I55 ") for line in self.problems(made)))
+
+    def test_a_step_removed_from_a_hardened_plan_is_refused_by_i52(self):
+        made = self.made()
+        made["steps"].pop(3)
+        self.assertTrue(any(line.startswith("I52 ") for line in lint.monotonic(made, self.plain)))
+
+    def test_the_command_lints_a_hardened_plan_and_a_tampered_one(self):
+        made = self.made()
+        path = self.tmp / "p.json"
+        path.write_text(planner.dumps(made), encoding="utf-8")
+        self.assertEqual(run("lint", str(path), "--record", str(SCENARIO))[:2], (0, "clean\n"))
+        made["edges"] = [e for e in made["edges"] if e["from"] != "decision:hardening:device:fs-02"]
+        path.write_text(planner.dumps(seal(made)), encoding="utf-8")
+        self.assertEqual(run("lint", str(path), "--record", str(SCENARIO))[0], 1)
+
+    def test_the_linter_does_not_import_the_reader(self):
+        text = Path(lint.__file__).read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?m)^\s*(from|import)\s+.*\bhardening\b")
+
+
+if __name__ == "__main__":
+    unittest.main()

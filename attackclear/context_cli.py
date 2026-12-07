@@ -12,6 +12,7 @@ and its own subfolder clear/, and nothing else in it:
     clear/obligations.toml    [[obligation]] rows, added to the binding's
     clear/procedures/         the environment's own library of approved procedures (what --procedures names)
     clear/sources.toml        a private table of trusted hosts (what --sources names)
+    clear/hardening.json      a HARDEN plan: its hold requests before lifts (what --hardening names)
     clear/context.toml        CLEAR's own items, in the schema of the pack (its preferred tools, for one)
 
 A flag, or an environment variable of the server, that names the same thing wins over the folder.
@@ -112,6 +113,8 @@ def defaults(folder, args, library=None):
         out["procedures"] = str(own / "procedures")
     if getattr(args, "sources", 0) is None and regular(own / "sources.toml"):
         out["sources"] = str(own / "sources.toml")
+    if getattr(args, "hardening", 0) is None and regular(own / "hardening.json"):
+        out["hardening"] = str(own / "hardening.json")
     return out
 
 

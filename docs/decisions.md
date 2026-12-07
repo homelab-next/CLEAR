@@ -58,3 +58,13 @@ Dated 2026-12-05.
 - **No pack text to a client that may not have it**: every MCP tool that builds a plan lays nothing of a pack that forbids
   remote models over it; the host's environment decides, not an argument.
 - `improvement/1` has an optional `phase` (`hunt`, `clear`, `harden`, `assess`, `other`), for a lessons repository.
+
+## Added 2026-12-07: HARDEN's hold requests
+- **`--hardening FILE`** (and `clear/hardening.json` of the private folder) is an optional `harden-plan/1`: for each
+  `handover.clear[]` row that matches, by exact target, a lift step of CLEAR (class `lift`, restore phase, no group), CLEAR puts
+  a person's decision `decision:hardening:<target>` before it, default "do not proceed", naming the HARDEN verification steps.
+  A row with no lift step is listed under `hardening_unmatched`. The file is hostile data (bounded, schema checked, one
+  printable line each, unknown keys ignored with a note); nothing is required or refused.
+- **It only adds caution** and never holds containment: nothing before the restore phase waits for it. Without the flag every
+  output is byte for byte what it was. The linter holds it twice, apart from the code that lays it: I52 (monotonic, now also
+  for a plan with a `hardening` block) and I55 (the hold's own rule).
