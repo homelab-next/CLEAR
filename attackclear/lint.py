@@ -653,6 +653,12 @@ class _Plan:
                     if not isinstance(text, str) or not text.isprintable() or not 0 < len(text) <= 400 \
                             or text != text.strip():
                         out.append(f"I55 the handback's {key} is not one printable line")
+        warned = held.get("warnings") if isinstance(held, dict) else None
+        if warned is not None and (not isinstance(warned, list) or len(warned) > 5 or any(
+                not isinstance(w, str) or not w.isprintable() or not 0 < len(w) <= 400
+                or re.search(r"[0-9a-fA-F]{32}", w) for w in warned)):
+            out.append("I55 the hardening block's warnings are not a few printable lines, or carry a hash: hashes "
+                       "are never carried back")
         for row in rows:
             if not isinstance(row, dict) or row.get("decision") not in self.decisions \
                     or row.get("step") not in self.above_of(row.get("decision")):

@@ -103,6 +103,13 @@ def _context(plan):
     return out
 
 
+def _hardening(plan):
+    """What was said of the HARDEN plan laid over this plan, where it said something that needs a person's eye."""
+    block = plan.get("hardening")
+    warnings = block.get("warnings") if isinstance(block, dict) else None
+    return [f"- hardening: {plain(w)}" for w in warnings] if isinstance(warnings, list) else []
+
+
 def _fitted(step):
     """What a pack said of one step, each with the item and its state: a proposed item is labelled so."""
     def said(row):
@@ -155,7 +162,7 @@ def _header(plan):
         *_declaration(plan),
         f"- earliest known compromise: {inert(plan['earliest_compromise'] or 'not known')}",
         f"- rests on: {counts}; weakest: {standing['weakest']}; rules: {standing['rules']}",
-        f"- plan: {plan['sha256']}", *_context(plan), "",
+        f"- plan: {plan['sha256']}", *_context(plan), *_hardening(plan), "",
         "This is a plan. Nothing has been done by making it.", ""]
 
 

@@ -45,8 +45,8 @@ def read(path):
     """(rows, notes, sha256 of the file or None, extra). A row: {target, lift, wait_for}. `extra` is {"handback": the
     screened lines of handover.hardening_handback, "overflow": the number of rows past MAX_ROWS, which are not read}.
     Nothing here raises for what the document says; a file that cannot be read at
-    all is the caller's error, as for every input file. HARDEN's hash of CLEAR's plan is never read: hashes run from
-    CLEAR's plan to HARDEN's, not back."""
+    all is the caller's error, as for every input file. HARDEN's hash of CLEAR's plan is never shown or kept: `extra`
+    holds it only for `lay` to compare with the plan being made; hashes run from CLEAR's plan to HARDEN's, not back."""
     raw = sources.read_regular(path, MAX_BYTES)
     digest = hashlib.sha256(raw).hexdigest()
     notes, extra = [], {}
@@ -70,6 +70,11 @@ def read(path):
         if odd := sorted(str(k)[:30] for k in handover if k not in _HANDOVER):
             notes.append(f"unknown keys of handover are ignored: {', '.join(odd[:8])}")
         extra["handback"] = _handback(handover.get("hardening_handback"), notes)
+        back = handover.get("hardening_handback")
+        said = [back.get("clear_plan_sha256")] if isinstance(back, dict) else []
+        if isinstance(data.get("input"), dict):
+            said.append(data["input"].get("clear_plan_sha256"))
+        extra["made_from"] = sorted({h for h in said if isinstance(h, str) and h})
     if not isinstance(rows, list):
         return [], notes + ["the hardening file has no handover.clear list: nothing of it is used"], digest, extra
     if len(rows) > MAX_ROWS:
@@ -191,6 +196,11 @@ def lay(plain, rows, notes, digest, library, table=None, extra=None):
     out["hardening"] = {"source_sha256": digest, "held": held, "hardening_unmatched": unmatched, "notes": notes[:20]}
     if overflow:
         out["hardening"]["overflow_rows"] = overflow
+    if any(h != plain.get("sha256") for h in extra.get("made_from", ())):
+        # Only adds caution: the hold is laid as read, and a person is told the file may be of another plan. The hash
+        # itself is never shown.
+        out["hardening"]["warnings"] = ["the HARDEN plan was made from a different response plan than this one: its "
+                                        "holds are laid as they stand, and a lift it does not name is not held by it"]
     if extra.get("handback"):
         out["hardening"]["handback"] = extra["handback"]
     out["sha256"] = planner.plan_sha256(out)

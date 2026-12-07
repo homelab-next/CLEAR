@@ -363,3 +363,43 @@ class TheNonListNames(Case):
         for value in (None, [], "", {}):
             made = self.hardened(harden_plan([ROW | {"wait_for": value}]))
             self.assertEqual(made["hardening"]["held"], [])
+
+
+class TheOtherPlan(Case):
+    @classmethod
+    def setUpClass(cls):
+        cls.plain = plan(*BIND)
+
+    def doc(self, where, value):
+        doc = harden_plan([ROW])
+        if where == "handback":
+            doc["handover"]["hardening_handback"] = {"clear_plan_sha256": value}
+        else:
+            doc["input"] = {"clear_plan_sha256": value}
+        return doc
+
+    def test_a_plan_made_from_another_plan_is_laid_with_a_warning_and_no_hash(self):
+        for where in ("handback", "input"):
+            with self.subTest(where=where):
+                made = self.hardened(self.doc(where, "b" * 64))
+                self.assertEqual([h["step"] for h in made["hardening"]["held"]], [LIFT])
+                warnings = made["hardening"]["warnings"]
+                self.assertEqual(len(warnings), 1)
+                self.assertIn("different", warnings[0])
+                self.assertNotIn("b" * 64, json.dumps(made))
+                self.assertEqual(self.problems(made), [])
+                self.assertIn("different", self.markdown(made))
+
+    def markdown(self, made):
+        from attackclear import render
+        return render.markdown(made) if hasattr(render, "markdown") else render.plan_markdown(made)
+
+    def test_the_same_plan_or_no_hash_warns_of_nothing(self):
+        for value in (self.plain["sha256"], "", None):
+            made = self.hardened(self.doc("handback", value))
+            self.assertNotIn("warnings", made["hardening"])
+
+    def test_the_linter_refuses_a_hash_in_the_warnings(self):
+        made = copy.deepcopy(self.hardened(self.doc("handback", "b" * 64)))
+        made["hardening"]["warnings"] = ["made from " + "b" * 64]
+        self.assertTrue(any(l.startswith("I55 ") and "warnings" in l for l in self.problems(made)))
