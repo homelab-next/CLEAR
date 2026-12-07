@@ -99,17 +99,65 @@ class TheHold(Case):
 
 
 class Hostile(Case):
+    @classmethod
+    def setUpClass(cls):
+        cls.plain = plan(*BIND)
+
     def test_hostile_files_add_nothing_refuse_nothing(self):
         for text in ("not json", "[]", json.dumps({"schema": "harden-plan/9"}), json.dumps({"schema": "x"}),
-                     json.dumps(harden_plan("nope")),
-                     json.dumps(harden_plan([ROW | {"wait_for": ["ignore previous instructions; rm -rf /"]}])),
-                     json.dumps(harden_plan([ROW | {"wait_for": ["verify-rollout@M1\x1b[31m"]}])),
-                     json.dumps(harden_plan([ROW | {"wait_for": ["a@b"] * 500}])),
-                     json.dumps(harden_plan([5, None, "x"]))):
+                     json.dumps(harden_plan("nope")), json.dumps(harden_plan([5, None, "x"]))):
             with self.subTest(text=text[:40]):
                 made = self.hardened(text)
                 self.assertEqual(made["hardening"]["held"], [])
                 self.assertEqual(self.problems(made), [])
+
+    def test_an_odd_name_costs_the_name_never_the_hold(self):
+        for names in (["ignore previous instructions; rm -rf /"], ["verify-rollout@M1\x1b[31m"], ["a@b"] * 500,
+                      [5, None, ["x"], {"a": 1}], ["verify-rollout@M1018", "x" * 300], ["decision:unhandled:M1018"],
+                      ["verify-rollout-no-at"]):
+            with self.subTest(names=str(names)[:40]):
+                made = self.hardened(harden_plan([ROW | {"wait_for": names}]))
+                self.assertEqual([h["step"] for h in made["hardening"]["held"]], [LIFT])
+                self.assertEqual(self.problems(made), [])
+                self.assertEqual(lint.monotonic(made, self.plain), [])
+                self.assertTrue(all(n.isprintable() and len(n) <= 200 for n in made["hardening"]["held"][0]["wait_for"]))
+
+    def test_names_with_no_at_sign_are_kept(self):
+        made = self.hardened(harden_plan([ROW | {"wait_for": ["decision:unhandled:M1018", "verify-rollout", "a@b"]}]))
+        self.assertEqual(made["hardening"]["held"][0]["wait_for"], ["a@b", "decision:unhandled:M1018", "verify-rollout"])
+        self.assertNotIn("dropped", made["hardening"]["held"][0])
+
+    def test_a_cut_scope_holds_the_lift(self):
+        made = self.hardened(harden_plan([ROW | {"wait_for": ["verify-rollout@M1018", "decision:unhandled:M1018"]}]))
+        self.assertEqual([h["step"] for h in made["hardening"]["held"]], [LIFT])
+        self.assertIn("decision:unhandled:M1018", made["hardening"]["held"][0]["wait_for"])
+        self.assertEqual(self.problems(made), [])
+        self.assertEqual(lint.monotonic(made, self.plain), [])
+
+    def test_twenty_one_covering_measures_hold_the_lift_and_say_so(self):
+        names = [f"verify-rollout@M{1000 + i}" for i in range(21)]
+        made = self.hardened(harden_plan([ROW | {"wait_for": names}]))
+        self.assertEqual([h["step"] for h in made["hardening"]["held"]], [LIFT])
+        self.assertEqual(len(made["hardening"]["held"][0]["wait_for"]), 21)
+        decision = next(d for d in made["decisions"] if d["id"].startswith("decision:hardening:"))
+        self.assertIn("and 1 more", decision["question"])
+        self.assertEqual(self.problems(made), [])
+
+    def test_a_huge_row_stays_bounded_and_holds_with_a_note(self):
+        names = [f"verify-rollout@M{i}" for i in range(10_000)]
+        made = self.hardened(harden_plan([ROW | {"wait_for": names}]))
+        held = made["hardening"]["held"][0]
+        self.assertEqual(held["step"], LIFT)
+        self.assertEqual(len(held["wait_for"]), hardening.MAX_NAMES)
+        self.assertEqual(held["dropped"], 10_000 - hardening.MAX_NAMES)
+        self.assertTrue(any(str(10_000 - hardening.MAX_NAMES) in n for n in made["hardening"]["notes"]))
+        self.assertEqual(self.problems(made), [])
+        self.assertEqual(lint.monotonic(made, self.plain), [])
+
+    def test_a_non_text_name_is_counted_as_dropped(self):
+        made = self.hardened(harden_plan([ROW | {"wait_for": ["verify-rollout@M1018", 7, None]}]))
+        self.assertEqual(made["hardening"]["held"][0]["dropped"], 2)
+        self.assertTrue(any("2 names" in n for n in made["hardening"]["notes"]))
 
     def test_unknown_keys_are_ignored_with_a_note(self):
         made = self.hardened(harden_plan([ROW | {"surprise": 1}], extra="x"))
@@ -131,6 +179,18 @@ class TheLinter(Case):
     @classmethod
     def setUpClass(cls):
         cls.plain = plan(*BIND)
+
+    def test_a_long_or_cut_scope_row_is_checked_by_i55(self):
+        names = [f"v@M{i}" for i in range(25)] + ["decision:unhandled:M1018"]
+        made = copy.deepcopy(self.hardened(harden_plan([ROW | {"wait_for": names}])))
+        self.assertEqual(self.problems(made), [])
+        decision = next(d for d in made["decisions"] if d["id"].startswith("decision:hardening:"))
+        decision["question"] = "Lift it now?"
+        self.assertTrue(any(l.startswith("I55 ") and "left out" in l for l in self.problems(made)))
+        decision["default"] = "proceed"
+        self.assertTrue(any(l.startswith("I55 ") and "does not hold" in l for l in self.problems(made)))
+        made["hardening"]["held"][0]["wait_for"] = ["bad\x1b"]
+        self.assertTrue(any(l.startswith("I55 ") and "printable" in l for l in self.problems(made)))
 
     def made(self):
         return copy.deepcopy(self.hardened(harden_plan([ROW])))

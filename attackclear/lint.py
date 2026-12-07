@@ -617,6 +617,19 @@ class _Plan:
             if not isinstance(row, dict) or row.get("decision") not in self.decisions \
                     or row.get("step") not in self.above_of(row.get("decision")):
                 out.append(f"I55 the hardening block says {str(row)[:80]} was held and it is not")
+                continue
+            names = row.get("wait_for")
+            if not isinstance(names, list) or any(
+                    not isinstance(n, str) or not n.isprintable() or not 0 < len(n) <= 200 for n in names):
+                out.append(f"I55 {row['decision']}: the names it waits for are not single printable lines")
+                continue
+            decision = self.decisions[row["decision"]]
+            if (len(names) > 20 or any(n.startswith("decision:unhandled:") for n in names)) \
+                    and decision.get("default") != "do not proceed":
+                out.append(f"I55 {row['decision']} waits for {len(names)} names, among them a cut scope or more than "
+                           "twenty, and its default does not hold the lift")
+            if len(names) > 20 and f"and {len(names) - 20} more" not in str(decision.get("question")):
+                out.append(f"I55 {row['decision']} waits for {len(names)} names and does not say how many it left out")
         return out
 
     def above_of(self, did):
