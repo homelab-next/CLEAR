@@ -339,3 +339,27 @@ class TheSecondLift(Case):
         made["steps"].append(step)
         self.assertTrue(any(l.startswith("I55 ") and "does not hold" in l and "lift-restriction" in l
                             for l in self.problems(made)))
+
+
+class TheNonListNames(Case):
+    @classmethod
+    def setUpClass(cls):
+        cls.plain = plan(*BIND)
+
+    def test_a_wait_for_that_is_no_list_still_holds_the_lift(self):
+        for value, names, dropped in (("verify-rollout@M1018", ["verify-rollout@M1018"], 0), ("bad\x1b[31m", [], 1),
+                                      ("x" * 300, [], 1), ({"a": 1}, [], 1), (7, [], 1)):
+            with self.subTest(value=str(value)[:20]):
+                made = self.hardened(harden_plan([ROW | {"wait_for": value}]))
+                held = made["hardening"]["held"]
+                self.assertEqual([h["step"] for h in held], [LIFT])
+                self.assertEqual(held[0]["wait_for"], names)
+                self.assertEqual(held[0].get("dropped", 0), dropped)
+                self.assertTrue(any("not a list" in n for n in made["hardening"]["notes"]))
+                self.assertEqual(self.problems(made), [])
+                self.assertEqual(lint.monotonic(made, self.plain), [])
+
+    def test_an_empty_value_asks_for_no_hold(self):
+        for value in (None, [], "", {}):
+            made = self.hardened(harden_plan([ROW | {"wait_for": value}]))
+            self.assertEqual(made["hardening"]["held"], [])

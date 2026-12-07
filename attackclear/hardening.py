@@ -76,7 +76,7 @@ def read(path):
         extra["overflow"] = len(rows) - MAX_ROWS
         notes.insert(0, f"only the first {MAX_ROWS} of {len(rows)} rows of handover.clear are read; {len(rows) - MAX_ROWS} "
                         "rows are lost, so every lift of the restore phase is held by " + OVERFLOW)
-    out, skipped, odd, dropped_rows, dropped_names = [], 0, set(), 0, 0
+    out, skipped, odd, dropped_rows, dropped_names, single = [], 0, set(), 0, 0, 0
     for row in rows[:MAX_ROWS]:
         if not isinstance(row, dict):
             skipped += 1
@@ -85,10 +85,14 @@ def read(path):
         names = row.get("wait_for")
         step, lift = _line(row.get("clear_step")), _line(row.get("clear_lift"))
         target = _line(row.get("target")) or (step.partition("@")[2] or None if step else None)
-        if row.get("clear_lifts") is False or not isinstance(names, list) or not names \
+        if row.get("clear_lifts") is False or names is None or names in ([], "", {}) \
                 or (target is None and lift is None):
             skipped += 1
             continue
+        if not isinstance(names, list):
+            # A value that is no list still asks for the hold: a line is one name, anything else is one odd name.
+            single += 1
+            names = [names]
         # A hold request only adds caution: an odd name or too many names costs the names, never the hold.
         seen = names[:MAX_NAMES * 5]
         good = sorted({n for n in seen if _line(n)})
@@ -103,6 +107,9 @@ def read(path):
     if dropped_names:
         notes.insert(0, f"{dropped_names} names of {dropped_rows} hold rows were dropped (not one printable line, or "
                         f"more than {MAX_NAMES}): those lifts are still held")
+    if single:
+        notes.append(f"{single} rows have a wait_for that is not a list: read as one name, or counted as an odd name "
+                     "where it is not one printable line; those lifts are still held")
     if skipped:
         notes.append(f"{skipped} rows of handover.clear ask for no hold or are not well formed: not used")
     return out, notes, digest, extra
