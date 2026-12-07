@@ -613,6 +613,16 @@ class _Plan:
                                                or PHASES.index(phase) < PHASES.index("restore")):
                     out.append(f"I55 {did} is above {sid}: a hold of HARDEN never holds anything before the restore "
                                "phase, containment least of all")
+        back = held.get("handback") if isinstance(held, dict) else None
+        if back is not None:
+            if not isinstance(back, dict) or set(back) - {"clear_must", "executor_carries"}:
+                out.append("I55 the hardening block's handback has more than the two sentences, or is not an object: "
+                           "HARDEN's hash is never carried back")
+            else:
+                for key, text in sorted(back.items()):
+                    if not isinstance(text, str) or not text.isprintable() or not 0 < len(text) <= 400 \
+                            or text != text.strip():
+                        out.append(f"I55 the handback's {key} is not one printable line")
         for row in rows:
             if not isinstance(row, dict) or row.get("decision") not in self.decisions \
                     or row.get("step") not in self.above_of(row.get("decision")):

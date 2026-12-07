@@ -175,6 +175,43 @@ class Hostile(Case):
             hardening.read(self.file("x" * (hardening.MAX_BYTES + 1)))
 
 
+class TheHandBack(Case):
+    MUST = "CLEAR holds the lift of each listed step until every name in its wait_for is recorded done"
+    CARRIES = "The executor shows the incident lead which names of wait_for are recorded done"
+
+    def doc(self, back, names=("verify-rollout@M1018", "scope-unhandled@plan", "review-coverage@3")):
+        doc = harden_plan([ROW | {"wait_for": list(names)}])
+        doc["handover"]["hardening_handback"] = back
+        return doc
+
+    def test_the_handback_is_shown_the_names_hold_and_its_hash_is_not_fed_back(self):
+        back = {"clear_plan_sha256": "a" * 64, "rows": [ROW["clear_step"]], "clear_must": self.MUST,
+                "executor_carries": self.CARRIES}
+        made = self.hardened(self.doc(back))
+        block = made["hardening"]
+        self.assertEqual(block["handback"], {"clear_must": self.MUST, "executor_carries": self.CARRIES})
+        self.assertEqual(block["held"][0]["wait_for"], ["review-coverage@3", "scope-unhandled@plan",
+                                                         "verify-rollout@M1018"])
+        self.assertNotIn("a" * 64, json.dumps(made))
+        self.assertFalse(any("ignored" in n for n in block["notes"]))
+        self.assertEqual(self.problems(made), [])
+
+    def test_a_bad_line_or_an_odd_key_is_a_note_never_a_refusal(self):
+        back = {"clear_must": "x\x1b[31m", "executor_carries": self.CARRIES, "zzz": 1}
+        made = self.hardened(self.doc(back))
+        self.assertEqual(made["hardening"]["handback"], {"executor_carries": self.CARRIES})
+        self.assertEqual([h["step"] for h in made["hardening"]["held"]], [LIFT])
+        self.assertTrue(any("zzz" in n for n in made["hardening"]["notes"]))
+        self.assertEqual(self.problems(made), [])
+
+    def test_the_linter_refuses_an_unscreened_line_or_a_fed_back_hash(self):
+        made = copy.deepcopy(self.hardened(self.doc({"clear_must": self.MUST})))
+        made["hardening"]["handback"]["clear_must"] = "bad\x1b"
+        self.assertTrue(any(l.startswith("I55 ") and "handback" in l for l in self.problems(made)))
+        made["hardening"]["handback"] = {"clear_plan_sha256": "b" * 64}
+        self.assertTrue(any(l.startswith("I55 ") and "handback" in l for l in self.problems(made)))
+
+
 class TheLinter(Case):
     @classmethod
     def setUpClass(cls):

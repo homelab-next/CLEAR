@@ -28,6 +28,9 @@ MAX_LINE = 200
 PREFIX = "decision:hardening:"
 RULE = "H-hold"
 _KEYS = ("clear_step", "clear_lifts", "clear_lift", "wait_for", "target")
+MAX_TEXT = 400
+_HANDOVER = ("assess", "hunt", "clear", "hardening_handback")
+_HANDBACK = ("clear_plan_sha256", "rows", "clear_must", "executor_carries")
 _TOP = ("schema", "library", "version", "sha256", "taken", "handover")
 
 
@@ -38,29 +41,35 @@ def _line(value):
 
 
 def read(path):
-    """(rows, notes, sha256 of the file or None). A row: {target, lift, wait_for}. Nothing here raises for what the
-    document says; a file that cannot be read at all is the caller's error, as for every input file."""
+    """(rows, notes, sha256 of the file or None, handback). A row: {target, lift, wait_for}. `handback` is the screened
+    lines of handover.hardening_handback. Nothing here raises for what the document says; a file that cannot be read at
+    all is the caller's error, as for every input file. HARDEN's hash of CLEAR's plan is never read: hashes run from
+    CLEAR's plan to HARDEN's, not back."""
     raw = sources.read_regular(path, MAX_BYTES)
     digest = hashlib.sha256(raw).hexdigest()
-    notes = []
+    notes, back = [], {}
     try:
         data = json.loads(raw.decode("utf-8"))
     except (RecursionError, ValueError):
-        return [], ["the hardening file is not JSON: nothing of it is used"], digest
+        return [], ["the hardening file is not JSON: nothing of it is used"], digest, back
     if not isinstance(data, dict):
-        return [], ["the hardening file is not an object: nothing of it is used"], digest
+        return [], ["the hardening file is not an object: nothing of it is used"], digest, back
     schema = data.get("schema")
     found = SCHEMA.fullmatch(schema) if isinstance(schema, str) else None
     if not found or int(found.group(1)) != KNOWN:
-        return [], ["the hardening file is not a harden-plan/1: nothing of it is used"], digest
+        return [], ["the hardening file is not a harden-plan/1: nothing of it is used"], digest, back
     if odd := sorted(str(k)[:30] for k in data if k not in _TOP and k not in (
             "measures", "if_confirmed", "not_planned", "steps", "decisions", "edges", "stop", "normalize", "context",
             "input", "as_of", "incomplete", "standing", "defaults", "min_status", "record_id", "binding")):
         notes.append(f"unknown keys of the hardening file are ignored: {', '.join(odd[:8])}")
     handover = data.get("handover")
     rows = handover.get("clear") if isinstance(handover, dict) else None
+    if isinstance(handover, dict):
+        if odd := sorted(str(k)[:30] for k in handover if k not in _HANDOVER):
+            notes.append(f"unknown keys of handover are ignored: {', '.join(odd[:8])}")
+        back = _handback(handover.get("hardening_handback"), notes)
     if not isinstance(rows, list):
-        return [], notes + ["the hardening file has no handover.clear list: nothing of it is used"], digest
+        return [], notes + ["the hardening file has no handover.clear list: nothing of it is used"], digest, back
     if len(rows) > MAX_ROWS:
         notes.append(f"only the first {MAX_ROWS} of {len(rows)} rows of handover.clear are read")
     out, skipped, odd, dropped_rows, dropped_names = [], 0, set(), 0, 0
@@ -92,7 +101,26 @@ def read(path):
                         f"more than {MAX_NAMES}): those lifts are still held")
     if skipped:
         notes.append(f"{skipped} rows of handover.clear ask for no hold or are not well formed: not used")
-    return out, notes, digest
+    return out, notes, digest, back
+
+
+def _handback(value, notes):
+    """The two sentences of HARDEN's hand-back as screened single lines; the rest of the section is not used."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        notes.append("handover.hardening_handback is not an object: not used")
+        return {}
+    if odd := sorted(str(k)[:30] for k in value if k not in _HANDBACK):
+        notes.append(f"unknown keys of handover.hardening_handback are ignored: {', '.join(odd[:8])}")
+    out = {}
+    for key in ("clear_must", "executor_carries"):
+        text = value.get(key)
+        if isinstance(text, str) and 0 < len(text) <= MAX_TEXT and text.isprintable() and text == text.strip():
+            out[key] = text
+        elif key in value:
+            notes.append(f"handover.hardening_handback.{key} is not one printable line: not shown")
+    return out
 
 
 def _question(target, names, dropped=0):
@@ -106,7 +134,7 @@ def _question(target, names, dropped=0):
             f"{'is' if len(names) == 1 and not dropped else 'are'} done and a person has seen that it is. Lift it now?")
 
 
-def lay(plain, rows, notes, digest, library, table=None):
+def lay(plain, rows, notes, digest, library, table=None, handback=None):
     """The plan with a person's decision before each lift step a row names, and a `hardening` block. A pure function of
     the plan and the rows; the plan is copied."""
     maker = fit._Fit(plain, None, library.actions, table)
@@ -138,5 +166,7 @@ def lay(plain, rows, notes, digest, library, table=None):
     maker.settle()
     out = maker.plan
     out["hardening"] = {"source_sha256": digest, "held": held, "hardening_unmatched": unmatched, "notes": notes[:20]}
+    if handback:
+        out["hardening"]["handback"] = handback
     out["sha256"] = planner.plan_sha256(out)
     return out
