@@ -640,6 +640,9 @@ class _Plan:
                                                or PHASES.index(phase) < PHASES.index("restore")):
                     out.append(f"I55 {did} is above {sid}: a hold of HARDEN never holds anything before the restore "
                                "phase, containment least of all")
+            for sid in every:
+                if self.steps[sid].get("target") == target and did not in self.above(sid):
+                    out.append(f"I55 {did} does not hold {sid}, a lift of {target} in the restore phase")
         back = held.get("handback") if isinstance(held, dict) else None
         if back is not None:
             if not isinstance(back, dict) or set(back) - {"clear_must", "executor_carries"}:

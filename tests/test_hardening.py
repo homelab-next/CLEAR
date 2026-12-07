@@ -303,3 +303,39 @@ class TheLinter(Case):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheSecondLift(Case):
+    """A target with two lift steps: every restore-phase lift of a row's target is held, not only the first."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plain = plan(*BIND)
+
+    def two_lifts(self):
+        doc = copy.deepcopy(self.plain)
+        step = copy.deepcopy(next(s for s in doc["steps"] if s["id"] == LIFT))
+        step["id"] = "lift-restriction@device:fs-02"
+        step["action"] = "lift-restriction"
+        doc["steps"].append(step)
+        return doc
+
+    def lay(self, doc, rows, extra=None):
+        return hardening.lay(doc, rows, [], "0" * 64, Library(), None, extra)
+
+    def test_every_lift_of_the_target_is_held(self):
+        rows = [{"target": "device:fs-02", "lift": None, "wait_for": ["v@M1"], "dropped": 0}]
+        made = self.lay(self.two_lifts(), rows)
+        did = "decision:hardening:device:fs-02"
+        self.assertEqual(sorted(e["to"] for e in made["edges"] if e["from"] == did),
+                         sorted([LIFT, "lift-restriction@device:fs-02"]))
+        self.assertEqual({h["step"] for h in made["hardening"]["held"]}, {LIFT, "lift-restriction@device:fs-02"})
+
+    def test_the_linter_refuses_a_second_lift_left_out_of_the_hold(self):
+        made = copy.deepcopy(self.hardened(harden_plan([ROW])))
+        step = copy.deepcopy(next(s for s in made["steps"] if s["id"] == LIFT))
+        step["id"], step["action"] = "lift-restriction@device:fs-02", "lift-restriction"
+        step["after"] = [a for a in step.get("after", []) if not a.startswith("decision:hardening:")]
+        made["steps"].append(step)
+        self.assertTrue(any(l.startswith("I55 ") and "does not hold" in l and "lift-restriction" in l
+                            for l in self.problems(made)))

@@ -144,7 +144,7 @@ def lay(plain, rows, notes, digest, library, table=None, extra=None):
     maker = fit._Fit(plain, None, library.actions, table)
     lifts = {s["id"]: s for s in maker.steps if s["action"] in library.actions
              and "lift" in library.actions[s["action"]].classes}
-    held, unmatched, seen = [], [], set()
+    held, unmatched, targets = [], [], set()
     extra = extra or {}
     overflow = extra.get("overflow", 0)
     if overflow:
@@ -163,21 +163,22 @@ def lay(plain, rows, notes, digest, library, table=None, extra=None):
         if not hits:
             unmatched.append({"target": row["target"] or row["lift"], "wait_for": row["wait_for"]})
             continue
-        for sid in hits:
-            target = lifts[sid]["target"]
-            if (target, sid) in seen:
-                continue
-            seen.add((target, sid))
-            did = PREFIX + target
-            mine = [r for r in rows if r["target"] == target or r["lift"] == sid]
-            lost = sum(r["dropped"] for r in mine)
-            names = sorted({n for r in mine for n in r["wait_for"]})
-            if any(d["id"] == did for d in maker.decisions):
-                continue
-            maker.hold(did, {target}, [sid], _question(target, names, lost),
-                       "HARDEN asks that this lift wait for the verification of what replaces the measure",
-                       "hardening", RULE)
-            held.append({"decision": did, "step": sid, "wait_for": names} | ({"dropped": lost} if lost else {}))
+        targets.update(lifts[sid]["target"] for sid in hits)
+    for target in sorted(targets):
+        # every lift step of the restore phase on a target a row names is held, not only the one the row names
+        sids = sorted(sid for sid, s in lifts.items() if s["target"] == target and s["phase"] == "restore"
+                      and not s["group"])
+        did = PREFIX + target
+        mine = [r for r in rows if r["target"] == target or r["lift"] in sids]
+        lost = sum(r["dropped"] for r in mine)
+        names = sorted({n for r in mine for n in r["wait_for"]})
+        if any(d["id"] == did for d in maker.decisions):
+            continue
+        maker.hold(did, {target}, sids, _question(target, names, lost),
+                   "HARDEN asks that this lift wait for the verification of what replaces the measure",
+                   "hardening", RULE)
+        held.extend({"decision": did, "step": sid, "wait_for": names} | ({"dropped": lost} if lost else {})
+                    for sid in sids)
     maker.settle()
     out = maker.plan
     out["hardening"] = {"source_sha256": digest, "held": held, "hardening_unmatched": unmatched, "notes": notes[:20]}
