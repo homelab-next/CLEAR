@@ -21,11 +21,12 @@ from . import plan as planner
 SCHEMA = re.compile(r"harden-plan/([1-9][0-9]{0,5})")
 KNOWN = 1
 MAX_BYTES = 2_000_000
-MAX_ROWS = 200
+MAX_ROWS = 2000
 MAX_NAMES = 200
 QUESTION_NAMES = 20
 MAX_LINE = 200
 PREFIX = "decision:hardening:"
+OVERFLOW = PREFIX + "overflow"
 RULE = "H-hold"
 _KEYS = ("clear_step", "clear_lifts", "clear_lift", "wait_for", "target")
 MAX_TEXT = 400
@@ -41,23 +42,24 @@ def _line(value):
 
 
 def read(path):
-    """(rows, notes, sha256 of the file or None, handback). A row: {target, lift, wait_for}. `handback` is the screened
-    lines of handover.hardening_handback. Nothing here raises for what the document says; a file that cannot be read at
+    """(rows, notes, sha256 of the file or None, extra). A row: {target, lift, wait_for}. `extra` is {"handback": the
+    screened lines of handover.hardening_handback, "overflow": the number of rows past MAX_ROWS, which are not read}.
+    Nothing here raises for what the document says; a file that cannot be read at
     all is the caller's error, as for every input file. HARDEN's hash of CLEAR's plan is never read: hashes run from
     CLEAR's plan to HARDEN's, not back."""
     raw = sources.read_regular(path, MAX_BYTES)
     digest = hashlib.sha256(raw).hexdigest()
-    notes, back = [], {}
+    notes, extra = [], {}
     try:
         data = json.loads(raw.decode("utf-8"))
     except (RecursionError, ValueError):
-        return [], ["the hardening file is not JSON: nothing of it is used"], digest, back
+        return [], ["the hardening file is not JSON: nothing of it is used"], digest, extra
     if not isinstance(data, dict):
-        return [], ["the hardening file is not an object: nothing of it is used"], digest, back
+        return [], ["the hardening file is not an object: nothing of it is used"], digest, extra
     schema = data.get("schema")
     found = SCHEMA.fullmatch(schema) if isinstance(schema, str) else None
     if not found or int(found.group(1)) != KNOWN:
-        return [], ["the hardening file is not a harden-plan/1: nothing of it is used"], digest, back
+        return [], ["the hardening file is not a harden-plan/1: nothing of it is used"], digest, extra
     if odd := sorted(str(k)[:30] for k in data if k not in _TOP and k not in (
             "measures", "if_confirmed", "not_planned", "steps", "decisions", "edges", "stop", "normalize", "context",
             "input", "as_of", "incomplete", "standing", "defaults", "min_status", "record_id", "binding")):
@@ -67,11 +69,13 @@ def read(path):
     if isinstance(handover, dict):
         if odd := sorted(str(k)[:30] for k in handover if k not in _HANDOVER):
             notes.append(f"unknown keys of handover are ignored: {', '.join(odd[:8])}")
-        back = _handback(handover.get("hardening_handback"), notes)
+        extra["handback"] = _handback(handover.get("hardening_handback"), notes)
     if not isinstance(rows, list):
-        return [], notes + ["the hardening file has no handover.clear list: nothing of it is used"], digest, back
+        return [], notes + ["the hardening file has no handover.clear list: nothing of it is used"], digest, extra
     if len(rows) > MAX_ROWS:
-        notes.append(f"only the first {MAX_ROWS} of {len(rows)} rows of handover.clear are read")
+        extra["overflow"] = len(rows) - MAX_ROWS
+        notes.insert(0, f"only the first {MAX_ROWS} of {len(rows)} rows of handover.clear are read; {len(rows) - MAX_ROWS} "
+                        "rows are lost, so every lift of the restore phase is held by " + OVERFLOW)
     out, skipped, odd, dropped_rows, dropped_names = [], 0, set(), 0, 0
     for row in rows[:MAX_ROWS]:
         if not isinstance(row, dict):
@@ -101,7 +105,7 @@ def read(path):
                         f"more than {MAX_NAMES}): those lifts are still held")
     if skipped:
         notes.append(f"{skipped} rows of handover.clear ask for no hold or are not well formed: not used")
-    return out, notes, digest, back
+    return out, notes, digest, extra
 
 
 def _handback(value, notes):
@@ -134,13 +138,24 @@ def _question(target, names, dropped=0):
             f"{'is' if len(names) == 1 and not dropped else 'are'} done and a person has seen that it is. Lift it now?")
 
 
-def lay(plain, rows, notes, digest, library, table=None, handback=None):
+def lay(plain, rows, notes, digest, library, table=None, extra=None):
     """The plan with a person's decision before each lift step a row names, and a `hardening` block. A pure function of
     the plan and the rows; the plan is copied."""
     maker = fit._Fit(plain, None, library.actions, table)
     lifts = {s["id"]: s for s in maker.steps if s["action"] in library.actions
              and "lift" in library.actions[s["action"]].classes}
     held, unmatched, seen = [], [], set()
+    extra = extra or {}
+    overflow = extra.get("overflow", 0)
+    if overflow:
+        # The rows past the cap were not read, so which lifts they asked to hold is unknown: every lift waits.
+        every = sorted(sid for sid, s in lifts.items() if s["phase"] == "restore" and not s["group"])
+        if every:
+            maker.hold(OVERFLOW, {lifts[sid]["target"] for sid in every}, every,
+                       f"HARDEN named more hold rows than CLEAR reads, and {overflow} were lost, so which lifts they "
+                       "held is not known. Lift anything in the restore phase now?",
+                       "rows of HARDEN's hold requests were lost past the cap, and a lost row never lets a lift through",
+                       "hardening", RULE)
     for row in rows:
         hits = sorted(sid for sid, s in lifts.items()
                       if (row["target"] is not None and s["target"] == row["target"]) or sid == row["lift"])
@@ -166,7 +181,9 @@ def lay(plain, rows, notes, digest, library, table=None, handback=None):
     maker.settle()
     out = maker.plan
     out["hardening"] = {"source_sha256": digest, "held": held, "hardening_unmatched": unmatched, "notes": notes[:20]}
-    if handback:
-        out["hardening"]["handback"] = handback
+    if overflow:
+        out["hardening"]["overflow_rows"] = overflow
+    if extra.get("handback"):
+        out["hardening"]["handback"] = extra["handback"]
     out["sha256"] = planner.plan_sha256(out)
     return out

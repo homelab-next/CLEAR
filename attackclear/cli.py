@@ -478,8 +478,8 @@ def _planned(args, requests=None, parts=None):
 def _hardened(plan, path, library, made, bundle, store):
     """The plan with HARDEN's hold requests laid over it as decisions before lifts. A plan the linter refuses is not
     returned."""
-    rows, notes, digest, back = hardening.read(path)
-    laid = hardening.lay(plan, rows, notes, digest, library, danger.load_table(library.data_dir), back)
+    rows, notes, digest, extra = hardening.read(path)
+    laid = hardening.lay(plan, rows, notes, digest, library, danger.load_table(library.data_dir), extra)
     where = {"incident": store.incident, "sources": store.sources, "models": store.models,
              "reference": store.reference, "effects": store.effects, "library": store.library}
     if problems := lint.problems(laid, made, library, bundle=bundle, where=where):

@@ -212,6 +212,42 @@ class TheHandBack(Case):
         self.assertTrue(any(l.startswith("I55 ") and "handback" in l for l in self.problems(made)))
 
 
+class TheOverflow(Case):
+    @classmethod
+    def setUpClass(cls):
+        cls.plain = plan(*BIND)
+
+    def rows(self, extra):
+        return [OTHER] * (hardening.MAX_ROWS - 1) + [OTHER] * (extra + 1)
+
+    def test_the_cap_is_two_thousand(self):
+        self.assertEqual(hardening.MAX_ROWS, 2000)
+
+    def test_rows_past_the_cap_hold_every_restore_lift_and_say_so(self):
+        made = self.hardened(harden_plan(self.rows(5)))
+        decision = next(d for d in made["decisions"] if d["id"] == "decision:hardening:overflow")
+        self.assertEqual(decision["default"], "do not proceed")
+        self.assertTrue(any("5 " in n and "lost" in n for n in made["hardening"]["notes"]))
+        self.assertEqual(made["hardening"]["overflow_rows"], 5)
+        lifts = [s["id"] for s in made["steps"] if s["phase"] == "restore" and s["id"].startswith("lift-")
+                 and not s.get("group")]
+        self.assertIn(LIFT, lifts)
+        held = {e["to"] for e in made["edges"] if e["from"] == decision["id"]}
+        self.assertTrue(set(lifts) <= held)
+        self.assertEqual(self.problems(made), [])
+        self.assertEqual(lint.monotonic(made, self.plain), [])
+
+    def test_no_overflow_no_decision(self):
+        made = self.hardened(harden_plan(self.rows(-1)))
+        self.assertNotIn("decision:hardening:overflow", json.dumps(made))
+
+    def test_the_linter_refuses_a_plan_that_lost_the_overflow_hold(self):
+        made = copy.deepcopy(self.hardened(harden_plan(self.rows(5))))
+        made["decisions"] = [d for d in made["decisions"] if d["id"] != "decision:hardening:overflow"]
+        made["edges"] = [e for e in made["edges"] if e["from"] != "decision:hardening:overflow"]
+        self.assertTrue(any(l.startswith("I55 ") and "overflow" in l for l in self.problems(made)))
+
+
 class TheLinter(Case):
     @classmethod
     def setUpClass(cls):

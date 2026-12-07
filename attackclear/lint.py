@@ -591,10 +591,37 @@ class _Plan:
         out = []
         held = self.plan.get("hardening")
         rows = held.get("held", []) if isinstance(held, dict) and isinstance(held.get("held"), list) else []
+        lost = held.get("overflow_rows") if isinstance(held, dict) else None
+        every = sorted(sid for sid, step in self.steps.items() if step.get("phase") == "restore"
+                       and not step.get("group") and self.action(sid) and "lift" in self.action(sid).classes)
+        if isinstance(lost, int) and not isinstance(lost, bool) and lost > 0:
+            # Rows were lost past the cap: no lift of the restore phase goes through until a person answers.
+            flag = self.decisions.get("decision:hardening:overflow")
+            if flag is None and every:
+                out.append(f"I55 {lost} rows of HARDEN were lost and decision:hardening:overflow is not in the plan")
+            elif flag is not None:
+                if flag.get("default") != "do not proceed":
+                    out.append("I55 decision:hardening:overflow: the default answer does not hold the lifts")
+                if missing := [sid for sid in every if "decision:hardening:overflow" not in self.above(sid)]:
+                    out.append(f"I55 decision:hardening:overflow does not come before {', '.join(missing[:5])}")
+            if not any("lost" in str(n) for n in held.get("notes", [])):
+                out.append(f"I55 {lost} rows of HARDEN were lost and the hardening notes do not say so")
         for did, decision in sorted(self.decisions.items()):
             if not did.startswith("decision:hardening:"):
                 continue
             target = did[len("decision:hardening:"):]
+            if did == "decision:hardening:overflow":
+                if not isinstance(lost, int) or isinstance(lost, bool) or lost < 1:
+                    out.append(f"I55 {did} is in a plan that does not say rows were lost")
+                if decision.get("default") != "do not proceed":
+                    out.append(f"I55 {did}: the default answer is {decision.get('default')!r}, not that the lift waits")
+                for sid in sorted(self.steps):
+                    phase = self.steps[sid].get("phase")
+                    if did in self.above(sid) and (self.steps[sid].get("group") or phase not in PHASES
+                                                   or PHASES.index(phase) < PHASES.index("restore")):
+                        out.append(f"I55 {did} is above {sid}: a hold of HARDEN never holds anything before the "
+                                   "restore phase, containment least of all")
+                continue
             if decision.get("default") != "do not proceed":
                 out.append(f"I55 {did}: the default answer is {decision.get('default')!r}, not that the lift waits")
             if not isinstance(held, dict):
