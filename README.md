@@ -122,6 +122,17 @@ A record is `filled` or `confirmed` (a person, by hash). A procedure is `needed`
 verified, and no failure since), `tested` (a lab) or `stale` (older than 180 days, or 30 for an advisory, or no date was
 given). Nothing makes a procedure run by itself: a step's own gate is asked every time.
 
+### Actions that share a name with HARDEN's
+
+`lockout-check` and `hand-over` are the names of an action here and of one in HARDEN, and they are meant to differ: each
+library's actions are its own text for its own phase. Here `lockout-check` is a step of a response (a person checks that
+responders keep a way in before a protected account is acted on) and `hand-over` gives what is still to be hunted,
+hardened and re-tested to its owners; HARDEN's are steps of a change lifecycle (`kind`, `verify` and `breaks` fields, no
+`approver`, `domain` or `platforms`). What they share is the class (`lockout-check`, `handover`), which is what the two
+libraries read across; neither reads the other's action by that name. The `author` tag is provenance and is each library's
+own form (`claude-sonnet-5-5` here and in HUNT, `model:assistant` in HARDEN); it is not compared across them. A test
+(`tests/test_same_names.py`) lists the shared names, so a new collision is a failure until someone says it is meant.
+
 ### What is not yet safe
 - **Real approvers need an authenticated host.** `--by NAME` is free text at the bare command line, and an approval is a
   row in a file that anyone who can write the folder can write. CLEAR reads a name one way everywhere and refuses the
