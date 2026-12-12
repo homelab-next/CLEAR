@@ -303,7 +303,7 @@ def append_acceptances(folder, rows):
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     out = text + ("" if not text or text.endswith("\n") else "\n")
     for row in rows:
-        out += "\n[[acceptance]]\n" + "".join(f"{key} = {json.dumps(row[key])}\n"
+        out += "\n[[acceptance]]\n" + "".join(f"{key} = {tomlout.quote(row[key])}\n"
                                               for key in ("item", "item_sha256", "by", "date") if key in row)
     path.write_text(out, encoding="utf-8")
 

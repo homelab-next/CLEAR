@@ -57,5 +57,28 @@ class Dumps(unittest.TestCase):
         self.refused({"lone": "\ud800"}, "lone")
 
 
+class EveryWriter(unittest.TestCase):
+    """The other places that write TOML text use the same quoting, so DEL and the rest read back."""
+
+    NASTY = "a\x7fb\x00c\x1bd\ne\"f\\g"
+
+    def test_the_author_line(self):
+        from attackclear import draft
+        self.assertEqual(tomllib.loads(draft.finalise('[plan]\nx = "y"\n', self.NASTY))["author"], self.NASTY)
+
+    def test_the_acceptance_rows(self):
+        import tempfile
+        from pathlib import Path
+        from attackclear import context_cli
+        with tempfile.TemporaryDirectory() as folder:
+            context_cli.append_acceptances(folder, [{"item": self.NASTY, "by": self.NASTY}])
+            read = tomllib.loads((Path(folder) / "acceptances.toml").read_text(encoding="utf-8"))
+        self.assertEqual(read["acceptance"][0]["item"], self.NASTY)
+
+    def test_half_a_character_is_refused(self):
+        with self.assertRaises(TypeError):
+            tomlout.quote("a\ud800")
+
+
 if __name__ == "__main__":
     unittest.main()

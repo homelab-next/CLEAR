@@ -10,6 +10,11 @@ _BARE = re.compile(r"[A-Za-z0-9_-]+")
 _ESCAPES = {'"': '\\"', "\\": "\\\\", "\b": "\\b", "\t": "\\t", "\n": "\\n", "\f": "\\f", "\r": "\\r"}
 
 
+def quote(text, key="a text"):
+    """One text as a TOML basic string (U+007F escaped); half of a character raises TypeError."""
+    return _string(text, key)
+
+
 def _string(text, key):
     out = []
     for char in text:

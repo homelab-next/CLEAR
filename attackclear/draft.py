@@ -16,14 +16,13 @@ reached at any address, since only public text is sent.
 """
 
 import argparse
-import json
 import re
 import sys
 import time
 import tomllib
 from pathlib import Path
 
-from . import checks, danger, llm, run
+from . import checks, danger, llm, run, tomlout
 from .extract import clean
 from .library import DATA, Library
 from .model import ModuleRejected, UnknownTechnique
@@ -141,7 +140,7 @@ def finalise(text, model):
     parts = re.split(r"(?m)^(?=\[)", text, maxsplit=1)
     head = re.sub(r"(?m)^[ \t]*author[ \t]*=.*\n?", "", parts[0])
     # JSON's string form is a valid TOML basic string for a model's name
-    return f"author = {json.dumps(model)}\n" + head + "".join(parts[1:])
+    return f"author = {tomlout.quote(model)}\n" + head + "".join(parts[1:])
 
 
 class Checker:

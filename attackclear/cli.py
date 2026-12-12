@@ -428,8 +428,8 @@ def _misses(args, judged):
         for found in checked["commands"].values():
             if found["result"] == "unknown-command" and found["parts"]:
                 row = found["parts"][0]
-                lines = f'[[miss]]\ncommand = {json.dumps(row["command"][:100])}\nshell = {json.dumps(found["shell"])}\n' \
-                        f'product = {json.dumps(found["product"])}\nversion = {json.dumps(found["version"])}\n\n'
+                lines = f'[[miss]]\ncommand = {tomlout.quote(row["command"][:100])}\nshell = {tomlout.quote(found["shell"])}\n' \
+                        f'product = {tomlout.quote(found["product"])}\nversion = {tomlout.quote(found["version"])}\n\n'
                 if lines not in have and lines not in added:
                     added.append(lines)
     if added:
