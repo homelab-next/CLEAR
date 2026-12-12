@@ -60,7 +60,7 @@ class Library:
             raise ModuleRejected(f"the action {name} is rejected, run clearplan check: "
                                  f"{'; '.join(self.rejected_actions[name][:3])[:600]}")
         close = difflib.get_close_matches(name, list(self.actions), n=1, cutoff=0.5)
-        raise UnknownAction(f"unknown action {name!r}" + (f"; nearest: {close[0]}" if close else ""))
+        raise UnknownAction(f"unknown action {str(name)[:40]!r}" + (f"; nearest: {close[0]}" if close else ""))
 
     def records(self, name, tests=True):
         """The record file data/records/<name>.toml; one with any fault in it counts for nothing."""
@@ -84,7 +84,7 @@ class Library:
         skeleton = self.skeletons.get(number)
         if skeleton is None:
             near = nearest_technique(number, self.skeletons)
-            raise UnknownTechnique(f"unknown technique {number!r}" + (f"; nearest valid ID: {near}" if near else ""))
+            raise UnknownTechnique(f"unknown technique {str(number)[:40]!r}" + (f"; nearest valid ID: {near}" if near else ""))
         technique = Technique(**skeleton, library=self, records=self.records(number))
         path = self.data_dir / "responses" / f"{number}.toml"
         if path.is_file():
@@ -98,7 +98,7 @@ class Library:
     def _binding_path(self, name):
         paths = {p.stem: p for p in sorted(self.data_dir.glob("bindings/*.toml"))}
         if name not in paths:
-            raise UnknownBinding(f"unknown binding {name!r}; valid: {', '.join(paths) or 'none'}")
+            raise UnknownBinding(f"unknown binding {str(name)[:40]!r}; valid: {', '.join(paths) or 'none'}")
         return paths[name]
 
     def add_private_binding(self, name, binding=None, obligations=None):
@@ -200,7 +200,7 @@ class Library:
 
     def _check_filter(self, kind, value, valid):
         if value not in valid:
-            raise ValueError(f"unknown {kind} {value!r}; valid: {', '.join(sorted(valid))}")
+            raise ValueError(f"unknown {kind} {str(value)[:40]!r}; valid: {', '.join(sorted(valid))}")
 
     def list(self, tactic=None, platform=None, status=None, action=None):
         """The IDs that match every filter given, sorted.

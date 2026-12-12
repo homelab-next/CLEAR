@@ -140,7 +140,8 @@ MAX_PLAN = 64_000_000
 
 def _safe(text):
     """Text from a source or a record, fit for a terminal: no control character reaches it."""
-    return "".join(c if c.isprintable() else c.encode("unicode_escape").decode("ascii") for c in str(text))
+    text = "".join(c if c.isprintable() else c.encode("unicode_escape").decode("ascii") for c in str(text))
+    return text if len(text) <= 2000 else text[:2000] + "..."
 
 
 def _say(text):
