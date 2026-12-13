@@ -1,4 +1,4 @@
-"""A folder with one invented text file, to a fitted plan, with no model: and the README's commands run."""
+"""A folder with one invented text file, to a fitted plan, with no model: and the commands of docs/context.md and of the README run."""
 import contextlib
 import io
 import json
@@ -28,8 +28,8 @@ def run(*args):
     return code, out.getvalue(), err.getvalue()
 
 
-def section(title):
-    text = (REPO / "README.md").read_text(encoding="utf-8")
+def section(title, page="docs/context.md"):
+    text = (REPO / page).read_text(encoding="utf-8")
     found = re.search(rf"(?ms)^## {title}$(.*?)(?=^## )", text)
     return found[1] if found else ""
 
@@ -98,6 +98,33 @@ class Readme(unittest.TestCase):
         finally:
             shutil.rmtree(temporary)
 
+    def test_every_command_of_the_readme_runs_and_exits_zero(self):
+        commands = commands_of(section("Try it", "README.md"))
+        self.assertGreaterEqual(len(commands), 5)
+        temporary = tempfile.mkdtemp(dir="/dev/shm" if os.path.isdir("/dev/shm") else None)
+        try:
+            copy = Path(temporary) / "CLEAR"
+            shutil.copytree(REPO / "attackclear", copy / "attackclear", ignore=shutil.ignore_patterns("__pycache__"))
+            env = {k: v for k, v in os.environ.items() if k not in (*PRIVATE, "PYTHONPATH")}
+            env["PYTHONDONTWRITEBYTECODE"] = "1"
+            for command in commands:
+                line = command.replace("python3 ", f"{sys.executable} ", 1) if command.startswith("python3 ") else command
+                with self.subTest(command=command):
+                    done = subprocess.run(["bash", "-c", line], cwd=copy, env=env, capture_output=True, text=True,
+                                          timeout=240)
+                    self.assertEqual(done.returncode, 0, done.stderr[-500:])
+        finally:
+            shutil.rmtree(temporary)
+
+    def test_the_readme_has_its_sections_and_its_pages_exist(self):
+        text = (REPO / "README.md").read_text(encoding="utf-8")
+        for heading in ("Status", "Try it", "Commands", "What it does not do", "In the family", "Read more"):
+            self.assertIn(f"## {heading}\n", text)
+        for needle in ("Apache License 2.0", "unittest discover", "docs/family.md"):
+            self.assertIn(needle, text)
+        for page in re.findall(r"`(docs/[\w./-]+\.md)`", text):
+            self.assertTrue((REPO / page).is_file(), page)
+
     def test_the_text_names_what_it_must(self):
         said = section("Bring what you have")
         for needle in ("--context", "FAMILY_PRIVATE_DIR", "docs/context.md", "context accept", "proposed", "clear/",
@@ -111,7 +138,7 @@ class Readme(unittest.TestCase):
             self.assertIn(needle, text)
 
     def test_no_private_path_is_in_the_public_text(self):
-        for name in ("README.md", "docs/context.md"):
+        for name in ("README.md", "docs/context.md", "docs/usage.md", "docs/status.md", "docs/licences.md"):
             text = (REPO / name).read_text(encoding="utf-8")
             for word in ("/home/", "/dev/shm", "/tmp/"):
                 self.assertNotIn(word, text, name)

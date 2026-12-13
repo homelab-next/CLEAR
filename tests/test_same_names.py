@@ -26,8 +26,8 @@ class SameNames(unittest.TestCase):
         for name, kind in SHARED.items():
             self.assertEqual(mine[name]["classes"], [kind], name)
 
-    def test_the_readme_says_they_differ(self):
-        text = (HERE / "README.md").read_text(encoding="utf-8")
+    def test_the_status_page_says_they_differ(self):
+        text = (HERE / "docs" / "status.md").read_text(encoding="utf-8")
         self.assertIn("meant to differ", text)
         for name in SHARED:
             self.assertIn(f"`{name}`", text)

@@ -5,6 +5,38 @@ plans, lists, tool preferences, policies, objectives or past incident reports. T
 taken in, how far it is trusted, and what it may change. It is the same in every library that adopts it, but for the
 library's own list of parts (`describe --json`, key `context`).
 
+## Bring what you have
+
+You may already have a response plan, runbooks, tool preferences, policies or a list of what is protected. None of it is
+required, and none has to be in a particular shape: put it in one private folder (outside this repository; the same
+folder serves every library of the family) and name it with `--context DIR` or `FAMILY_PRIVATE_DIR`. CLEAR reads the
+shared top of the folder and its own `clear/` subfolder, and writes nothing into it. Without `--context` every command
+prints what it always did; with it the plan is the same plan with caution and annotation added (a window, a holder, a
+decision before a step that uses a forbidden tool, the two-person gate on a protected target), each one said in a
+`context` block, and the linter checks the result is at least as strict as the plan without it. The full text is
+the rest of this page, `docs/context.md`.
+
+```sh
+printf 'Isolate the host from the network.\nReset the password of the account.\n' > notes.txt
+python3 -m attackclear context intake my-context notes.txt            # takes text and Markdown in, with locators
+python3 -m attackclear context candidates my-context                  # what code finds in it
+python3 -m attackclear context brief my-context --mode plan           # a library-brief/1 for an agent or a person to answer
+python3 -m attackclear context check my-context                       # checks context.toml item by item; nothing is required
+python3 -m attackclear context show my-context                        # the pack as CLEAR reads it
+python3 -m attackclear plan attackclear/data/scenarios/phished-workstation --person-authored --context my-context --format md
+python3 -m attackclear scenarios --context tests/fixtures/context/fit
+```
+
+An agent's answer is a `library-proposal/1`; `context check my-context proposal.toml` keeps what is quoted from your
+documents and drops the rest with the reason, and the kept items wait as `proposed`. Items that only add caution or
+annotate (a window, a holder, a forbidden tool, a protected target) count at once and are labelled; items that choose
+(a preferred tool, a criticality, an order among steps the rules leave free) count when a person accepts them, at a
+terminal, with `context accept my-context ITEM --by person:name --date YYYY-MM-DD`. No agent and no MCP tool can. A
+supplied plan is laid over the generated one with `plan --adopt plan`: its wording, people, tools and free order are
+adopted, and no gate, `action_effect` or rule-held order; a step that maps to nothing is kept and gated as destructive. A
+supplied runbook for one action is offered to the procedure library with `context promote`, as a revision that is not
+approved. Nothing in a pack lowers a rule or changes a status word.
+
 ## 1. A soft edge and a strict core
 
 | Ring | What is in it | Rule |
