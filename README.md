@@ -5,6 +5,8 @@ Turns an incident into an ordered response plan. It takes no action: a person, C
 Apache License 2.0. Python 3.11 or later and its standard library only. The package is `attackclear`; the command is
 `clearplan` once installed, or `python3 -m attackclear` from a clone.
 
+Uses MITRE ATT&CK (Enterprise 20.1, https://attack.mitre.org), © The MITRE Corporation, under MITRE's terms of use: the full notice is in `NOTICE` and `docs/licences.md`.
+
 ## Status
 
 Version 0.1.0. Built through the planner, the scenarios and the library of approved procedures. **Not yet safe to give
