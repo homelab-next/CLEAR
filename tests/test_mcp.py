@@ -134,6 +134,35 @@ class Reading(unittest.TestCase):
         self.assertIn("isolate-host", ids)
         self.assertTrue(all("matched" in i for i in found["data"]["items"]))
 
+    def test_find_an_id_in_the_question_comes_first(self):
+        # the record is first for the id in any letter case
+        for query in ("T1566.001", "t1566.001", "about t1566.001 please"):
+            with self.subTest(query=query):
+                ids = [i["id"] for i in one("clear_find", {"query": query})["structuredContent"]["data"]["items"]]
+                self.assertEqual(ids[0], "T1566.001")
+        # a parent id first, then its sub-techniques known to the library
+        ids = [i["id"] for i in one("clear_find", {"query": "T1566"})["structuredContent"]["data"]["items"]]
+        self.assertEqual(ids[0], "T1566")
+        self.assertIn("T1566.001", ids)
+        self.assertIn("T1566.002", ids)
+        # an id that does not exist is named in one line and changes nothing else
+        text = one("clear_find", {"query": "T9999.999"})["content"][0]["text"]
+        self.assertIn("T9999.999 is not a known ID", text)
+        # letters or digits beside it make it another word, not an ID
+        for query in ("T15664", "xyT1566"):
+            said = one("clear_find", {"query": query})
+            self.assertEqual(said["structuredContent"]["data"]["items"], [], query)
+            self.assertNotIn("known ID", said["content"][0]["text"])
+        # a question of filler words only has no terms and no id
+        text = one("clear_find", {"query": "how do I"})["content"][0]["text"]
+        data = one("clear_find", {"query": "how do I"})["structuredContent"]["data"]
+        self.assertEqual(data["items"], [])
+        # a plain-language question with filler words still finds the right response
+        ids = [i["id"] for i in one(
+            "clear_find", {"query": "how do I isolate the device from the network"}
+        )["structuredContent"]["data"]["items"]]
+        self.assertIn("isolate-host", ids)
+
     def test_the_text_is_capped_and_the_cut_is_said(self):
         result = one("clear_get", {"id": "T1566.002"})
         self.assertLessEqual(len(result["content"][0]["text"]), 60_100)
