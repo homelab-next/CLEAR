@@ -34,9 +34,16 @@ class Closed(unittest.TestCase):
 
 class Bounded(unittest.TestCase):
     def test_a_long_excerpt_is_screened_in_linear_time(self):
-        start = time.perf_counter()
-        danger._in_excerpt("a " * 8000, TABLE)
-        self.assertLess(time.perf_counter() - start, 0.1)
+        def best(words):
+            taken = []
+            for _ in range(3):
+                start = time.process_time()
+                danger._in_excerpt("a " * words, TABLE)
+                taken.append(time.process_time() - start)
+            return min(taken)
+        # eight times the text: about eight times the work, where a square would be sixty-four; no limit in
+        # seconds, which a busy machine misses
+        self.assertLess(best(16000), 20 * best(2000))
 
     def test_the_work_is_charged_and_an_overspent_budget_is_a_problem(self):
         budget = [1000]
