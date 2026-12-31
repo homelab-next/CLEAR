@@ -223,7 +223,9 @@ class Checker:
         out = []
         for text in checks._strings(data):
             if why := danger.model_text_problem(text, table):
-                out.append(f"text {text[:60]!r}: {why}; a draft may not say it")
+                words = "; ".join(repr(piece) for piece in danger.matched(text, table))
+                out.append(f"text {text[:60]!r}: {why}; a draft may not say it"
+                           + (f". The words are {words}: say it without them" if words else ""))
         return out[:20]
 
 

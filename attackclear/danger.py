@@ -124,6 +124,20 @@ def model_text_problem(text, table):
     return None
 
 
+def matched(text, table, longest=80):
+    """The words of a text for which model_text_problem refuses it, one piece for each danger class, so that whoever wrote
+    it can say the same thing in other words. Empty when no pattern holds a word of it."""
+    text = unicodedata.normalize("NFKC", str(text)).casefold().translate(_CONFUSABLE)
+    found = {}
+    for form in (fold(text), *(fold(form) for form in _spaced(text))):
+        for row in table["pattern"]:
+            if row["class"] == "outside-subject" or (row["class"] == "obscured" and row["applies_to"] == "command"):
+                continue  # not refused in a text either
+            if row["class"] not in found and (hit := row["regex"].search(form)):
+                found[row["class"]] = hit[0].strip()[:longest]
+    return [found[name] for name in DANGER if found.get(name)]
+
+
 # the words of a binding that an executor reads: what is done here, by whom, when, and the runbook that says how
 BOUND_TEXT = ("how", "approver", "window", "runbook", "runbook_owner")
 WITHHELD = "withheld: these words were screened and refused, whoever says them"

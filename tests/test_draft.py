@@ -9,7 +9,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from attackclear import checks, draft, llm
+from attackclear import checks, danger, draft, llm
 from attackclear.library import DATA, Library
 from support import ACTIONS, RESPONSE, make_data
 from test_extract import Fake
@@ -109,6 +109,21 @@ class Drafting(Base):
                 server = self.serve(text, text, text)
                 self.assertEqual(self.run_draft(server)[0], 1)
                 self.assertFalse((self.out / "T1053.005.toml").exists())
+
+    def test_a_refused_sentence_comes_back_with_the_words_that_were_refused(self):
+        bad = GOOD.replace("The task would run again.", "A second system, registered without a user, would answer again.")
+        self.assertNotEqual(bad, GOOD)
+        server = self.serve(bad, GOOD)
+        self.assertEqual(self.run_draft(server)[0], 0)
+        (said,) = [p for p in self.sidecar()["check_failures"][0] if "grants-access" in p]
+        self.assertIn("The words are 'registered without a user': say it without them", said)
+
+    def test_the_words_are_named_exactly_when_the_text_is_refused(self):
+        table = danger.load_table(DATA)
+        for text in ("The records are read; nothing is changed.", "A key allowed for the account opens it.", "The login records over SSH are read.",
+                     "Disable the antivirus first.", "Run del /s /q C:\\Windows first."):
+            with self.subTest(text=text[:30]):
+                self.assertEqual(bool(danger.matched(text, table)), danger.model_text_problem(text, table) is not None)
 
     def test_without_the_danger_table_no_draft_is_accepted(self):
         (self.data / "rules" / "danger.toml").unlink()
