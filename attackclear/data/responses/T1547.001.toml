@@ -1,0 +1,138 @@
+author = "qwen4-35b"
+residue = "A Run key value or Startup folder item that was not there before, the program or DLL it points to, and any copied file placed in a Startup folder. The entry may be under current user or all users hives, including redirected shell folder values. Remove the entry and the planted file, then check the same locations again."
+blind = "Without registry auditing, only the current state is visible. Offline hive edits log nothing. Other users hives are unread until loaded. A legitimate target with a replaced file or side-loaded library can look unchanged. Winlogon values, Active Setup, services and scheduled tasks are other techniques and are not shown gone by this response."
+locate = ["T1547.004", "T1053.005", "T1543.003", "T1546.015", "T1112", "T1204.002"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record before any change so the Run key or Startup folder finding is tied to the right device and account."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel so responders can coordinate while the device may still be under attacker control."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version so the correct hives and startup locations are examined."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Check what the device is and whether it is connected before deciding whether isolation is needed."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before the entry is removed so the running state and loaded modules are preserved."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device before changes so the creation or modification of the entry can be reconstructed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally so activity around the entry is not lost when the device is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:autostart"
+platform = "Windows"
+why = "Preserve the planted item and its definition so the Run key value or Startup folder item can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Preserve the file that was planted or referenced so it can be examined and later removed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device when the entry points to an unknown program or DLL that was not there before and the host is connected to the network."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "Remove the automatic start entry that was not there before so the program does not run at the next logon."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Remove the file that was planted or referenced so the autostart entry cannot be re-created or used again."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:autostart"
+platform = "Windows"
+why = "Verify the planted item is gone from the Run key or Startup folder locations that were found."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Verify the file is gone so the referenced program cannot be used to restore persistence."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean after the entry and file are removed."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Monitor the returned device for a new Run key value or Startup folder item after the response."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A Run key value or Startup folder item was seen, so the device may carry persistence until it is removed and verified."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "If the entry points to an unknown program or DLL that was not there before, the device may be compromised."
+
+[[assess]]
+claim = "The Run key value or Startup folder item that was not there before is removed and the same locations are checked again."
+
+[[assess]]
+claim = "The file that was planted or referenced is removed and its absence is verified."
+
+[[assess]]
+claim = "The device is verified clean and monitored for a new autostart entry after the response."

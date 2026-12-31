@@ -1,0 +1,299 @@
+author = "qwen4-35b"
+residue = "An unfamiliar public credential entry in the remote sign-in trust file, secret signing material placed on the source host, a changed remote service setting, a new identity made for the session, and history or temporary files left in the home directory. Held sessions and shared connections on the far side also have to be ended."
+blind = "Commands typed inside a session may leave no record. History files may be empty or altered. A trusted credential used from its usual host can look normal. A shared connection may produce no new sign-in record. Ephemeral hosts may lose records before they are read."
+locate = ["T1098.004", "T1552.004", "T1070.003", "T1563.001", "T1110", "T1078", "T1572"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The remote session was seen, so the record is confirmed with the source host, the host entered and the identity used. Everything that follows is filed against that record so that later copies can be tied back to it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Live sessions, shared connections, loaded signing material and the processes they caused exist only in memory. They are taken before the host is cut off, because isolation and a rebuild destroy them and they are the only view of what happened on the far side."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The remote service keeps its own record of connections and of sign-ins that succeeded and failed, and the system keeps identity and process records. Each service writes them in its own place, so the whole set is taken from this host before anything is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The intruder can reach the host over the remote service and clear its records, and an ephemeral host may be gone before anyone reads it. The copies held elsewhere are secured first so that the window of sign-ins survives the host."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The file that holds public credential entries, the remote service configuration and any signing material found in the home directory are the residue of this technique. They are taken with their timestamps before an entry is removed, so the change can be shown later."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The remote service is the path the intruder holds and the path responders would otherwise use. A separate responder channel is established first, so that cutting the host off cannot cut the responders off too."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "The identity and hosts used to reach this host may themselves be entered. A path to administer from is checked as clean before it is relied on, so the response does not travel the same door the intruder used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "The identity that signed in may be a shared administrative one that other people use every day. Before it is disabled or its signing material is revoked, the check is made that responders and duty staff keep a way in."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The sign that this was more than an attempt is a successful remote session and commands that were carried out on the far side. The host entered is cut off from the network so that the session, any shared connection and any further sign-in stop, while the host stays powered for the records to be read."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "One credential often reaches many hosts, so the identity that was used is disabled once the successful session is confirmed as hostile rather than a failed guess. This puts back the limit on which identities may use the remote service."
+basis = "mitigation:M1018"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "A password typed into a remote session, or secret signing material placed on the source host, has to be treated as known. The credential is changed and the identity's sessions are ended, and the identity system that holds the identity decides where that is done."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Linux"
+why = "Signing material that needs no second factor stays usable after the password changes. The stolen or planted material is disabled where it is held, so the identity cannot be entered again with the same material."
+basis = "mitigation:M1032"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "The unfamiliar entry in the public credential file, and any identity or signing material made for the session, outlive the session and need no password. It is removed after the saved copy is taken."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The host is checked over the separate responder channel for the residue this leaves, for unfamiliar sign-in material, and for other hosts reached by the same identity. A clean result is what allows the host to go back into service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "Linux"
+why = "The identity was disabled to stop the intruder, not because it belongs to the intruder. Once the credential is changed and the host is verified, the identity is enabled again for the people who use it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The host is returned to service once the records are taken, the residue is gone and the check is clean. The isolation is lifted at the same time so that work on it can continue."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The remote session was seen, so the record is confirmed with the source host, the host entered and the identity used. Everything that follows is filed against that record so that later copies can be tied back to it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Live sessions, shared connections, loaded signing material and the processes they caused exist only in memory. They are taken before the host is cut off, because isolation and a rebuild destroy them and they are the only view of what happened on the far side."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The remote service keeps its own record of connections and of sign-ins that succeeded and failed, and the system keeps identity and process records. Each service writes them in its own place, so the whole set is taken from this host before anything is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The intruder can reach the host over the remote service and clear its records, and an ephemeral host may be gone before anyone reads it. The copies held elsewhere are secured first so that the window of sign-ins survives the host."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The file that holds public credential entries, the remote service configuration and any signing material found in the home directory are the residue of this technique. They are taken with their timestamps before an entry is removed, so the change can be shown later."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The remote service is the path the intruder holds and the path responders would otherwise use. A separate responder channel is established first, so that cutting the host off cannot cut the responders off too."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "The identity and hosts used to reach this host may themselves be entered. A path to administer from is checked as clean before it is relied on, so the response does not travel the same door the intruder used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "The identity that signed in may be a shared administrative one that other people use every day. Before it is disabled or its signing material is revoked, the check is made that responders and duty staff keep a way in."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The sign that this was more than an attempt is a successful remote session and commands that were carried out on the far side. The host entered is cut off from the network so that the session, any shared connection and any further sign-in stop, while the host stays powered for the records to be read."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "One credential often reaches many hosts, so the identity that was used is disabled once the successful session is confirmed as hostile rather than a failed guess. This puts back the limit on which identities may use the remote service."
+basis = "mitigation:M1018"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "A password typed into a remote session, or secret signing material placed on the source host, has to be treated as known. The credential is changed and the identity's sessions are ended, and the identity system that holds the identity decides where that is done."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Windows"
+why = "Signing material that needs no second factor stays usable after the password changes. The stolen or planted material is disabled where it is held, so the identity cannot be entered again with the same material."
+basis = "mitigation:M1032"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "The unfamiliar entry in the public credential file, and any identity or signing material made for the session, outlive the session and need no password. It is removed after the saved copy is taken."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The host is checked over the separate responder channel for the residue this leaves, for unfamiliar sign-in material, and for other hosts reached by the same identity. A clean result is what allows the host to go back into service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "Windows"
+why = "The identity was disabled to stop the intruder, not because it belongs to the intruder. Once the credential is changed and the host is verified, the identity is enabled again for the people who use it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The host is returned to service once the records are taken, the residue is gone and the check is clean. The isolation is lifted at the same time so that work on it can continue."
+basis = "writer"
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A successful remote session with a password or secret signing material from a host that is not the owner's usual one means that material is in the hands of someone else, whatever the session went on to do."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "Commands carried out on the far side under the signed-in identity, so the host entered is treated as compromised until the check says otherwise."
+
+[[implies]]
+finding = "persistence-present"
+about = "user"
+given = "standing:suspected"
+why = "Unfamiliar sign-in material left in the public credential file, or a new identity made for the session, lets the same person return without touching the password again."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Every identity on the host could reach the remote service, so one stolen password or signing material reached many hosts at once. The set of identities that may use the remote service was wider than the work needed."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "The remote service accepted a single factor, so a copied password or unprotected signing material was enough to sign in from any host that could reach the service."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "The remote service was left listening on hosts that never need it, which gave the intruder a door on every machine instead of only the ones meant to be reached."
+
+[[assess]]
+claim = "No identity that is not on the approved set can reach the remote service on the machines in this segment."
+
+[[assess]]
+claim = "The public credential entry that was found is gone, and the saved copy taken before removal shows what it was."
+
+[[assess]]
+claim = "A sign-in with the old credential is refused on every host the identity could reach."
+
+[[assess]]
+claim = "The remote service listens only on the hosts that need it, and the others refuse the connection."
+
+[[assess]]
+claim = "Central copies of the sign-in records for the affected window still exist after the host was rebuilt or wiped."

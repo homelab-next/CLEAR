@@ -1,0 +1,325 @@
+author = "qwen4-35b"
+residue = "Injected code lives in the memory of a live process, so nothing on disk names it. What remains is the process that was made to carry it, any file written by that code, any account, key, scheduled task, service or autostart entry the code created, and any session token the host process handed over. Memory-resident stages vanish when the process exits or the host reboots, so a clean disk proves nothing."
+blind = "Injected memory is gone the moment the process exits or the host reboots, so no later check can list what ran. Direct system calls and kernel-level injection leave no user-level record at all. A device that shows no injection now may have carried one and lost the evidence. Only the aftermath is observable: the target process behaving unlike itself, and whatever the code reached."
+locate = ["T1003.001", "T1106", "T1620", "T1574.001", "T1134", "T1036", "T1105", "T1204.002", "T1218"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The record is confirmed before anything on the device changes, so the finding and its time are fixed in one place."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "The build and patch level decide which injection routes are open and which telemetry the device can still give."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band channel keeps responders working when the process that was made to carry the code can also watch the usual ways in."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Administration from a path the intruder never touched avoids feeding it commands through a watched session."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Checked before containment so that cutting the device off does not also cut responders out of it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Injected code lives only in memory. Live process memory, loaded module lists and open handles are taken first because they are lost when the process exits or the host reboots."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Local records of process creation, image load and attachment are held before containment can rotate them away."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Centrally held records are held too, because the intruder can reach the device's own logging while it is still up."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Which route was used decides what to look for elsewhere and whether the host process itself must be replaced."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "The code that ran inside a live process may have reached accounts, files and network shares, so what left is established before the device is taken away."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off once the injected code is shown to have run, such as processes it started, connections out or reads of credentials. That stops it reaching accounts, shares and other hosts while the device is examined."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Whatever the injected code planted is held in full before it is removed, so removal does not destroy the proof."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "The planted thing is removed once it is held, because a host process carrying unknown code is not trustworthy again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "Code that ran inside the process could have taken the account's credentials and any token it held, so the sessions and tokens are ended as a precaution. This cuts off that access from being reused, and anything that cannot be revoked is noted with the time it expires."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked clean before it goes back into service, since a clean disk does not show that memory was ever written."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into use once the checks confirm it is clean, which ends the work on that machine. The incident stays open until the wider hunt and the credential work are finished."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record is confirmed before anything on the device changes, so the finding and its time are fixed in one place."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "The build and patch level decide which injection routes are open and which telemetry the device can still give."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "An out-of-band channel keeps responders working when the process that was made to carry the code can also watch the usual ways in."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Administration from a path the intruder never touched avoids feeding it commands through a watched session."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Checked before containment so that cutting the device off does not also cut responders out of it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Injected code lives only in memory. Live process memory, loaded module lists and open handles are taken first because they are lost when the process exits or the host reboots."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Local records of process creation, image load and attachment are held before containment can rotate them away."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Centrally held records are held too, because the intruder can reach the device's own logging while it is still up."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Which route was used decides what to look for elsewhere and whether the host process itself must be replaced."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "The code that ran inside a live process may have reached accounts, files and network shares, so what left is established before the device is taken away."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off once the injected code is shown to have run, such as processes it started, connections out or reads of credentials. That stops it reaching accounts, shares and other hosts while the device is examined."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Whatever the injected code planted is held in full before it is removed, so removal does not destroy the proof."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "The planted thing is removed once it is held, because a host process carrying unknown code is not trustworthy again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "The process that was made to carry the code handed its own rights and any token it held to whoever wrote the code, so sessions and tokens are ended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked clean before it goes back into service, since a clean disk does not show that memory was ever written."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device is returned to service only after verification confirms it is clean, closing the incident on this device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Code ran inside a live process on this device, so the device is treated as compromised until it is verified clean."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "A process that was made to carry unknown code hands its own rights and any token it held to whoever wrote the code, so accounts that signed in to it are treated as exposed."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "An intruder who can write into a process usually leaves something that starts it again, so persistence is assumed present until verified absent."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "On Linux, any process of the same user could attach to another and write into its memory, so a low-privilege process could borrow the rights of a privileged one. The kernel setting that limits attachment to privileged users only was not set, and no security kernel module enforced process restrictions."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "On Windows, nothing blocked the common sequences of behaviour that injection follows, so a document or script could write into another process. Endpoint rules that prevent code injection from office applications were not configured."
+
+[[assess]]
+claim = "Live process memory was captured from the device before the process that carried the code exited or the host rebooted."
+
+[[assess]]
+claim = "The sub-technique was decided and the route is named in the incident record."
+
+[[assess]]
+claim = "Every account that signed in to the process that carried the code had its sessions ended."
+
+[[assess]]
+claim = "The device was verified clean and returned to service only after verification."
+
+[[assess]]
+claim = "The kernel attachment limit on Linux and the endpoint injection rules on Windows are in place and recorded as changed."
+
+[[triage]]
+if = "The code was written into the memory of a running process through the kernel attachment interface, and the target kept running without a new image on disk."
+then = "T1055.008"
+
+[[triage]]
+if = "The code was written through the process memory interface exposed in the process filesystem, and the target process was still alive when the write happened."
+then = "T1055.009"
+
+[[triage]]
+if = "A legitimate process was created in a suspended state, its memory was replaced with a different image, and it was then resumed under its own name."
+then = "T1055.012"
+
+[[triage]]
+if = "A library was loaded into a process that did not ask for it, or a library already loaded was replaced while the process ran."
+then = "T1055.001"
+
+[[triage]]
+if = "A whole executable image was written into the memory of a running process and started there without a matching file on disk."
+then = "T1055.002"
+
+[[triage]]
+if = "The main thread of a running process was made to run code the process did not choose, by changing where its thread resumes."
+then = "T1055.003"
+
+[[triage]]
+if = "Code was queued to run when a thread of another process waited, and it ran in that thread's context."
+then = "T1055.004"
+
+[[triage]]
+if = "Code was placed in thread-local storage so that it ran whenever a thread of the target process switched."
+then = "T1055.005"
+
+[[triage]]
+if = "A process was replaced on disk through a transaction that made the original image look untouched, and the replaced process ran the new code."
+then = "T1055.013"
+
+[[triage]]
+if = "Code was written into a shared virtual memory region that every process maps, so many processes ran it at once."
+then = "T1055.014"
+
+[[triage]]
+if = "Code was placed in memory belonging to a window that no longer has a visible surface, and ran when that window was used."
+then = "T1055.011"
+
+[[triage]]
+if = "A list entry was planted so that the target process would load or run code the intruder chose through a normal lookup."
+then = "T1055.015"

@@ -1,0 +1,337 @@
+author = "qwen4-35b"
+residue = "A changed ARP entry, a modified resolver or hosts file, a rogue DHCP service, an evil twin access point, a proxy or certificate change, or a modified route. These are the things a responder must find and restore to known-good values."
+blind = "Interception inside one network segment or on a provider network may leave nothing on hosts or central logs. Encrypted traffic hides what was read. Changes to hosts file, resolver, proxy, certificate or route may not be recorded in normal logs, so the response cannot always show they were reverted."
+locate = ["T1040", "T1187", "T1539", "T1565.002", "T1111"]
+
+[[triage]]
+if = "the device answers for addresses it does not own, or other hosts see mismatched hardware addresses for a gateway"
+then = "T1557.002"
+
+[[triage]]
+if = "name resolution returns wrong addresses, or the resolver or hosts file was changed"
+then = "T1557.001"
+
+[[triage]]
+if = "the device hands out addresses from a service it does not control, or lease records show an unknown server"
+then = "T1557.003"
+
+[[triage]]
+if = "a wireless network with the same or similar name appears that the device does not control"
+then = "T1557.004"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The technique was observed on this device. The incident record is confirmed so that the response is tracked and the scope of the interception is understood."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "The sub-technique determines what evidence to collect and what to remove. ARP cache poisoning, name resolution poisoning, DHCP spoofing and evil twin each leave different traces."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "The device role and connectivity determine whether it is the rogue system doing the poisoning or a victim whose traffic was redirected."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The network path may be intercepted. An out-of-band channel is opened so that responder communications are not read or modified by the adversary."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "A clean path to administer from is checked so that responder actions are not themselves intercepted or relayed by the adversary."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The ARP table, resolver settings, routing table, active connections and any proxy or certificate changes show whether this device is redirecting traffic or was redirected."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Device logs may contain records of the poisoning activity, changed configuration or the rogue service that was planted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Centrally held logs may show the interception from other devices on the same segment and identify the full scope of the AiTM position."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is either the rogue system or a victim whose traffic is being read. The sign is mismatched ARP entries or wrong name resolution results showing that traffic is being intercepted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The attacker address or name is blocked at the network level to stop the interception from continuing while the device is being investigated."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "A rogue service, modified resolver configuration or planted tool that enables the interception is removed so that the AiTM position cannot be re-established."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "The interception window is established to determine what credentials, tokens or session cookies were sent through the intercepted path and may have been read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "Sessions and tokens that were active during the interception may have been captured. The sign is that the device was positioned between two parties during the credential exchange."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Passwords sent through the intercepted path may have been captured. The sign is that the interception was active during the credential exchange."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Secrets held in data that left the intercepted path are changed so that captured values cannot be reused."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is verified clean after removal so that the AiTM position cannot be re-established from residual configuration or a remaining tool."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The technique was observed on this device. The incident record is confirmed so that the response is tracked and the scope of the interception is understood."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "The sub-technique determines what evidence to collect and what to remove. ARP cache poisoning, name resolution poisoning, DHCP spoofing and evil twin each leave different traces."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "The device role and connectivity determine whether it is the rogue system doing the poisoning or a victim whose traffic was redirected."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The network path may be intercepted. An out-of-band channel is opened so that responder communications are not read or modified by the adversary."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "A clean path to administer from is checked so that responder actions are not themselves intercepted or relayed by the adversary."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The ARP table, resolver settings, routing table, active connections and any proxy or certificate changes show whether this device is redirecting traffic or was redirected."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Device logs may contain records of the poisoning activity, changed configuration or the rogue service that was planted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Centrally held logs may show the interception from other devices on the same segment and identify the full scope of the AiTM position."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is either the rogue system or a victim whose traffic is being read. The sign is mismatched ARP entries or wrong name resolution results showing that traffic is being intercepted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The attacker address or name is blocked at the network level to stop the interception from continuing while the device is being investigated."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "A rogue service, modified resolver configuration or planted tool that enables the interception is removed so that the AiTM position cannot be re-established."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "The interception window is established to determine what credentials, tokens or session cookies were sent through the intercepted path and may have been read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "Sessions and tokens that were active during the interception may have been captured. The sign is that the device was positioned between two parties during the credential exchange."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Passwords sent through the intercepted path may have been captured. The sign is that the interception was active during the credential exchange."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Secrets held in data that left the intercepted path are changed so that captured values cannot be reused."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "After the removal the device is looked over for everything the hunts found on it, so that a tool left behind or a setting that was changed is noticed before the device goes back into service. This shows whether the interception could start again from what is still on the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "The device was positioned between two parties, so credentials sent through it may have been read."
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "The technique requires changing how traffic flows, so the device network configuration may have been altered."
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:observed"
+why = "The device was positioned to read traffic, so data in transit may have been accessed."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "No network intrusion detection or prevention was in place to see traffic patterns indicative of AiTM activity."
+
+[[harden]]
+mitigation = "M1041"
+weakness = "Traffic was not encrypted, so credentials and tokens in transit could be read by the adversary in the middle."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "The network was flat, so a single poisoned segment could reach many hosts without segmentation limiting the scope."
+
+[[harden]]
+mitigation = "M1035"
+weakness = "Access to network infrastructure that can reshape traffic was not limited, allowing the adversary to position themselves between devices."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Legacy protocols that can be used to intercept traffic were not filtered, leaving an open path for the adversary."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Legacy network protocols that can intercept traffic were not disabled, leaving a mechanism the adversary could abuse."
+
+[[harden]]
+mitigation = "M1017"
+weakness = "Users were not trained to be suspicious about certificate errors, so they may have accepted a rogue certificate presented by the adversary."
+
+[[assess]]
+claim = "The ARP table on the device matches the hardware addresses of the devices it should talk to."
+
+[[assess]]
+claim = "Name resolution returns the correct addresses for the domains the device uses."
+
+[[assess]]
+claim = "No unknown proxy, certificate or route change was found on the device."
+
+[[assess]]
+claim = "Credentials that were in transit during the interception window have been reset."
+
+[[assess]]
+claim = "The rogue DHCP service or evil twin access point has been removed."

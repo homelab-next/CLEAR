@@ -1,0 +1,254 @@
+author = "qwen4-35b"
+residue = "What stays is the tool or script that did the listing, the record of the process that ran, and any archive started from the folders that were listed. The intruder keeps what was learned about where data, keys and configuration live, and that stays with them. Log entries naming the listing stay too, and those are evidence, so they are kept."
+blind = "The record shows the process that ran, and a folder that was opened leaves no entry in it, so the browsing stays unseen. Shell built-ins and plain file system calls make no process of their own, so there is no command to see and no list of what was read. A search that looks like the owner's own work is indistinguishable from it. What was read stays read."
+locate = ["T1005", "T1039", "T1135", "T1552.001", "T1560", "T1082", "T1087", "T1069.001", "T1120"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Discovery is ordinary work for people and for software, so the record is confirmed first. The listing that was seen is matched to a person, a tool or a schedule, and the incident is called real only when an ordinary cause is ruled out."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "What the host runs decides which of its folders hold anything worth listing and which hold keys, scripts or user data. Knowing that before the host is touched keeps the later judgement about the listing honest."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "The listing is often aimed at shares and reachable folders, so what the host is and what it can reach is checked. This shows whether the same listing could be repeated from another host or against a share elsewhere."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The tool or script that did the listing is a file on the host, so it is copied to evidence storage with its hash, path, owner and times before anything is cleaned up. That keeps the program that produced the discovery on record and stops it being altered or removed later."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The listing is read-only and leaves little, so memory is taken first. It holds the tool that did the listing, what it had already read and any handle still open on a folder or a share."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The only trace of a listing is usually the record of the process that ran and the files it opened. Those records are held now, before they age out or are cleared by the intruder."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The same records are held centrally so that they survive a rebuild of the host and can be compared with other hosts that were listed at the same time."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band way of reaching the host is opened before anything is contained. A host used for discovery may also be watched by its owner, and losing the normal way in would end the response."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "A way of administering the host that the intruder has left alone is checked before containment. Discovery often comes with account changes, and a path that was open yesterday may be closed today."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "It is checked that responders will not lock themselves or the owners out. A listing often precedes a move on accounts, and a wrong step here turns a discovery into an outage."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Discovery feeds collection, so what left the host is established from the folders that were listed. Anything named there is treated as gone until the records show otherwise."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is watched for the indicators and techniques of the incident so that further discovery activity is caught while it is still happening. The watch ends when the named exit criteria are met."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "When the listing is part of an intrusion that is still running, the host is cut off from the network so the activity stops. The channel opened earlier keeps the host reachable for the work that follows."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The host is checked for what the listing was meant to feed. A tool left behind, an archive started and an account changed by the same hand are named before the host is called clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The host goes back to its owners once it is checked and the evidence is held. The return is written down with its time, so the gap in the record is explained later."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains is handed over with the images, the logs and the account changes. The next responder needs to know that a listing was seen and what was concluded from it."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Discovery is ordinary work for people and for software, so the record is confirmed first. The listing that was seen is matched to a person, a tool or a schedule, and the incident is called real only when an ordinary cause is ruled out."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "What the host runs decides which of its folders hold anything worth listing and which hold keys, scripts or user data. Knowing that before the host is touched keeps the later judgement about the listing honest."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "The listing is often aimed at shares and reachable folders, so what the host is and what it can reach is checked. This shows whether the same listing could be repeated from another host or against a share elsewhere."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The listing may have been made with built-in commands, so there may be no tool file to hold. Preserve whatever file or script the record does identify, along with the files it named, before anything is cleaned up, so the record shows what was being looked for."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The listing is read-only and leaves little, so memory is taken first. It holds the tool that did the listing, what it had already read and any handle still open on a folder or a share."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The only trace of a listing is usually the record of the process that ran and the files it opened. Those records are held now, before they age out or are cleared by the intruder."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The same records are held centrally so that they survive a rebuild of the host and can be compared with other hosts that were listed at the same time."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "An out-of-band way of reaching the host is opened before anything is contained. A host used for discovery may also be watched by its owner, and losing the normal way in would end the response."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "A way of administering the host that the intruder has left alone is checked before containment. Discovery often comes with account changes, and a path that was open yesterday may be closed today."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "It is checked that responders will not lock themselves or the owners out. A listing often precedes a move on accounts, and a wrong step here turns a discovery into an outage."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Discovery feeds collection, so what left the host is established from the folders that were listed. Anything named there is treated as gone until the records show otherwise."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The host is watched after the fact for the collection that discovery feeds, and the same listing is looked for across other hosts. A second listing, an archive or a copy out of the folders is the point at which the response changes."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "When the listing is part of an intrusion that is still running, the host is cut off from the network before anything is collected. The channel opened earlier keeps the host reachable for the work that follows."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The host is checked for what the listing was meant to feed. A tool left behind, an archive started and an account changed by the same hand are named before the host is called clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The host goes back to its owners once it is checked and the evidence is held. The return is written down with its time, so the gap in the record is explained later."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains is handed over with the images, the logs and the account changes. The next responder needs to know that a listing was seen and what was concluded from it."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "A listing done by someone with no reason to do it means a hand was already on the host. The device is treated as compromised until an ordinary cause is shown for the listing."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Where the folders listed held keys, configuration or saved credentials, the accounts named in them are treated as exposed until that is disproved."
+
+[[assess]]
+claim = "The listing that was seen is explained by a named person, a named tool or a named schedule, and the explanation is written in the incident record."
+
+[[assess]]
+claim = "No archive, copy or transfer was started from the folders that were listed, and this was checked rather than assumed."
+
+[[assess]]
+claim = "The tool or script that did the listing was found and removed, or the record says plainly that the search for it came up empty."
+
+[[assess]]
+claim = "The host was verified clean, returned to service and left under watch for a further collection step."

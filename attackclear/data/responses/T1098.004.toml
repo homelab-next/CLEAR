@@ -1,0 +1,155 @@
+author = "qwen4-35b"
+residue = "A key line that was not there before, in the remote administration key file of every account on the device and in any other file the remote administration configuration names for keys. A change that turned on key-based entry or highest-account entry is also residue. The matching private key is already with the adversary and cannot be taken from the host. Other devices reached with the same key carry the same line."
+blind = "Keys placed before monitoring started show only by taking an inventory of every key file and comparing each line with its owner. Alternate places named in the remote administration configuration, key commands and directory-served keys are easy to miss. A key added through instance metadata may never appear in a file on the host. A signed certificate can be accepted without a file change. A reused trusted key looks ordinary. The private key held by the adversary cannot be shown destroyed."
+locate = ["T1021.004", "T1552.004", "T1078", "T1136.001", "T1098.007", "T1556"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Preserve the live state before anything changes, so the planted entry can be tied to a session that is still open. Record current remote administration sessions, their recorded sources, the remote administration service state, and every key file as it stands."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep a preserved copy of each remote administration key file on the device and of the remote administration configuration, with the owners and times as they were. The copy is what shows which line was added and when, and it survives the clean-up that follows."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:key-or-token"
+platform = "Linux"
+why = "Keep the key that was not there before as its own item, with the account it sits against and the comment written on the line. The comment often names a person or a machine, and the key itself can be matched against other devices later."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep the authentication records of this device from before the first appearance of the key up to now. They show whether the key was ever used, from which source, and what the account did after each event."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Confirm a way to administer the device that the adversary does not hold before any remote administration entry is cut. Clean-up must not depend on the remote administration path that is being removed."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open a way of talking between responders that does not go through the remote administration service or the affected accounts. Instructions still arrive if the device is isolated or the accounts are locked."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Match every key line on the device with the person who owns it before anything is removed. A key that a real administrator uses must not be taken out, or they lose the only administration path."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off from the network once there is a sign the key was used, such as an authentication event from a source the owner does not use or an owner who says they never placed it. This stops the matching private key being usable from anywhere while the rest of the response continues."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Block the source recorded for the authentication event that used the planted key, once that event is confirmed. The same private key cannot then be retried against this device or its neighbours while the incident is open."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the sessions and tokens of the account the key was placed against, once the key is known to be hostile. A session already open with that key stays usable after the key is removed, so it has to be ended as well."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:key-or-token"
+platform = "Linux"
+why = "Take out the key line that was not there before and any configuration change that turned on key-based entry or highest-account entry, once every remaining line has an owner who confirms it. The account keeps its password and its other keys, so its real users are not affected."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:key-or-token"
+platform = "Linux"
+why = "Confirm the planted key is gone from every key file on the device, including any other file the remote administration configuration names for keys. Confirm the remote administration configuration matches the approved copy."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Confirm the device is clean, with no key line that has no owner and no authentication event since the removal that cannot be explained. Confirm the remote administration service behaves as it was recorded before the incident."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Lift the isolation once the planted key is gone and the device is verified clean. The device rejoins the network only at this point, so a key left behind cannot be used from outside."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service and keep watching its authentication events for a repeat of the same key or for a new one. Legitimate key holders are unaffected because only the unowned line was removed."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains, which is the private key in the adversary's hands and any device that was reached with the same key. Say plainly what was removed, what was verified and what cannot be shown to be gone."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "user"
+given = "standing:observed"
+why = "A key line that its owner does not account for is a persistent trusted entry for that account, whether or not anyone has used it yet."
+
+[[implies]]
+finding = "compromised"
+about = "user"
+given = "standing:suspected"
+why = "Writing to that file needs a session as the account owner or as the highest account, so the account was already reachable before the key appeared."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "The key file and the directory holding it were writable by more accounts than needed it, so any local account or a process operating as one of them could add a line without leaving a name behind."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Remote administration was enabled on a device that did not need key-based remote entry, and the configuration accepted a key for the highest account, so one planted line gave the most powerful account a way back."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Many people could change account configuration or instance metadata, so a key could be placed against an account that its owner never touched and nobody owned the change."
+
+[[assess]]
+claim = "Every key line in every key file on the device has a named owner who says they placed it."
+
+[[assess]]
+claim = "The remote administration configuration on the device matches the approved copy, and key-based entry for the highest account is off."
+
+[[assess]]
+claim = "Authentication events for the device in the week before the key appeared come from sources the account owners use."
+
+[[assess]]
+claim = "No device in the estate accepts the planted key, and no authentication event with it is recorded after the removal."

@@ -1,0 +1,275 @@
+author = "qwen4-35b"
+residue = "The implant binary, any embedded keys or certificates, and the C2 endpoint address remain on the device or in volatile memory. Encrypted session keys held in memory are lost on reboot. Network logs show connections to the C2 address but not the content exchanged. Configuration files may contain encoded secrets that survive removal of the implant."
+blind = "The content of the encrypted channel cannot be read without the keys. Whether data was exfiltrated through the channel cannot be confirmed from network traffic alone. Built-in crypto calls leave no trace on disk. Statically linked binaries load no additional modules that could be detected after the fact."
+locate = ["T1071.001", "T1095", "T1571", "T1572", "T1090"]
+
+[[triage]]
+if = "the channel uses the same secret key for both directions of communication"
+then = "T1573.001"
+
+[[triage]]
+if = "the channel uses a public and private key pair with certificates"
+then = "T1573.002"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Establish that the encrypted channel was observed and record the evidence that supports the finding."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Determine whether symmetric or asymmetric cryptography was used so the response targets the right keys and certificates."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Confirm responders have a clean path to administer the device without traversing the compromised channel."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Establish an out-of-band channel so responders can communicate without using the network the implant controls."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Know what the device runs and its version so the response accounts for platform-specific behaviour of the implant."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Memory holds session keys, decrypted payloads, and C2 addresses that are lost on reboot or power loss."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Device logs record connection attempts, process starts, and configuration changes made by the implant."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Central logs may hold network flow records and proxy logs that show the encrypted channel from outside the device."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Stopping the encrypted channel prevents further command and control traffic and data exfiltration."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Blocking the C2 address at the network level prevents the implant from reconnecting after isolation is lifted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Determine whether data was sent through the encrypted channel before the channel was closed."
+basis = "writer"
+when = ["answer:data_left=unknown"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "The implant binary and any embedded keys or certificates must be preserved before removal for later analysis."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Removing the implant eliminates the source of the encrypted channel and any persistence it provides."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked before it goes back into service so that everything the record and the hunts found on it, along with the indicators of the incident, is dealt with on the host itself. This shows whether the implant and its traces are gone, and it stops the device from returning to service while they are still present."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to normal operation after the implant is removed and the device is verified clean."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Watch the device after it returns to service for a return of the encrypted channel."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Establish that the encrypted channel was observed and record the evidence that supports the finding."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Determine whether symmetric or asymmetric cryptography was used so the response targets the right keys and certificates."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Confirm responders have a clean path to administer the device without traversing the compromised channel."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Establish an out-of-band channel so responders can communicate without using the network the implant controls."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Know what the device runs and its version so the response accounts for platform-specific behaviour of the implant."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Memory holds session keys, decrypted payloads, and C2 addresses that are lost on reboot or power loss."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Device logs record connection attempts, process starts, and configuration changes made by the implant."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Central logs may hold network flow records and proxy logs that show the encrypted channel from outside the device."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Stopping the encrypted channel prevents further command and control traffic and data exfiltration."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Blocking the C2 address at the network level prevents the implant from reconnecting after isolation is lifted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Determine whether data was sent through the encrypted channel before the channel was closed."
+basis = "writer"
+when = ["answer:data_left=unknown"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "The implant binary and any embedded keys or certificates must be preserved before removal for later analysis."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Removing the implant eliminates the source of the encrypted channel and any persistence it provides."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Checking the device confirms that the implant and every file the record and the hunts named are gone before it goes back into service. It shows what was removed from the host, not what the host sends over the network afterwards."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to normal operation after the implant is removed and the device is verified clean."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Watch the device after it returns to service for a return of the encrypted channel."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "An encrypted C2 channel means the device is running an implant under attacker control."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Credentials sent through the encrypted channel may have been captured by the attacker."
+
+[[harden]]
+mitigation = "M1020"
+weakness = "Encrypted C2 traffic passed through the network without inspection, allowing the channel to operate undetected."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Network signatures did not identify the malware traffic, so the encrypted channel was not blocked at the network level."
+
+[[assess]]
+claim = "The device no longer produces encrypted C2 traffic to the known address."
+
+[[assess]]
+claim = "The implant binary and its embedded keys have been removed from the device."
+
+[[assess]]
+claim = "No other devices on the network are communicating with the same C2 infrastructure."

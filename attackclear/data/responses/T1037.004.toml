@@ -1,0 +1,148 @@
+author = "qwen4-35b"
+residue = "The added lines in the startup scripts, the program they start, and any copy of that script kept in a backup, a disk image or a configuration template used to rebuild the file. Also the account that wrote them, its credential, and any second start-time entry placed while that account was open. Removing the line does not remove the payload it started, the connections it opened, or the keys and tokens it read."
+blind = "The response cannot show that nothing else was planted to run at start. Edits to disk images or configuration templates used to rebuild the file leave no record on the live device. Some devices keep no file-level record of the change at all, and on systems that no longer run these files an edit can sit unused and fire only later. Code already started as root may have loaded into memory only and left no file behind."
+locate = ["T1543.002", "T1053.003", "T1547.006", "T1505", "T1601"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is fixed in the record before anything is touched, so the time it was seen, the device and the account that could have written the file are all named in one place."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Where startup scripts live, whether they still run at all, and whether the system has moved to another start mechanism differ by product and version, so the device is identified before its files are read."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "A start-time script only shows its effect after a restart, so the running state is taken first: what is loaded, what is mounted, what connections are open, and what the startup scripts hold at that moment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The records of starts and account activity on this device show when the file was written and when it first ran. They are among the local proof of the change, so they are copied with hashes and held before rotation or clearing can remove them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Logs held away from the device survive its rebuild, and they show whether the same line was added on other machines of the same build."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "The account that wrote the file already held root, so the path responders use to reach the device may be one the attacker has seen. A path the attacker has not touched is found first."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Isolating the device and cutting the start-time entry are both visible to the attacker, so a channel outside the device is agreed before either is done."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device runs the planted code again at every start, so it is taken off the network while the file is read and removed. It stays off until it is verified clean."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The changed startup script is copied with its owner, permissions and timestamps before it is altered, because the added line and the moment it appeared are the evidence of how the account was used."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The program the added line starts is held aside rather than deleted, so it can be studied for what it did and for whether other devices hold the same copy."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "The added line is taken out of the startup scripts so nothing runs at the next start. Only the added part is removed and the rest of each script is left as it was."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "The search by hash and path shows whether the program it named is still on the device, both where it sat and anywhere it could have been copied. The added line in the startup script has to be read back in the script itself to confirm it is gone."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Clean means the planted line is gone and nothing else the record and the hunts flagged is still on the device. That is what decides whether the host may return to service."
+basis = "mitigation:M1022"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Writing a start-time script needs root, so the credential of the account that made the change is treated as known to the attacker and is changed, with its sessions ended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into use only once the planted line is gone, the credential is changed and the added program is accounted for. Its return is recorded against the incident."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Only an account that already held root could write a file that runs at every start, so the device was fully under control at the moment the line was added."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "The account able to write the startup scripts must be treated as exposed, because the access that allowed the edit also allows the credential to be read or used."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "The startup scripts and the folders holding them were writable by accounts that do not need to change them, so any account the attacker reached could add a line that runs as root at every start."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Several accounts shared root and none was individually accountable, so a change to a start-time script could be made with no record of who made it."
+
+[[assess]]
+claim = "The added line is gone from every startup script on the device, and the removal is recorded with a time and the person who did it."
+
+[[assess]]
+claim = "The device was restarted after the removal and no unknown code ran at start."
+
+[[assess]]
+claim = "The startup scripts are writable only by the authorised root accounts, and their owners and permissions are recorded."
+
+[[assess]]
+claim = "The credential of every account that could have written the file was changed and the old one is refused."
+
+[[assess]]
+claim = "Other devices of the same build were checked for the same added line, and the result of each check is recorded."
+
+[[assess]]
+claim = "The program the added line started is accounted for, either as removed from every device or as still held as evidence."

@@ -1,0 +1,138 @@
+author = "qwen4-35b"
+residue = "A device object in the identity system, an enrolled MFA device or phone number, a joined computer, and the tokens and sessions that came from them. Each must be found and removed, because they survive a password change and keep passing device-based controls."
+blind = "A device added while its owner was working looks like ordinary use, so it cannot be told apart afterwards. Records differ between platforms and audit retention may be short, so a device added before the window, or a local on-premises join, may leave nothing to remove or verify."
+locate = ["T1078.004", "T1528", "T1556.006", "T1621", "T1566.004"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the incident record before acting, so the device, the account and the identity system are tied to one case and later steps are not lost."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Confirm the account manipulation seen is a device registration and not another form, so the right item is removed."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "Name which identity system holds the account, because the item to remove lives there and not on the disk."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Show what the device is and whether it is still connected, so containment does not cut off a machine still in use."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open a way to talk that does not depend on the accounts or devices the adversary may control."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Check that responders are not locked out by the device-based controls this incident touched."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take the running state before anything is removed, since the live session and token may not be recoverable later."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:mfa-device"
+platform = "Windows"
+why = "Keep the enrolled device or factor and its definition as evidence while it is still present."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep this device's logs while the incident is open, so the record of what was added stays available as proof."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off once harm is confirmed, shown by activity on it that its owner does not recognise."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the account's sessions and tokens once the identity plane is confirmed compromised, so tokens issued before the incident stop working."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the account's credential once compromise is confirmed, since the old password must stop working."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "remove-factor"
+target = "persistence:mfa-device"
+platform = "Windows"
+why = "Remove the sign-in factor the adversary added, since a password change alone does not close it."
+basis = "writer"
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:other"
+platform = "Windows"
+why = "Remove the device registration or identity the adversary made, so the directory no longer trusts that device."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:mfa-device"
+platform = "Windows"
+why = "Check the enrolled factor is gone, because a leftover registration would keep passing device-based controls."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, so the next responder knows what was removed and what still needs watching."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "user"
+given = "standing:observed"
+why = "A device object and an enrolled factor were added, so changing the credential alone does not close the incident."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "Device enrolment accepted a username and password alone, so anyone holding those credentials could add a device or factor and pass device-based controls."
+
+[[assess]]
+claim = "No device object or sign-in factor that was not present before the incident remains in the identity system."
+
+[[assess]]
+claim = "The account's sessions and tokens were ended and the old credential is refused at sign-in."
+
+[[assess]]
+claim = "Enrolling a device now requires a second factor, so a password alone cannot add one."

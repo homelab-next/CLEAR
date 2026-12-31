@@ -1,0 +1,672 @@
+author = "qwen4-35b"
+residue = "The destructive tool and any copy of it, the entries that start it again, and the accounts, keys, roles, trusts and application consents the attacker made. Expiry or lifecycle settings attached to storage keep removing objects after the session ends. Stolen credentials still work until they are changed. Overwritten content stays overwritten, and a gap left in the records cannot be filled afterwards."
+blind = "Without file and object level logging only the loss is visible, so the full list of what was destroyed cannot be produced afterwards. Content that was overwritten cannot be recovered even from an image. Data that left before the destruction cannot be listed from the device. Objects removed by a rule attached to storage may leave no per object record. A backup can only be shown to have been out of reach, never proven untouched."
+locate = ["T1490", "T1489", "T1486", "T1561.001", "T1561.002", "T1078", "T1070.004", "T1021.002", "T1003"]
+
+[[triage]]
+if = "The deletion ran from a rule or a timer attached to the storage rather than from a live session, and no interactive deletion was recorded at the time the loss was noticed."
+then = "T1485.001"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Containers"
+why = "Destruction announces itself through the loss, so the record is confirmed first and every later step hangs off it. Confirming fixes the window that has to be searched for deletion and overwrite records and names the accounts that were signed in during it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Containers"
+why = "The file that was used to overwrite data, and anything the destructive tool left behind, is kept as it is. It shows whether the loss was random filling or a fixed payload, and it gives a sample to compare later deletions against."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "snapshot-resource"
+target = "resource"
+platform = "Containers"
+why = "Cloud storage, machine images and database instances can be emptied by a single call, and a rule left on storage keeps emptying it. A snapshot freezes the current state before more objects go, and it survives a deletion the platform accepts as normal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "Containers"
+why = "Storage, machine images and database instances are cut off from every principal except responders once objects have actually been deleted. That stops the same credential emptying the rest of the estate while the restore is planned."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "Containers"
+why = "The key, role, trust or principal that was not there before is removed, so deletion cannot be started again from the cloud side after the device is clean. This takes away only something the attacker put there, so it does not wait on the harm question."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Containers"
+why = "A destructive tool is usually left where it can be run again, and a second run after recovery would destroy the restored data. Whatever was planted to start the deletion is taken out before any restore begins."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "Containers"
+why = "The point to restore from is chosen and checked before anything is written back, because a copy taken after the destruction would put the loss back in place. The choice is recorded so a later assessment can test it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "Containers"
+why = "Data is written back only from a copy that is known not to have been reachable by the account that did the destruction. Until that is known the restore is held, because writing back from a tainted copy destroys the only way back."
+basis = "mitigation:M1053"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "Containers"
+why = "It shows what the cleaned host still protects and which recovery copies are still present and readable, so any missing ones are known before recovery is planned. It also stops the team from trusting copies that may have been deleted or overwritten, and from restoring copies that may carry what the attacker did."
+basis = "mitigation:M1053"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Containers"
+why = "What remains is handed over with the images, the log copies, the list of what was destroyed and the accounts that were changed. Destruction incidents are usually handed to the people who rebuild the estate, and the evidence has to travel with them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "Destruction announces itself through the loss, so the record is confirmed first and every later step hangs off it. Confirming fixes the window that has to be searched for deletion and overwrite records and names the accounts that were signed in during it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "The process that is deleting, the keys it holds, the shares and volumes it has mounted and the accounts it is using exist only in memory. Once the machine is rebuilt that is gone for good, and it is the quickest way to learn what is still being destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "ESXi"
+why = "Ordinary deletion only removes pointers to files, so much of the content is still on the disk and can be recovered by forensic means. An image taken now keeps that content and keeps the overwrite pattern, which shows whether files were filled with random data or with a fixed picture."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "Deletion, overwrite and unmount records on this device are the direct evidence of what was destroyed and by which account. The same actor often turns its attention to the records next, so the copies are taken before anything on the machine is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "ESXi"
+why = "The file that was used to overwrite data, and anything the destructive tool left behind, is kept as it is. It shows whether the loss was random filling or a fixed payload, and it gives a sample to compare later deletions against."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "snapshot-resource"
+target = "resource"
+platform = "ESXi"
+why = "A virtual machine and its datastore can be emptied by a single call, and a rule left on the datastore keeps emptying it. A snapshot freezes the current state before more files go, and it is taken off the machine so a later deletion cannot take it too."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+why = "Destruction spreads, because the same account and the same tool are aimed at neighbours over admin shares and remote management. The machine is cut off once data has really been destroyed or overwritten, which is shown by files that are gone or filled with unrelated data, not by an attempt that failed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "ESXi"
+why = "Storage, machine images and database instances are cut off from every principal except responders once objects have actually been deleted. That stops the same credential emptying the rest of the estate while the restore is planned."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "ESXi"
+why = "A destructive tool is usually left where it can be run again, and a second run after recovery would destroy the restored data. Whatever was planted to start the deletion is taken out before any restore begins."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "ESXi"
+why = "The point to restore from is chosen and checked before anything is written back, because a copy taken after the destruction would put the loss back in place. The choice is recorded so a later assessment can test it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "ESXi"
+why = "Data is written back only from a copy that is known not to have been reachable by the account that did the destruction. Until that is known the restore is held, because writing back from a tainted copy destroys the only way back."
+basis = "mitigation:M1053"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "ESXi"
+why = "Recovery copies are made again and held somewhere the attacker cannot reach, because the copies that existed may themselves have been deleted or overwritten. Without them a second run of the same tool ends the incident a second time."
+basis = "mitigation:M1053"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "ESXi"
+why = "The device is checked for a second destructive run, for the tool that was planted, and for any remaining way for the attacker to reach it, before it goes back into use. A clean check is what allows it to be returned or rebuilt with confidence."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "ESXi"
+why = "What remains is handed over with the images, the log copies, the list of what was destroyed and the accounts that were changed. Destruction incidents are usually handed to the people who rebuild the estate, and the evidence has to travel with them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "IaaS"
+why = "Destruction announces itself through the loss, so the record is confirmed first and every later step hangs off it. Confirming fixes the window that has to be searched for deletion and overwrite records and names the accounts that were signed in during it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "IaaS"
+why = "The file that was used to overwrite data, and anything the destructive tool left behind, is kept as it is. It shows whether the loss was random filling or a fixed payload, and it gives a sample to compare later deletions against."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "snapshot-resource"
+target = "resource"
+platform = "IaaS"
+why = "Cloud storage, machine images and database instances can be emptied by a single call, and a rule left on storage keeps emptying it. A snapshot freezes the current state before more objects go, and it survives a deletion the platform accepts as normal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "IaaS"
+why = "Network wide destruction is driven by stolen or attacker made accounts, so the account that ran the deletion is disabled once the harm is real. The sign is that the account signed in from a place it does not usually use and then deleted or overwrote data."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "IaaS"
+why = "Storage, machine images and database instances are cut off from every principal except responders once objects have actually been deleted. That stops the same credential emptying the rest of the estate while the restore is planned."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "IaaS"
+why = "The key, role, trust or principal that was not there before is removed, so deletion cannot be started again from the cloud side after the device is clean. This takes away only something the attacker put there, so it does not wait on the harm question."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "IaaS"
+why = "A destructive tool is usually left where it can be run again, and a second run after recovery would destroy the restored data. Whatever was planted to start the deletion is taken out before any restore begins."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "IaaS"
+why = "The point to restore from is chosen and checked before anything is written back, because a copy taken after the destruction would put the loss back in place. The choice is recorded so a later assessment can test it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "IaaS"
+why = "Data is written back only from a copy that is known not to have been reachable by the account that did the destruction. Until that is known the restore is held, because writing back from a tainted copy destroys the only way back."
+basis = "mitigation:M1053"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "IaaS"
+why = "The copies that existed may themselves have been deleted or overwritten, so checking that offline or immutable copies are still present and readable shows whether anything is left to restore from. Recording a baseline of what the cleaned host protects shows what must be covered before any restore is attempted."
+basis = "mitigation:M1053"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "IaaS"
+why = "What remains is handed over with the images, the log copies, the list of what was destroyed and the accounts that were changed. Destruction incidents are usually handed to the people who rebuild the estate, and the evidence has to travel with them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Destruction announces itself through the loss, so the record is confirmed first and every later step hangs off it. Confirming fixes the window that has to be searched for deletion and overwrite records and names the accounts that were signed in during it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The process that is deleting, the keys it holds, the shares and volumes it has mounted and the accounts it is using exist only in memory. Once the machine is rebuilt that is gone for good, and it is the quickest way to learn what is still being destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "Ordinary deletion only removes pointers to files, so much of the content is still on the disk and can be recovered by forensic means. An image taken now keeps that content and keeps the overwrite pattern, which shows whether files were filled with random data or with a fixed picture."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Deletion, overwrite and unmount records on this device are the direct evidence of what was destroyed and by which account. The same actor often turns its attention to the records next, so the copies are taken before anything on the machine is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The file that was used to overwrite data, and anything the destructive tool left behind, is kept as it is. It shows whether the loss was random filling or a fixed payload, and it gives a sample to compare later deletions against."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Destruction spreads, because the same account and the same tool are aimed at neighbours over admin shares and remote management. The machine is cut off once data has really been destroyed or overwritten, which is shown by files that are gone or filled with unrelated data, not by an attempt that failed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Network wide destruction is driven by stolen or attacker made accounts, so the account that ran the deletion is disabled once the harm is real. The sign is that the account signed in from a place it does not usually use and then deleted or overwrote data."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "Linux"
+why = "Any key, token, role or trust the attacker added is removed, so that identity cannot be used to start the destruction again. Only something the attacker put there is taken away, so the step does not wait on a judgement about damage."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "A destructive tool is usually left where it can be run again, and a second run after recovery would destroy the restored data. Whatever was planted to start the deletion is taken out before any restore begins."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "Linux"
+why = "The point to restore from is chosen and checked before anything is written back, because a copy taken after the destruction would put the loss back in place. The choice is recorded so a later assessment can test it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "Linux"
+why = "Data is written back only from a copy that is known not to have been reachable by the account that did the destruction. Until that is known the restore is held, because writing back from a tainted copy destroys the only way back."
+basis = "mitigation:M1053"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "Linux"
+why = "Before anything is restored, the responder needs to know what the cleaned backup host actually protects and whether the offline or immutable copies are still there and readable. That shows whether recovery can start from known good copies, and it stops the team from assuming copies exist when they may have been deleted or overwritten."
+basis = "mitigation:M1053"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for a second destructive run, for the tool that was planted, and for any remaining way for the attacker to reach it, before it goes back into use. A clean check is what allows it to be returned or rebuilt with confidence."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains is handed over with the images, the log copies, the list of what was destroyed and the accounts that were changed. Destruction incidents are usually handed to the people who rebuild the estate, and the evidence has to travel with them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Destruction announces itself through the loss, so the record is confirmed first and every later step hangs off it. Confirming fixes the window that has to be searched for deletion and overwrite records and names the accounts that were signed in during it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The process that is deleting, the keys it holds, the shares and volumes it has mounted and the accounts it is using exist only in memory. Once the machine is rebuilt that is gone for good, and it is the quickest way to learn what is still being destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "Ordinary deletion only removes pointers to files, so much of the content is still on the disk and can be recovered by forensic means. An image taken now keeps that content and keeps the overwrite pattern, which shows whether files were filled with random data or with a fixed picture."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Deletion, overwrite and unmount records on this device are the direct evidence of what was destroyed and by which account. The same actor often turns its attention to the records next, so the copies are taken before anything on the machine is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The file that was used to overwrite data, and anything the destructive tool left behind, is kept as it is. It shows whether the loss was random filling or a fixed payload, and it gives a sample to compare later deletions against."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Destruction spreads, because the same account and the same tool are aimed at neighbours over admin shares and remote management. The machine is cut off once data has really been destroyed or overwritten, which is shown by files that are gone or filled with unrelated data, not by an attempt that failed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "macOS"
+why = "Network wide destruction is driven by stolen or attacker made accounts, so the account that ran the deletion is disabled once the harm is real. The sign is that the account signed in from a place it does not usually use and then deleted or overwrote data."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "macOS"
+why = "The key, role, trust or principal that was not there before is removed, so deletion cannot be started again from the cloud side after the device is clean. This takes away only something the attacker put there, so it does not wait on the harm question."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "A destructive tool is usually left where it can be run again, and a second run after recovery would destroy the restored data. Whatever was planted to start the deletion is taken out before any restore begins."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "macOS"
+why = "The point to restore from is chosen and checked before anything is written back, because a copy taken after the destruction would put the loss back in place. The choice is recorded so a later assessment can test it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "macOS"
+why = "Data is written back only from a copy that is known not to have been reachable by the account that did the destruction. Until that is known the restore is held, because writing back from a tainted copy destroys the only way back."
+basis = "mitigation:M1053"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "macOS"
+why = "Recovery copies may themselves have been deleted or overwritten, so the host is checked to see which copies survived and whether they can still be read, and a new baseline is recorded of what it protects. That shows whether a second run of the same tool could be recovered from with what is already there, and where copies are missing and still have to be made."
+basis = "mitigation:M1053"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device is checked for a second destructive run, for the tool that was planted, and for any remaining way for the attacker to reach it, before it goes back into use. A clean check is what allows it to be returned or rebuilt with confidence."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "What remains is handed over with the images, the log copies, the list of what was destroyed and the accounts that were changed. Destruction incidents are usually handed to the people who rebuild the estate, and the evidence has to travel with them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Destruction announces itself through the loss, so the record is confirmed first and every later step hangs off it. Confirming fixes the window that has to be searched for deletion and overwrite records and names the accounts that were signed in during it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The process that is deleting, the keys it holds, the shares and volumes it has mounted and the accounts it is using exist only in memory. Once the machine is rebuilt that is gone for good, and it is the quickest way to learn what is still being destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Ordinary deletion only removes pointers to files, so much of the content is still on the disk and can be recovered by forensic means. An image taken now keeps that content and keeps the overwrite pattern, which shows whether files were filled with random data or with a fixed picture."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Deletion, overwrite and unmount records on this device are the direct evidence of what was destroyed and by which account. The same actor often turns its attention to the records next, so the copies are taken before anything on the machine is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The file that was used to overwrite data, and anything the destructive tool left behind, is kept as it is. It shows whether the loss was random filling or a fixed payload, and it gives a sample to compare later deletions against."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Destruction spreads, because the same account and the same tool are aimed at neighbours over admin shares and remote management. The machine is cut off once data has really been destroyed or overwritten, which is shown by files that are gone or filled with unrelated data, not by an attempt that failed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Network wide destruction is driven by stolen or attacker made accounts, so the account that ran the deletion is disabled once the harm is real. The sign is that the account signed in from a place it does not usually use and then deleted or overwrote data."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "Windows"
+why = "The key, role, trust or principal that was not there before is removed, so deletion cannot be started again from the cloud side after the device is clean. This takes away only something the attacker put there, so it does not wait on the harm question."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "A destructive tool is usually left where it can be run again, and a second run after recovery would destroy the restored data. Whatever was planted to start the deletion is taken out before any restore begins."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "Windows"
+why = "The point to restore from is chosen and checked before anything is written back, because a copy taken after the destruction would put the loss back in place. The choice is recorded so a later assessment can test it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "Windows"
+why = "Data is written back only from a copy that is known not to have been reachable by the account that did the destruction. Until that is known the restore is held, because writing back from a tainted copy destroys the only way back."
+basis = "mitigation:M1053"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "Windows"
+why = "On the cleaned backup host, the responder records what is protected and confirms that the offline or immutable copies that remain are present and readable. This shows the current recovery point and stops the response from treating deleted copies as available for restoration."
+basis = "mitigation:M1053"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for a second destructive run, for the tool that was planted, and for any remaining way for the attacker to reach it, before it goes back into use. A clean check is what allows it to be returned or rebuilt with confidence."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains is handed over with the images, the log copies, the list of what was destroyed and the accounts that were changed. Destruction incidents are usually handed to the people who rebuild the estate, and the evidence has to travel with them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "data-impacted"
+about = "device"
+given = "standing:observed"
+why = "Destruction that was seen has already landed, so the data on that device is treated as impacted from the moment it is confirmed."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Destroying data is a last step, so the device that carried it out was already under the attacker's control and cannot be trusted to still be."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Worm like destruction moves with accounts taken from the estate, so any credential that reached the destroying device is treated as exposed until it is changed."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Any account that could reach storage settings was able to attach an expiry or lifecycle rule, so one compromised account was enough to have objects delete themselves over the following days without anyone signing in to do it."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "Deleting cloud storage objects, machine images and database instances needed only a password, so a single stolen credential could empty a storage area with no second step to stop it."
+
+[[harden]]
+mitigation = "M1053"
+weakness = "There were no protected copies held outside the systems the attacker could reach, so destruction was final and recovery depended on whatever the attacker happened to leave alone."
+
+[[assess]]
+claim = "The copy that data was restored from was taken before the destruction and could not be reached by the account that ran it."
+
+[[assess]]
+claim = "Every account that could delete storage objects, machine images or shared folders now has a new credential and no live session."
+
+[[assess]]
+claim = "Deletion, overwrite and unmount records for the whole window are held somewhere the attacker cannot reach and cannot alter."
+
+[[assess]]
+claim = "No expiry or lifecycle rule that the attacker attached is left on any storage object, and none was added during the incident."
+
+[[assess]]
+claim = "The device that destroyed data was captured and imaged before it was rebuilt or returned to service."
+
+[[assess]]
+claim = "Recovery copies exist that the account used for the destruction could not delete or overwrite."

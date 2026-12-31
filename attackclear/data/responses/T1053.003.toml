@@ -1,0 +1,162 @@
+author = "qwen4-35b"
+residue = "An entry in a user schedule, in a system-wide schedule directory, in a package drop-in, or in a spool file left for an account that no longer exists. Also the script or program the entry pointed at, any file it wrote on its last run, and the rights of the account it ran under. An attacker with root can delete the entry after it has run, so its absence proves nothing."
+blind = "A listing taken now cannot show entries that were removed before it, and an attacker with root can delete an entry after it has run. A legitimate entry whose script was edited leaves the schedule text unchanged, so the change stays invisible. Containers and appliances may keep no schedule records at all. Nothing here shows that a second scheduling mechanism was added alongside it."
+locate = ["T1059.004", "T1053.002", "T1053.006", "T1543.002", "T1098.004", "T1070.004"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is written against this device before anything changes, so the entry, the account it ran under and the time it was seen stay on the record."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The running processes, open connections and signed-in sessions are captured before anything is removed because they show what the scheduled job started and what it reached while it was alive. Once the machine is cleaned or rebooted that picture is gone, so it is taken first and stored off the machine with its hash and time."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The records of what the scheduler ran and of changes to the schedule are kept from this device, since they are the only account of when the entry fired and who changed it."
+basis = "mitigation:M1047"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Copies of the centrally held records are taken because an attacker with root on the device can erase local records, and the entry may have been added from another machine."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "The entry is kept exactly as found, with its schedule text, the account it belongs to and the command it runs, so the removal can later be shown to have taken out the right thing."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The script or program the entry pointed at is kept before it is touched, because it shows what the job did and whether another mechanism calls the same file."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Responders move to a path the attacker does not control before changing anything, so a job that runs on a schedule cannot cut off the work in progress."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut from the network so the job cannot fetch a next stage or report back while its entry is being read and removed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "The entry is taken out once it is preserved, and this is the only step that stops the command running again on its own."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "The file the entry ran is removed after the entry is gone and after it is preserved, so nothing is left for a surviving entry or a second scheduler to call."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The account tied to this entry may have been used to place it on the host, so its credential is replaced and its sessions and tokens are ended in the same window. This stops the old credential from working again and removes any access the attacker still holds through that account."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "A fresh listing is taken to show the entry is gone from every schedule on the device, not only from the one that was found."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "The file the entry ran is checked to be gone, since a leftover file can be called again by another mechanism."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked as a whole after cleanup, covering the schedule, the accounts allowed to use it and the file that was removed."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is watched after cleanup because an attacker who still holds access can put the entry back, and a re-created entry is the first sign of that."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into use only once the entry and the file are gone and any credential change that was required has been made, so nothing left in place for persistence can run again. Legitimate scheduled work stays untouched, which shows the cleanup took out only what did not belong there."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A scheduled entry found on the device means something there runs again by itself, so the device cannot be treated as clear while the entry stands."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "An entry with no matching change record and a command pointing at a file that no installed package owns is treated as hostile rather than as an administrator job."
+
+[[implies]]
+finding = "credential-exposed"
+about = "device"
+given = "standing:suspected"
+why = "An entry that ran as a privileged account means that account was used on the device, so its credential is treated as exposed until it is changed."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "No list decided which accounts may schedule work on the device, so the default left every account free to add a job."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody reviewed changes to the schedule or the runs it caused, so an entry sat and fired for days before anyone noticed it."
+
+[[assess]]
+claim = "The entry that was found no longer appears in any schedule on the device, and no new entry has appeared since it was removed."
+
+[[assess]]
+claim = "Every account that may schedule work on this device is one that a named person can account for."
+
+[[assess]]
+claim = "The runs of the removed entry are matched against the records kept centrally, and the commands it ran are accounted for."
+
+[[assess]]
+claim = "The credential of the account the entry ran under was changed and the old credential is refused."
+
+[[assess]]
+claim = "The file the entry ran is gone from the device and no other mechanism calls a file of that name."
+
+[[assess]]
+claim = "Someone is watching this device for a re-created entry and knows who to tell when one appears."

@@ -1,0 +1,281 @@
+author = "qwen4-35b"
+residue = "Script files left in user-writable directories. Scheduled tasks or autostart entries that invoke an interpreter at logon or on a timer. Shell history and command logs that record what was typed. Service definitions that launch a script when the device starts. Modified interpreter configurations or loaded modules that persist across sessions. Script files placed in shared directories that act as a command channel."
+blind = "Commands typed into an already running interactive session leave no process record. Interpreters embedded in other programs or custom or renamed copies may not appear in process lists. Without script logging or command auditing only the launch is seen. In-memory script content that was never written to disk cannot be recovered after the session ends."
+locate = ["T1204", "T1566", "T1053", "T1105", "T1027", "T1021", "T1070", "T1548", "T1547.001"]
+
+[[triage]]
+if = "the commands were used through the built-in Windows scripting shell"
+then = "T1059.001"
+
+[[triage]]
+if = "the commands were used through the Windows command shell"
+then = "T1059.003"
+
+[[triage]]
+if = "the commands were used through a Unix shell"
+then = "T1059.004"
+
+[[triage]]
+if = "the commands were used through a cross-platform scripting language"
+then = "T1059.006"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record before touching the device so that all later steps are tied to a confirmed finding."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version because interpreter behaviour and available logging differ by version."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel so that isolation does not cut responder access to the device."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture running interpreter processes, loaded script content, and live session state before isolation destroys them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs held on this device before they are rotated or overwritten by continued activity."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve centrally held logs that cover this device and the accounts that used it."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Preserve the script or binary that was used so that its content and origin can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device from the network to stop further commands from reaching it and to prevent it from sending commands outward."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "Remove the scheduled task that was created to invoke an interpreter at logon or on a timer."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "Remove the service definition that launches a script when the device starts."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "Remove the autostart entry that was added to invoke an interpreter at logon or session start."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Quarantine the script file so that it cannot be used again while its content is preserved for analysis."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the sessions and tokens of the account that was used for the interactive interpreter session."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the credential of the account that was used so that the attacker cannot resume access with the old secret."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean of the interpreter activity and any planted items before it is returned to service."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service once the interpreter activity is contained and the device is verified clean."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record before touching the device so that all later steps are tied to a confirmed finding."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version because interpreter behaviour and available logging differ by version."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel so that isolation does not cut responder access to the device."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture running interpreter processes, loaded script content, and live session state before isolation destroys them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs held on this device before they are rotated or overwritten by continued activity."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve centrally held logs that cover this device and the accounts that used it."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Preserve the script or binary that was used so that its content and origin can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device from the network to stop further commands from reaching it and to prevent it from sending commands outward."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "Remove the scheduled task that was created to invoke an interpreter at logon or on a timer."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "Remove the service definition that launches a script when the device starts."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "Remove the autostart entry that was added to invoke an interpreter at logon or session start."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Quarantine the script file so that it cannot be used again while its content is preserved for analysis."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the sessions and tokens of the account that was used for the interactive interpreter session."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the credential of the account that was used so that the attacker cannot resume access with the old secret."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean of the interpreter activity and any planted items before it is returned to service."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service once the interpreter activity is contained and the device is verified clean."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "An interpreter was observed carrying out commands on the device, which means the device is under attacker control."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Commands typed into an interactive session may have included credentials visible to the attacker."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Interpreters had full language access, allowing arbitrary API calls and file access without restriction."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Unused shells and interpreters were present on the device and available for the attacker to use."
+
+[[harden]]
+mitigation = "M1045"
+weakness = "Unsigned scripts were allowed without any check on their origin or integrity."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Script content was allowed to execute without behaviour-based blocking."
+
+[[assess]]
+claim = "No interpreter was used from a user-writable directory after the incident was closed."
+
+[[assess]]
+claim = "Script logging and command auditing are in place on the device and forwarding to a central store."
+
+[[assess]]
+claim = "The account used for the interactive session no longer has standing access to the device."

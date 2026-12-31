@@ -1,0 +1,150 @@
+author = "qwen4-35b"
+residue = "Shell work can leave script files in writable places, payloads brought over the network, automatic start entries, changed shell initialisation files, new or changed accounts, temporary directories, open sockets, and history files holding typed commands. Each is a thing the intruder put there. The response names it, keeps a copy as evidence, and removes it before the device goes back into use."
+blind = "A shell can be driven entirely from memory, so nothing left on disk proves that it stopped. Built-in commands leave no process record, history can be turned off, edited or never written, and commands typed into a shell that was already running may show only in network connections. Minimal and appliance builds keep little and keep it briefly. Where the running parts of the system were hidden, host records cannot be trusted to name the last command."
+locate = ["T1105", "T1053.003", "T1222.002", "T1070.003", "T1021.004", "T1505.003", "T1546.004", "T1543.002", "T1098.004"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The record is confirmed before anything on the host is touched, so the shell found here is tied to one incident and one device instead of being worked on apart from the rest."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "The path responders administer from is checked first, because a shell held by the intruder gives control of the device and can close the way in before containment happens."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band channel is opened so the team can agree the next steps while the device is cut off and the accounts used from the shell are changed."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The live shells, the processes that started them, the sessions and the command history exist only in memory and vanish when power is cut. The same commands are also written to files on disk, so this capture is one source among several."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device's own records are kept before containment, since a shell leaves little and the shortest-lived records are the ones that name the commands that ran."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Copies held elsewhere are kept now, because the intruder can edit or erase the local history and the start-up files but cannot reach records kept on another system."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut from the network so the interactive shell loses its channel and any script still running stops reaching out, while the device stays powered for evidence."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The address or name the attacker answers to is blocked, so a shell reopened on another system cannot call home by the same path."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "The sessions and tokens of the accounts the shell ran under are ended, so an interactive foothold held through them dies with the isolation."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The credential of every account used from the shell is changed, because anything readable at a prompt, including what the environment and the start-up files held, may have been seen."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The script or payload the shell ran is kept whole before it is touched, with the times and the account that ran it, so its contents can be read later as evidence."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The file is made unreadable and unrunnable on the device, which stops a repeated or scheduled run of the same script while the copy is kept."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "Automatic start entries that run a shell or a script are recorded and then removed, so the same commands do not run again after a restart."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for what this technique leaves: no automatic start entry pointing at a file the intruder wrote, no unknown account, no shell running from an unexpected place."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back only after the checks pass, and the isolation is lifted at the same moment so it is not left cut off with nothing watching it."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The returned device is watched for a shell starting again from an unexpected place, which is how a removal that looked complete shows itself as incomplete."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A shell was driven on the device by someone not expected there, so the device is taken as held until the checks say otherwise."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "Everything readable from a shell, including what the environment and the start-up files held, is taken as seen by whoever held it."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Nothing refused a program because of where it came from, so a script written into a writable directory or a payload brought over the network started a shell without anything stopping it. The rule that only packaged and signed software may run was not in force on this class of host."
+
+[[assess]]
+claim = "Every shell that ran on the device after the first alert is accounted for, and each one is tied to a named person, a named service, or an unexplained cause that was written down."
+
+[[assess]]
+claim = "The accounts the shell ran under refuse their old credentials and hold no sessions after the change."
+
+[[assess]]
+claim = "The script or payload the shell ran is held as evidence and no longer starts on the device."
+
+[[assess]]
+claim = "No automatic start entry on the device points at a file the intruder wrote, and this was checked after removal rather than before."
+
+[[assess]]
+claim = "The part of the record that cannot be recovered, such as commands typed into a shell that was already running, is described in the incident record instead of being left as a silent gap."
+
+[[assess]]
+claim = "The returned device was watched after it went back into service, and the watch produced no further shell activity."

@@ -1,0 +1,257 @@
+author = "qwen4-35b"
+residue = "An extension folder or manifest that was not there before, a changed host-application setting that loads it at start, and any scheduled task, service or autostart entry the extension created. Sync settings that push the extension to other devices also remain. These must be found and removed before the device is trusted again."
+blind = "Removing the extension cannot show that code it already ran left nothing behind. Credentials or tokens the extension read, network connections it made, and data it sent out are not listed by its removal. Changes to host-application settings, installed certificates, or trusted sources may persist until individually identified."
+locate = ["T1204.002", "T1539", "T1555.003", "T1195.001"]
+
+[[triage]]
+if = "the malicious component loads inside a web browser and runs when the browser starts or a page is visited"
+then = "T1176.001"
+
+[[triage]]
+if = "the malicious component loads inside an IDE or development environment and runs when the application starts or a project is opened"
+then = "T1176.002"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm that the incident record matches the observed extension activity and that the correct device and user are identified before any change is made."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Determine whether the extension is a browser extension or an IDE extension so that the correct host application and its configuration are examined."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Identify the host application and its version so that the extension directory and its expected contents are known."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture running processes, network connections, and loaded modules before the extension is removed. The extension code runs inside the host application process and may leave few traces once the host is closed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Preserve the extension files, manifest, and any configuration the attacker placed so that the implant can be analysed and removed accurately."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the device logs that may show when the extension was installed, what it did, and what connections it made."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve centrally held logs that may show extension installation across multiple devices or accounts."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Determine whether the device is connected and what network activity the extension has generated."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish whether the extension sent data out before it was removed, which determines whether secrets must be rotated."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off from the network to stop the extension from communicating with external systems. The sign that shows harm is network connections to an external system or data leaving the device through the extension."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove the malicious extension from the host application so that its code no longer runs on startup or on demand."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Verify that the extension files, configuration entries, and any scheduled tasks or services the extension created are no longer present."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to normal operation after the extension has been removed and verified absent."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Monitor the device for signs that the extension or a replacement has been reinstalled or that the extension code has triggered again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over the incident with all preserved evidence, findings, and actions taken so that follow-up can continue."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm that the incident record matches the observed extension activity and that the correct device and user are identified before any change is made."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Determine whether the extension is a browser extension or an IDE extension so that the correct host application and its configuration are examined."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Identify the host application and its version so that the extension directory and its expected contents are known."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture running processes, network connections, and loaded modules before the extension is removed. The extension code runs inside the host application process and may leave few traces once the host is closed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Preserve the extension files, manifest, and any configuration the attacker placed so that the implant can be analysed and removed accurately."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the device logs that may show when the extension was installed, what it did, and what connections it made."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve centrally held logs that may show extension installation across multiple devices or accounts."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Determine whether the device is connected and what network activity the extension has generated."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish whether the extension sent data out before it was removed, which determines whether secrets must be rotated."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off from the network to stop the extension from communicating with external systems. The sign that shows harm is network connections to an external system or data leaving the device through the extension."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove the malicious extension from the host application so that its code no longer runs on startup or on demand."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Verify that the extension files, configuration entries, and any scheduled tasks or services the extension created are no longer present."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to normal operation after the extension has been removed and verified absent."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Monitor the device for signs that the extension or a replacement has been reinstalled or that the extension code has triggered again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over the incident with all preserved evidence, findings, and actions taken so that follow-up can continue."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "The extension was observed installed or altered on the device, which means a persistence mechanism is present until it is removed."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "An extension that was not intentionally installed suggests the device may be compromised beyond just the extension itself."
+
+[[harden]]
+mitigation = "M1033"
+weakness = "Users were able to install extensions from untrusted sources or marketplaces that were not verified, allowing malicious extensions to be introduced."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "No extension allow or deny list was in place, so any extension could be installed and run without restriction."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Installed extensions were not audited against an expected baseline, so malicious extensions masquerading as legitimate ones went undetected."
+
+[[assess]]
+claim = "The malicious extension has been removed from the device and verified absent."
+
+[[assess]]
+claim = "No other devices in the environment have the same extension or similar extension activity."
+
+[[assess]]
+claim = "The extension did not exfiltrate data or access credentials before removal."

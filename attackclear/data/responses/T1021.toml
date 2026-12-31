@@ -1,0 +1,326 @@
+author = "qwen4-35b"
+residue = "A logon session that is still open, a credential that still works, and anything the logged-on user left behind. An account that was not there before, a key that was added, a task or a service that starts on its own, an unknown member of a group, a changed setting on a remote service. The records of the logon on the target and on the source name the account, the address and the time. A gap where records were cleared is itself something to find."
+blind = "A copy of the credential cannot be recalled, so it keeps working wherever it is accepted until it is changed and every place is checked. A jump host, a tunnel or a shared administration machine hides the true origin, and the same account on its usual path looks routine. Consoles and appliances may log little, and records already cleared cannot be rebuilt. Nothing afterwards proves the account was not used again from a path nobody watched."
+locate = ["T1078", "T1078.002", "T1078.003", "T1078.004", "T1563", "T1563.001", "T1563.002", "T1110", "T1110.001", "T1110.003", "T1570", "T1080"]
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "The same account can arrive by remote desktop, by file sharing, by secure shell or by remote management, and each leaves different records and needs a different cut. Decide which service carried the logon before anything is closed, so the right records are kept and the right path is blocked."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The service the attacker used may be watched, and the account they hold may be used to watch it. Open a way in that does not depend on that service or that account before containment closes the usual one."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "The account used for the remote logon may also be the only way some systems are administered. Check that responders keep a way in before that account is disabled and its sessions are ended."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "An open remote session, the connections it holds and the logon records still in memory are lost when the device is powered off or rebuilt. Take them while the session may still be open."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The records of this device name the account, the source address and the time of the remote logon and of what was done as that user. They are how the reach of the account is scoped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The same account may have been used on other hosts and those records are held centrally. Keep them before retention or clearing removes the trail of which systems were reached."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device now carries a session the attacker controls. Cut it from the network so the logon cannot reach other systems, and keep it powered on so the evidence stays."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The logons came from an address that is not a known administration source. Blocking it where traffic leaves the environment and in name resolution stops hosts from reaching that source again and records what is blocked, after confirming that nothing of the organisation's own depends on it. This does not stop new inbound logons arriving at the device."
+basis = "mitigation:M1035"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "The account is valid and the attacker holds it, so it must not open another remote session. Disabling is temporary and is lifted once the credential is changed and the use is explained."
+basis = "mitigation:M1018"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "Disabling the account does not end sessions already open or tokens already issued. End them so a logon that is still live cannot continue."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The credential is known to the attacker and may be reused on other systems. Change it, revoke what it opened, and check every place it was accepted."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "A change that silently failed leaves the old credential working somewhere. Confirm the old credential is refused where it used to be accepted before the account is used again."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "What was done as the logged-on user stays behind. Note first an account that was not there before, a key that was added, a task or a service that starts on its own, then remove each one."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Removal that misses one entry leaves a way back in through the same service. Confirm nothing planted during the session remains."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device carried an interactive session, so it must be shown clean before it is trusted again or allowed to reach other systems."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Isolation is temporary. Return the device once the credential is changed, the planted items are gone and the device is shown clean, and keep watching the logons it accepts."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "The same account can arrive by remote desktop, by file sharing, by secure shell or by remote management, and each leaves different records and needs a different cut. Decide which service carried the logon before anything is closed, so the right records are kept and the right path is blocked."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The service the attacker used may be watched, and the account they hold may be used to watch it. Open a way in that does not depend on that service or that account before containment closes the usual one."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "The account used for the remote logon may also be the only way some systems are administered. Check that responders keep a way in before that account is disabled and its sessions are ended."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "An open remote session, the connections it holds and the logon records still in memory are lost when the device is powered off or rebuilt. Take them while the session may still be open."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The records of this device name the account, the source address and the time of the remote logon and of what was done as that user. They are how the reach of the account is scoped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The same account may have been used on other hosts and those records are held centrally. Keep them before retention or clearing removes the trail of which systems were reached."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device now carries a session the attacker controls. Cut it from the network so the logon cannot reach other systems, and keep it powered on so the evidence stays."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The remote logons came from an address or name that is not a known administration source. Block it so the same account cannot simply log on again from there."
+basis = "mitigation:M1035"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "The account is valid and the attacker holds it, so it must not open another remote session. Disabling is temporary and is lifted once the credential is changed and the use is explained."
+basis = "mitigation:M1018"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "Disabling the account does not end sessions already open or tokens already issued. End them so a logon that is still live cannot continue."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The credential is known to the attacker and may be reused on other systems. Change it, revoke what it opened, and check every place it was accepted."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "A change that silently failed leaves the old credential working somewhere. Confirm the old credential is refused where it used to be accepted before the account is used again."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "What was done as the logged-on user stays behind. Note first an account that was not there before, a key that was added, a task or a service that starts on its own, then remove each one."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Removal that misses one entry leaves a way back in through the same service. Confirm nothing planted during the session remains."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device carried an interactive session, so it must be shown clean before it is trusted again or allowed to reach other systems."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Isolation is temporary. Return the device once the credential is changed, the planted items are gone and the device is shown clean, and keep watching the logons it accepts."
+basis = "writer"
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A valid account was used to log on from another system, so the credential is in the hands of whoever logged on."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "Actions were taken as the logged-on user, so the device is treated as compromised until it is shown clean."
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:suspected"
+why = "Everything the logged-on account could read was reachable for the length of the session."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "An interactive session leaves whatever the user chose to leave, so planted items are assumed until they are looked for."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Accounts that never need a remote logon could open one, and a single account reached many hosts. Limits on which accounts may use remote services, and on what they may run once logged on, were absent."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "The same local administrator password was reused across systems, so one credential opened every host that shared it and one exposure became many."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "Remote service logons were accepted on a password alone, with no second factor on the accounts that matter most."
+
+[[harden]]
+mitigation = "M1035"
+weakness = "Remote services were reachable from ordinary user segments instead of only from a management path or a gateway, so any stolen credential could be used from anywhere."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "A remote service that no one used was left enabled and listening, giving the attacker a way in that no one had accounted for."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "No audit had been done of which services were exposed, which accounts could use them and what those accounts were allowed to do once inside."
+
+[[assess]]
+claim = "The account used for the remote logon is refused everywhere its credential used to be accepted."
+
+[[assess]]
+claim = "No session opened during the window is still open on any host that accepts remote connections."
+
+[[assess]]
+claim = "Every host the account reached during the window has been checked and none shows a further logon from the same source."
+
+[[assess]]
+claim = "Remote services are reachable only from the management path and not from ordinary user segments."
+
+[[assess]]
+claim = "Only named accounts may open a remote session and each of those carries a second factor."
+
+[[assess]]
+claim = "No account, key, task or service that was not there before the logon remains on the device."
+
+[[triage]]
+if = "the logon arrived over the remote desktop protocol"
+then = "T1021.001"
+
+[[triage]]
+if = "the logon or the file access arrived over server message block or through an administration share"
+then = "T1021.002"
+
+[[triage]]
+if = "the activity arrived through distributed component object model calls"
+then = "T1021.003"
+
+[[triage]]
+if = "the logon arrived over secure shell"
+then = "T1021.004"
+
+[[triage]]
+if = "the session arrived over virtual network computing"
+then = "T1021.005"
+
+[[triage]]
+if = "the logon arrived over windows remote management"
+then = "T1021.006"
+
+[[triage]]
+if = "the logon arrived through a hosted service reached with a federated identity"
+then = "T1021.007"
+
+[[triage]]
+if = "the connection went straight to a cloud virtual machine"
+then = "T1021.008"

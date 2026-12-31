@@ -1,0 +1,267 @@
+author = "qwen4-35b"
+residue = "A history file that is missing, shortened or edited, and the gap it leaves where commands should be. The session that ran the clearing, the account that typed the commands, and any setting that redirects or disables history for later sessions. The process that performed the clearing may still be present on the device."
+blind = "Commands that were never written to history leave no trace to clear and no trace to find. Clearing that happened only in memory may not be recorded anywhere. Without process and script auditing the only sign is the missing or shortened file, and the file alone cannot say what was typed before it went. Anything run through an interface that does not keep history is invisible to this response."
+locate = ["T1059.001", "T1059.004", "T1070.004", "T1078", "T1685.006"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the incident record before anything is touched so that the clearing is tied to a device, an account and a time window that later steps can be checked against."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Command history is kept according to the shell and the user's own setup, so the distribution and the shells in use must be known before any history file is looked for. Recording the product name and version together with where they were read fixes the platform the following steps are aimed at."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open a way of working that does not depend on the account whose history was cleared, so that the responder is not typing through the channel the adversary used."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take what is still in memory before the device is changed, because session history and the running shell state are lost when the session ends or the device is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off from the network so that the adversary cannot clear more records or widen the gap while the response is still working."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Copy the logs the device holds before anything is altered, so that the records around the clearing survive the work that follows."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Secure the centrally held records for the period the history covers, because the copy held away from the device is the one the adversary did not reach."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep the shell history file for the affected account, or the record that it is missing, because the file and its absence are the main evidence of what was typed in the sessions that were cleared."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "Take a full copy of the disk so that the state of the history files and the surrounding records can be examined later without altering the device."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish what data left the device, because the commands that were cleared are the ones most likely to describe what was taken."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Check that responders will not be locked out before the account credential is changed, so that access to the device and to the records is not lost mid-response."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the credential of the account whose history was cleared, because that account was used interactively and may now be under the adversary's control."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check that the device is clean and that no further clearing or covering has happened since the response began."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Watch the device after it goes back into service, because an adversary who clears history once may do it again to cover a second visit."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service once the evidence is secured and the account is dealt with, so that the business is not left without it."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains of the device, the records and the account to the next responder or to the business owner, with the gap in the history accounted for."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the incident record before anything is touched so that the clearing is tied to a device, an account and a time window that later steps can be checked against."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version, because the way command history is kept differs between systems and the version determines which history files exist."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open a way of working that does not depend on the account whose history was cleared, so that the responder is not typing through the channel the adversary used."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take what is still in memory before the device is changed, because session history and the running shell state are lost when the session ends or the device is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off from the network so that the adversary cannot clear more records or widen the gap while the response is still working."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Copy the logs the device holds before anything is altered, so that the records around the clearing survive the work that follows."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The central records cover the same window the cleared history spans, but they may have been reached as well, so export them now before anything else removes them. What is present there and what is missing shows how far the tampering reached."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep the history file for the affected account, since it is the copy that persists for that account once the session ends, and note it if it is missing or edited. It is not the only record that may survive, so preserve it alongside the other evidence."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Take a full copy of the disk so that the state of the history files and the surrounding records can be examined later without altering the device."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish what data left the device, because the commands that were cleared are the ones most likely to describe what was taken."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Check that responders will not be locked out before the account credential is changed, so that access to the device and to the records is not lost mid-response."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the credential of the account whose history was cleared, because that account was used interactively and may now be under the adversary's control."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check that the device is clean and that no further clearing or covering has happened since the response began."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Watch the device after it goes back into service, because an adversary who clears history once may do it again to cover a second visit."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service once the evidence is secured and the account is dealt with, so that the business is not left without it."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains of the device, the records and the account to the next responder or to the business owner, with the gap in the history accounted for."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Someone had interactive access to the device and deliberately removed the record of it, which is not something a legitimate user does by accident."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "The account whose history was cleared was used interactively, so its credential may be in the hands of the adversary."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "The account that typed the commands could also delete or overwrite its own history file, so the record of interactive commands could be erased by the same person who made them."
+
+[[harden]]
+mitigation = "M1029"
+weakness = "Command history was kept only on the device, so clearing it on the device destroyed the only copy and left no way to recover what was typed."
+
+[[harden]]
+mitigation = "M1039"
+weakness = "The setting that names the history file could be changed or unset during a session, so commands went nowhere and were never written to disk."
+
+[[assess]]
+claim = "The central log store holds a copy of the command records for the device for the period the history covers."
+
+[[assess]]
+claim = "The history file for the affected account is present, or its absence is accounted for by a record held away from the device."
+
+[[assess]]
+claim = "No other device in the estate shows a gap in its command history for the same period."
+
+[[assess]]
+claim = "The credential of the affected account has been changed and the old one is refused."
+
+[[assess]]
+claim = "The device has been returned to service and is being watched for a repeat of the clearing."

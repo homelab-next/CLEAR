@@ -1,0 +1,289 @@
+author = "qwen4-35b"
+residue = "A forwarding process or service that was not there before, a listening endpoint opened by an account, a changed daemon or service configuration that now forwards, a startup entry or scheduled task that relaunches the tunnel, a key or token planted to re-open it, and the remote address and name the tunnel pointed at. Any credential that travelled inside the tunnel is also residue and must be treated as exposed."
+blind = "An encrypted tunnel hides its payload, so only volume, timing and the far end remain, not the content. Traffic wrapped in an allowed web service or carried over a sanctioned VPN looks like ordinary use. A tunnel opened through an unmanaged device is not seen at all. After removal the responder cannot prove that no second forwarding path was opened earlier, nor list what was carried through the ones found."
+locate = ["T1090", "T1021.001", "T1021.004", "T1219", "T1071.004", "T1543.003", "T1568", "T1001.003"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The technique was seen on this device, so the incident record is confirmed and the rest of the response hangs off it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "The version of what runs here decides which forwarding features exist and which logs hold the tunnel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "A tunnel lives in memory, in open sockets and in a process tree that dies on reboot, so it is taken before anything changes."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device logs hold the logon that opened the tunnel and the sessions that travelled through it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Central logs hold the far end of the tunnel and the other devices it reached, which the device alone cannot show."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The tunnel may be the only way in or out, so an out-of-band path is opened before the device is touched."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "A clean path to administer from is checked so that cutting the tunnel does not cut the responder out."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut from the network so the tunnel stops carrying traffic, after a clean path is in place."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The address or name the tunnel pointed at is refused at the edge, so the same path cannot be reopened from elsewhere."
+basis = "mitigation:M1037"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The forwarding program and any key or token it was started with are preserved before they are removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "The forwarding program is removed after it is preserved, so it cannot be started again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "A service entry that restarts the tunnel is removed, because the program alone would come back on reboot."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "A startup entry that relaunches the tunnel is removed for the same reason."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked to be clean of the forwarding process and its startup entries before it is returned."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device is returned to service once it is verified clean and the far end is blocked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains is handed over with the preserved evidence and the gaps in the records."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The technique was seen on this device, so the incident record is confirmed and the rest of the response hangs off it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "The version of what runs here decides which forwarding features exist and which logs hold the tunnel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "A tunnel lives in memory, in open sockets and in a process tree that dies on reboot, so it is taken before anything changes."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device logs hold the logon that opened the tunnel and the sessions that travelled through it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Central logs hold the far end of the tunnel and the other devices it reached, which the device alone cannot show."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The tunnel may be the only way in or out, so an out-of-band path is opened before the device is touched."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "A clean path to administer from is checked so that cutting the tunnel does not cut the responder out."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is cut from the network so the tunnel stops carrying traffic, after a clean path is in place."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The address or name the tunnel pointed at is refused at the edge, so the same path cannot be reopened from elsewhere."
+basis = "mitigation:M1037"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The forwarding program and any key or token it was started with are preserved before they are removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "The forwarding program is removed after it is preserved, so it cannot be started again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "A service entry that restarts the tunnel is removed, because the program alone would come back on reboot."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "A startup entry that relaunches the tunnel is removed for the same reason."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked to be clean of the forwarding process and its startup entries before it is returned."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device is returned to service once it is verified clean and the far end is blocked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains is handed over with the preserved evidence and the gaps in the records."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A tunnel was opened from this device, so the device is under attacker control and must be treated as compromised."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Credentials that travelled inside the tunnel may have been captured by the far end."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Encapsulated traffic crossed the boundary inside an allowed protocol, so nothing at the edge recognised it as a tunnel."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "The device could reach an address it should not have reached, and the far end of the tunnel was not refused."
+
+[[assess]]
+claim = "The forwarding process, its listening endpoint and its startup entry are gone from the device and none has reappeared."
+
+[[assess]]
+claim = "No credential that travelled through the tunnel still works, and the changed secrets are verified."
+
+[[assess]]
+claim = "The network refuses the address the tunnel used, and the device no longer opens outbound tunnels."

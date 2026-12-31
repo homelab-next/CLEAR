@@ -1,0 +1,160 @@
+author = "qwen4-35b"
+residue = "A batch file left on disk, the program it wrote to the device, and any entry that runs it again: a scheduled task, a service or a start-up entry. Also what the commands themselves touched: files written, settings changed, new accounts or shares made, and data copied out. Interactive typing leaves no history file, so the residue is only what the commands left behind on the device."
+blind = "Built-in shell commands start no process, so what was typed inside one session cannot be listed and there is no history file to compare against. Batch content is not logged, only the file shows it, and a file already deleted cannot be shown to have existed. Caret, quoting and variable tricks defeat plain string matching, so a search for a known command string can miss what ran. Process creation auditing must be enabled. Nothing afterwards proves the commands reached no data."
+locate = ["T1059.001", "T1059.005", "T1027.010", "T1105", "T1087", "T1021.002", "T1569.002", "T1053.005", "T1543.003", "T1547.001"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The shell session may still be live when the finding lands. Take memory and the running process list first, because the command lines of the shell and of everything it started exist only while it runs, and the program that chained into the shell is visible only here."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Take the device's own records before anything is changed or removed. They hold the process starts, the logins that came before the shell, and the account the shell ran under, which is the only account-level view of what the commands did."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The shell may have been driven from another machine over a remote channel. The records held centrally about that channel and about the source account are taken now, before they age out or are cleared through the same access."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Any batch file, script or program that the shell ran or wrote is copied aside with its times and its hash before it is removed. The file is the only record of what the batch content was, since the content itself is not in any record."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+why = "Whatever was planted to run the same commands again is copied aside with its definition before it is removed. This lets the removal be shown later, and lets a legitimate entry be rebuilt if it turns out to be part of normal operation."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The way in may be a remote service that the attacker still holds. Responders open their own out-of-band way onto the device and confirm it works before the device is cut off, cleaned or rebuilt."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "If the session is still active or cannot be ruled out, the device is cut off from the network so the shell cannot be driven again and nothing it started can reach other hosts. Memory and disk are kept as they are."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "A scheduled task that runs a batch file or the command interpreter is the common way to run the same commands again at a set time or at logon. It is removed after its definition is preserved, and only after every task on the device has been listed."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "A service whose action is a batch file or a shell starts the same commands when the device starts. It is stopped and removed after its definition is preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "The program the commands left on the device is removed once it is preserved. It is what the shell was used to install, and it keeps the access alive on its own without any further command."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "The batch files, copied files and other files the commands left are removed after they are preserved. The removal is then checked by looking for the same names and hashes again, so an empty result means something."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "After removal, the entries that would run the commands again are looked for across the device and across the accounts that could hold them. The response can then say the persistence is gone, not only that it was removed."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked as a whole before it is trusted again. Start-up entries, services, tasks, accounts and running processes are compared with what was known before the incident."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Once the planted entries are gone and the device has passed the checks, the network cut is lifted so the device can be watched in place instead of being held apart."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back into service only after the checks pass. The return is recorded with what was found on it and what was changed, so the next reader knows it was cleaned rather than merely reset."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains is handed on: the preserved files and definitions, the records taken, the list of what was removed, and the parts of the session that no record can settle."
+basis = "writer"
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "A command shell was driven to run commands that were not part of normal operation on this device, so the device was under adversarial control for at least the length of that session."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "A shell session is usually a stage rather than a goal. An entry that runs the same commands again is likely, and its absence has to be shown rather than assumed."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "Commands run in a shell inherit the token of the account that started it, so everything that account could reach was reachable by whoever drove the shell."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Nothing decided which accounts and programs may start a command interpreter, and nothing stopped a program that was already running from chaining into a shell. Any process able to spawn one could run anything it liked, and a batch file on disk was an executable instruction list with no gate in front of it."
+
+[[assess]]
+claim = "Process creation auditing was already enabled on this device before the incident, and the records cover the whole session rather than only its end."
+
+[[assess]]
+claim = "Every scheduled task, service and start-up entry on the device that points at a batch file or at the command interpreter has been listed, and each one is accounted for as either known or removed."
+
+[[assess]]
+claim = "The account that started the shell has a new credential, and no session or token that predates the incident is still valid."
+
+[[assess]]
+claim = "The batch files and scripts found on the device are all known, and none of them was written during the window of the incident."
+
+[[assess]]
+claim = "After the device was returned to service, no new start-up entry, task or service appeared, and the shell was not started again by an unexpected parent."

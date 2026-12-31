@@ -1,0 +1,273 @@
+author = "qwen4-35b"
+residue = "An installed program or library that runs code its developer did not write. The change may sit in the program itself, in a support file it loads, or in a lock that stops the package updating. Copies of the changed program survive in backups, caches and on other hosts that took an image of it. Credentials typed while the changed program ran are already gone and cannot be brought back."
+blind = "A changed program with no known-good copy to compare against looks like any other program. An intruder with root can rewrite package records, timestamps and logs so the change never shows. A change held only in a running process, or in the build the developer ships, is not seen by any file check made here. Some appliances report no file writes at all. Nothing here proves a patched copy was never run once."
+locate = ["T1574.001", "T1556.003", "T1505.003", "T1070.006", "T1543", "T1195.002"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is a change to a program that is meant to run, not one bad file. Recording it as an incident keeps the host, the accounts that used it and the copies of it held elsewhere in one place."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The altered program may be one people use to reach the host, so the usual route could carry the intruder's code. Responders work over a channel that does not pass through it."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "The trusted build to restore comes from the package and version this host had before the change, so reading the name and version from the system itself or from inventory and noting where they were read fixes what has to be put back. Whether update mechanisms were blocked is checked separately."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Part of the change may live only in a process that was already running when the program was patched. That part is lost when the host stops, so it is taken before anything is restarted or removed."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "The changed program and the support files it loads sit on disk. An image taken now keeps the state as it was found, including timestamps an intruder with root could later rewrite."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The logs of this host show which programs ran after the change and what they reached. They are the only record of how long the changed program was used, and an intruder with root can erase them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The changed program is the evidence. It is kept with its size, its timestamps and a hash taken before anything is altered, so a later comparison can say what changed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The changed program runs whenever someone uses it, so the host keeps handing the intruder a way in while it stays connected. Isolation stops that without disturbing the evidence on disk."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The changed copy is held aside so it cannot run again while a trusted copy is put back. Holding it aside is reversible, which matters if the change turns out to have been benign."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "The planted part of the program is what gives the intruder access each time the program is used. Taking it out ends that, and the item removed is recorded so its absence can be checked later."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "A file the intruder added beside the program, or a lock that stops the package updating, has no legitimate place on this host. Removing it lets the trusted version arrive and stay."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Removal counts as done only when something shows the file is gone. A changed program still on disk runs again the next time it is used."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "A changed remote login client or login support module collects what people type. Those credentials are already in the intruder's hands and taking the change out does not bring them back."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Linux"
+why = "A program that was patched cannot be trusted to have been patched in one place only. Rebuilding from a trusted source is the only step that shows the whole host is clean, and it destroys what was on the disk."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The host goes back once a trusted program is in place, the credentials are changed and the route the intruder used is cut. Returning it early only reopens the way in."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "A host that ran a changed program is watched after it returns, because the same change can be made again. Watching shows whether the program is patched a second time."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The finding is a change to a program that is meant to run, not one bad file. Recording it as an incident keeps the host, the accounts that used it and the copies of it held elsewhere in one place."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The program that was changed is one people use to reach the host, so the route they normally use may carry the intruder's code. Responders work over a channel that does not pass through it."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "The trusted build to restore comes from the package and version this host had before the change. Writing down what runs here and at which version gives the baseline the fix is matched to."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Part of the change may live only in a process that was already running when the program was patched. That part is lost when the host stops, so it is taken before anything is restarted or removed."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "The changed program and the support files it loads sit on disk. An image taken now keeps the state as it was found, including timestamps an intruder with root could later rewrite."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The logs of this host show which programs ran after the change and what they reached. They are the only record of how long the changed program was used, and an intruder with root can erase them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The changed program is the evidence. It is kept with its size, its timestamps and a hash taken before anything is altered, so a later comparison can say what changed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The changed program runs whenever someone uses it, so the host keeps handing the intruder a way in while it stays connected. Isolation stops that without disturbing the evidence on disk."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The changed copy is held aside so it cannot run again while a trusted copy is put back. Holding it aside is reversible, which matters if the change turns out to have been benign."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "The planted part of the program is what gives the intruder access each time the program is used. Taking it out ends that, and the item removed is recorded so its absence can be checked later."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "The altered program file has no legitimate place on this host once a preserved copy exists, and leaving it on disk lets the changed code run again the next time the program is used. Searching for copies by hash shows whether the altered file survived anywhere else."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Removal counts as done only when something shows the file is gone. A changed program still on disk runs again the next time it is used."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "A modified login program or login support module can capture what people type, so every credential entered since the change must be treated as exposed. A new one set from a clean path gives the account a secret the tampered software never saw, and ending the old sessions and tokens closes what the intruder already holds."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "A program that was patched cannot be trusted to have been patched in one place only. Rebuilding from a trusted source is the only step that shows the whole host is clean, and it destroys what was on the disk."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The host goes back once a trusted program is in place, the credentials are changed and the route the intruder used is cut. Returning it early only reopens the way in."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "A host that ran a changed program is watched after it returns, because the same change can be made again. Watching shows whether the program is patched a second time."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A program on this host runs code its developer did not write, and it does so every time it is used. That is persistence on the device itself, whatever else was also done here."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "If the changed program sits in a login path, everyone who used it handed over a credential. Until that is ruled out, accounts that logged on here are treated as exposed."
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "Intruders hold the program back from updating so the change survives. A host where such a lock was found has had its update settings changed and those settings need checking."
+
+[[harden]]
+mitigation = "M1045"
+weakness = "Programs ran with no check that they came from the developer who signs them. A patched copy therefore ran with the full trust of the real program and nothing objected."
+
+[[harden]]
+mitigation = "M1045"
+weakness = "Nothing recorded what a good copy of each program looked like, so a changed file could not be told from an unchanged one after the fact."
+
+[[assess]]
+claim = "Every program that ran on this host since the first activity matches the copy its developer published, and that match was checked rather than assumed."
+
+[[assess]]
+claim = "No update lock or held-back package was found on this host, or any lock found was removed and a trusted version arrived afterwards."
+
+[[assess]]
+claim = "Credentials typed into a login on this host were changed after the host was clean again, and the old ones were shown to be refused."
+
+[[assess]]
+claim = "The host was rebuilt from a trusted source, or a written reason is on the record for why it was repaired in place instead."
+
+[[assess]]
+claim = "The same change was looked for on other hosts that ran the same program, and the result of that search is recorded."

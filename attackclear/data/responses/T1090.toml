@@ -1,0 +1,272 @@
+author = "qwen4-35b"
+residue = "A relay program and its configuration on the device, a start entry that brings it back, and listening ports opened to look like ordinary service. Forwarding rules and rewritten name or route entries that push traffic onward. Keys and credentials the relay cached while it ran. Flow records naming every address it touched. The relay addresses themselves, which stay reachable until they are blocked at every point where traffic leaves the network."
+blind = "Nothing beyond the first hop can be listed, because the next relay is chosen by the attacker and may sit in another network or inside a large shared service. Encrypted relays through popular services look like ordinary use, so without flow records and inspection the relay may never have been seen at all. A second relay may already be planted elsewhere and stay hidden after this device is clean. Addresses and names used earlier in the chain stay reachable until they are blocked everywhere."
+locate = ["T1090.001", "T1090.002", "T1090.003", "T1090.004", "T1071", "T1571", "T1572", "T1095", "T1041", "T1029", "T1105"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The device reaches the network by a path the attacker may be relaying, so anything said over it can be read or cut. Open a channel that does not depend on that path before any change is made, and prove it works before the device is isolated."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Establish what this device is, who is answerable for it and what it is connected to now. A relay is only useful where it can be reached, so the connections that exist at this moment show which addresses the chain depends on."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take the connection table, the listening ports, the running programs and the memory of the relay while it still runs. Isolation and rebuild destroy this, and it is the only record of where the traffic was actually going."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep the logs this device holds before isolation changes them. They carry the moment the relay started and the sessions and accounts that were live at that time."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Keep the connection records held centrally for the whole period the relay ran. They are the only thing that can show the next hop and the other devices that used the same path."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off so the relay stops forwarding and the chain breaks. Do it before anything is removed, so a relay that is still running cannot notice the loss and move."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Block the addresses and names the relay used, so the chain cannot be rebuilt from this device or from anything that reaches it later. Keep the block until the whole chain is understood."
+basis = "mitigation:M1037"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Work out what went out through the relay. A proxy carries whatever the attacker pushes through it, so the volume and the addresses reached decide whether this was command and control only or also a loss of data."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep the relay program, its configuration and any wrapper that starts it, with the times and permissions they had. The configuration names the next hop and is the main evidence of where the traffic was sent."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "A relay is usually left a way to start again on its own. Remove the service entry that brings it back after the file has been kept, so the device does not simply relay traffic again once it is returned."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "On Linux a relay is often left to start from a login start entry or a start file inside a user account. Remove it, because stopping the running process alone leaves the relay to come back at the next login."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted for the relaying, including any spare copy kept out of the way and any key or token left behind for its own return. A relay that comes back turns the isolation into a delay only."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Check that the relay and every start entry for it are really gone and not merely stopped. A relay left behind takes the device back into the chain the moment it is returned to service."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check the device as a whole before it goes back. Look for other listening ports, other forwarding, and any account or key that was added while the relay was running."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device only once the relay is gone and the addresses it used are blocked. Watch it afterwards, because a path that was reachable once can be reached again."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The device reaches the network by a path the attacker may be relaying, so anything said over it can be read or cut. Open a channel that does not depend on that path before any change is made, and prove it works before the device is isolated."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Establish what this device is, who is answerable for it and what it is connected to now. A relay is only useful where it can be reached, so the connections that exist at this moment show which addresses the chain depends on."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take the connection table, the listening ports, the running programs and the memory of the relay while it still runs. Isolation and rebuild destroy this, and it is the only record of where the traffic was actually going."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep the logs this device holds before isolation changes them. They carry the moment the relay started and the sessions and accounts that were live at that time."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Keep the connection records held centrally for the whole period the relay ran. They are the only thing that can show the next hop and the other devices that used the same path."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off so the relay stops forwarding and the chain breaks. Do it before anything is removed, so a relay that is still running cannot notice the loss and move."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Block the addresses and names the relay used, so the chain cannot be rebuilt from this device or from anything that reaches it later. Keep the block until the whole chain is understood."
+basis = "mitigation:M1037"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Work out what went out through the relay. A proxy carries whatever the attacker pushes through it, so the volume and the addresses reached decide whether this was command and control only or also a loss of data."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep the relay program, its configuration and any wrapper that starts it, with the times and permissions they had. The configuration names the next hop and is the main evidence of where the traffic was sent."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "A relay is usually left a way to start again on its own. Remove the service entry that brings it back after the file has been kept, so the device does not simply relay traffic again once it is returned."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "On Windows a relay is often left to start from a task that runs it on a timer or at logon. Remove the task, because stopping the running process alone leaves the relay to come back on its own schedule."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted for the relaying, including any spare copy kept out of the way and any key or token left behind for its own return. A relay that comes back turns the isolation into a delay only."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that the relay and every start entry for it are really gone and not merely stopped. A relay left behind takes the device back into the chain the moment it is returned to service."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the device as a whole before it goes back. Look for other listening ports, other forwarding, and any account or key that was added while the relay was running."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device only once the relay is gone and the addresses it used are blocked. Watch it afterwards, because a path that was reachable once can be reached again."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Relaying only runs where the attacker already has a program running, so the device is taken as compromised from the moment the relaying is seen."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "A relay is meant to survive connection loss, so it is usually left a way to start again. A start entry on the device is assumed until it has been looked for."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "A relay sees the traffic and the credentials carried in it, so accounts signed in on the device while it relayed are treated as exposed until their sessions are ended."
+
+[[harden]]
+mitigation = "M1020"
+weakness = "Encrypted sessions to a relay could not be read, so a connection that looked like ordinary use of a large service hid where the traffic really went and nothing was in place to show it."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "No network signature matched the relaying, so connections that carried command and control through an intermediary passed unremarked across the boundary."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Outbound traffic was allowed to any address, so a relay inside or outside the network and known anonymity infrastructure were both reachable from the device."
+
+[[assess]]
+claim = "Every address and name the relay used is blocked at each point where traffic leaves the network, and the block is still in place."
+
+[[assess]]
+claim = "The relay program, its configuration and every start entry that could bring it back are gone from this device and from every other device found carrying the same pattern."
+
+[[assess]]
+claim = "Connection records covering the whole period the relay ran were kept long enough to answer what the chain reached beyond the first hop."
+
+[[assess]]
+claim = "No outward connection from the device after it was returned to service matches the pattern of the relaying that was found."
+
+[[triage]]
+if = "The relay listens on an address inside the network and the traffic leaves the network from a host that is not the victim."
+then = "T1090.001"
+
+[[triage]]
+if = "The victim connects straight out to a relay at an address outside the network."
+then = "T1090.002"
+
+[[triage]]
+if = "The traffic passes through two or more relays in turn before it reaches the command and control address."
+then = "T1090.003"
+
+[[triage]]
+if = "The connection goes to a large shared service address while the name asked for inside the encrypted session is a different one."
+then = "T1090.004"

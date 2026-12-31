@@ -1,0 +1,295 @@
+author = "qwen4-35b"
+residue = "An escape leaves the mechanism that was abused and whatever ran on the host once it succeeded. A container still set to mount the host filesystem, a privileged container, or a mounted container management socket is left behind. On the host, a driver or kernel module that was not there before, a process running outside any container, and a persistence entry created by the escape are things to find. A secret or token stolen during the escape may remain usable."
+blind = "A kernel or hypervisor exploit may leave no distinct record, only the effect on the host. Syscall tracing is often not collected, so the escape call itself may be absent from the records. Namespace attribution is lost without runtime-aware telemetry. Host logs may be altered after a successful escape, so the absence of a record is not proof that the escape did not happen."
+locate = ["T1610", "T1609", "T1068", "T1547.006", "T1053.003", "T1552.007"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record before acting, so the escape is tracked as one event on the host rather than as separate container alerts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the host runs and its version, because the escape path and the follow-on artifacts depend on the host and its kernel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before isolation, because a kernel or hypervisor escape may leave only a memory-resident effect and no disk record."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the host logs before they are altered, because a successful escape may include an attempt to cover the escape in host logs."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the centrally held logs so the escape and any follow-on activity on the host can be reconstructed after the host is rebuilt."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the host from the network to stop the escape being used to reach other containers or virtual machines on the same host."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel so responders keep access to the host after isolation cuts the path the adversary may be using."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Check a clean path to administer from, so the host is not managed through a route the escape could have reached."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish what data left, because an escape to the host can expose secrets and files held at the host level."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Check what the host is and what it is connected to, because from the host level the escape can reach other workloads and shared mounts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted on the host, because the escape is used to place a foothold that survives the container being stopped."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Change the secrets held in the data that left, because an escape to the host can expose host-level credentials and tokens."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the host is clean before it is returned to service, because a kernel-level escape can leave an effect that is not obvious."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "Rebuild the host from a trusted source when the escape reached the kernel or hypervisor, because a clean state cannot be proven on a compromised host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service once it is verified clean or rebuilt, so the host is available again under control."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Monitor the returned device, because a second escape attempt from a neighbouring workload would show as host-level activity again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record before acting, so the escape is tracked as one event on the host rather than as separate container alerts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the host runs and its version, because the escape path and the follow-on artifacts depend on the host and its kernel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence before isolation, because a kernel or hypervisor escape may leave only a memory-resident effect and no disk record."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the host logs before they are altered, because a successful escape may include an attempt to cover the escape in host logs."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the centrally held logs so the escape and any follow-on activity on the host can be reconstructed after the host is rebuilt."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolating the host is destructive, so it waits for a sign that the escape actually worked, such as host-level processes, files or mounts created by the container workload. Once that sign appears, cutting the host off the network stops the escaped workload from reaching other containers or virtual machines on the same host, while containment starts with the container itself until then."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel so responders keep access to the host after isolation cuts the path the adversary may be using."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Check a clean path to administer from, so the host is not managed through a route the escape could have reached."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish what data left, because an escape to the host can expose secrets and files held at the host level."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Check what the host is and what it is connected to, because from the host level the escape can reach other workloads and shared mounts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted on the host, because the escape is used to place a foothold that survives the container being stopped."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Change the secrets held in the data that left, because an escape to the host can expose host-level credentials and tokens."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the host is clean before it is returned to service, because a kernel-level escape can leave an effect that is not obvious."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Linux"
+why = "Rebuild the host from a trusted source when the escape reached the kernel or hypervisor, because a clean state cannot be proven on a compromised host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service once it is verified clean or rebuilt, so the host is available again under control."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Monitor the returned device, because a second escape attempt from a neighbouring workload would show as host-level activity again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Reaching the host means the host is compromised, so the response treats the host as lost until it is verified clean or rebuilt."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Containers running as root by default, or with unnecessary privileges, let an escape reach the host with high rights."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Writable containers and file systems allow commands and payloads to run after an escape."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Unnecessary tools and software left in containers give an escape more to work with on the host."
+
+[[harden]]
+mitigation = "M1048"
+weakness = "Without seccomp or a similar restriction, system calls such as mount and namespace abuse are not blocked."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "Unpatched hosts and hypervisors can be escaped through known vulnerabilities."
+
+[[assess]]
+claim = "No container or virtual machine on the host can reach the host filesystem or the host process namespaces."
+
+[[assess]]
+claim = "The host has no driver, kernel module, service, or scheduled entry that was created at the time of the escape."
+
+[[assess]]
+claim = "Secrets that were reachable from the escaped container have been changed."

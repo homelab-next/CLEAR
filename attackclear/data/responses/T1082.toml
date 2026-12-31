@@ -1,0 +1,263 @@
+author = "qwen4-35b"
+residue = "This technique plants nothing. What remains is the tool the operator brought or typed, any file it wrote its findings to, the entries left in shell history, and the log records of the call. None of these is a foothold, and clearing them does not end the intrusion. What must be found and removed is whatever came with the survey: an unknown service, an unknown member of a group, a key that was not there before, a scheduled task, or an account nobody owns."
+blind = "Reads through system calls, registry reads and plain file reads leave no new process and no record. Commands typed in an interpreter that is already running may leave nothing on disk. Built-in inventory traffic looks like ordinary management. You cannot list what the operator learned, you cannot prove which facts were read, and you cannot unlearn them. A gap in the records stays a gap."
+locate = ["T1083", "T1057", "T1016", "T1033", "T1518", "T1497", "T1680"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is a read that inventory tools and administrators also perform every day. Confirm the incident record, the device, the account and the time before any change is made, so the response is not spent on a routine tool."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "The operator wanted the operating system, its patch level and the hardware model. Establish the same facts from your own records so you know what was learned, and so the hosts that are behind on updates are named in the record."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Reads made through system calls leave no new process behind, and commands typed into a shell that is already running may leave nothing on disk. What exists only in memory now is the process tree, the open connections, the signed-in sessions and any output the survey wrote, so it is taken off the machine with its hash and time before it is lost."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device before they rotate. The record of the call is the only evidence of what was asked, by whom and when."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the logs held centrally for this device and this account before retention takes them, so the survey can be placed against other activity."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Establish what the device is and whether it is connected. This shows what the operator could reach from it and where the same account can log in next."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Before any step the attacker can see, check a clean path to administer the device and the identity system around it."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Before an account is disabled or its credential changed, check that responders will not be locked out of the device and of the identity system that holds the account."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel for responders before any attacker-visible step, so the work can continue if the device or the account is cut off."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Discovery is a decision step, not an end. Monitor the device for what it feeds: file and directory discovery, process listing, network configuration discovery, account and software discovery, and any payload that arrives after."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean. This technique plants nothing, so the check is for what came with it: an unknown service, an unknown member of a group, a key that was not there before, or a gap in the records."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "If the survey was followed by harm on the device, cut it from the network before the next step is taken. The operator now knows the patch level and can choose what to run next."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "If the account the survey ran under is controlled by the attacker, change its credential. The account was used to read the device, so it must not be usable again."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the sessions and tokens that account holds, so the same survey cannot be repeated from another host while the work continues."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish what data left. The survey tells the operator what to take next, so the question of what already went out has to be answered from the records rather than assumed."
+basis = "writer"
+when = ["answer:data_left=unknown"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains: the device and whether it is still held apart, the account and what was done to it, the preserved logs and the volatile capture, and the list of hosts that are behind on updates."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The finding is a read that inventory tools and administrators also perform every day. Confirm the incident record, the device, the account and the time before any change is made, so the response is not spent on a routine tool."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "The operator wanted the operating system, its patch level and the hardware model. Establish the same facts from your own records so you know what was learned, and so the hosts that are behind on updates are named in the record."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Reads through system calls and registry reads leave no new process, and commands typed in an interpreter that is already running may leave nothing on disk. Capture what exists only in memory now: the process tree, open connections, login sessions and any output the survey wrote."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device before they rotate. The record of the call is the only evidence of what was asked, by whom and when."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally for this device and this account before retention takes them, so the survey can be placed against other activity."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "From the network side this shows which machine the alert is about, whether it is live now and what it talks to, which hints at what an operator could reach from it. Where the same account can log in next comes from the identity and sign-in records, not from this view."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Before any step the attacker can see, check a clean path to administer the device and the identity system around it."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Before an account is disabled or its credential changed, check that responders will not be locked out of the device and of the identity system that holds the account."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel for responders before any attacker-visible step, so the work can continue if the device or the account is cut off."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Discovery is a decision step, not an end. Monitor the device for what it feeds: file and directory discovery, process listing, network configuration discovery, account and software discovery, and any payload that arrives after."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean. This technique plants nothing, so the check is for what came with it: an unknown service, an unknown member of a group, a key that was not there before, or a gap in the records."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "If the survey was followed by harm on the device, cut it from the network before the next step is taken. The operator now knows the patch level and can choose what to run next."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "If the account the survey ran under is controlled by the attacker, change its credential. The account was used to read the device, so it must not be usable again."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the sessions and tokens that account holds, so the same survey cannot be repeated from another host while the work continues."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish what data left. The survey tells the operator what to take next, so the question of what already went out has to be answered from the records rather than assumed."
+basis = "writer"
+when = ["answer:data_left=unknown"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains: the device and whether it is still held apart, the account and what was done to it, the preserved logs and the volatile capture, and the list of hosts that are behind on updates."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "A discovery action run by an account or a process that nobody owns means someone already has a way to run commands on this device. The read itself is not the intrusion, it is the first move inside one."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "If the survey ran under a service or administrative account, the credential behind that account was in reach of whoever ran it and may have been read from memory or from stored configuration."
+
+[[assess]]
+claim = "The operating system version, patch level and hardware model of the device were recorded from your own inventory, and the hosts that are behind on updates were named in the incident record."
+
+[[assess]]
+claim = "The account that ran the survey was named, and its credential and sessions were either changed or shown not to be under the attacker's control."
+
+[[assess]]
+claim = "The follow-on techniques named in the hunt plan were checked for on this device and on the hosts it could reach."
+
+[[assess]]
+claim = "The preserved logs and the volatile capture are held where they cannot be altered, and the gap in the records is written into the incident record."
+
+[[assess]]
+claim = "No step the attacker can see was taken before a clean path to administer was checked."

@@ -1,0 +1,298 @@
+author = "qwen4-35b"
+residue = "A web shell or other file planted in the web root, a service, scheduled task, or autostart entry left by the attacker, edited application or configuration files, and in cloud or container settings a role or metadata credential that was reached. Each must be found and removed before the host is trusted again."
+blind = "Request bodies and headers are rarely logged and encrypted traffic hides them, so the exact payload cannot always be recovered. Code that stays inside the service process leaves no process to find. Appliances and managed services often give only syslog or nothing. The exploited host may have had its logs edited, and software unknown to the inventory is not hunted, so a second implant or an in-memory shell cannot be proven absent."
+locate = ["T1505.003", "T1059.004", "T1059.003", "T1552.005", "T1611", "T1133", "T1068"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record so the exploitation of the public-facing service is tracked from the first sign to hand over."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version, because the exploited service and the patch that closes it depend on the exact product and build."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence before the host is changed, because an in-memory shell or a live connection may be lost on reboot or isolation."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device, because the attacker may edit or clear them after gaining a foothold through the exposed service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the logs held centrally, because the exploited host may not keep its own records and the request that carried the exploit may only exist in a central collector."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel for responders, because the exposed service and the network around it may be under attacker control."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device once the crafted request is shown to have run code or read data, such as a new process, a web shell, or an outbound connection to attacker infrastructure."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Blocking this address where traffic leaves the environment cuts the channel the attacker used to drive the service and to pull results back, so callbacks and any data sent out fail while the host is contained. Check first that nothing of the organisation's own depends on that address or name."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish what data left, because an exploited database or web service may have been read through injection or file access before containment."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Preserve the file before it is removed, because the planted web shell or script is evidence of how the service was exploited."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-web-shell"
+target = "persistence:web-shell"
+platform = "Linux"
+why = "Remove the web shell the attacker planted in the web root, because it gives a way back into the service even after the flaw is patched."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted, because a service, scheduled task, or autostart entry left by the exploit would keep the host under control after the web shell is gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean, because the removal steps must be confirmed before the host is returned to service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service once it is verified clean and the exposed flaw is patched or the service is restricted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains, so the next responder knows what was contained, what was removed, and what still cannot be proven gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record so the exploitation of the public-facing service is tracked from the first sign to hand over."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version, because the exploited service and the patch that closes it depend on the exact product and build."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before the host is changed, because an in-memory shell or a live connection may be lost on reboot or isolation."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device, because the attacker may edit or clear them after gaining a foothold through the exposed service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally, because the exploited host may not keep its own records and the request that carried the exploit may only exist in a central collector."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel for responders, because the exposed service and the network around it may be under attacker control."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device once the crafted request is shown to have run code or read data, such as a new process, a web shell, or an outbound connection to attacker infrastructure."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Blocking outbound connections to the attacker's address stops stolen data from leaving the environment and makes any callback from the exploited service fail while the host is contained. It does not stop further exploit requests from reaching the service."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish what data left, because an exploited database or web service may have been read through injection or file access before containment."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Preserve the file before it is removed, because the planted web shell or script is evidence of how the service was exploited."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-web-shell"
+target = "persistence:web-shell"
+platform = "Windows"
+why = "Remove the web shell the attacker planted in the web root, because it gives a way back into the service even after the flaw is patched."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted, because a service, scheduled task, or autostart entry left by the exploit would keep the host under control after the web shell is gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean, because the removal steps must be confirmed before the host is returned to service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service once it is verified clean and the exposed flaw is patched or the service is restricted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, so the next responder knows what was contained, what was removed, and what still cannot be proven gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "A successful exploit of an exposed service means the host may be under attacker control until proven otherwise."
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:suspected"
+why = "An exploited web or database service may have been read for data before the request was noticed."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "An attacker who reached a public-facing service often leaves a web shell or other entry to return through."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "The exposed application was running a version with a known flaw that was not patched."
+
+[[harden]]
+mitigation = "M1016"
+weakness = "External scanning did not find the vulnerable service before it was reached from the internet."
+
+[[harden]]
+mitigation = "M1035"
+weakness = "A service that should only be reachable internally was left open to the internet."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "The public-facing server sat on the same network as internal systems, so a foothold could spread."
+
+[[harden]]
+mitigation = "M1050"
+weakness = "No web application firewall filtered exploit traffic before it reached the application."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Outbound traffic from the public-facing server was not restricted, letting the attacker confirm and control the host."
+
+[[assess]]
+claim = "The exploited service is no longer reachable from the internet, or it is patched and the patch is verified."
+
+[[assess]]
+claim = "The web shell and any planted service, task, or account have been removed and the host verified clean."
+
+[[assess]]
+claim = "The attacker's address is blocked and the host is no longer making outbound connections to attacker infrastructure."
+
+[[assess]]
+claim = "Any data shown to have left is accounted for and the secrets held in it have been rotated."

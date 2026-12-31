@@ -1,0 +1,284 @@
+author = "qwen4-35b"
+residue = "A rule that was not there before, a rule whose port list is wider than the baseline, a profile whose state differs from the baseline, a rule set edited by direct write, and any account, service or scheduled task created to keep the new path in use. The changed rule set is the thing a responder must find, hold and remove."
+blind = "Rules edited by API or direct write may leave no record without firewall or registry auditing, so the change cannot always be listed afterwards. A permitted path abused without any rule change is out of scope. Traffic blocking aimed at one agent can look like a network fault."
+locate = ["T1021.001", "T1090", "T1685", "T1046"]
+
+[[triage]]
+if = "the change was made to the host firewall rule set or its registry settings on a Windows machine"
+then = "T1686.003"
+
+[[triage]]
+if = "the change was made to a firewall in a cloud control plane rather than on the host"
+then = "T1686.001"
+
+[[triage]]
+if = "the change was made to a firewall on a network device such as a router or appliance"
+then = "T1686.002"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record so the firewall change is tracked as one case before any change is made to the device."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "The host runs Linux, so the firewall that was touched must be one of the services running there, and only that service holds the rule set that was changed. Settling on it now keeps the review on the right rules and stops effort going to platforms that are not in use here."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version so the firewall service and its rule format are known before the rule set is read."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Check a clean path to administer from so responders keep a way in when the rule set is restored."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel for responders so access survives a firewall change that blocks the normal path."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence so the live rule set, the running firewall service state and current connections are held before they change."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device so the record of the rule change is kept for review."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Linux"
+why = "Preserve the planted item and its definition, the rule that was added or changed, so the exact change is held for removal and review."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device from the network so traffic on the new path stops while the change is examined. The sign is traffic on a path that should be closed, or a host that no longer reports to its server."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Block the attacker's address or name so the source that drove the change can no longer reach the new path."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:other"
+platform = "Linux"
+why = "Remove what was planted, the rule that was added or the profile whose state was changed, so the new path is closed."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Linux"
+why = "Verify the planted item is gone so the added or changed rule is confirmed removed from the rule set."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean so the firewall is confirmed back to its intended state and no other change remains."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Lift the isolation so the device rejoins the network once the rule set is confirmed clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service so the host is back in normal use with its firewall restored."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains so the case, the preserved rule and any gap in the records pass to the next responder."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record so the firewall change is tracked as one case before any change is made to the device."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Decide whether the change hit a Windows host firewall, a cloud firewall or a network device firewall so the right rule set is examined."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version so the firewall service and its rule format are known before the rule set is read."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Check a clean path to administer from so responders keep a way in when the rule set is restored."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel for responders so access survives a firewall change that blocks the normal path."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence so the live rule set, the running firewall service state and current connections are held before they change."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device so the record of the rule change is kept for review."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+why = "Preserve the planted item and its definition, the rule that was added or changed, so the exact change is held for removal and review."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device from the network so traffic on the new path stops while the change is examined. The sign is traffic on a path that should be closed, or a host that no longer reports to its server."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Block the attacker's address or name so the source that drove the change can no longer reach the new path."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:other"
+platform = "Windows"
+why = "Remove what was planted, the rule that was added or the profile whose state was changed, so the new path is closed."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "Verify the planted item is gone so the added or changed rule is confirmed removed from the rule set."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean so the firewall is confirmed back to its intended state and no other change remains."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Lift the isolation so the device rejoins the network once the rule set is confirmed clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service so the host is back in normal use with its firewall restored."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains so the case, the preserved rule and any gap in the records pass to the next responder."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "The technique was seen, so the firewall rule set or profile is taken as changed until the rule set is read and compared."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "The change needs a privilege the actor should not have held, so the device is treated as compromised until proven otherwise."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "User permissions were broad enough that an actor could reach the firewall service and change its rule set or profile."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "File and directory permissions on firewall configuration were open, allowing a rule set to be edited by direct write."
+
+[[harden]]
+mitigation = "M1024"
+weakness = "Registry permissions on Windows were loose, so firewall settings could be altered without an audited change."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Account role permissions were not checked, so an unexpected user or role could modify the system firewall."
+
+[[assess]]
+claim = "The firewall rule set on the device matches its intended baseline and no added or widened rule remains."
+
+[[assess]]
+claim = "The firewall service is running and its profile is enabled as intended."
+
+[[assess]]
+claim = "The account or role that made the change is identified and no longer holds the right to change the rule set."
+
+[[assess]]
+claim = "Any traffic that used the new path is accounted for and the data that left is established."

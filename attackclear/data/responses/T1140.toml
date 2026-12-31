@@ -1,0 +1,284 @@
+author = "qwen4-35b"
+residue = "Decoding leaves the unpacked copy on the host beside the encoded copy it came from, and both have to be found. It also leaves what re-runs that copy, such as a start-up entry, a service or a scheduled task that was not there before, a second stage pulled in after decoding, and a password written down or cached to open an encrypted archive. Encoded parents, temporary unpacked files and any key left nearby stay behind unless they are preserved and taken out."
+blind = "Decoding done inside a running process or an interpreter's memory starts no tool and writes no file, so nothing left on disk proves it happened. Custom encoders are not matched by name and chained commands in a shell show only part of what ran. Archive passwords and file contents are not recorded. Without script logging the text of a decoded script is unseen, and once memory is lost or the host is rebuilt no later check can show the unpacked copy is gone."
+locate = ["T1027", "T1105", "T1059.001", "T1059.004", "T1204.002", "T1553"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is accepted as a real incident before anything is touched, so the point at which content was decoded is fixed and the timeline can be built from it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Built-in decoding and reassembly differ by product and version, so what the device runs is established before its state is read or changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band channel is opened so the host can still be worked on after it is cut off, and so responders do not depend on a path the intruder may already hold."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "A clean path to administer from is checked before the host is changed, because the account that ran the decoding may be one the intruder can watch."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Unpacked content that lived only in memory is lost when the host stops, so memory and running state are taken before anything is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device's own logs are held before isolation, because they are the main record of which content was decoded, by what, and under which account."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The encoded parent and the unpacked copy are both preserved, since either alone can be altered or deleted and the pair shows what was hidden."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "A disk image is taken so the unpacked copy, its encoded source and any key written beside them can be examined later without touching the live host."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The host is cut from the network so decoded content cannot pull a next stage in or send back what was unlocked, while the host stays powered for evidence."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Decoding on the host is what shows which address the payload points at, and the block is only worth setting once that address is known. Checking first that nothing of the organisation's own depends on it keeps the block from breaking something legitimate, and the log records whatever is cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Unpacking and decrypting often precede copying, so what data left is established before the host is cleaned and the chance is gone."
+basis = "writer"
+when = ["answer:data_left=unknown"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "What was planted is removed once it is preserved, so the unpacked copy is not started again from where it was dropped."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The unpacked copy and its encoded parent are quarantined rather than deleted, keeping them out of reach while still available for examination."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "An account that typed a password to open an encrypted archive, or that ran the decoding itself, is treated as exposed and its credential is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The host is checked clean after removal, because a decoded payload can leave a start-up entry or a second copy behind that the removal did not cover."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The host is watched after cleanup, because decoding is cheap to repeat and a second unpacked copy would show up as new activity."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The finding is accepted as a real incident before anything is touched, so the point at which content was decoded is fixed and the timeline can be built from it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Built-in decoding and reassembly differ by product and version, so what the device runs is established before its state is read or changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "An out-of-band channel is opened so the host can still be worked on after it is cut off, and so responders do not depend on a path the intruder may already hold."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "A clean path to administer from is checked before the host is changed, because the account that ran the decoding may be one the intruder can watch."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Unpacked content that lived only in memory is lost when the host stops, so memory and running state are taken before anything is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device's own logs are held before isolation, because they are the main record of which content was decoded, by what, and under which account."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The encoded parent and the unpacked copy are both preserved, since either alone can be altered or deleted and the pair shows what was hidden."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "A disk image is taken so the unpacked copy, its encoded source and any key written beside them can be examined later without touching the live host."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The host is cut from the network so decoded content cannot pull a next stage in or send back what was unlocked, while the host stays powered for evidence."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "If the decoded content points to an address or name, blocking it stops a second stage from being fetched from outside, but it does nothing about the decoding that already happened on the host. The log records what was blocked, so you can see which of those destinations were requested."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Unpacking and decrypting often precede copying, so what data left is established before the host is cleaned and the chance is gone."
+basis = "writer"
+when = ["answer:data_left=unknown"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "What was planted is removed once it is preserved, so the unpacked copy is not started again from where it was dropped."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The unpacked copy and its encoded parent are quarantined rather than deleted, keeping them out of reach while still available for examination."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "An account that typed a password to open an encrypted archive, or that ran the decoding itself, is treated as exposed and its credential is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The host is checked clean after removal, because a decoded payload can leave a start-up entry or a second copy behind that the removal did not cover."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The host is watched after cleanup, because decoding is cheap to repeat and a second unpacked copy would show up as new activity."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Content had to be decoded before it could be used, so the host ran something an administrator did not leave there in the clear."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "A payload that is unpacked on a host is usually followed by something that starts it again, so a start-up entry is treated as likely until it is checked for."
+
+[[assess]]
+claim = "The encoded parent and the unpacked copy are both held as evidence, and neither is left on the host."
+
+[[assess]]
+claim = "No start-up entry, service or scheduled task on the host points at content that was unpacked during this incident."
+
+[[assess]]
+claim = "The account that ran the decoding has a new credential and holds no session that predates the change."
+
+[[assess]]
+claim = "Central records still hold the entries covering the decoding, and any gap in the records has been explained."

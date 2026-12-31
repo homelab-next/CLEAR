@@ -1,0 +1,302 @@
+author = "qwen4-35b"
+residue = "A key that was not there before. An unknown member of a group. A scheduled entry, a service entry, a start entry, a mail rule or a file that was not there before. The addresses the guesses came from. A gap in the records where nothing was reported. Password lists worked through on machines the attacker owns stay with the attacker and cannot be listed from here."
+blind = "Guessing run from machines the attacker owns is not shown by anything on this side, so it cannot be listed afterwards. Where a service does not report failed attempts, the run cannot be counted. Slow attempts mixed into ordinary sign-in noise cannot be pulled out later. A password that was guessed and written down stays known to the attacker. An account made and removed again cannot be named afterwards. Whether a guessed password was reused on another service is not shown from here."
+locate = ["T1078", "T1003", "T1201", "T1133", "T1021", "T1098", "T1550", "T1552.001"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The guessing run is real and is written down as one incident, so that every later step hangs off the same record and no account is worked on twice."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "The identity system that holds the guessed-at account is named before it is changed, because a local account and a directory account are changed in different places and a wrong guess burns the window."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "A way to administer the device that the guessing run does not reach is checked first, so that containment does not lock the responders out of the machine they are working on."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Work is coordinated over a channel the attacker does not watch, because the accounts and the services under attack are the ones being watched."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Before later steps change a protected account or system, responders need an access path that does not depend on it, and that path must be tried. This shows the response can continue if the account or system is changed or becomes unavailable, and it prevents a later change from cutting off access."
+basis = "mitigation:M1036"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Live sessions, credentials held in memory and the running state of the service that was attacked are lost when the device is powered off or rebuilt, so they are taken before anything changes."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The sign-in records of this device are the only count of how many guesses were made and which ones landed, and they are overwritten on a schedule."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The centrally held records are set aside before the attacker can reach them through an account that was guessed successfully."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The address the guessing came from is cut off at the edge, which stops the run without touching the credentials that honest users hold."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Where the guessing came from inside, or a device was guessed into and is being used, it is taken off the network so the run cannot continue from it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "An account that was guessed at, or one known to appear in a set of stolen credentials, is given a new credential so that the guess stops working."
+basis = "mitigation:M1018"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "A new credential does not close what is already open, so the sessions and tokens held by the guessed-at account are ended with it."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "The sign-in records are read here to confirm that the old credential, session or token no longer gains access after the change. Any success recorded after the change shows the change did not take effect, so the credential must be revoked or reset again."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for what was left after a guess landed, because a successful guess is a login and a login can carry more than access."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Isolation is lifted only once the device is checked and the account on it holds a new credential, so the run cannot simply resume."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back with a new credential, a preserved record and a watched account rather than with the credential that was guessed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The guessing run is real and is written down as one incident, so that every later step hangs off the same record and no account is worked on twice."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "The identity system that holds the guessed-at account is named before it is changed, because a local account and a directory account are changed in different places and a wrong guess burns the window."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "A way to administer the device that the guessing run does not reach is checked first, so that containment does not lock the responders out of the machine they are working on."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Work is coordinated over a channel the attacker does not watch, because the accounts and the services under attack are the ones being watched."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Counting failed attempts is what stops a guessing run, and a count set too tight locks out the people who must answer it. Who is set aside is settled before any account is touched."
+basis = "mitigation:M1036"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Live sessions, credentials held in memory and the running state of the service that was attacked are lost when the device is powered off or rebuilt, so they are taken before anything changes."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The sign-in records of this device are the only count of how many guesses were made and which ones landed, and they are overwritten on a schedule."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The centrally held records are set aside before the attacker can reach them through an account that was guessed successfully."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The address the guessing came from is cut off at the edge, which stops the run without touching the credentials that honest users hold."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Where the guessing came from inside, or a device was guessed into and is being used, it is taken off the network so the run cannot continue from it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "An account that was guessed at, or one known to appear in a set of stolen credentials, is given a new credential so that the guess stops working."
+basis = "mitigation:M1018"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "A new credential does not close what is already open, so the sessions and tokens held by the guessed-at account are ended with it."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Read the sign-in records to see whether the old credential, session or token still produces a success after the change. A success recorded after the change date shows the old access is still live and the change has not taken effect."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for what was left after a guess landed, because a successful guess is a login and a login can carry more than access."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Isolation is lifted only once the device is checked and the account on it holds a new credential, so the run cannot simply resume."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back with a new credential, a preserved record and a watched account rather than with the credential that was guessed."
+basis = "writer"
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A run of guesses against one account is taken as proof that the password behind it is being worked at, so the credential is treated as exposed from the first record and not from the first success."
+
+[[implies]]
+finding = "compromised"
+about = "user"
+given = "standing:suspected"
+why = "Where a guess landed and nothing stopped it, the account is taken as compromised until the new credential is shown to work and the old one to fail."
+
+[[implies]]
+finding = "persistence-present"
+about = "user"
+given = "standing:suspected"
+why = "An account that was guessed into is a way back in, so anything added to it is taken as present until it has been looked for and accounted for."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Accounts whose passwords were known to appear in stolen credential sets were left in service on the old credential, so a guess against them landed."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "Passwords were short, reused across services and allowed to repeat an earlier one, so a guessing run could walk through them."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "One shared secret stood between the internet and the account, and services facing outward accepted a password alone."
+
+[[harden]]
+mitigation = "M1036"
+weakness = "Nothing counted failed attempts, so guessing ran without limit, and no account was set aside for the people who answer incidents."
+
+[[assess]]
+claim = "The account that was guessed at holds a new credential and the old one is refused by the service that was attacked."
+
+[[assess]]
+claim = "Sign-in records for the attacked service are kept centrally and cover every hour of the guessing run."
+
+[[assess]]
+claim = "Multi-factor is required for the targeted accounts and for every service that faces outward."
+
+[[assess]]
+claim = "Counting of failed attempts stops a run before a password is found, and the people who answer incidents are not caught by it."
+
+[[assess]]
+claim = "No account whose password appears in a known set of stolen credentials is still in service on its old credential."
+
+[[assess]]
+claim = "The addresses the guessing came from are cut off and the cut is recorded against this incident."
+
+[[triage]]
+if = "One account drew many failed guesses in a short run, all against the same name."
+then = "T1110.001"
+
+[[triage]]
+if = "The guessing ran on the attacker's own machines against hashes taken earlier, and the victim side holds no matching sign-in records."
+then = "T1110.002"
+
+[[triage]]
+if = "Few attempts per account but many accounts touched, one guess each, spread over a long window."
+then = "T1110.003"
+
+[[triage]]
+if = "Attempts carried credentials that work on other services and arrived from addresses belonging to unrelated parties."
+then = "T1110.004"

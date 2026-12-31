@@ -1,0 +1,170 @@
+author = "qwen4-35b"
+residue = "Modified PAM configuration files, patched or replaced shared objects, and added module entries in the PAM configuration directory. A backdoor password accepted by a patched module. Code inserted to harvest plaintext credentials during authentication. Any account created or whose password was changed to support the backdoor. Timestamps may be restored so only hash comparison against a known-good baseline reveals the change."
+blind = "A patched program that bypasses PAM entirely is not visible in PAM files. Edits made offline or with timestamps restored show only by hash comparison. Use of a backdoor password looks like an ordinary successful login. Credentials captured in plaintext while the tampered module was loaded cannot be recalled. Memory-resident patches disappear on reboot and leave no file behind."
+locate = ["T1078.003", "T1021.004", "T1554", "T1070.006", "T1098.004"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record so that the response is tracked and all actions are accounted for."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel because the tampered PAM stack may capture credentials typed by responders and may log their sessions."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Every authentication path on the host goes through PAM, so a clean administrative path that does not depend on the tampered stack must be confirmed before responders act."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Removing or replacing a PAM module can lock out responders if the module is also used by the clean path. Check that responders will not be locked out before the change is made."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Memory may hold the patched module, loaded shared objects, and plaintext credentials typed during authentication. Capture volatile data before the host is changed or rebooted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device so that the timeline of authentication events, module loads, and file changes is available for analysis."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Preserve the planted item and its definition so that the modified module or configuration can be analysed offline and compared against a known-good copy."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Preserve the modified file so that hashes, timestamps, and content are available for comparison and for audit purposes."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device from the network to stop the attacker from using the backdoor password or from continuing to harvest credentials."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version so that the genuine module can be identified and compared against the modified copy."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Quarantine the modified file so that it cannot be loaded by PAM while the response is ongoing."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted so that the backdoor password or credential-harvesting code is no longer available to the attacker."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the credential of every account whose password passed through the tampered PAM stack, because PAM does not store passwords and the plaintext value may have been captured."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the account's sessions and tokens so that any access the attacker gained with the captured password is ended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Verify the planted item is gone so that the backdoor cannot be used again after the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean so that it can be returned to service with confidence."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A modified PAM module or configuration entry is a persistence mechanism that survives reboot and service restart."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "PAM does not store passwords. The plaintext value exchanged during authentication may have been captured by code inserted into the module."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "The ability to modify PAM components requires root or equivalent privilege, so the host is fully compromised."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "PAM components were writable by an account that should not have had that privilege. The module could be replaced or patched without detection."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "A single password was enough to gain access. No second factor was required, so a backdoor password or captured password gave the attacker full access."
+
+[[assess]]
+claim = "The modified PAM module or configuration was identified, preserved, and removed, and the host passes verification without it."
+
+[[assess]]
+claim = "Every account whose password passed through the tampered PAM stack has had its credential reset and its sessions revoked."
+
+[[assess]]
+claim = "No other host in the environment shows the same change to PAM components."
+
+[[assess]]
+claim = "Responders retained a clean path to administer the host throughout the response and were not locked out."

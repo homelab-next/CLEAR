@@ -1,0 +1,303 @@
+author = "qwen4-35b"
+residue = "Valid credentials in attacker hands, live sessions and tokens, and any persistence created after a successful guess: scheduled tasks, services, autostart entries, mail rules, app consents, cloud keys, or web shells. Locked-out accounts and gaps in records where directory binds left no logon event are also residue."
+blind = "The specific passwords tried are not recorded, so repeated guesses cannot be told from one stale password except by pattern. Slow guessing within normal failure rates evades per-source counting. Simple directory binds and some application protocols leave no logon event. Offline cracking of captured hashes leaves nothing on the network. Sources may be proxies or botnet nodes that cannot be meaningfully blocked."
+locate = ["T1110.003", "T1110.004", "T1078", "T1133", "T1021.001", "T1021.004"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The incident is confirmed as password guessing against one or more accounts. The record is established so that every later step is tied to it and the response can be traced."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "The account that was guessed at may sit in a directory, a local account database, a cloud identity, or a service account store. Knowing which system holds it decides where the credential is reset and where sessions are revoked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Guessing can trip lockout policies, so responders need a way in that does not depend on the accounts they are about to touch. Naming and trying that other way in first keeps them from locking themselves out in the middle of the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "A path to administer the environment that does not depend on the accounts being guessed at is checked before any change is made. This keeps responders working while accounts are disabled and credentials are reset."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band channel is opened so that responders can coordinate while the identity system and the network are under active guessing. This channel does not use the accounts under attack."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The central logs that record authentication attempts are preserved before they age out. These logs hold the pattern of failures that shows the guessing and identifies the account that was successfully entered."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The logs of the device that was guessed at are copied to storage the attacker cannot reach, so they cannot be cleared or rolled over. This keeps the record of accepted and refused attempts intact for later review."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Volatile evidence is captured before the device is changed or isolated. This preserves running sessions, network connections, and memory state that may show what the guessed credential was used for."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "If a guess succeeded and the device is now under the attacker's control, it is isolated from the network. Isolation stops the attacker using the device to reach other accounts."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The address or name the guessing came from is blocked at the perimeter and at the service. This stops further candidate passwords from reaching the accounts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "The account that a guessed password opened is disabled so the attacker cannot use that credential while the password is reset and its sessions are revoked. Disable it only when a sign shows that a guess worked, such as a successful sign-in from the source that was guessing, or when nobody can tell whether guessing succeeded, and for a service account its owner is told first what will stop."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the sessions and tokens of the account once a guess is shown to have worked, such as a sign-in its owner does not know. A session opened with the guessed password stays valid after the password is changed, and anything that cannot be revoked is recorded with the time it expires."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The credential of the account that was guessed at is changed. The new credential is set through the clean admin path and is not reused from any list the attacker may hold."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "The sign-in records show whether anything still succeeds with the old credential, session or token after the change. A success found here means the reset left a way in that has to be closed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "Linux"
+why = "Once the credential is reset, sessions are revoked, and the old credential is confirmed dead, the account is enabled again for its legitimate user. The user is told to set a new credential through the clean path."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is monitored after the credential is reset and the account is enabled again. This watches for renewed guessing, renewed use of the old credential, or persistence left behind."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The incident is confirmed as password guessing against one or more accounts. The record is established so that every later step is tied to it and the response can be traced."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "The account that was guessed at may sit in a directory, a local account database, a cloud identity, or a service account store. Knowing which system holds it decides where the credential is reset and where sessions are revoked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Guessing can trip a lockout and close off the access a later step depends on. Naming and trying a way in that does not rest on the account shows that access still works, so the later step can be carried out even if the account is locked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "A path to administer the environment that does not depend on the accounts being guessed at is checked before any change is made. This keeps responders working while accounts are disabled and credentials are reset."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "An out-of-band channel is opened so that responders can coordinate while the identity system and the network are under active guessing. This channel does not use the accounts under attack."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The central logs that record authentication attempts are preserved before they age out. These logs hold the pattern of failures that shows the guessing and identifies the account that was successfully entered."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Copying the guessing records to storage the attacker cannot reach, hashing them, and halting rollover keeps the account names targeted and the failed attempt counts intact. It also stops the attacker from clearing or overwriting that evidence on the machine."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Volatile evidence is captured before the device is changed or isolated. This preserves running sessions, network connections, and memory state that may show what the guessed credential was used for."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "If a guess succeeded and the device is now under the attacker's control, it is isolated from the network. Isolation stops the attacker using the device to reach other accounts."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The address or name the guessing came from is blocked at the perimeter and at the service. This stops further candidate passwords from reaching the accounts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Disable the account when a sign-in record shows the guessed credential succeeded, or when the failures keep climbing and no record says whether one of them succeeded. That stops any further sign-in with the credential while you reset it and revoke sessions, and for a service account tell its owner first what will stop."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the sessions and tokens of the account once a guess is shown to have worked, because a session opened with the guessed password outlives the reset. While only refused guesses are seen, the open sessions are the owner's own."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The credential of the account that was guessed at is changed. The new credential is set through the clean admin path and is not reused from any list the attacker may hold."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Reading the sign-in records shows whether anyone got in with the old credential after the change. A success there means the old password, session or token still opens the account, so the door is not closed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "Windows"
+why = "Once the credential is reset, sessions are revoked, and the old credential is confirmed dead, the account is enabled again for its legitimate user. The user is told to set a new credential through the clean path."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The device is monitored after the credential is reset and the account is enabled again. This watches for renewed guessing, renewed use of the old credential, or persistence left behind."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A successful guess means the attacker holds the credential. The account is treated as exposed from the moment the successful attempt is seen, even before the credential is reset."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "If a guess succeeded on a device, the device is treated as compromised until verified clean. This is suspected from the pattern of failures followed by a success."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "Accounts with simple or reused passwords that sit in common lists are guessed on the first or second try. A password policy that follows current guidance makes the candidate list useless."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "A single password guards the account, so one successful guess gives the attacker full access. Multi-factor authentication on externally facing services stops the guessed password from being enough."
+
+[[harden]]
+mitigation = "M1036"
+weakness = "No lockout after repeated failures, so guessing can continue without limit. Or a lockout policy so strict that it is used to deny service to legitimate users. Account use policies balance the two."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "Management services run old versions that allow weak or default passwords, or do not enforce password complexity. Upgrading closes the version-specific gaps that guessing exploits."
+
+[[assess]]
+claim = "The account that was guessed at has a new credential that the old password does not open."
+
+[[assess]]
+claim = "No account in the environment is locked out by the guessing or by the response."
+
+[[assess]]
+claim = "The address the guessing came from is blocked at the perimeter and at the service."
+
+[[assess]]
+claim = "Multi-factor authentication is required on the services that were guessed at."
+
+[[assess]]
+claim = "The central logs that record authentication attempts are preserved and available for the full retention period."

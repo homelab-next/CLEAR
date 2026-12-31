@@ -1,0 +1,325 @@
+author = "qwen4-35b"
+residue = "Credential dumping usually leans on tools already present, so little file residue is left. What a responder must find and remove is any credential that was exposed and must be rotated, any session or token opened with the stolen material, and any account, key or persistence the attacker created using it. Access times on credential stores are weak evidence. Memory artifacts are volatile and gone after reboot."
+blind = "Dumping done offline from a copied disk or snapshot leaves no trace on the live system. Kernel level readers and tools that avoid process records may leave nothing. Once a hash or password has been copied it cannot be recalled, so rotation is the only remedy and the copy cannot be proven destroyed. Password stores and keychains belong to a different technique."
+locate = ["T1078", "T1110.002", "T1550.002", "T1021", "T1555"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record so the credential dumping is tracked as a real event before any response is built around it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Decide which sub-technique was used, since the credential store that was read differs and each store carries its own exposure."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version, because the credential stores present and the ways they can be read depend on the system."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "Establish which identity system holds the account, because the accounts whose material was read must be found in the directory that issues them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence before the device changes, because credential material lives in memory and is lost on reboot."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device so the access to the credential stores can be reconstructed and scoped."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the logs held centrally so the dumping can be correlated with other devices and accounts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off once there is a sign that the dump succeeded, such as the credential material found off the device or one of its accounts used from elsewhere. That stops the attacker moving from here to other machines with what was taken."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish what data left, because copied credentials cannot be recalled and this sets the scope of the rotation."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the credential of every account whose material was read, because a dumped hash or password can be used from anywhere. A copy found off the device or a sign-in from elsewhere shows that it was."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the sessions and tokens of the accounts whose material was read, so that a stolen ticket or token cannot be used while it is still valid. The sign is a copy found off the device or a sign-in its owner does not know."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Change the secrets held in the data that left, because any secret copied alongside the credentials must be replaced."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "Verify the old credential is refused so the exposed material no longer works anywhere."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-rotation"
+target = "incident"
+platform = "Linux"
+why = "Verify the changed secrets so the rotation is confirmed complete across the affected accounts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Monitor the returned device for reuse of the dumped credentials or renewed access."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service only once there is confirmation that it has been cleaned or rebuilt and that the exposed credentials have been changed. This keeps a device that may still carry attacker access or stolen secrets out of use until the evidence is in hand."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record so the credential dumping is tracked as a real event before any response is built around it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Decide which sub-technique was used, since the credential store that was read differs and each store carries its own exposure."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version, because the credential stores present and the ways they can be read depend on the system."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "Establish which identity system holds the account, because the accounts whose material was read must be found in the directory that issues them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before the device changes, because credential material lives in memory and is lost on reboot."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device so the access to the credential stores can be reconstructed and scoped."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally so the dumping can be correlated with other devices and accounts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off once there is a sign that the dump succeeded, such as the credential material found off the device or one of its accounts used from elsewhere. That stops the attacker moving from here to other machines with what was taken."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish what data left, because copied credentials cannot be recalled and this sets the scope of the rotation."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the credential of every account whose material was read, because a dumped hash or password can be used from anywhere. A copy found off the device or a sign-in from elsewhere shows that it was."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the sessions and tokens of the accounts whose material was read, so that a stolen ticket or token cannot be used while it is still valid. The sign is a copy found off the device or a sign-in its owner does not know."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Change the secrets held in the data that left, because any secret copied alongside the credentials must be replaced."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Verify the old credential is refused so the exposed material no longer works anywhere."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-rotation"
+target = "incident"
+platform = "Windows"
+why = "Verify the changed secrets so the rotation is confirmed complete across the affected accounts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Watch the device for the agreed period for reuse of the dumped credentials or renewed access, starting now and continuing after the device goes back into use. It shows whether the stolen credentials are still being used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service once the credentials are rotated and the device is clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "The credential stores of the accounts on this device were read, so their material must be treated as exposed."
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:observed"
+why = "Credential material on this device was accessed, so the stores it holds must be treated as read by the adversary."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Credential material could be read from the security authority process memory by untrusted code. Endpoint behaviour prevention rules that protect this process were not enabled, leaving the memory readable."
+
+[[harden]]
+mitigation = "M1043"
+weakness = "Stored secrets used for authentication could be obtained from memory. Credential isolation was not configured, so the secrets were reachable by a process with enough privilege."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "Legacy authentication kept credentials in memory in a recoverable form. Disabling or restricting it was not done, so hashes could be captured and reused."
+
+[[assess]]
+claim = "Every credential that was exposed has been changed and the old value is refused at every system that accepted it."
+
+[[assess]]
+claim = "No session, token, account or key opened with the stolen credential material remains active."
+
+[[assess]]
+claim = "Credential protection that keeps secrets out of reach of untrusted processes is enabled on the affected devices."
+
+[[triage]]
+if = "Memory of the Windows security authority process was read."
+then = "T1003.001"
+
+[[triage]]
+if = "The Windows local account database was read."
+then = "T1003.002"
+
+[[triage]]
+if = "The directory database on a domain controller was read."
+then = "T1003.003"
+
+[[triage]]
+if = "Stored secrets under the Windows local authority were read."
+then = "T1003.004"
+
+[[triage]]
+if = "Cached domain credentials were read on a Windows host."
+then = "T1003.005"
+
+[[triage]]
+if = "Directory credentials were replicated from a domain controller."
+then = "T1003.006"
+
+[[triage]]
+if = "Process memory or process structures were read on Linux."
+then = "T1003.007"
+
+[[triage]]
+if = "The Linux account password files were read."
+then = "T1003.008"

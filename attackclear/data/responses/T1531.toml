@@ -1,0 +1,251 @@
+author = "qwen4-35b"
+residue = "An account that was not there before, a credential the attacker set on a real account, sessions and tokens still live on it, and a policy object, script or scheduled item that disables accounts again after they are re-enabled. Legitimate accounts left disabled, locked, expired or stripped of group membership stay broken until each is lifted by hand. A changed password field or a removed membership carries no marker of its own."
+blind = "The response may not be able to prove that every touched account is absent from the change set. A permission or session change on one document site may sit outside the identity audit. Where the accounts that produce the records are among the affected accounts, later records may sit outside the response. A run of failed sign-ins is hard to tell from a real lockout until the failures are read."
+locate = ["T1485", "T1486", "T1529", "T1489", "T1098", "T1078", "T1110.003"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The record must name the accounts that lost access, the time the change was seen and whether it landed, because a run of failed sign-ins reads the same as a real removal until the failures are counted."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "Whether the account lives in a store on the device, in a domain directory or in a cloud directory decides where the change is undone and which record still holds it."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "The accounts a responder would use to get in are the ones most often removed here, so the check comes before any change that could close the last door."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band channel is opened before the account state is touched, because the path that works today may be the one the attacker removes next."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The live account list, the sessions held on the device and the users logged on are taken before anything is changed, since the before state is the only measure of what was removed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device log that holds sign-ins, account changes and logoffs is preserved now, because such a store wraps around and the window covering the change closes on its own."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The central record is held before the attacker can reach it, and it is the only place a change made on another device or in the directory can still be read from."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolation is taken only where the change is known to have landed, shown by a user who cannot sign in or an account that reads as deleted or disabled, and not by failed sign-ins alone."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "Sessions and tokens held by the account the attacker used are ended first, so a credential still live cannot keep working while the accounts are put right."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The credential is changed on every account the attacker made or re-credentialed, so nothing the attacker set survives the recovery and no old value can be offered again."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "The sign-in records are checked after the change to see whether the old credential still opens the account. Any success there shows the value the attacker set is still a way in, so access has not yet been restored."
+basis = "writer"
+
+[[uses]]
+action = "remove-account"
+target = "persistence:account"
+platform = "Linux"
+why = "An account that was not there before is removed together with the membership and the rights that came with it, because leaving it leaves the way back open."
+basis = "writer"
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "Linux"
+why = "The accounts the attacker disabled, locked or expired are enabled again and their memberships put back, which is the access this technique exists to take away."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is read back against what the record says the account list should be, so a second removal is caught before the device is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Isolation is lifted once the account state is put right and the attacker access is closed, so the device is not held for longer than the harm lasts."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into service with the accounts working, and the people who lost access are told what to expect the next time they sign in."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record must name the accounts that lost access, the time the change was seen and whether it landed, because a run of failed sign-ins reads the same as a real removal until the failures are counted."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "The product and version show whether the account lives in a local store, a domain directory, or a cloud directory. That shows where the change is undone and which record still shows it, and stops the next plan from targeting the wrong account store."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "The accounts a responder would use to get in are the ones most often removed here, so the check comes before any change that could close the last door."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "An out-of-band channel is opened before the account state is touched, because the path that works today may be the one the attacker removes next."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The live account list, the sessions held on the device and the users logged on are taken before anything is changed, since the before state is the only measure of what was removed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device log that holds sign-ins, account changes and logoffs is preserved now, because such a store wraps around and the window covering the change closes on its own."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The central record is held before the attacker can reach it, and it is the only place a change made on another device or in the directory can still be read from."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolation is taken only where the change is known to have landed, shown by a user who cannot sign in or an account that reads as deleted or disabled, and not by failed sign-ins alone."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "Sessions and tokens held by the account the attacker used are ended first, so a credential still live cannot keep working while the accounts are put right."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The credential is changed on every account the attacker made or re-credentialed, so nothing the attacker set survives the recovery and no old value can be offered again."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Checking sign-in records for any success with a credential, session or token from before the change shows whether the old value was still accepted after the change. Any success found means the account is still open through it and the removal is not finished."
+basis = "writer"
+
+[[uses]]
+action = "remove-account"
+target = "persistence:account"
+platform = "Windows"
+why = "An account that was not there before is removed together with the membership and the rights that came with it, because leaving it leaves the way back open."
+basis = "writer"
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "Windows"
+why = "The accounts the attacker disabled, locked or expired are enabled again and their memberships put back, which is the access this technique exists to take away."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is read back against what the record says the account list should be, so a second removal is caught before the device is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Isolation is lifted once the account state is put right and the attacker access is closed, so the device is not held for longer than the harm lasts."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back into use once the accounts on it work again and the checks have passed, so service resumes on a machine that is no longer locked out. The hardening agreed for it stays in place, which keeps the access path the attacker used from opening again."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "user"
+given = "standing:observed"
+why = "An account that reads as disabled, locked, expired or re-credentialed is a configuration change that stands on its own, whatever else is settled about the incident."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Where a credential was set by the attacker, the value it replaced must be treated as known to them until it is shown to be refused."
+
+[[assess]]
+claim = "Every account that lost access is enabled again, holds the memberships it had before, and signs in with a credential the attacker does not hold."
+
+[[assess]]
+claim = "The credential that each re-credentialed account held before the change is refused, and no session or token from before the change still works."
+
+[[assess]]
+claim = "No account that was not there before remains, and nothing on the device or in the directory re-applies the disabling after an account is enabled."

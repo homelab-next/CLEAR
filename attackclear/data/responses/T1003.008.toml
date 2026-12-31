@@ -1,0 +1,162 @@
+author = "qwen4-35b"
+residue = "Copies of the account file and of the hash file staged in temporary directories, home directories, archives or shared folders. Cracking tools and wordlists placed on the device or on a host reached from it. The hashes themselves, which cannot be unread, so every account named in the account file stays as residue until its credential is changed. Anything the contents were redirected into, including terminal output and log files. Accounts left with weak, reused or unchanged passwords."
+blind = "Without read auditing on the hash file there is no record that it was read, and a shell built-in or a redirection leaves no telling command. Reading the raw disk, a snapshot or a backup avoids the file path entirely. Cracking happens on another machine, so nothing on this device shows it. Once a hash has left, no action here can recall it, and whether the cracked password was tried elsewhere cannot be shown from this device."
+locate = ["T1110.002", "T1078.003", "T1021.004", "T1552.004", "T1068", "T1552.001", "T1005", "T1070.004", "T1560.001", "T1027"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "The credential that was read is the one that opens this device and the ones that open its neighbours, so responders move to a path the attacker has not read before any account here is touched. Doing this first keeps a root or administrator lockout from happening in the middle of the reset."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The account whose hash was read still works until it is changed, and the attacker may be watching it. Work is carried on over a channel the attacker has not seen, so the stolen credential is never used to talk to the team."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "A read of the hash file can be done from memory, from a running copy tool or from a handle left open, and none of that survives a reboot. Memory, the running process list and the open handles are taken before anything on the device is stopped."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The record of the read is held on this device and in what it already sent away. The local logs are fixed now, before the device is changed, isolated or rebuilt, so the account of what happened survives the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The account file and the hash file are kept as they were, together with any copy the attacker staged, so that later comparison can show which accounts were named and whether a copy was made."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Whether a copy of the hash file left decides how far the credential reset has to reach. The size and destination of anything that left is established before accounts are changed, because a copy that left cannot be recalled."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolation is done only when the read is shown to have succeeded. The sign is a copy of the hash file found off the device, a cracked local password used from another address, or a completed transfer, not the attempt on its own."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Disabling and changing accounts here touches people who did nothing wrong, so it is checked first that responders and service accounts still have a way in that does not depend on the credential that was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Done only when the read is shown to have succeeded, shown by a copy of the hash file found off the device or by a cracked local password being used. The account whose hash is in hostile hands is disabled so the cracked password cannot be used while it is changed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "Done only when the read is shown to have succeeded. A session opened with the old credential stays open after the password is changed, so the sessions and tokens of the affected accounts are ended at the same time."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Done only when the read is shown to have succeeded, shown by a copy of the hash file found off the device or by a cracked local password being used. Every local account named in the account file is treated as cracked, so each of its credentials is changed and made unique across the estate."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Done only when the read is shown to have succeeded. Secrets that were held in the data that left, such as keys, tokens and service passwords in files the same attacker read, are changed as well, because they travelled with the hashes."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "A changed credential is only real if the old one is refused. Each affected account is tested from a clean place to confirm the old credential is refused and the new one is accepted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Before the device goes back into use it is checked that no copy of the hash file, no cracking tool and no wordlist remain, and that the accounts on it are the ones that should be there."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back on the network only after the staged copies are gone, the credentials are changed and the old ones are refused, and the isolation is lifted at that point."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:observed"
+why = "The technique was seen on this device, so the account file and the hash file were read here even when no copy was seen leaving and no telling command was recorded."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A read cannot be undone, so every local account named in the account file is treated as exposed until its credential is changed and the old one is shown to be refused."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "The hash file was readable by an account that had no need to read it, or the attacker ran with root or with a group that could read it, so privileged access on the device was not restricted and one compromised service account reached every local hash."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "Local account passwords were short, reused across the estate or drawn from a list, so a single stolen hash could be cracked offline and then used on every device that shared the password."
+
+[[assess]]
+claim = "Every local account named in the account file on this device has had its credential changed, and the old credential is refused from a clean place."
+
+[[assess]]
+claim = "No copy of the account file or of the hash file was found in temporary directories, home directories, archives, shared folders or in anything transferred off the device."
+
+[[assess]]
+claim = "Read auditing on the hash file is in place on this device, so a later read leaves a record that can be found."
+
+[[assess]]
+claim = "No local password on this device is reused on any other device in the estate."
+
+[[assess]]
+claim = "The accounts the attacker used after the read are identified, and each one is shown to be changed with its sessions ended."
+
+[[assess]]
+claim = "No cracking tool and no wordlist remains on this device or on any host the stolen accounts were used against."

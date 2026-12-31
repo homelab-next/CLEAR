@@ -1,0 +1,6 @@
+[[review]]
+sha256 = "48cd3a5e63ca0bab308d0f1f3ea477f406cda2933d30de47b62b85d80a752869"
+reviewer = "model:claude-opus-5-6"
+date = "2026-12-31"
+verdict = "pass"
+notes = "An external response of one paragraph and no step, read against the text of MITRE by a second model and not by a person."

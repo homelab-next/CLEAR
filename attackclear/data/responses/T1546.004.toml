@@ -1,0 +1,160 @@
+author = "qwen4-35b"
+residue = "Added lines and blocks inside shell startup files, both the system wide ones and their snippet directory and the login, interactive and logout files of every account. Also what those lines point at, a hidden script they source, an alias or function that hides a command, and the program or script they launch. Ownership, permissions and change times on those files are part of what must be found."
+blind = "Without content or file auditing you see only the file as it stands now. A command hidden behind a sourced file, an alias or a function is easy to miss, and a builtin used inside the shell starts no process, so no process record shows it. Startup files of other shells on the host and of accounts not checked stay unseen. Once a change is reverted it leaves nothing to list."
+locate = ["T1546.005", "T1059.004", "T1552.003", "T1053.003", "T1098.004", "T1574.007"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the record before anything is touched. The finding is an altered shell startup file on one device, so the record must say which account, which file and when the change was first seen, and every later step is filed against it."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Read the product name and version so the record shows which device and release the later checks apply to, since the version fixes default paths and shell behaviour. Which startup files run is not settled by that, it follows from the shell each account uses and whether the session is a login or an interactive one, so those are taken from the accounts instead."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open a way in that does not depend on this device's shell. A new login or remote session here starts a shell on the host, so the channel a responder uses must not depend on a shell on the host."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Find a path to administer the device that does not use the altered files. Until the startup files are clean, an ordinary login or remote session on this host starts a shell that applies them."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take the live state before it is lost. The environment of a live shell, the aliases and functions it has defined, its open connections and the processes it started show what the added lines have already done, and none of this survives a reboot or a rebuild."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep this device's logs before the cleanup. They hold the logins that triggered the startup files and the commands started in those sessions, which is the only record of what the added lines did."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Keep the copies held centrally. The same change is often made on several hosts from one account, and the central record is what shows how far it spread while the device was still connected."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep the altered startup files as they were found, with owner, group, permissions and timestamps. The added lines are the persistence, and the timestamps place the change against the logins in the logs."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:autostart"
+platform = "Linux"
+why = "Keep the planted entry and its definition. This is the added line or block in a startup file, together with any file it sources and any alias or function it defines, because removing the line without keeping it loses what the entry did."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off from the network while it stays powered, keeping only the access responders need. It is not yet known whether the added line contacts anything outside, so the host is cut off anyway because a connected machine can be reached back and any such traffic could continue."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Block the address or name the entry reaches. If the added line starts a program that phones home or pulls a further stage, blocking it stops that traffic while the file is still being studied."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the credential of every account whose startup file was altered, and of any account whose files were available from that shell. Keys, tokens and secrets held in the environment or in shell history were available to whatever the added lines started."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "Take the added lines out of the startup files, system wide and in every home directory, and put the files back to the content held in configuration management. Removing only the visible line leaves the sourced file and the alias behind."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what the entry launched. The startup file is only the trigger, so the program or script it starts and any copy of it left in a hidden place must go too, otherwise the same payload can be started by another trigger."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check the device is clean before it goes back. A fresh login session and a fresh interactive session after the cleanup should produce nothing extra, no unexpected connection and no process started by the shell itself."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Give the device back once the startup files are clean and the account credential is changed. Keep it under watch afterwards, because a second change to a startup file is the usual sign that the account which made the first one is still held."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "An altered startup file is persistence by definition. It is triggered again at every shell start until the added line is taken out, so the device stays persistent even after the attacker has gone."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "The altered file starts inside the account's own shell, so keys, tokens and secrets that account could reach were available to whatever the added lines started."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "A change to a system wide startup file needs rights above the user level, so if one of those files was altered the device was already held at a higher level."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Shell startup files in home directories were writable by the account itself and nothing marked them as fixed or immutable, so a line added once was kept and started again at every later login."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "The system wide startup files and their snippet directory could be changed by any account holding write rights, and no file auditing watched them, so a change was made and kept without anyone seeing it."
+
+[[assess]]
+claim = "Every shell startup file on the device, system wide and in every home directory, matches the copy held in configuration management."
+
+[[assess]]
+claim = "No startup file sources a file outside its owner's home directory, and no alias or function in them hides a command that is not in configuration management."
+
+[[assess]]
+claim = "A login session and an interactive session started after the cleanup produce no connection to an address that is not known and no process started by the shell itself."
+
+[[assess]]
+claim = "The accounts whose startup files were altered have new credentials, and no session opened before the change is still accepted."
+
+[[assess]]
+claim = "File auditing over shell startup files is in place and has recorded no further change since the cleanup."
+
+[[assess]]
+claim = "The other devices the same account reached were checked the same way and none shows an altered startup file."

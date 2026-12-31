@@ -1,0 +1,169 @@
+author = "qwen4-35b"
+residue = "Empty or shortened log files, rotation entries that skip a period, and the tool or script used to empty them. Around them sit traces that were not touched, such as login records, the shell history of the account that did it, changed file times, and the account itself. The access that allowed the emptying is still open until it is closed."
+blind = "The lines that were deleted cannot be shown to be gone, because no copy of them is left on the host. Nor can the response show that nothing was read before the emptying, that no application wrote its own log somewhere outside the usual folders, or what the logging service did after the emptying. Where events were not forwarded, the window between the last event held away from this host and the emptying stays unknown, and a file overwritten in place leaves no residue at all."
+locate = ["T1685.004", "T1070.003", "T1070.006", "T1070"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The emptying was seen on this host, so the incident is opened against it now, before more activity widens the period of missing records. The record names the host, the log files found empty and the time they were found empty."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Knowing what this host runs and at which version fixes which logging service should be writing and which files should exist, so a file that is empty or missing can be told apart from one that was never used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The state that disappears first is taken before anything is changed: what is running, what connections are open, which log files are open and by whom, and the current contents of the files that were emptied. This is the only copy of the moment of the emptying."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The logs of this host are copied as they are now, including the empty or shortened files and their sizes and times, because the missing period itself is evidence of what was removed and when."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Copies held away from this host are secured next, since they are the records the attacker may not have reached, and they are what the empty files on this host are compared against."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "A durable copy of the disk is taken before any change is made, so that content still recoverable from emptied files, and whatever else the host holds, survives the cleanup that follows."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band way of talking between responders is opened before the host is cut off, so that work can continue on a channel the attacker on this host cannot see or close."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Before the host is cut off or any account is touched, it is checked that responders keep a way in and that no legitimate administrator is locked out by the same measure."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The host is cut off from the network when the emptying is taken as real harm rather than a clerical accident, which is the case while nobody knows otherwise. The sign is log files that are empty with no change recorded against them and no forwarding record that explains it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "What left with the logs is established from the copies held away from this host, since reading the logs before emptying them is itself a way of taking names, hosts and credentials."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "This is done once data that left is confirmed, which the copies held away from this host show. Secrets that were named in that data are changed, because anything written into an authentication or mail log is now known to the attacker."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Linux"
+why = "The host is rebuilt because it cannot be shown clean, and the sign of that is log files left empty with no change recorded against them. The earlier image is kept as evidence and is not used as the source of the rebuild."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The host is looked over on the device for everything the record and the hunts found there and for the indicators of the incident, whether it was cleaned or rebuilt, so that nothing the attacker left stays behind. The check covers an account that was not there before, an automatic start entry, and a logging service that is running and writing again, which shows the device is fit to return to service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The host goes back into use only once its logs are being written and held away from it, so that a second emptying would be seen instead of passing unnoticed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains is handed over: the image, the copies of the logs, the list of hosts where the same emptying was found, and the secrets that were changed. The missing period on this host is part of what is handed over, not something to be filled in later."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Emptying the system logs needs write access to the log files or control of the logging service, so whoever did it already held that access on this host."
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:observed"
+why = "Logs are read before they are emptied, so the contents that are now missing were also taken, and nothing left on the host shows the taking."
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "A change to the host's logging setup is a change to how the host is set up, and it will not undo itself."
+
+[[harden]]
+mitigation = "M1029"
+weakness = "Events stayed only on this host, in files that an account with write access could empty, so there was no copy to compare against and no record of the period the emptying covers."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Log files and the files of the logging service were writable by accounts that did not need to write them, and the access needed to reach them was easy to gain, so emptying them cost nothing."
+
+[[harden]]
+mitigation = "M1041"
+weakness = "Log files sat in the clear on disk, so an account with read access could take their contents before emptying them, and the reading gave no feedback to defenders."
+
+[[assess]]
+claim = "Every log file that existed on this host before the incident is held in a copy that the account which emptied them cannot reach."
+
+[[assess]]
+claim = "Events from this host reach the log server quickly enough that emptying a local file no longer erases the record."
+
+[[assess]]
+claim = "The account that emptied the logs is named, and the access that allowed it is accounted for."
+
+[[assess]]
+claim = "An emptying of a log file on a like host raises an alert while the emptying is still under way."
+
+[[assess]]
+claim = "The period covered by the emptying is known from the copies held away from this host, and not guessed from the empty files."

@@ -1,0 +1,367 @@
+author = "qwen4-35b"
+residue = "The altered, inserted or deleted records in the affected stores. Any script, tool or scheduled job left in place to repeat the manipulation. Any account or permission widened to allow further edits. A gap in the records where edits were suppressed cannot be removed, only restored from a trusted copy."
+blind = "Edits made through the application with valid credentials look like normal use. Row-level changes are only visible with database auditing. Without a trusted earlier copy you cannot prove what changed or that nothing else was touched. Changes made before logging was enabled cannot be reconstructed."
+locate = ["T1078", "T1070", "T1485", "T1005"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record so the manipulation of stored data is tracked as a single case and its scope is agreed before any change is made."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence before it is lost, since the process or session that altered the data may still be live and holding the change in memory."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device so the record of what was changed, by whom and when is kept before the device is altered further."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the logs held centrally so the edit trail cannot be erased at the source by the same access that changed the data."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version, since the data stores, their formats and the ways they can be changed depend on it."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device from the network to stop further manipulation of stored data while the case is open."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish what data left, since records that were altered may also have been copied out before or during the manipulation."
+basis = "writer"
+when = ["answer:data_left=unknown"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Preserve the altered file or database as durable evidence before it is restored, so the original change can still be examined."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "Take an image of the disk to keep a durable copy of the manipulated state for later comparison against a trusted copy."
+basis = "writer"
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "Linux"
+why = "Choose the point to restore from, selecting a recovery copy made before the manipulation so the records return to a known-good state."
+basis = "mitigation:M1029"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "Linux"
+why = "Restore the data from a clean copy to return the altered records to their correct state and undo the manipulation."
+basis = "mitigation:M1029"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "Linux"
+why = "Re-establish the recovery copies so the restored data is protected and a clean point exists for the future."
+basis = "mitigation:M1029"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean and that no further change to the stored data is occurring before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into use only after the records are restored and the checks are finished, so the business process can continue on a system that is known to be sound. This keeps a device that may still hold altered data from being trusted again too early."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Monitor the returned device for further unauthorized changes to stored data after it goes back into use."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Confirm the incident record so the manipulation of stored data is tracked as a single case and its scope is agreed before any change is made."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Capture volatile evidence before it is lost, since the process or session that altered the data may still be live and holding the change in memory."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Preserve the logs of this device so the record of what was changed, by whom and when is kept before the device is altered further."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Preserve the logs held centrally so the edit trail cannot be erased at the source by the same access that changed the data."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Establish what the device runs and its version, since the data stores, their formats and the ways they can be changed depend on it."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Isolate the device from the network to stop further manipulation of stored data while the case is open."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "Read the preserved logs before anything is altered or deleted, because they are the only record of which stored values were touched and when. This fixes the scope of the manipulation and shows where the record stops."
+basis = "writer"
+when = ["answer:data_left=unknown"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Preserve the altered file or database as durable evidence before it is restored, so the original change can still be examined."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "Take an image of the disk to keep a durable copy of the manipulated state for later comparison against a trusted copy."
+basis = "writer"
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "macOS"
+why = "Choose the point to restore from, selecting a recovery copy made before the manipulation so the records return to a known-good state."
+basis = "mitigation:M1029"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "macOS"
+why = "Restore the data from a clean copy to return the altered records to their correct state and undo the manipulation."
+basis = "mitigation:M1029"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "macOS"
+why = "Re-establish the recovery copies so the restored data is protected and a clean point exists for the future."
+basis = "mitigation:M1029"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Verify the device is clean and that no further change to the stored data is occurring before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Return the device to service with the agreed hardening so the business process can continue. The step runs whenever it is reached, so it marks the point where the device goes back into use after the response work has been done."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "Monitor the returned device for further unauthorized changes to stored data after it goes back into use."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record so the manipulation of stored data is tracked as a single case and its scope is agreed before any change is made."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before it is lost, since the process or session that altered the data may still be live and holding the change in memory."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device so the record of what was changed, by whom and when is kept before the device is altered further."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally so the edit trail cannot be erased at the source by the same access that changed the data."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version, since the data stores, their formats and the ways they can be changed depend on it."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device from the network to stop further manipulation of stored data while the case is open."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish what data left, since records that were altered may also have been copied out before or during the manipulation."
+basis = "writer"
+when = ["answer:data_left=unknown"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Preserve the altered file or database as durable evidence before it is restored, so the original change can still be examined."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Take an image of the disk to keep a durable copy of the manipulated state for later comparison against a trusted copy."
+basis = "writer"
+
+[[uses]]
+action = "choose-restore-point"
+target = "dataset"
+platform = "Windows"
+why = "Choose the point to restore from, selecting a recovery copy made before the manipulation so the records return to a known-good state."
+basis = "mitigation:M1029"
+when = ["standing:observed"]
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "Windows"
+why = "Restore the data from a clean copy to return the altered records to their correct state and undo the manipulation."
+basis = "mitigation:M1029"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "Windows"
+why = "Recording a fresh baseline shows what the cleaned host is meant to protect going forward, and confirming the offline or immutable copies are present and readable shows a clean recovery point is still available. The deleted copies stay deleted, because anything brought back could carry what the attacker changed."
+basis = "mitigation:M1029"
+when = ["answer:backups_clean=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean and that no further change to the stored data is occurring before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device only goes back into use once the data is fully restored and the checks came back clear, so the business process resumes on a machine that is known good. The hardening agreed for it is applied before it rejoins the estate, so it does not return in a weaker state."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Monitor the returned device for further unauthorized changes to stored data after it goes back into use."
+basis = "writer"
+
+[[implies]]
+finding = "data-impacted"
+about = "device"
+given = "standing:observed"
+why = "Stored data on this device was changed, added to or removed, so its integrity is directly affected."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "Altering data at rest requires access the device should not have granted, so compromise of the device is suspected."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Important data stores were writable by accounts that did not need to change them, so the adversary could edit records at rest."
+
+[[harden]]
+mitigation = "M1029"
+weakness = "Recovery copies were kept on the same system or were not protected, so the adversary could alter or destroy them along with the live data."
+
+[[harden]]
+mitigation = "M1041"
+weakness = "Important information was stored unencrypted, letting the adversary make tailored changes to the data without detection."
+
+[[assess]]
+claim = "The altered records have been restored from a recovery copy made before the manipulation and match a trusted reference."
+
+[[assess]]
+claim = "No further unauthorized change to the stored data has been made since the device was returned to service."
+
+[[assess]]
+claim = "The account or process that made the changes no longer holds write access to the affected data stores."

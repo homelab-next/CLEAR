@@ -1,0 +1,159 @@
+author = "qwen4-35b"
+residue = "A custom compatibility database file in the custom database folders, the machine registry values that register it, and the entries that bind it to a named program. The library it redirects into, dropped somewhere on disk. Cache entries that make the redirect take effect for the bound program. Any spare copy of the database or of the installer left behind. Each of these has to be found and removed, and the bound program has to be started again afterwards to confirm it is no longer redirected."
+blind = "Changes made to the compatibility settings by hand may not appear in the logs at all, so a clean log does not prove the device is clear. A captured database has to be read before anyone can say what it redirected. The redirect only shows when the bound program starts, so a device that never started it shows nothing. Code already loaded into a running process stays there after the database is taken away. Images and backups taken while the database was registered still carry it."
+locate = ["T1546.012", "T1548.002", "T1055.001", "T1574", "T1112"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The finding is a registered compatibility database on one device. Fix the record first so the device, the account that installed it and the time of the change are written down before anything on the host is altered."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "A shim sits between a program and the operating system and can redirect what that program does. Anything running on the device, including collection tooling, may be reporting through hooked code, so responders talk over a channel that does not depend on the device."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Administrative work done on the device may run inside a program that the database redirects. Confirm a path to administer from that the database does not touch before any change is made on the host."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The redirect only exists while the bound program runs, so capture what is loaded in memory now and which programs are running under the shim before the device is changed or restarted. The cache files and registry entries are preserved separately."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "The database file, the library it points at and the entries that bind them are the whole proof. Take a disk image before removal so the analysis can be repeated and the removed items can be shown later."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Local logs may show program launches and installer activity around the change, and copying them with hashes before they roll over or get cleared keeps that record intact. It also stops the evidence of when the database appeared and which program it was bound to from being lost while the host is still in use."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The install may also appear in logs held elsewhere, and the same database may have been pushed to other devices. Keep the central copies before retention drops them."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The bound program can load the shim each time it starts, so the host may keep giving the intruder a trigger. Isolation stops remote access and remote use of that trigger while leaving the powered-on system and disk evidence intact."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Keep the planted database and its definition. The file in the custom database folder, the machine registry values that register it and the entries that bind it to a program are the persistence itself and must survive removal."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The database redirects into a library that was not there before. Move that file out of reach so no program can load it again while the rest of the work continues."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted. The registration of the custom database and the entries that bind it to a program have to go, because leaving any of them means the trigger fires again on the next start of that program."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Delete the leftover copies of the database and of the redirected library once they are preserved and quarantined, so nothing on the disk can be loaded again."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that no custom database is registered and no binding to a program remains, and that only the databases that came with the operating system build and those approved for installed software are present."
+basis = "writer"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Disable the account the database was installed under once it is shown that the intruder made it or uses it, such as a sign-in or a change its owner does not know. That stops further changes from it while the incident is open."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Confirm the device is clean. The bound program starts without being redirected, it loads no unknown library, and the removed items stay gone."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Once the database, its bindings and the redirected library are gone and the device verifies clean, lift the isolation and give the device back to its users."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A custom database that is registered and bound to a program is persistence by definition. It fires on every start of that program until the registration is removed."
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "The compatibility configuration of the device was changed outside the normal software lifecycle. Anything the database redirects, including protective tooling, cannot be assumed to behave normally."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "A database can be bound to a program that runs with a user's rights and can take what that program handles. Treat the credentials of accounts that ran the bound program as seen by the intruder until that is ruled out."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "The optional update released for the shim installer had not been applied on this device, so the setting that update takes out was still present and a database installed by an ordinary account still took effect without the user being asked."
+
+[[harden]]
+mitigation = "M1052"
+weakness = "The prompt setting was left at the level that lets a program start without telling the user, so a database bound to an ordinary program took effect with the user never seeing it."
+
+[[assess]]
+claim = "No custom compatibility database is registered on the device beyond those that came with the operating system build and those approved for installed software."
+
+[[assess]]
+claim = "The library that the database redirected into is gone from the device and a copy of it is held as evidence."
+
+[[assess]]
+claim = "The account that installed the database is disabled and cannot sign in to the device."
+
+[[assess]]
+claim = "The program the database was bound to starts without being redirected and loads no library from outside the operating system and approved software."
+
+[[assess]]
+claim = "Other devices that could have received the same database have been found and cleared, or the gap in the records that hides them is written into the incident."

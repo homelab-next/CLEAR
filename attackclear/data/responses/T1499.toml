@@ -1,0 +1,454 @@
+author = "qwen4-35b"
+residue = "What is left is the thing that keeps the endpoint down. A file that was not there before and makes the service crash each time it starts. A service entry that was added to eat the host. An implant that takes orders to keep the load up. The attacker address or name still allowed where traffic enters. State the attack filled, such as connections held open, a full record volume and memory a process will not give back. And a gap in the records where the loaded endpoint could not write."
+blind = "The response cannot show the whole of the attack traffic, because an endpoint too loaded to write leaves a gap that later collection cannot fill, and requests inside encrypted or unlogged applications cannot be read. It cannot show that the list of sources is complete, nor that no second trigger was left behind. A defect that ordinary use can set off looks like an attack, and an attack can look like a defect. Traffic that filled the link instead of the endpoint is another technique."
+locate = ["T1498", "T1190", "T1489", "T1496", "T1657"]
+
+[[triage]]
+if = "The whole endpoint slowed and every service on it suffered at once, and the load arrived from many sources together."
+then = "T1499.001"
+
+[[triage]]
+if = "One service on the endpoint stopped answering while the rest of the endpoint stayed well, and the traffic aimed at that service was more than it could hold."
+then = "T1499.002"
+
+[[triage]]
+if = "The service answered some requests slowly or not at all, and the slow ones were the ones that asked for the most work."
+then = "T1499.003"
+
+[[triage]]
+if = "The endpoint or the service crashed once and stayed crashed, or a defect was found that ordinary use can set off."
+then = "T1499.004"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix what was reported, which service stopped, when it started and whether it is still down. The record is what every later step is measured against, and an outage of this kind is often first reported by people who cannot use the service rather than by a tool."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The service that is down may be the same path responders use to reach the endpoint. Open a way in that does not depend on the affected service before anything is changed, so the endpoint can still be worked on when it is least healthy."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Settle whether the endpoint itself was exhausted, whether one service was exhausted, whether particular requests were made expensive, or whether the system was crashed by a defect. Each of those leaves a different thing behind and needs a different removal."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the endpoint runs and at what version, because the service that stopped, the defect that can crash it and the limit that was exhausted are all named by the product and its version."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take what is in memory before the endpoint is restarted, because a crash leaves the connection table, the running processes and the counters that show what was exhausted only while the endpoint is still up. A restart destroys it."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Copy the records this endpoint holds while it still can. An endpoint too loaded to write may lose the window of the outage first, and the copy has to be made before the endpoint is restarted or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Keep the records held centrally for the whole window, because the endpoint itself may have been unable to write during the outage and the central copy is what is left of that window."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Take the endpoint off the network while the cause is found, so the load stops reaching it and so an endpoint that is doing the crashing stops doing it. The out of band channel is what the work continues over."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted that keeps the endpoint down. That may be a file that was not there before and makes the service crash each time it starts, a service entry added to eat the host, or an implant taking orders to keep the load up."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that the planted item is really gone and has not come back, because a trigger that is only deleted from one place is put back by the thing that planted it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check that the endpoint is clean and healthy before it is used again, that the limit which was exhausted has been released and that the service answers on its own without help."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Put the endpoint back into service once it is verified, and do it in steps so that a return of the same load is seen at once rather than after the service has failed a second time."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix what was reported, which service stopped, when it started and whether it is still down. The record is what every later step is measured against, and an outage of this kind is often first reported by people who cannot use the service rather than by a tool."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The service that is down may be the same path responders use to reach the endpoint. Open a way in that does not depend on the affected service before anything is changed, so the endpoint can still be worked on when it is least healthy."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Settle whether the endpoint itself was exhausted, whether one service was exhausted, whether particular requests were made expensive, or whether the system was crashed by a defect. Each of those leaves a different thing behind and needs a different removal."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the endpoint runs and at what version, because the service that stopped, the defect that can crash it and the limit that was exhausted are all named by the product and its version."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take what is in memory before the endpoint is restarted, because a crash leaves the connection table, the running processes and the counters that show what was exhausted only while the endpoint is still up. A restart destroys it."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Copy the records this endpoint holds while it still can. An endpoint too loaded to write may lose the window of the outage first, and the copy has to be made before the endpoint is restarted or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Keep the records held centrally for the whole window, because the endpoint itself may have been unable to write during the outage and the central copy is what is left of that window."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Take the endpoint off the network while the cause is found, so the load stops reaching it and so an endpoint that is doing the crashing stops doing it. The out of band channel is what the work continues over."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted that keeps the endpoint down. That may be a file that was not there before and makes the service crash each time it starts, a service entry added to eat the host, or an implant taking orders to keep the load up."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Check that the planted item is really gone and has not come back, because a trigger that is only deleted from one place is put back by the thing that planted it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check that the endpoint is clean and healthy before it is used again, that the limit which was exhausted has been released and that the service answers on its own without help."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Put the endpoint back into service once it is verified, and do it in steps so that a return of the same load is seen at once rather than after the service has failed a second time."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Fix what was reported, which service stopped, when it started and whether it is still down. The record is what every later step is measured against, and an outage of this kind is often first reported by people who cannot use the service rather than by a tool."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "The service that is down may be the same path responders use to reach the endpoint. Open a way in that does not depend on the affected service before anything is changed, so the endpoint can still be worked on when it is least healthy."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "macOS"
+why = "Settle whether the endpoint itself was exhausted, whether one service was exhausted, whether particular requests were made expensive, or whether the system was crashed by a defect. Each of those leaves a different thing behind and needs a different removal."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Establish what the endpoint runs and at what version, because the service that stopped, the defect that can crash it and the limit that was exhausted are all named by the product and its version."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Take what is in memory before the endpoint is restarted, because a crash leaves the connection table, the running processes and the counters that show what was exhausted only while the endpoint is still up. A restart destroys it."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Copy the records this endpoint holds while it still can. An endpoint too loaded to write may lose the window of the outage first, and the copy has to be made before the endpoint is restarted or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Keep the records held centrally for the whole window, because the endpoint itself may have been unable to write during the outage and the central copy is what is left of that window."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Take the endpoint off the network while the cause is found, so the load stops reaching it and so an endpoint that is doing the crashing stops doing it. The out of band channel is what the work continues over."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Remove what was planted that keeps the endpoint down. That may be a file that was not there before and makes the service crash each time it starts, a service entry added to eat the host, or an implant taking orders to keep the load up."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Check that the planted item is really gone and has not come back, because a trigger that is only deleted from one place is put back by the thing that planted it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Check that the endpoint is clean and healthy before it is used again, that the limit which was exhausted has been released and that the service answers on its own without help."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Put the endpoint back into service once it is verified, and do it in steps so that a return of the same load is seen at once rather than after the service has failed a second time."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Containers"
+why = "Fix what was reported, which service stopped, when it started and whether it is still down. The record is what every later step is measured against, and an outage of this kind is often first reported by people who cannot use the service rather than by a tool."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Containers"
+why = "The service that is down may be the same path responders use to reach the endpoint. Open a way in that does not depend on the affected service before anything is changed, so the endpoint can still be worked on when it is least healthy."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Containers"
+why = "Settle whether the endpoint itself was exhausted, whether one service was exhausted, whether particular requests were made expensive, or whether the system was crashed by a defect. Each of those leaves a different thing behind and needs a different removal."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Containers"
+why = "Establish what the endpoint runs and at what version, because the service that stopped, the defect that can crash it and the limit that was exhausted are all named by the product and its version."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Containers"
+why = "Keep the records held centrally for the whole window, because the endpoint itself may have been unable to write during the outage and the central copy is what is left of that window."
+basis = "writer"
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "Containers"
+why = "Cut off access to the cloud hosted endpoint while the cause is found, so the load cannot reach it and the state it is in can be examined without anyone adding to it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Containers"
+why = "Remove what was planted that keeps the endpoint down. That may be a file that was not there before and makes the service crash each time it starts, a service entry added to eat the host, or an implant taking orders to keep the load up."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Containers"
+why = "Check that the planted item is really gone and has not come back, because a trigger that is only deleted from one place is put back by the thing that planted it."
+basis = "writer"
+
+[[uses]]
+action = "verify-resource"
+target = "resource"
+platform = "Containers"
+why = "The endpoint is compared with its trusted definition to confirm nothing was altered during the attack, that the exhausted limit is back to its normal value and that the service answers for responders. Checking from outside is left for the point where access is restored."
+basis = "writer"
+
+[[uses]]
+action = "lift-restriction"
+target = "resource"
+platform = "Containers"
+why = "Lift the cut off access once the endpoint is verified, because the restriction was only ever a way of holding the outage still while the cause was found."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "IaaS"
+why = "Fix what was reported, which service stopped, when it started and whether it is still down. The record is what every later step is measured against, and an outage of this kind is often first reported by people who cannot use the service rather than by a tool."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "IaaS"
+why = "The service that is down may be the same path responders use to reach the endpoint. Open a way in that does not depend on the affected service before anything is changed, so the endpoint can still be worked on when it is least healthy."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "IaaS"
+why = "Settle whether the endpoint itself was exhausted, whether one service was exhausted, whether particular requests were made expensive, or whether the system was crashed by a defect. Each of those leaves a different thing behind and needs a different removal."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "IaaS"
+why = "Establish what the endpoint runs and at what version, because the service that stopped, the defect that can crash it and the limit that was exhausted are all named by the product and its version."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "IaaS"
+why = "Keep the records held centrally for the whole window, because the endpoint itself may have been unable to write during the outage and the central copy is what is left of that window."
+basis = "writer"
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "IaaS"
+why = "Cut off access to the cloud hosted endpoint while the cause is found, so the load cannot reach it and the state it is in can be examined without anyone adding to it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "IaaS"
+why = "Remove what was planted that keeps the endpoint down. That may be a file that was not there before and makes the service crash each time it starts, a service entry added to eat the host, or an implant taking orders to keep the load up."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "IaaS"
+why = "Check that the planted item is really gone and has not come back, because a trigger that is only deleted from one place is put back by the thing that planted it."
+basis = "writer"
+
+[[uses]]
+action = "verify-resource"
+target = "resource"
+platform = "IaaS"
+why = "This check confirms that the endpoint, its access policy and its recorded activity match the trusted definition, which shows whether the configuration and the traffic pattern are back to normal. Availability is not covered by that comparison, so a separate test from outside is needed to confirm the service answers."
+basis = "writer"
+
+[[uses]]
+action = "lift-restriction"
+target = "resource"
+platform = "IaaS"
+why = "Lift the cut off access once the endpoint is verified, because the restriction was only ever a way of holding the outage still while the cause was found."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "An endpoint that is still down after the load stopped has been changed in some way, so its running state cannot be assumed to be the state that was approved."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "If the outage was set off by a defect the attacker could reach rather than by load alone, then the way in that set it off is still open."
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:suspected"
+why = "A crash triggered through the service is also a way of reaching it, so anything that service could read may have been read before it stopped answering."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "The endpoint answered every request that arrived at it from any source, with no limit on how much work one source could ask for and no filtering upstream, so a single source could take the whole of what the service had."
+
+[[assess]]
+claim = "The service answered ordinary requests within its agreed time from outside the endpoint after the load stopped."
+
+[[assess]]
+claim = "No single source could take more than its share of what the endpoint has, when the same requests were repeated."
+
+[[assess]]
+claim = "The endpoint came back after a restart and stayed up through a repeat of the requests that brought it down."
+
+[[assess]]
+claim = "The records for the window of the outage are complete, and the part the loaded endpoint could not write is named as a gap."
+
+[[assess]]
+claim = "Nothing was left on the endpoint that was not there before the outage began."

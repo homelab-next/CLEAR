@@ -1,0 +1,312 @@
+author = "qwen4-35b"
+residue = "A key that was not there before in the list of keys an account trusts, an unknown member of a group, a second credential or an application secret, a role the account did not hold before, a device that appears in the list of devices the account trusts, a mailbox delegate right that was not there before, a changed password or sign-in setting, and an account made during the incident. All of these live inside a live account, so each one keeps working after the device is clean until it is named and taken back."
+blind = "A change written straight into a database or into a file leaves no record that it happened, and a change older than the log retention cannot be listed at all. Where a system keeps no record of account changes, the only way to see one is to compare the current state with a list of owners. A credential the attacker set cannot be shown to be gone, only refused. Sessions and tokens taken before the change cannot be recalled from the record. A change made by a legitimate administrator identity from its usual host is hard to tell apart from ordinary work."
+locate = ["T1136", "T1078", "T1556", "T1484", "T1531"]
+
+[[triage]]
+if = "a second credential appears on the account in a cloud service, such as an extra password or an extra application secret"
+then = "T1098.001"
+
+[[triage]]
+if = "a mailbox delegate right that was not there before appears on the account"
+then = "T1098.002"
+
+[[triage]]
+if = "a role that the account did not hold before appears on the account in a cloud service"
+then = "T1098.003"
+
+[[triage]]
+if = "a key that was not there before appears in the list of keys an account trusts over secure shell"
+then = "T1098.004"
+
+[[triage]]
+if = "a device that was not there before appears in the list of devices the account trusts"
+then = "T1098.005"
+
+[[triage]]
+if = "a role that the account did not hold before appears on the account inside a container cluster"
+then = "T1098.006"
+
+[[triage]]
+if = "an unknown member of a group appears on a local or a domain group that the account belongs to"
+then = "T1098.007"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The record is fixed before anything is touched, so the account that was changed, the time of the change and the identity that made it stay on the record while the account is altered and afterwards."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Linux"
+why = "An account change is undone in the system that holds the account, not on the machine it was made from. Naming that system first stops the change being chased on the wrong host and stops the wrong account being touched."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "The identity that made the change may still hold the same rights it used, so a way to administer the device and the account store is checked that does not go through that identity."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Work on an account is visible to the person who changed it, so the steps that give something back are taken over a channel that the change cannot reach or close."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Disabling an account and ending its sessions also affects the people who legitimately use it, so it is checked first who would be left without a way in and what they would need to get back in."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The live account list, the current members of each group and the open sessions exist only in memory. They are gone when the device restarts or when the account is removed, and they are the only proof of what the account looked like."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:account"
+platform = "Linux"
+why = "The changed account is kept as it was found, with the key that was not there before, the unknown member of a group or the second credential, before any of it is taken back."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The records on this device are the only place that shows which identity made the change and from which host, and they are overwritten on their own schedule."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Central records outlive the device and hold the account change and sign-in events for the whole window, including the parts already rotated away on the host."
+basis = "writer"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Taken only once the change is seen working, which is a use of the account from a host or an hour its owner does not use, or a key or a group member that is present and not in the list of owners. Without that sign, disabling takes the account away from a person who did nothing wrong."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "Tokens and sessions taken before the change outlive a disabled account, so they are ended at the same time. The sign is the same one, a use of the account from a host or an hour the owner does not use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The credential the attacker set or read is replaced and the old one is refused. The sign that this is needed is a credential someone else now knows, shown by a use of the account from a host or an hour the owner does not use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "On Linux the change is often a key that was not there before in the list of keys an account trusts over secure shell. That file is kept and then removed once the key is seen to work, which is a use of the account that its owner does not make."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:account"
+platform = "Linux"
+why = "After the change is taken back, the account is checked against the list of owners to show that no key, no group member, no role, no device, no sign-in factor and no delegate right that was not there before was left behind."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into use only once the account it holds matches the list of owners, and the people who were shut out during containment are let back in with a credential of their own."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record is fixed before anything is touched, so the account that was changed, the time of the change and the identity that made it stay on the record while the account is altered and afterwards."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Windows"
+why = "An account change is undone in the system that holds the account, not on the machine it was made from. Naming that system first stops the change being chased on the wrong host and stops the wrong account being touched."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "The identity that made the change may still hold the same rights it used, so a way to administer the device and the account store is checked that does not go through that identity."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Work on an account is visible to the person who changed it, so the steps that give something back are taken over a channel that the change cannot reach or close."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Disabling an account and ending its sessions also affects the people who legitimately use it, so it is checked first who would be left without a way in and what they would need to get back in."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The live account list, the current members of each group and the open sessions exist only in memory. They are gone when the device restarts or when the account is removed, and they are the only proof of what the account looked like."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:account"
+platform = "Windows"
+why = "The changed account is kept as it was found, with the key that was not there before, the unknown member of a group or the second credential, before any of it is taken back."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The records on this device are the only place that shows which identity made the change and from which host, and they are overwritten on their own schedule."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Central records outlive the device and hold the account change and sign-in events for the whole window, including the parts already rotated away on the host."
+basis = "writer"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Taken only once the change is seen working, which is a use of the account from a host or an hour its owner does not use, or a key or a group member that is present and not in the list of owners. Without that sign, disabling takes the account away from a person who did nothing wrong."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "Tokens and sessions taken before the change outlive a disabled account, so they are ended at the same time. The sign is the same one, a use of the account from a host or an hour the owner does not use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The credential the attacker set or read is replaced and the old one is refused. The sign that this is needed is a credential someone else now knows, shown by a use of the account from a host or an hour the owner does not use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-account"
+target = "persistence:account"
+platform = "Windows"
+why = "On Windows an account made during the incident, or one that now holds a credential its owner does not know, is removed once the change is seen working, and the unknown member of a group goes with it. The sign is a use of the account from a host or an hour the owner does not use."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:account"
+platform = "Windows"
+why = "After the change is taken back, the account is checked against the list of owners to show that no key, no group member, no role, no device, no sign-in factor and no delegate right that was not there before was left behind."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back into use only once the account it holds matches the list of owners, and the people who were shut out during containment are let back in with a credential of their own."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "user"
+given = "standing:observed"
+why = "A change to an account's credentials, group members or sign-in settings is a change to configuration, so the account no longer matches the list of owners it was issued against until it is checked."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "If the change was a credential set by someone else, or a key that was not there before, that credential is in the hands of the person who set it and must be treated as exposed."
+
+[[implies]]
+finding = "persistence-present"
+about = "user"
+given = "standing:suspected"
+why = "Where the change cannot be tied to a failed attempt, the key, the group member, the role or the factor that was not there before is taken as still working until it is named and taken back."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Low-privileged accounts could change other accounts, put an unknown member of a group in place, or alter sign-in settings, which was the route the access was kept through."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Files that hold authentication and authorization settings were writable by ordinary accounts, so a sign-in key or a group list could be edited in place without a change being recorded."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "A privileged account was used for day-to-day work on an unprivileged system, so its credential was reachable where it should never have been and could be used to change accounts."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "A critical server accepted unnecessary protocols and services, which gave a route to it from which accounts could be changed."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "Ordinary hosts could reach the account store and the critical systems directly, so a change could be made from anywhere on the network."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "A single credential was the whole barrier to an account, so a changed or stolen credential was enough to hold access."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "An abusable sign-in or authorization mechanism was still present on the system and could be used to keep access after the first credential was taken away."
+
+[[assess]]
+claim = "The account holds only the credential it was issued, and the credential that was in use before the change is refused."
+
+[[assess]]
+claim = "The members of every group the account belongs to match the list of owners, with no name that was not there before during the window of the incident."
+
+[[assess]]
+claim = "No key, role, device, sign-in factor, delegate right or second credential is present on the account that is not in the list of owners."
+
+[[assess]]
+claim = "The change is traced to an identity and a host that the list of owners covers, and that host is back under control."
+
+[[assess]]
+claim = "Central records hold the account change and sign-in events for the whole window, so the time of the change and the identity that made it are known."
+
+[[assess]]
+claim = "No second account elsewhere in the environment carries the same change."

@@ -1,0 +1,154 @@
+author = "qwen4-35b"
+residue = "A shared library file placed on disk, often under a name copied from a real system library, plus a loader setting that names it. The setting can sit in a preload list file, in a service definition, in a shell start-up file, in a wrapper script or in the environment of a running daemon. The library also stays mapped in the memory of every process that started while it was in place, including a login daemon and its children. Removing the file does not unload it from those processes."
+blind = "A variable set only inside one process environment leaves no record on disk and may not appear in execution records. Statically linked and set-user-ID programs ignore most loader variables, so their behaviour cannot be checked from the host. Protected programs on some platforms strip loader variables from their environment. A library loaded this way can hide its own file and its own entry from tools running on the machine, so a clean reading is not proof. Memory of running processes keeps the code until they restart, and the file may already have been deleted after loading."
+locate = ["T1014", "T1546.004", "T1543.002", "T1574.004", "T1556.003", "T1564"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The loader setting was seen, so the incident is opened with the host, the account and the time of the first sign-in after the change written down. Later steps are measured against this record."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Commands run on this host pass through a loader the attacker controls, so their output cannot be trusted. Talk over a channel that does not use the host's own libraries."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Before any work starts, confirm a way to administer the host that does not load libraries from the affected machine, so the responder is not working through a hooked loader."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The injected code lives in the memory of running processes and in the environment of live sessions. Take that state first, because it is lost at the next restart and cannot be recovered afterwards."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The host may hide its own file and its own entries from tools on the machine, so its records are copied out while they still exist and before anything is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The library that was loaded, and any loader setting file that names it, are kept as they were found, with their ownership and times, before containment touches them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "A library loaded into a login daemon can hide itself from the host, so a copy of the disk taken from outside is the only durable record of what was really there."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Applied when the hijack is real, which is shown by a library file that was not there before or by code running under a legitimate process name. It stops the injected code reaching other hosts."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "The loader setting that points at the planted library is taken out, so no program started afterwards is handed the attacker's code. This does not wait for an answer, because the setting is unwanted either way."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "The planted library itself is taken off the disk once its copy is held, so it cannot be loaded again by a later program or by a setting that was missed."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Check from outside the host that no loader setting naming the planted library remains, including ones written after the first removal."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Check that the library file is gone and that no copy under a similar name was left behind under a writable directory."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "After removal, confirm the host behaves as it should, that programs load the real system libraries and that no process still runs code the package records do not account for."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "A library loaded into a login or remote access daemon sees every sign-in that passes through it. Applied when the harm is real, shown by code running under a legitimate process, every account that signed in on the host after the change is treated as exposed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "The host is put back on the network once the planted library and the loader setting are gone and the host has been checked. Service resumes without leaving the measure in place, and the record shows the hijack path was cleared before normal traffic returned."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The host is returned to service after verification, with monitoring in place for a return of the planted library or loader setting."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A loader setting that names a library the attacker wrote keeps handing that code to every program started afterwards, which is persistence on the host even while no payload has run yet."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "If the setting was placed on a login or remote access daemon, every sign-in that passed through it was seen by the attacker's code, so those accounts are treated as exposed until proven otherwise."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "Loader variables were honoured for protected binaries, so a writable setting could hand code to a privileged program."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Nothing on the host decided which shared libraries a program was allowed to load, so a library written by the attacker was loaded ahead of the real system one and ran inside a trusted process."
+
+[[assess]]
+claim = "No loader setting on the host names a library that is not part of an installed package, and no process runs code that the package records do not account for."
+
+[[assess]]
+claim = "Every account that signed in on the host after the loader setting was placed has had its credential changed and its old sessions ended."
+
+[[assess]]
+claim = "The estate was searched for the same loader setting and for libraries written outside a package, and any further host found with one was handled the same way."

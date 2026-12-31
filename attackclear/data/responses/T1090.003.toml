@@ -1,0 +1,238 @@
+author = "qwen4-35b"
+residue = "A relay client and the entry that starts it, node lists and key material that were not there before, certificates the device was made to trust, addresses allowed out at the edge, custom code planted on a router to pass traffic between nodes, and the account that ran it with the sessions it still held."
+blind = "Only the last hop is visible from inside, so the hops before it cannot be listed or proved gone. Private bridges, unpublished relays and pluggable transports look like ordinary TLS. Address lists age quickly. An overlay built into a program leaves no tunnel interface. A chain of ordinary rented servers cannot be told from one proxy."
+locate = ["T1090.002", "T1090.001", "T1572", "T1573", "T1048", "T1133", "T1095", "T1571", "T1105"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The record is opened against the device that was seen relaying, so every later step is attached to one incident and the chain of hops stays traceable."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The live connection table, the process memory and the key material the relay held are lost when the device is powered off or the process ends, so they are taken first."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device's own logs show when it dialled out and to which address, and they can be overwritten or cleared, so copying them with hashes now keeps one view of the last hop that central network and egress logs also hold."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Egress and edge logs held centrally show which addresses were reached and from where, and they outlive the device."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Refusing the last-hop addresses and names at the edge and in name resolution stops traffic on the path already identified. It does not stop the relay on the device from reaching other proxies, so cutting the device off is a separate cut."
+basis = "mitigation:M1037"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut from the network so it can no longer relay, and the chain loses its exit while the evidence is taken."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "The relay client, its node lists and the key material that were not there before are kept as they were found, because they are the only proof of how the chain was built."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "The entry that brings the relay back at start is taken out, otherwise the chain reappears as soon as the device is back on the network."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "On Linux the relay is usually kept alive by a service unit, and that unit is removed so the process cannot be restarted by the system."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "What was planted is taken off the device, which is the only step that ends the relay rather than hiding it."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "The device is checked again to show the planted item and its start entry are gone, because a relay that comes back is a relay that was never removed."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked to show it is clean before it is put back, because a relay still running would rebuild the chain from a new exit."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Isolation is lifted only after the check, so the device is not put back into a position where it can relay again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into normal use once the relay and its start entry are gone, and the incident is closed against it with the gaps in the records noted."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record is opened against the device that was seen relaying, so every later step is attached to one incident and the chain of hops stays traceable."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The live connection table, the process memory and the key material the relay held are lost when the device is powered off or the process ends, so they are taken first."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device's own logs hold the times it dialled out and to which address. Copying them off with hashes and stopping rollover keeps that record intact even if the device is wiped or its logs turn over."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Egress and edge logs held centrally show which addresses were reached and from where, and they outlive the device."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The last-hop addresses and names seen are refused at the edge and in name resolution, which stops traffic on those known hops while the device is dealt with. Other hops can still be used, so this narrows the relay rather than ending it."
+basis = "mitigation:M1037"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is cut from the network so it can no longer relay, and the chain loses its exit while the evidence is taken."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "The relay client, its node lists and the key material that were not there before are kept as they were found, because they are the only proof of how the chain was built."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "The entry that brings the relay back at start is taken out, otherwise the chain reappears as soon as the device is back on the network."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "On Windows the relay is often brought back by a scheduled task, and that task is removed so the process cannot be restarted on a timer."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "What was planted is taken off the device, which is the only step that ends the relay rather than hiding it."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "The device is checked again to show the planted item and its start entry are gone, because a relay that comes back is a relay that was never removed."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked to show it is clean before it is put back, because a relay still running would rebuild the chain from a new exit."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Isolation is lifted only after the device has been checked and the relay removed, so it returns to use without still relaying. This shows the device is back in service while the multi-hop path it carried is gone."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back into normal use once the relay and its start entry are gone, and the incident is closed against it with the gaps in the records noted."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A device that passes traffic through a chain is already under the attacker's control, so the device is taken as compromised and not merely as a witness."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A relay that keeps dialling out has a way to start again, so something on the device restarts it and that something must be found."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "The account that ran the relay was reachable by the attacker, so its credential is taken as exposed until it is changed."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Egress was open to any address, so a relay could reach a first hop and the chain could be rebuilt from inside the network. Allow and block lists at the edge would have refused the known anonymity infrastructure and the last-hop addresses before they were used."
+
+[[assess]]
+claim = "No process on the device is seen opening connections to two relay addresses in a row."
+
+[[assess]]
+claim = "The addresses refused at the edge are still refused and no replacement first hop has appeared in egress logs."
+
+[[assess]]
+claim = "The relay client, the entry that started it and the key material are gone, and the device has been back in service without relaying."
+
+[[assess]]
+claim = "A search across the environment finds no second device passing traffic through an anonymity or mesh overlay."

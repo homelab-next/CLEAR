@@ -1,0 +1,163 @@
+author = "qwen4-35b"
+residue = "A timer unit and the service unit of the same name, left in a privileged unit directory or in a user level directory under the account the intruder used, together with the script or binary the timer starts. A transient timer leaves no file at all, only a running unit, its journal records and whatever the payload dropped on the host."
+blind = "A transient timer is gone at stop or reboot, so its creation time and its author cannot be listed afterwards unless the journal was kept. A legitimate timer whose script or binary was replaced shows no unit change, and units inside a container or a chroot are not listed by the host manager."
+locate = ["T1543.002", "T1053.003", "T1059.004", "T1021.004", "T1036.004", "T1070.004"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is one timer unit on one Linux host. The record is confirmed so the host, the account behind the change and the time window are fixed before anything on the host is touched."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Unit layout and manager behaviour differ between releases. Knowing the release and the manager version tells the responder which directories hold privileged and user level units and what a transient unit looks like in the records."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "A timer can be armed from a remote shell, so the path the intruder used may still be watched. A clean path is checked first so the change is not repeated over a session the intruder can see."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band channel is opened so the host can still be directed after the network path used to plant the timer is cut."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "A transient timer leaves no file and disappears at stop or reboot. The live unit list, the processes it started and the journal entries around its first run are captured before anything is removed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The journal on this host holds the creation, the first run and the exit of the unit. It is preserved before removal so the author and the time of the change survive."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Centrally held logs carry the remote session that delivered the change and the same unit on other hosts. They are preserved now because local retention on the host is short."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Linux"
+why = "The timer unit and the service unit of the same name are kept as found, with their timestamps and ownership. The paired service unit is what actually runs, so both definitions are needed to explain what executed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The schedule will fire again and may pull the payload again from the network. The host is held off the network until the units and the payload are removed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "The timer unit is stopped and removed so the schedule no longer fires. Both the privileged copy and any user level copy under the account the intruder used are taken."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "The service unit of the same name is removed with the timer. Leaving it behind lets the same schedule be re-armed by another unit or by a manual start."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "The script or binary the timer started is removed after it is preserved. It is the payload the schedule was built to run and it may have further copies elsewhere on the host."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "The check confirms no timer unit of the planted name remains in a privileged or a user level directory. It also confirms no transient unit of that name is still running."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The account whose session planted the timer, and the root account if it was used, are treated as exposed. Its credential is changed and its old sessions are ended."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The host is checked for the residue this technique leaves and for the sibling techniques it points to. The check covers other scheduling entries, the service units and the shell history of the account that made the change."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The host goes back into use once the units are gone and the check passes, with the hardening agreed for it in place. It is watched around the time the removed timer would have fired, which shows whether anything still tries to start that work."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A timer unit that no package owns means code on this host is set to run again without anyone logging in, so persistence is present on the device."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "The schedule was armed by someone who already held a session on the host, so the device is taken as compromised rather than merely misconfigured."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "A timer planted under a user account or started over a remote shell shows the credential behind that session is in the intruder's hands."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Ordinary accounts could reach the service manager and arm a unit, so any account that fell over could schedule code to run again. Limiting who may use it closes the door the timer was planted through."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Unit files in the privileged and user level directories were readable and writable by accounts with no need to manage services. A planted timer could be written there and read back by whoever ran it."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Root access was shared or unaccounted and nothing stopped a user from writing a timer unit into a privileged directory. Root level persistence could be planted with no named owner."
+
+[[assess]]
+claim = "Every timer unit on the host is owned by a package or by a named owner, and each one has a paired service unit whose content was reviewed."
+
+[[assess]]
+claim = "The journal kept for this host names the account and the time that wrote the planted timer."
+
+[[assess]]
+claim = "No other Linux host in the estate carries a timer unit that no package owns."
+
+[[assess]]
+claim = "The credential of the account that planted the timer was changed and its old sessions were ended."
+
+[[assess]]
+claim = "Write access to the unit directories now belongs only to the accounts that manage services."

@@ -1,0 +1,324 @@
+author = "qwen4-35b"
+residue = "A service set so it does not start, a component loaded to change how a tool behaves, a task or start entry that keeps a tool from working, entries added to its settings, a rewritten log or forwarding setting, and a copied tool brought in to make the change. Each is a thing on the device or in its settings that a responder can name, preserve, remove and check absent. The records the tool never wrote are not residue and cannot be listed afterwards."
+blind = "The window in which the tool was not sending records cannot be reconstructed. Nothing on the device proves that no activity happened while it was not reporting, and a tool that is not reporting cannot say so itself. Settings changed and then put back leave no trace, and neither does a change made only in memory. Central records may hold the gap but not its contents, so a clean check afterwards is not proof the tool was never tampered with."
+locate = ["T1686", "T1687", "T1688", "T1689", "T1690", "T1112"]
+
+[[triage]]
+if = "The finding is a Windows event log setting that was changed, redirected or its delivery broken, and the logs themselves are still present."
+then = "T1685.001"
+
+[[triage]]
+if = "The finding is that Windows event logs on the device were emptied, and the emptying is newer than the last known good record."
+then = "T1685.005"
+
+[[triage]]
+if = "The finding is that the audit facility on a Linux or macOS device was set so it does not run, its rules emptied or its records turned away."
+then = "T1685.004"
+
+[[triage]]
+if = "The finding is that system logs on a Linux or macOS device were emptied or their rotation was altered to discard them."
+then = "T1685.006"
+
+[[triage]]
+if = "The finding is that logging of a cloud account or service was set so it does not run, its retention shortened or its delivery redirected."
+then = "T1685.002"
+
+[[triage]]
+if = "The finding is that a protection tool still appears healthy while its display was altered to hide what it sees."
+then = "T1685.003"
+
+[[triage]]
+if = "The finding is that automated or self-defending protection was degraded rather than any single tool."
+then = "T1685.007"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the incident record on the device where a protection tool was found altered or not sending records. The record carries the first sign of tampering and the time it was seen, which is the anchor for every later check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Settle which form of tampering was used, because the residue differs. A service set so it does not start, an emptied record set, a rewritten setting and an altered tool display are each removed and restored in a different way."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The device may already be unable to report what it sees, so coordination moves off the paths the intruder can see or break. Agree in advance which sign from the device still counts as trustworthy."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and at which version of each protection component. A component left unpatched or held at an old build explains how the tampering was possible and whether updates were blocked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take the running state before anything is changed. The state of protection services, the drivers loaded just before the tool ceased reporting, and the settings in current use exist only in memory and are lost on restart."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve what this device still holds, including the records of the protection tool itself and of the changes made to it. These carry the moment the tool ceased reporting and the account that did it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "Take a durable image before the tool is restarted or its settings put back. A tampered component, a copied tool and the altered settings are otherwise overwritten by the repair itself."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off while its protection is not working, since nothing on it can warn of what follows. Do this only where the tampering is confirmed to have taken effect, shown by a protection service found not running or a record set found emptied rather than merely an attempt."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep a copy of the altered setting file and of any tool brought in to do the tampering, with the times and permissions as found. The difference between the copy and a known good one is the evidence of what was changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted to keep a tool from working, such as a start entry, a scheduled task or a loaded component that was not there before. Removing it is what lets the repair hold."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Check that the entry, task or component used to keep a tool from working is really gone and does not come back after a restart. A second appearance means another change was made that has not been found."
+basis = "writer"
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "Linux"
+why = "Put the protection settings back from a known good copy taken before the tampering, and start the service that was set so it does not start. Choose the oldest copy that predates the first sign of change so the restored settings are not the altered ones."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean, meaning the protection tool runs, reports to its console, holds no setting that was not approved, and its records are being written again. A tool that is running but silent is not clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service once the tool is confirmed working and the residue is gone, and lift the isolation at the same time. Keeping it cut off after the repair hides whether the tool recovers on its own."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Watch the returned device for a repeat, since a tool that was altered once is altered again. A second gap in its reporting means the change was never fully removed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the incident record on the device where a protection tool was found altered or not sending records. The record carries the first sign of tampering and the time it was seen, which is the anchor for every later check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Settle which form of tampering was used, because the residue differs. A service set so it does not start, an emptied record set, a rewritten setting and an altered tool display are each removed and restored in a different way."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The device may already be unable to report what it sees, so coordination moves off the paths the intruder can see or break. Agree in advance which sign from the device still counts as trustworthy."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and at which version of each protection component. A component left unpatched or held at an old build explains how the tampering was possible and whether updates were blocked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take the running state before anything is changed, because the service and driver state and the live connections exist only in memory and are gone once the machine stops. The settings in use are stored on disk and stay there, so what the capture shows is what was running and connected at the moment the tool ceased reporting."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve what this device still holds, including the records of the protection tool itself and of the changes made to it. These carry the moment the tool ceased reporting and the account that did it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Take a durable image before the tool is restarted or its settings put back. A tampered component, a copied tool and the altered settings are otherwise overwritten by the repair itself."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off while its protection is not working, since nothing on it can warn of what follows. Do this only where the tampering is confirmed to have taken effect, shown by a protection service found not running or a record set found emptied rather than merely an attempt."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep a copy of the altered setting file and of any tool brought in to do the tampering, with the times and permissions as found. The difference between the copy and a known good one is the evidence of what was changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted to keep a tool from working, such as a start entry, a scheduled task or a loaded component that was not there before. Removing it is what lets the repair hold."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that the entry, task or component used to keep a tool from working is really gone and does not come back after a restart. A second appearance means another change was made that has not been found."
+basis = "writer"
+
+[[uses]]
+action = "restore-data"
+target = "dataset"
+platform = "Windows"
+why = "Choose the newest copy that still predates the first sign of change, because an older copy can miss settings and updates approved after it was taken. Restoring it to a cleaned or rebuilt place and comparing it with the approved settings shows what was altered, so the tampered settings are not put back into use."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean, meaning the protection tool runs, reports to its console, holds no setting that was not approved, and its records are being written again. A tool that is running but silent is not clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service once the tool is confirmed working and the residue is gone, and lift the isolation at the same time. Keeping it cut off after the repair hides whether the tool recovers on its own."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Watch the returned device for a repeat, since a tool that was altered once is altered again. A second gap in its reporting means the change was never fully removed."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "A protection tool was found altered or not sending records, so the configuration of that device no longer matches what is approved for it."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "Altering or rewriting a protection tool is work only someone with control of the device could do, so treat the device as held until the change is explained by an approved change."
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:suspected"
+why = "Where the tampering opened a window in which nothing was recorded, assume activity inside that window cannot be ruled out and treat the device as read."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Ordinary accounts could change how a protection service runs, so any session that reached the device could make it stop reporting. Permissions on those services were left wider than the few accounts that need them."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Settings files and directories of a protection tool were writable by accounts that do not need to change them, so entries added to its settings could be rewritten in place."
+
+[[harden]]
+mitigation = "M1024"
+weakness = "On Windows the keys that start and control a protection service were writable, so its start type could be changed without touching a protected file."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Unapproved programs could run on the device, including tools brought in to change how a protection component behaves. Nothing restricted what could be executed there."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Old and duplicate copies of protection components were left installed, and one of them was the version that could be altered or downgraded without alarm."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody checked that every expected device was still checking in, so a tool that was not reporting looked the same as an idle one, and entries added to its settings went unnoticed."
+
+[[harden]]
+mitigation = "M1054"
+weakness = "Log forwarding was started once and never re-checked, so once it was broken the device stayed silent for days and the gap was found only at review."
+
+[[assess]]
+claim = "The time at which the protection tool ceased reporting is known, and the central records bound the window in which the device was not sending records."
+
+[[assess]]
+claim = "Every protection component expected on the device is running, at an approved version, and reports to its console."
+
+[[assess]]
+claim = "No setting on the device differs from the approved copy taken before the tampering."
+
+[[assess]]
+claim = "The account and the session that made the change are identified, and its credential has been changed."
+
+[[assess]]
+claim = "The permissions on protection services, their settings and their control keys are limited to the accounts that need them."
+
+[[assess]]
+claim = "A check that every expected device is still checking in would have shown this silence, and that check now runs on a schedule."

@@ -1,0 +1,163 @@
+author = "qwen4-35b"
+residue = "A binary standing in place of a vendor service binary, the payload it ran, and the loose rights on that binary or on the folder holding it that allowed the swap. Also any extra service or start entry pointing at the planted file, anything left behind to put the file back, and the credentials the payload could read while it ran with the service rights. Times on the planted file can be forged, so they are not proof that it was removed."
+blind = "The service configuration never changes, so there is no service creation or registry event to compare against. Without file write records the only traces are the new file and its times, and times can be forged. An attacker can put the vendor binary back after the swap, leaving nothing to verify. What the payload read while it ran under the service rights cannot be listed afterwards, and code already started cannot be recalled."
+locate = ["T1574.011", "T1574.009", "T1574.005", "T1543.003", "T1569.002", "T1070.006"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Put the incident on the record before anything is changed, naming the device, the service whose binary was replaced and the account that could write to it. Everything that follows is then tied to one entry."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Give responders a way to talk that does not run through this device, because its services may now start the attacker's code and anything typed on it can be seen."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Find a way in to the device that the attacker has not touched, since whoever can write the service binary may also be watching for responder logins and may tamper with what they run."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Check that responders will not be locked out before any attacker-visible change, because the account that could write the service binary may be the one that gets disabled or cut off."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version, because which service binaries are genuine and which rights they carry differs between builds and between products."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take the running state first, because once the service is stopped or the device is rebuilt the process that ran the planted binary is gone, and it shows what the swap achieved and under which account."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep this device's logs before anything changes, because the file write records that show who replaced the binary are the only proof of how it happened and they age out first."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Keep the planted binary and the way the service is defined to start it, because that pairing is what gave the attacker code running with the service rights and it must survive for later comparison."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep a copy of the file that stands in place of the vendor binary and of the vendor binary it replaced, so the difference can be shown and the service can be put back exactly as it was."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off once the swap is known to have run, shown by a service process running a binary that is not the vendor one or by code appearing under service rights that no administrator started. The isolation is lifted again after the binary is removed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Make the planted binary unusable while keeping it, so the service cannot start it again and the copy stays for comparison. Do this only where the swap is known to have run, shown by a service process running a binary that is not the vendor one."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "The planted binary is taken away after a copy is kept, so the service can no longer start the attacker's file, and a search by hash shows whether other copies were left behind. The vendor file has to be put back separately before the service runs correctly again."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Check that the planted binary is gone from the service folder and that the service now starts the vendor binary, shown by the process that runs after the change."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the whole device is clean, because a swap of one service binary usually means the account that did it also left other things behind on the same machine."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Lift the isolation once the planted binary is gone and the service starts the vendor one, so the device is not left cut off with no reason for it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service after the genuine binary is back and the checks pass, naming who watches it next and for how long."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Code ran with the service rights, so the device is treated as held until it has been checked clean."
+
+[[implies]]
+finding = "credential-exposed"
+about = "device"
+given = "standing:observed"
+why = "Whatever the service could read, including credentials it holds, was readable by whoever replaced the binary and ran it under those rights."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "A service binary that a user level account can overwrite will be overwritten again, so the device may hold a start point that is still open until the rights are fixed."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "A standard user could write to the folder or the file a service starts from, so replacing the binary needed no administrator rights and the replacement ran with the service rights."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nothing was looking for service binaries that a low privileged account can write, so the loose rights stayed in place and the swap was found only after code had already run."
+
+[[harden]]
+mitigation = "M1052"
+weakness = "No UAC setting was in place on this device to refuse privilege changes automatically, so the control MITRE lists for this technique had no effect. The gap was found only after a service binary had already been replaced."
+
+[[assess]]
+claim = "A test write by a standard account to the service binary and to the folder holding it now fails on this device."
+
+[[assess]]
+claim = "Every service on the device was checked and each one starts a binary in a folder that only administrators can write."
+
+[[assess]]
+claim = "The planted binary is gone and the service starts the vendor binary again, shown by the process that runs after the change."
+
+[[assess]]
+claim = "The same weak rights were looked for on other devices and either none were found or each one found has been fixed."
+
+[[assess]]
+claim = "The file write records that show the swap were kept, and any gap in them is explained."

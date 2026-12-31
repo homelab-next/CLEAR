@@ -1,0 +1,261 @@
+author = "qwen4-35b"
+residue = "The implant process or file on the device that generates the DNS queries. Any persistence entry such as a service, scheduled task, or autostart entry that restarts the implant. The attacker controlled domain name or address that was contacted. Resolver and proxy logs showing the queried names. Network rules that allowed the traffic to pass."
+blind = "Encrypted DNS hides the queried names from resolver logs. Forwarders and proxies mask the originating host behind their own address. Slow low volume channels blend into normal DNS rates and may not trigger alerts. Host query events may not exist on all platforms. Data embedded in DNS packets that already left the network cannot be recovered. Domains produced by generation algorithms cannot be fully listed after the fact."
+locate = ["T1048.003", "T1568.002", "T1572", "T1090.004", "T1132.001", "T1041"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The technique was observed on this device. The incident record is confirmed so that all further steps are tracked against a known incident."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Knowing what the device runs and its version helps identify which logs are available and which persistence mechanisms are possible on this platform."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Establishing what the device is and whether it is connected shows the path the DNS traffic took and whether the device can still reach the network."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "DNS cache entries, active network connections, and running processes holding DNS queries are lost when the device restarts or is isolated. They are captured before containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Device logs including DNS resolver logs and network connection logs are preserved before they are overwritten or lost during containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Centrally held logs such as resolver server logs and firewall logs that show the DNS traffic are preserved before they age out or are overwritten."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "The implant process or file making the DNS queries is preserved as durable evidence before it is removed during containment."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is confirmed to be sending DNS queries to a known malicious destination. Isolation stops the command and control channel while evidence is preserved."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Active DNS queries to a known malicious destination are confirmed from this device. The attacker address or domain name is blocked at the network level to stop further communication."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "The implant making the DNS queries is confirmed present and active on this device. It is removed to end the command and control channel."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "An automatic start entry that restarts the implant after removal is confirmed present. It is removed to prevent the implant from restarting on the device."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "A scheduled task that restarts the implant is confirmed present. It is removed to prevent the implant from restarting on a schedule."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "A service that runs the implant is confirmed present. It is removed to prevent the implant from restarting as a service."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "After removal the device is checked to confirm the implant and its persistence entries are gone and no further DNS queries to the malicious destination are seen."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device is confirmed clean and is returned to normal network access so the user can resume work."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is monitored after return to service for any recurrence of DNS queries to unknown or malicious destinations."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The technique was observed on this device. The incident record is confirmed so that all further steps are tracked against a known incident."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Knowing what the device runs and its version helps identify which logs are available and which persistence mechanisms are possible on this platform."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Establishing what the device is and whether it is connected shows the path the DNS traffic took and whether the device can still reach the network."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "DNS cache entries, active network connections, and running processes holding DNS queries are lost when the device restarts or is isolated. They are captured before containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Device logs including DNS resolver logs and network connection logs are preserved before they are overwritten or lost during containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Centrally held logs such as resolver server logs and firewall logs that show the DNS traffic are preserved before they age out or are overwritten."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "The implant process or file making the DNS queries is preserved as durable evidence before it is removed during containment."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is confirmed to be sending DNS queries to a known malicious destination. Isolation stops the command and control channel while evidence is preserved."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Active DNS queries to a known malicious destination are confirmed from this device. The attacker address or domain name is blocked at the network level to stop further communication."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "The implant making the DNS queries is confirmed present and active on this device. It is removed to end the command and control channel."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "An automatic start entry that restarts the implant after removal is confirmed present. It is removed to prevent the implant from restarting on the device."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "A scheduled task that restarts the implant is confirmed present. It is removed to prevent the implant from restarting on a schedule."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "A service that runs the implant is confirmed present. It is removed to prevent the implant from restarting as a service."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "After removal the device is checked to confirm the implant and its persistence entries are gone and no further DNS queries to the malicious destination are seen."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device is confirmed clean and is returned to normal network access so the user can resume work."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The device is monitored after return to service for any recurrence of DNS queries to unknown or malicious destinations."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "DNS queries to a malicious destination from this device confirm the device is under attacker control."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "An implant making DNS queries usually installs a persistence mechanism to survive restarts."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "DNS traffic to known malicious destinations was not detected or blocked at the network level, allowing the command and control channel to operate undetected."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "DNS requests to unknown or untrusted domains were allowed without filtering, giving the attacker a channel that blended with normal DNS traffic."
+
+[[assess]]
+claim = "No DNS queries from this device to the known malicious destination are seen after containment."
+
+[[assess]]
+claim = "The implant process and all its persistence entries are confirmed removed from the device."
+
+[[assess]]
+claim = "Network level blocking of the attacker domain or address is in place and verified."

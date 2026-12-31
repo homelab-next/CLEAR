@@ -1,0 +1,318 @@
+author = "qwen4-35b"
+residue = "The account itself, the credential that was used, and the items placed on it during the incident, such as a second sign-in method, a new token, an application consent, a mail rule, a changed group membership, or a second account made in the same name. Also the copies of the credential that were taken out, the devices and services the account was used from, and any appliance still holding the credential it shipped with."
+blind = "A credential that was already copied cannot be recalled, only made stale. Sessions and tokens issued before they were ended may still be accepted by services that do not check again. A thief using the owner's own device, place and hours looks like the owner and cannot be told apart afterwards. Systems that send no sign-in records show nothing at all. Nothing can prove that no second account was used."
+locate = ["T1110", "T1021", "T1133", "T1098", "T1550"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The record is fixed before anything is changed, so that the sign-in that was seen is tied to one account, one device and one time. Every later step is written against that record, and a sign-in that was only an attempt is marked as such."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "The account is traced to the identity system that holds it, because how it is disabled, how its credential is changed and how its sessions are ended depends on where it lives. An account that exists in more than one place is followed in each of them."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band channel is opened so that the owner of the account and the people on shift can be reached without using that account, the network it sits on, or any messaging the attacker can read."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Before an account is disabled or a credential is changed, it is checked that responders, service accounts and people on shift can still sign in. This keeps containment from locking out the people who have to keep working."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Live sign-in state is taken first, because open sessions, live connections and credentials held in memory are gone as soon as the account is changed or the device is restarted."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device's own records are kept before the account is touched, so that what containment changed can still be lined up against what happened before it. A gap in the records is itself worth keeping as evidence."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:account"
+platform = "Linux"
+why = "The account as it was found is kept whole, with its group memberships, its sign-in methods, its keys and its tokens, before anything is removed. This is what later shows what the attacker had placed."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "Sessions and tokens are ended once the sign-in is shown to belong to someone else, because a token already issued keeps working after the credential is changed. The sign of harm is a sign-in from a device, place or hour the owner does not use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The credential is changed once the abuse is confirmed, so that the password, key or token the attacker holds stops working. The owner sets the new one through the clean path and it has never been used before."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "The account is disabled while the sign-in is still unexplained, because that stops further use at once. The sign of harm is a successful sign-in the owner denies, or a lockout the owner did not cause."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut from the network once the account is shown to have been used from it, because that stops further use from that place while the responder still holds a channel. The sign is sign-ins that came out of this device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-factor"
+target = "persistence:mfa-device"
+platform = "Linux"
+why = "A second sign-in method placed during the intrusion is removed, because it can be used after the credential is changed. The sign of harm is a method the owner does not recognise."
+basis = "writer"
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Linux"
+why = "Keys and tokens that were stolen or planted are disabled, because they can be used without a password and keep working after the password is changed. The sign of harm is a key or token that was not issued to the owner."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "The old credential is tried from a place the account is not allowed to come from, and the refusal is written down. The change is then known to have taken effect rather than assumed."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Linux"
+why = "It is checked that the second sign-in method, the new token, the application consent and any second account are gone, and that group memberships are as they were before. Anything still present is worked on before the device goes back."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into service once the account is contained, the records are kept and the owner has signed in through the clean path with a new credential. The cut is lifted at the same moment and the return is written into the record."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record is fixed before anything is changed, so that the sign-in that was seen is tied to one account, one device and one time. Every later step is written against that record, and a sign-in that was only an attempt is marked as such."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "The account is traced to the identity system that holds it, because how it is disabled, how its credential is changed and how its sessions are ended depends on where it lives. An account that exists in more than one place is followed in each of them."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "An out-of-band channel is opened so that the owner of the account and the people on shift can be reached without using that account, the network it sits on, or any messaging the attacker can read."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Before an account is disabled or a credential is changed, it is checked that responders, service accounts and people on shift can still sign in. This keeps containment from locking out the people who have to keep working."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Live sign-in state is taken first, because open sessions, live connections and credentials held in memory are gone as soon as the account is changed or the device is restarted."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device's own records are kept before the account is touched, so that what containment changed can still be lined up against what happened before it. A gap in the records is itself worth keeping as evidence."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:account"
+platform = "Windows"
+why = "The account as it was found is kept whole, with its group memberships, its sign-in methods, its keys and its tokens, before anything is removed. This is what later shows what the attacker had placed."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "Sessions and tokens are ended once the sign-in is shown to belong to someone else, because a token already issued keeps working after the credential is changed. The sign of harm is a sign-in from a device, place or hour the owner does not use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The credential is changed once the abuse is confirmed, so that the password, key or token the attacker holds stops working. The owner sets the new one through the clean path and it has never been used before."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "The account is disabled while the sign-in is still unexplained, because that stops further use at once. The sign of harm is a successful sign-in the owner denies, or a lockout the owner did not cause."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is cut from the network once the account is shown to have been used from it, because that stops further use from that place while the responder still holds a channel. The sign is sign-ins that came out of this device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-factor"
+target = "persistence:mfa-device"
+platform = "Windows"
+why = "A second sign-in method placed during the intrusion is removed, because it can be used after the credential is changed. The sign of harm is a method the owner does not recognise."
+basis = "writer"
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Windows"
+why = "Keys and tokens that were stolen or planted are disabled, because they can be used without a password and keep working after the password is changed. The sign of harm is a key or token that was not issued to the owner."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "The old credential is tried from a place the account is not allowed to come from, and the refusal is written down. The change is then known to have taken effect rather than assumed."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "It is checked that the second sign-in method, the new token, the application consent and any second account are gone, and that group memberships are as they were before. Anything still present is worked on before the device goes back."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back into service once the account is contained, the records are kept and the owner has signed in through the clean path with a new credential. The cut is lifted at the same moment and the return is written into the record."
+basis = "writer"
+
+[[triage]]
+if = "The sign-in used an account that ships with the device or service and whose credential was never changed after it was put in place."
+then = "T1078.001"
+
+[[triage]]
+if = "The account is a directory account and the sign-in crossed between machines or reached privileges beyond the machine it started on."
+then = "T1078.002"
+
+[[triage]]
+if = "The account exists only on the one machine, such as a local administrator set up during installation, and the sign-in stayed on that machine."
+then = "T1078.003"
+
+[[triage]]
+if = "The account lives in an online service or cloud plane and the sign-in came through a web form, an application token or a shared tenant."
+then = "T1078.004"
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A sign-in made with a real account's credential means that credential was used by someone who should not hold it, whether or not the sign-in was refused."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "If the sign-in came from a device the owner does not use, that device is taken as held until it is checked, and it is not trusted as a clean path for responders."
+
+[[implies]]
+finding = "persistence-present"
+about = "user"
+given = "standing:suspected"
+why = "An account that is still usable after its credential was changed has something the change did not touch, such as a second sign-in method, a token or a second credential."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "A single password was the only check on every account, so one stolen credential was enough to sign in from anywhere, including from outside the organisation."
+
+[[harden]]
+mitigation = "M1015"
+weakness = "Older sign-in protocols were still accepted and they have no second factor, so a stolen password alone was enough to complete a sign-in."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Accounts of people who had left were still enabled and unused accounts were never noticed, so they could be used without the owner being present to see it."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "The same credential was reused across local and directory accounts, so one stolen password reached many systems at once."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "Appliances and services were left holding the credential they shipped with, which is published and therefore known in advance."
+
+[[harden]]
+mitigation = "M1036"
+weakness = "Any account could sign in from any device and any place, so nothing stopped use of a stolen credential from an unexpected network."
+
+[[harden]]
+mitigation = "M1013"
+weakness = "Credentials were written into code and shared files, so anyone who could read them could sign in as a real account."
+
+[[assess]]
+claim = "No sign-in for the abused account came from a device, place or hour that the owner does not use, across the whole period the incident covers."
+
+[[assess]]
+claim = "The old credential is refused everywhere the account exists, and the new one was set by the owner through the clean path and had never been used before."
+
+[[assess]]
+claim = "No second sign-in method, new token, application consent or second account remains on the account unless the owner confirms it as their own."
+
+[[assess]]
+claim = "Every account that was enabled and unused when the incident was opened is now either accounted for by a named person or disabled."
+
+[[assess]]
+claim = "Devices the account was used from were returned to service only after the credential was changed, the records were kept and the planted items were shown to be gone."
+
+[[assess]]
+claim = "Accounts with the highest privileges no longer share a credential with ordinary accounts, and the secrets they hold have been changed since the incident."

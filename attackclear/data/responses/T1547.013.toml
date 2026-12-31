@@ -1,0 +1,179 @@
+author = "qwen4-35b"
+residue = "Desktop entry files written into the system-wide autostart folder and into the user's own autostart folder, and any hidden or renamed copies elsewhere that a session setting points at. The program or script they launch, plus any wrapper, dropped copy or duplicate left beside it. Changed timestamps and ownership on folders that should be static. Anything the entry started that is still running, and the sessions and tokens those processes were holding."
+blind = "A write made before the responder arrived leaves no record of what the entry ran between then and its removal. Home folders held on network shares can be changed from another host, so the device cannot prove its own folders are clean. A per-session setting can name an autostart folder the responder never listed. An entry that only calls a trusted program with a hostile argument leaves no file of its own and looks ordinary. Without a login after the write there is no execution to observe."
+locate = ["T1543.002", "T1546.004", "T1053.003", "T1053.006", "T1036.005"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is confirmed as a real incident before anything on the host is touched, so the removal is recorded against a known case and is not lost in routine housekeeping."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Responders talk over a channel that does not depend on the affected desktop session or its network path, so the work continues if that session or link is cut off during removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The entry only runs at login, so what it started may already be out of view. The running session, its environment, the processes it spawned and the current contents of the autostart folders are captured before they change."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device's own logs are held before removal, because they carry the write time, the writing account and any execution that followed, and they are the only record of what the entry ran."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:autostart"
+platform = "Linux"
+why = "The entry that was not there before is copied with its permissions, timestamps and owning account before it is taken out, so the case keeps proof of what was planted and by whom."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The program or script the entry pointed at is copied before it is touched, because it may be the only sample and it may be the only link to other devices."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut from the network while the entry is still in place, so anything the entry launches cannot reach out again while the responder works."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The file the entry pointed at is made unreadable and unrunnable where it lies, which stops it launching at the next login without destroying it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "The entry is taken out of the system-wide and user autostart folders, so the next login of that user starts nothing the attacker chose."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "The program or script the entry pointed at is removed once a copy is held, so nothing is left for a surviving or newly written entry to launch."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:autostart"
+platform = "Linux"
+why = "The autostart folders are listed again after removal to show the entry is gone and that no second copy was left behind under another name."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "The device is checked again to show the launched program is gone and has not been rewritten by anything still running on it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The entry only runs at login, so it may not have executed yet, but whoever placed it already had access to this account. Setting a new credential and ending the live sessions and tokens closes that access, and the second factors and recovery details are checked so no other way back remains."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked after removal and after a fresh login to show that no process starts which the responder did not expect."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Isolation is lifted only after the entry and its target are gone and the device has been checked, so the machine goes back to work without handing the attacker a window."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device is returned to the user with the autostart folders left in their normal state and the removal noted, so the user is not left without a working desktop."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "An entry that was not there before runs its command at every login of that user, so the device stays under the attacker's control until the entry is removed and the next login is watched."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "A desktop entry that no installed package accounts for has no legitimate reason to exist, so the host is treated as hostile rather than merely misconfigured."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Anything the entry launched ran inside the user's session and could read what that session held, so the user's credential is treated as exposed until it is changed."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Every account could write into its own autostart folder, so an account that was phished or held at low privilege could add an entry that runs at each login without needing root."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "The autostart folders were writable by ordinary accounts, so the privileges the attacker already had were enough to plant the entry and no separate escalation was needed."
+
+[[harden]]
+mitigation = "M1033"
+weakness = "Programs could be dropped anywhere an account could write, so a binary made to look like a normal desktop application could be named by a new entry and run without warning."
+
+[[assess]]
+claim = "The entry that was found no longer exists in any autostart folder on the device, and a fresh login of that user starts no process the responder did not expect."
+
+[[assess]]
+claim = "The program the entry pointed at is gone from the device and a copy of it is held as evidence with its owning account and timestamps recorded."
+
+[[assess]]
+claim = "No other account on this device, and no other Linux desktop in the estate, shows a desktop entry whose target is not explained by an installed package."
+
+[[assess]]
+claim = "The user whose autostart folder was written has a new credential and their old sessions no longer work."
+
+[[assess]]
+claim = "Write access to the autostart folders is limited so that an ordinary account cannot add an entry of its own."
+
+[[assess]]
+claim = "The gap in the records covering the time between the write and the removal is explained, or is recorded as an open blind spot."

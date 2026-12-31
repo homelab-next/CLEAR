@@ -1,0 +1,291 @@
+author = "qwen4-35b"
+residue = "Replayed authentication material leaves the stolen artefact itself behind: a cached hash, a Kerberos ticket, an application access token or a web session cookie that may still sit in memory or on disk on every host the identity reached. Forged tickets stay usable until the directory secret is changed. Tokens and cookies stay usable until they are revoked. The account credential the material came from, and any secret it was derived from, stays exposed until it is changed."
+blind = "The theft usually happened on another host, so the point where the material was taken may not show in these logs. Sign-in and ticket records that were never collected, or that have already rotated out, leave gaps that cannot be closed afterwards. A copy of the stolen material kept by the adversary cannot be shown destroyed, and cached copies on hosts that were never examined stay unknown."
+locate = ["T1003", "T1528", "T1539", "T1558", "T1078", "T1021.002", "T1021.004", "T1552.004", "T1563.001"]
+
+[[triage]]
+if = "an application access token or OAuth token was replayed against a cloud service or an application"
+then = "T1550.001"
+
+[[triage]]
+if = "a password hash was used to authenticate without the plaintext password"
+then = "T1550.002"
+
+[[triage]]
+if = "a Kerberos ticket was presented to reach a host or a service"
+then = "T1550.003"
+
+[[triage]]
+if = "a web session cookie was reused to take over an already authenticated session"
+then = "T1550.004"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record so the response is tracked and its scope is fixed before anything is changed on the device or the account."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "Establish which identity system holds the account, so the credential change and the session revocation are done where the material is actually issued."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence first, because the tickets, tokens and hashes that were replayed live in memory and are lost when the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device so the sign-in and ticket records that show the replay are kept before they rotate out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the logs held centrally so the chain of movement across hosts survives, since the theft itself happened elsewhere."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Check a clean path to administer from, because the credential that was replayed must not be the one used to work on the device."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel so responders can coordinate without depending on the identity that was used for the movement."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Act only once there is a sign the stolen material was accepted, such as an authentication that succeeded or a session opened with it, or when nobody can yet tell whether it was. Cutting the host off then stops any further use of that material while the credential is changed and the open sessions are ended."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Check that responders will not be locked out before the credential is changed, so remediation does not cut off the people working the incident."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the account credential, because the material derived from it was stolen and would otherwise keep producing usable authentication material."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the account sessions and tokens so tickets, tokens and cookies already issued from the stolen material stop being accepted."
+basis = "writer"
+
+[[uses]]
+action = "rotate-directory-secrets"
+target = "incident"
+platform = "Linux"
+when = ["answer:identity_plane_compromised=yes"]
+why = "Change the directory-wide secrets so that tickets forged from a stolen account secret cannot be renewed after the change."
+basis = "writer"
+
+[[uses]]
+action = "verify-rotation"
+target = "incident"
+platform = "Linux"
+why = "Verify the changed secrets so the rotation is shown to have taken effect rather than assumed."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "Reviewing sign-in records shows whether any success was seen with the old credential, session or token after the change, so continued use is not missed. No success in those records does not by itself prove the old material is refused, so a direct test is still needed for that."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean before it is used again, since a host that replayed stolen material may still be under attacker control."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains, so the next responder has the evidence, the scope and the open questions in one place."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record so the response is tracked and its scope is fixed before anything is changed on the device or the account."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "Establish which identity system holds the account, so the credential change and the session revocation are done where the material is actually issued."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence first, because the tickets, tokens and hashes that were replayed live in memory and are lost when the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device so the sign-in and ticket records that show the replay are kept before they rotate out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Central logs carry the chain of movement across hosts, and they rotate out on a short schedule, so extending retention or exporting them now keeps that record intact. Where the authentication material was taken is not yet known, so nothing here assumes it."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Check a clean path to administer from, because the credential that was replayed must not be the one used to work on the device."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel so responders can coordinate without depending on the identity that was used for the movement."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device from the network to stop further use of the stolen material while the credential is changed and the sessions are ended."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Check that responders will not be locked out before the credential is changed, so remediation does not cut off the people working the incident."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the account credential, because the material derived from it was stolen and would otherwise keep producing usable authentication material."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the account sessions and tokens so tickets, tokens and cookies already issued from the stolen material stop being accepted."
+basis = "writer"
+
+[[uses]]
+action = "rotate-directory-secrets"
+target = "incident"
+platform = "Windows"
+when = ["answer:identity_plane_compromised=yes"]
+why = "Change the directory-wide secrets so that tickets forged from a stolen account secret cannot be renewed after the change."
+basis = "writer"
+
+[[uses]]
+action = "verify-rotation"
+target = "incident"
+platform = "Windows"
+why = "Verify the changed secrets so the rotation is shown to have taken effect rather than assumed."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Check the sign-in records for any success with the old credential, session or token, since a run of no successes is supporting evidence that the stolen material no longer authenticates. It shows the material is not being used successfully in practice, though it does not by itself prove the material is refused."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean before it is used again, since a host that replayed stolen material may still be under attacker control."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, so the next responder has the evidence, the scope and the open questions in one place."
+basis = "writer"
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "Alternate authentication material is only usable because the credential behind it was stolen, so that credential must be treated as exposed."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "A host that replayed stolen material may itself be under attacker control, so treat it as compromised until it is verified clean."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "The same credential worked on many systems, so one stolen hash or ticket reached every host it was tried against."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "A domain user was local administrator on many systems, so one stolen credential was enough to move from host to host."
+
+[[harden]]
+mitigation = "M1036"
+weakness = "Authentication material was accepted from any context, so a stolen token or ticket replayed from an unexpected host was honoured."
+
+[[harden]]
+mitigation = "M1013"
+weakness = "Access tokens were not bound to a secret or a device, so a copied token was accepted on its own."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody had audited where credential material was cached, so the hosts holding it were unknown until they were used."
+
+[[assess]]
+claim = "The compromised account credential was changed and the old credential is refused when it is offered."
+
+[[assess]]
+claim = "Active sessions and tokens for the account were ended and no new ones were issued from the stolen material."
+
+[[assess]]
+claim = "Directory secrets were changed if tickets were forged, and the change was verified."
+
+[[assess]]
+claim = "No further replay of the stolen material was seen on any host after containment."

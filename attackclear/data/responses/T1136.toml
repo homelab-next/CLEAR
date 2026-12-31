@@ -1,0 +1,283 @@
+author = "qwen4-35b"
+residue = "The account itself, its sessions and tokens, the secret belonging to it, any factors belonging to it, any keys or tokens issued to it, and any scheduled tasks or services that name it. Also any cloud roles or trusts made through it."
+blind = "Accounts created by editing databases directly may leave no creation record. Accounts older than retention show only by listing and comparing with an owner list. Network devices and containers may record nothing central. Reusing or re-enabling an existing dormant account is account manipulation, not creation, and may not show as a new account. Sessions or tokens obtained before the account was disabled cannot be recalled after the fact."
+locate = ["T1078", "T1098", "T1098.001", "T1098.003", "T1021.001"]
+
+[[triage]]
+if = "The account was created on a single system and does not appear in the directory or cloud tenant."
+then = "T1136.001"
+
+[[triage]]
+if = "The account was created in the directory domain and is known across several systems."
+then = "T1136.002"
+
+[[triage]]
+if = "The account was created in a cloud or identity service and belongs to specific cloud services."
+then = "T1136.003"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm that an account was created that nobody requested and that it was not a legitimate administrative action."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "Establish which identity system holds the account so that containment and eradication are applied in the right place."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Decide whether the account was made locally, in the directory domain, or in a cloud tenant so that the correct removal steps are taken."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Check that responders have a clean path to administer the environment that the attacker cannot reach or disrupt."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel so that responders can coordinate without using channels the attacker may watch."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Check that responders will not be locked out when the attacker's account is disabled or removed."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence including the account's current sessions, tokens, and any processes running under its context."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device so that the account creation and any later use of it can be reconstructed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:account"
+platform = "Windows"
+why = "Preserve the planted account and its definition so that it can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "The account was made by an attacker with no approved owner and no matching provisioning request. Disabling it stops the use the attacker relies on. The sign is that no owner list or change record names this account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "The account is confirmed as attacker-made. Ending its sessions and tokens stops use of sessions already established."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The account is confirmed as attacker-made. Changing its secret makes the password or key the attacker chose worthless."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-account"
+target = "persistence:account"
+platform = "Windows"
+why = "The account is confirmed as attacker-made and has been disabled and its secret changed. Removing it takes away the persistence the attacker established."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:account"
+platform = "Windows"
+why = "Verify that the planted account is gone from the identity system so that it cannot be reused or brought back."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Verify that the old secret is refused so that the password or key the attacker chose no longer works."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service once the account has been removed and its absence verified."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm that an account was created that nobody requested and that it was not a legitimate administrative action."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "Establish which identity system holds the account so that containment and eradication are applied in the right place."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Decide whether the account was made locally, in the directory domain, or in a cloud tenant so that the correct removal steps are taken."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Check that responders have a clean path to administer the environment that the attacker cannot reach or disrupt."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel so that responders can coordinate without using channels the attacker may watch."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Check that responders will not be locked out when the attacker's account is disabled or removed."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence including the account's current sessions, tokens, and any processes running under its context."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device so that the account creation and any later use of it can be reconstructed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:account"
+platform = "Linux"
+why = "Preserve the planted account and its definition so that it can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "The account was made by an attacker with no approved owner and no matching provisioning request. Disabling it stops the use the attacker relies on. The sign is that no owner list or change record names this account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "The account is confirmed as attacker-made. Ending its sessions and tokens stops use of sessions already established."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The account is confirmed as attacker-made. Changing its secret makes the password or key the attacker chose worthless."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-account"
+target = "persistence:account"
+platform = "Linux"
+why = "The account is confirmed as attacker-made and has been disabled and its secret changed. Removing it takes away the persistence the attacker established."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:account"
+platform = "Linux"
+why = "Verify that the planted account is gone from the identity system so that it cannot be reused or brought back."
+basis = "writer"
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "Verify that the old secret is refused so that the password or key the attacker chose no longer works."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service once the account has been removed and its absence verified."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "user"
+given = "standing:observed"
+why = "An account was made that nobody requested, which is persistence on the system, in the directory domain, or in a cloud tenant."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Making an account needs standing on the device or in the identity system, so that system was compromised."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "The number of privileged accounts was not limited, and privileged accounts were used for day-to-day work on unprivileged systems."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "Domain controllers were left without the security configuration their role requires."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "Network controls and firewalls around domain controllers and account management systems were not configured, so those systems were reachable from any segment."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "Multi-factor authentication was not required for user and privileged accounts, so one secret was all that stood in front of them."
+
+[[assess]]
+claim = "The account that was made has been removed from the identity system and its old secret is refused."
+
+[[assess]]
+claim = "No other unrequested accounts exist on the device, in the directory domain, or in the cloud tenant."
+
+[[assess]]
+claim = "Responders confirmed that no legitimate account was disabled or removed during the response."

@@ -1,0 +1,256 @@
+author = "qwen4-35b"
+residue = "The generating code, its seed or configuration, any service, task or autostart entry that starts it, the planted file, cached generated names, and resolver records of the lookups. These are the things a responder must find and remove or contain."
+blind = "Encrypted or external resolution can hide the names, dictionary-word names can pass as normal, and a low-rate or first-success DGA may leave no failed lookups. A seed taken from public content cannot be predicted from our logs, so future names cannot be listed with certainty."
+locate = ["T1568.001", "T1568.003", "T1071.004", "T1583.001", "T1008"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Record that the technique was observed on this device so later steps are tied to one incident."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence before the device changes so running processes, network connections and resolver state can be examined later."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device so the generated names, failed lookups and answers remain available for review."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the logs held centrally so resolver, proxy and firewall records for the same period are not lost."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Preserve the planted item and its definition so the algorithm, seed, configuration and any domain list remain available."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device from the network when the sign of harm is an answer to a generated name, a successful connection, or a planted item that is running."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted so the generating code, its seed or configuration and any domain list are taken from the device."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "Remove the service that was not there before if the implant was started as a service."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "Remove the scheduled task that was not there before if the implant was started by a task."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "Remove the automatic start entry that was not there before if the implant was started at login or device start."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Quarantine the file so the planted sample cannot run while it is preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Remove the file after it is preserved and quarantined so the planted sample is not left on the device."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean so the device can be considered for return to service."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Lift the isolation only after verification so the device is no longer cut off."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service after verification so normal use can resume."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains so the next responder has the preserved evidence, logs and open questions."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Record that the technique was observed on this device so later steps are tied to one incident."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before the device changes so running processes, network connections and resolver state can be examined later."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device so the generated names, failed lookups and answers remain available for review."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally so resolver, proxy and firewall records for the same period are not lost."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Preserve the planted item and its definition so the algorithm, seed, configuration and any domain list remain available."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device from the network when the sign of harm is an answer to a generated name, a successful connection, or a planted item that is running."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted so the generating code, its seed or configuration and any domain list are taken from the device."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "Remove the service that was not there before if the implant was started as a service."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "Remove the scheduled task that was not there before if the implant was started by a task."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "Remove the automatic start entry that was not there before if the implant was started at login or device start."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Quarantine the file so the planted sample cannot run while it is preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Remove the file after it is preserved and quarantined so the planted sample is not left on the device."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean so the device can be considered for return to service."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Lift the isolation only after verification so the device is no longer cut off."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service after verification so normal use can resume."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains so the next responder has the preserved evidence, logs and open questions."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A generated name that reached a resolver and received an answer shows the device was already running the code that makes the names."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "Endpoints could resolve arbitrary generated names through an open resolver, and no local sinkhole or restriction stopped repeated failed lookups."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Generated names and their answers crossed the network without a signature or rate limit that could flag the burst."
+
+[[assess]]
+claim = "No host generated a new set of lookups after the implant was removed."
+
+[[assess]]
+claim = "The resolver records show no repeated high-entropy lookups for the affected period."
+
+[[assess]]
+claim = "The service, scheduled task, autostart entry and planted file are absent."
+
+[[assess]]
+claim = "Isolation was lifted only after the device passed verification."
