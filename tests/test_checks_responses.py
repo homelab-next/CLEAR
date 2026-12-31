@@ -115,6 +115,16 @@ class Responses(unittest.TestCase):
     def test_platform_not_on_the_technique(self):
         self.named(use(platform="Linux"), "T1053.005 does not list")
 
+    def test_conditions_that_never_hold_together(self):
+        for when in (["answer:active_harm=unknown", "answer:active_harm=yes"], ["kind:recovery", "not-kind:recovery"],
+                     ["answer:backups_clean=yes", "standing:observed", "answer:backups_clean=no"]):
+            with self.subTest(when=when):
+                self.named(use(when=when), "never hold together")
+        for when in (["standing:observed", "answer:active_harm=yes"], ["standing:suspected", "standing:observed"],
+                     ["answer:active_harm=yes", "answer:data_left=yes"], ["answer:data_left=yes"] * 2):
+            with self.subTest(when=when):
+                self.assertNotIn("never hold together", str(self.problems(use(when=when))))
+
     def test_basis(self):
         for basis in ("mitigation:M1043", "mitigation:M0000", "ref:nowhere:x", "ref:sigma:", "analytic:AN1", "writer "):
             with self.subTest(basis=basis):

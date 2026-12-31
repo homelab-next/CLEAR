@@ -383,6 +383,16 @@ def _rows(data, key, keys, out):
         yield where, table
 
 
+def _never_together(when):
+    """The pairs of conditions of one step of which only one can hold: two answers to one question, two functions or
+    types of one target, kind and not-kind. A step that names both is in no plan, or leaves it with the answer."""
+    given = sorted({c for c in when if c in CONDITIONS and not c.startswith("standing:")}
+                   if isinstance(when, list) and all(isinstance(c, str) for c in when) else ())
+    about = [c.removeprefix("not-").partition("=" if c.startswith("answer:") else ":")[0] for c in given]
+    return [(one, other) for i, one in enumerate(given) for j, other in enumerate(given)
+            if i < j and about[i] == about[j]]
+
+
 def _use_problems(where, use, number, skeleton, actions, out):
     action = _text(use, "action", out, f"{where} action")
     _one_of(use, "target", USE_TARGETS, out, f"{where} target")
@@ -401,6 +411,8 @@ def _use_problems(where, use, number, skeleton, actions, out):
     for condition in _strings_list(use, "when", out, f"{where} when"):
         if condition not in CONDITIONS:
             out.append(f"{where} when: {condition!r} is not a condition")
+    out += [f"{where} when: {' and '.join(pair)} never hold together (all conditions of a step must hold)"
+            for pair in _never_together(use.get("when"))]
     basis = _text(use, "basis", out, f"{where} basis")
     listed = {f"mitigation:{m['id']}" for m in skeleton["mitigations"]}
     if basis and basis != "writer" and basis not in listed and not REF_BASIS.fullmatch(basis):
