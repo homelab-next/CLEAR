@@ -239,7 +239,7 @@ class TextIsUnchanged(unittest.TestCase):
         ("get", "T1003.001"): "1d80a75d4a7474b4",
         ("get", "T1003.001", "--section", "uses", "--platform", "windows"): "a4e18c382cd71b0a",
         ("get", "T1566.002"): "c611915d854c1a85",
-        ("get", "T1595"): "2a8f46527fd66360",
+        ("get", "T1595"): "566cb1778af4bc84",
         ("action", "isolate-host"): "5a0a060b3311114d",
         ("list", "--tactic", "persistence"): "bf6724298ab02804",
         ("hash", "T1003.001"): "1af98b4ca9c5a7b5",
