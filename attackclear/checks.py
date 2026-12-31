@@ -1,6 +1,7 @@
 """Mechanical checks of the written files. A file with a problem is not served."""
 
 import datetime
+import functools
 import re
 import tomllib
 import unicodedata
@@ -91,14 +92,20 @@ def _strings(value):
             yield from _strings(item)
 
 
+@functools.lru_cache(maxsize=65536)
+def _denied_in(text):
+    """The denied terms in one text. Remembered: a plan reads the same responses again for every technique it looks at,
+    and the time of a plan must not grow with the library."""
+    folded = _folded(text)
+    squeezed = re.sub(r"[\s\-_.]+", "", folded)
+    return frozenset(
+        {term for term, pattern in _DENIED if pattern.search(text.lower()) or pattern.search(folded)}
+        | {term for term, bare, pattern in _APART
+           if re.sub(r"[\s\-_.]+", "", bare) in squeezed and pattern.search(folded)})
+
+
 def _denied(data):
-    found = set()
-    for text in _strings(data):
-        folded = _folded(text)
-        found |= {term for term, pattern in _DENIED if pattern.search(text.lower()) or pattern.search(folded)}
-        squeezed = re.sub(r"[\s\-_.]+", "", folded)
-        found |= {term for term, bare, pattern in _APART
-                  if re.sub(r"[\s\-_.]+", "", bare) in squeezed and pattern.search(folded)}
+    found = set().union(*map(_denied_in, _strings(data)))
     return [f"denied term {term!r}" for term in sorted(found)]
 
 
