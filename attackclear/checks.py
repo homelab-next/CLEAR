@@ -73,6 +73,8 @@ CONDITIONS = frozenset((
     "kind:recovery", "not-kind:recovery"))
 RESPONSE_CAP = 600
 USES = 16
+# the classes of action that are due whether or not harm is still being done
+AFTER_THE_HARM = frozenset(("remove", "verify", "lift", "return", "handover"))
 LOCATE = 12
 # a basis "ref:<source>:<id>" names a public reference, as in HUNT
 REF_BASIS = re.compile(r"ref:(sigma|splunk|atomic|car|hearth):[A-Za-z0-9._-]+")
@@ -413,6 +415,10 @@ def _use_problems(where, use, number, skeleton, actions, out):
             out.append(f"{where} when: {condition!r} is not a condition")
     out += [f"{where} when: {' and '.join(pair)} never hold together (all conditions of a step must hold)"
             for pair in _never_together(use.get("when"))]
+    if action in actions and AFTER_THE_HARM & set(actions[action].get("classes", ())) and isinstance(use.get("when"), list) \
+            and "answer:active_harm=yes" in use["when"]:
+        out.append(f"{where} when: {action} may not wait for answer:active_harm=yes: the plan would lose it once the harm "
+                   "is over, and what the attacker left would stay")
     basis = _text(use, "basis", out, f"{where} basis")
     listed = {f"mitigation:{m['id']}" for m in skeleton["mitigations"]}
     if basis and basis != "writer" and basis not in listed and not REF_BASIS.fullmatch(basis):

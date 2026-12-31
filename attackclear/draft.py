@@ -56,7 +56,9 @@ RULES = (
     "machine cut off, a service stopped, a machine rebuilt) needs a condition under which the attempt succeeded or does "
     "harm, such as answer:active_harm=yes, and its text says which sign shows that. Otherwise an attacker can lock out "
     "everybody by only trying. All conditions of one step must hold, so two answers to one question on one step are "
-    "never both true: name one. answer:active_harm=yes also holds while nobody knows.",
+    "never both true: name one. answer:active_harm=yes also holds while nobody knows. A step that removes what the "
+    "attacker left, checks that it is gone, lifts a measure, returns something to service or hands over never waits for "
+    "answer:active_harm=yes: it would be missing as soon as the harm is over.",
     "basis says truthfully what a use rests on: exactly one of \"writer\" (your own judgement) or "
     "\"mitigation:<id>\" where <id> is a mitigation MITRE lists for this technique above.",
     "harden: a mitigation must be one MITRE lists for this technique; say what weakness it would have closed.",

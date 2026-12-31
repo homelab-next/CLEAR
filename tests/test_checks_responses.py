@@ -125,6 +125,17 @@ class Responses(unittest.TestCase):
             with self.subTest(when=when):
                 self.assertNotIn("never hold together", str(self.problems(use(when=when))))
 
+    def test_what_is_due_after_the_harm_does_not_wait_for_it(self):
+        def said(kind, when):
+            actions = {name: {**row, "classes": [kind]} for name, row in ACTIONS.items()}
+            return "may not wait for answer:active_harm=yes" in str(
+                checks.response_problems("T1053.005", use(when=when), SKELETONS, actions))
+        for kind in ("remove", "verify", "lift", "return", "handover"):
+            with self.subTest(kind=kind):
+                self.assertTrue(said(kind, ["answer:active_harm=yes"]))
+                self.assertFalse(said(kind, ["standing:observed"]))
+        self.assertFalse(said("contain", ["answer:active_harm=yes"]))
+
     def test_basis(self):
         for basis in ("mitigation:M1043", "mitigation:M0000", "ref:nowhere:x", "ref:sigma:", "analytic:AN1", "writer "):
             with self.subTest(basis=basis):
