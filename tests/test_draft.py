@@ -186,6 +186,54 @@ class Drafting(Base):
         for text in ("the key is gone; the account stays", "the `key` is gone", "the key | the account"):
             self.assertRegex(text, checks.COMMAND)
 
+    def steps(self, *platforms):
+        """An answer for T1059.001 (Windows, Linux, macOS) with one step for each argument, named as the model names it."""
+        uses = "".join(f'[[uses]]\naction = "isolate-host"\ntarget = "device"\nplatforms = {json.dumps(names)}\n'
+                       f'why = "Reason {n}."\nbasis = "writer"\n\n' for n, names in enumerate(platforms, 1))
+        return 'residue = "A program."\nblind = "What ran before."\nlocate = ["T1053.005"]\n\n' + uses
+
+    def test_a_step_is_written_once_for_each_platform_it_names(self):
+        server = self.serve(self.steps(["Linux", "Windows"], ["windows"], ["Windows", "Linux"]))
+        self.assertEqual(self.run_draft(server, number="T1059.001"), (0, ""))
+        module = self.module("T1059.001")
+        self.assertEqual([(u["platform"], u["why"]) for u in module["uses"]],
+                         [("Windows", "Reason 1."), ("Windows", "Reason 2."), ("Windows", "Reason 3."),
+                          ("Linux", "Reason 1."), ("Linux", "Reason 3.")])
+        self.assertTrue(all("platforms" not in u for u in module["uses"]))
+        lib = Library(self.data)
+        self.assertEqual(checks.response_problems("T1059.001", module, lib.skeletons, lib._raw_actions), [])
+
+    def test_a_fragment_for_one_platform_is_refused(self):
+        whole = self.steps(*[["Windows", "Linux"]] * 3)
+        server = self.serve(self.steps(["Windows"], ["Windows", "Linux"], ["Windows"]), whole)
+        self.assertEqual(self.run_draft(server, number="T1059.001")[0], 0)
+        self.assertIn("Linux is named on 1 steps and another platform on 3", server.requests[-1][1]["messages"][-1]["content"])
+        self.assertEqual(self.sidecar("T1059.001")["retries"], 1)
+
+    def test_a_platform_that_was_asked_for_must_be_there(self):
+        server = self.serve(self.steps(["Windows"]), self.steps(["Windows", "Linux"]))
+        self.assertEqual(self.run_draft(server, "--platforms", "linux,Windows", number="T1059.001")[0], 0)
+        self.assertIn("a whole response for each of: Windows, Linux.", server.requests[0][1]["messages"][-1]["content"])
+        self.assertIn("no step names Linux", server.requests[-1][1]["messages"][-1]["content"])
+        # one the technique does not list is not asked for, one that no technique has is a mistake
+        self.assertEqual(draft.covered(Library(self.data), "T1053.005", ("Linux", "Windows")), ["Windows"])
+        self.assertEqual(self.run_draft(self.serve(), "--platforms", "Linus")[0], 2)
+
+    def test_a_problem_names_the_step_as_the_model_wrote_it(self):
+        bad = self.steps(["Windows", "Linux"], ["Windows", "Linux"]).replace("Reason 2.", "Run `extask remove --force /y` first.")
+        server = self.serve(bad, self.steps(["Windows"]))
+        self.run_draft(server, number="T1059.001")
+        again = server.requests[-1][1]["messages"][-1]["content"]
+        self.assertIn("uses 2 why", again)
+        self.assertNotIn("uses 4 why", again)
+
+    def test_the_cap_on_steps_is_for_one_platform(self):
+        both = self.steps(*[["Windows", "Linux"]] * checks.USES)
+        self.assertEqual(self.run_draft(self.serve(both), number="T1059.001"), (0, ""))
+        lib, uses = Library(self.data), self.module("T1059.001")["uses"]
+        found = checks.response_problems("T1059.001", {**self.module("T1059.001"), "uses": [*uses, uses[0]]}, lib.skeletons, lib._raw_actions)
+        self.assertEqual(found, [f"uses has {checks.USES + 1} entries for windows, the cap is {checks.USES}"])
+
     def test_one_way_of_naming_what_to_draft(self):
         self.assertEqual(self.run_draft(self.serve(), number=None)[0], 2)
 

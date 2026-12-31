@@ -187,7 +187,7 @@ Caps (characters): `title` 80, `do` 600, `breaks` 400, `verify` 400, `rollback` 
 **Produces:** `checks.response_problems(number, data, skeletons, actions: dict[str, dict]) -> list[str]`;
 `checks.check(data_dir) -> list[str]` over `actions/`, `responses/`, `records/`, `bindings/`, `rules/`
 (later tasks add folders; an absent folder is clean).
-Caps: `residue`, `blind`, `why`, `weakness`, `claim`, `external` 600; at most 16 `uses`, 12 `locate`.
+Caps: `residue`, `blind`, `why`, `weakness`, `claim`, `external` 600; at most 16 `uses` for one platform, 12 `locate`.
 - [ ] Tests, one per rule: unknown action; action whose `target` kind differs from the use's target kind; action whose
   `platforms` lack the use's platform; platform not on the technique; `basis` naming a mitigation of another
   technique; `locate` naming an unknown ID or the technique itself; malformed `when`; a parent technique with `uses`

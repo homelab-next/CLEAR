@@ -4,6 +4,7 @@ import datetime
 import re
 import tomllib
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 from .principal import CONFUSABLE
@@ -436,8 +437,10 @@ def response_problems(number, data, skeletons, actions):
             out.append(f"locate: {other!r} is not a live technique ID")
 
     uses = list(_rows(data, "uses", USE_KEYS, out))
-    if len(uses) > USES:
-        out.append(f"uses has {len(uses)} entries, the cap is {USES}")
+    # by platform: a reader sees the uses of one, so a response for three platforms may hold three times as many
+    counted = Counter(str(use.get("platform")).lower() for _, use in uses)
+    out += [f"uses has {count} entries for {name[:40]}, the cap is {USES}"
+            for name, count in sorted(counted.items()) if count > USES]
     for where, use in uses:
         _use_problems(where, use, number, skeleton, actions, out)
 
