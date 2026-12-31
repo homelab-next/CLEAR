@@ -225,6 +225,24 @@ class Drafting(Base):
         lib = Library(self.data)
         self.assertEqual(checks.response_problems("T1059.001", module, lib.skeletons, lib._raw_actions), [])
 
+    def test_the_target_is_the_actions_own(self):
+        lib = Library(self.data)
+        name, action = next((n, a) for n, a in sorted(lib._raw_actions.items()) if a["target"] != "persistence")
+        lasting = {"only": {"target": "persistence"}, name: action}
+        self.assertEqual(draft.aimed({"action": name, "target": "technique"}, lasting), action["target"])
+        self.assertEqual(draft.aimed({"action": name}, lasting), action["target"])
+        self.assertEqual(draft.aimed({"action": "only", "target": "persistence:service"}, lasting), "persistence:service")
+        for left in ({"action": "only", "target": "device"}, {"action": "no-such", "target": "device"}, {"action": 5, "target": "device"}):
+            self.assertEqual(draft.aimed(left, lasting), "device")          # the check says what is wrong with it
+
+    def test_a_wrong_target_costs_no_second_question(self):
+        good = self.steps(["Windows"])
+        line = next(row for row in good.splitlines() if row.startswith("target"))
+        server = self.serve(good.replace(line, 'target = "technique"'))
+        self.assertEqual(self.run_draft(server, number="T1059.001"), (0, ""))
+        self.assertEqual(len(server.requests), 1)
+        self.assertIn(line, (self.out / "T1059.001.toml").read_text(encoding="utf-8"))
+
     def test_a_fragment_for_one_platform_is_refused(self):
         whole = self.steps(*[["Windows", "Linux"]] * 3)
         server = self.serve(self.steps(["Windows"], ["Windows", "Linux"], ["Windows"]), whole)

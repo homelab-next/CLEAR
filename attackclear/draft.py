@@ -168,7 +168,14 @@ def finalise(text, model):
     return f"author = {tomlout.quote(model)}\n" + head + "".join(parts[1:])
 
 
-def spread(data, skeleton):
+def aimed(use, actions):
+    """The target of a step. An action has one kind of target, so it is written here and not asked of the model; only for
+    a thing that keeps an intruder in does the model's word stand, which says what kind of thing (persistence:service)."""
+    wanted = (actions.get(use["action"]) or {}).get("target") if isinstance(use.get("action"), str) else None
+    return use.get("target") if wanted in (None, "persistence") else wanted
+
+
+def spread(data, skeleton, actions):
     """(data with one use for each platform a step names, the position each came from). A module file holds one platform
     to a use; the model names them on the step, so that no platform is forgotten. Grouped by platform, in MITRE's order
     of them and the model's order of the steps."""
@@ -183,7 +190,7 @@ def spread(data, skeleton):
         for name in dict.fromkeys(named):
             rank = next((i for i, p in enumerate(skeleton["platforms"]) if name and same(p, name)), None)
             spelled = name if rank is None else skeleton["platforms"][rank]
-            row = {"action": use.get("action"), "target": use.get("target"), "platform": spelled}
+            row = {"action": use.get("action"), "target": aimed(use, actions), "platform": spelled}
             row = {key: value for key, value in row.items() if value is not None}
             row.update({key: value for key, value in use.items() if key not in ("action", "target", "platform", "platforms")})
             rows.append((len(skeleton["platforms"]) if rank is None else rank, position, row))
@@ -276,7 +283,7 @@ def draft(number, endpoint, out, data_dir=DATA, hunt=None, library=None, retries
         reply = clean(content)
         text = finalise(reply, endpoint.model)
         try:
-            data, origin = spread(tomllib.loads(text), skeleton)
+            data, origin = spread(tomllib.loads(text), skeleton, library._raw_actions)
             text = tomlout.dumps(data)
         except (tomllib.TOMLDecodeError, RecursionError):
             return reply, checker.problems(text), text
