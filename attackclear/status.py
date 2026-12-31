@@ -2,7 +2,8 @@
 
 A record names the hash of what it is about (library.py), so editing a response, an action it names, MITRE's
 mitigations or a rules file leaves the earlier reviews and test runs behind; a test run also names the binding it went
-through, by name and hash. An author's review of their own work does not count.
+through, by name and hash. An author's review of their own work does not count, and a pass by a `model:` or a `persona:`
+is kept as a note only: it raises nothing. Its fail counts like anyone's.
 """
 
 from .checks import as_date, load
@@ -16,11 +17,17 @@ def _latest(entries):
     return sorted(entries, key=lambda e: as_date(e["date"]))[-1] if entries else None
 
 
+def _raises(review):
+    """Whether a review may raise a status: a pass by a model or a simulated seat may not."""
+    kind = review["reviewer"].strip().lower().partition(":")[0].strip()
+    return review["verdict"] != "pass" or kind not in ("model", "persona")
+
+
 def _reviewed(records, sha256, authors):
-    """Whether the latest review of this hash by someone who wrote none of it passes."""
+    """Whether the latest review that counts, of this hash and by someone who wrote none of it, passes."""
     authors = {a.strip().lower() for a in authors}
     review = _latest([r for r in records.get("review", [])
-                      if r["sha256"] == sha256 and r["reviewer"].strip().lower() not in authors])
+                      if r["sha256"] == sha256 and r["reviewer"].strip().lower() not in authors and _raises(r)])
     return review is not None and review["verdict"] == "pass"
 
 

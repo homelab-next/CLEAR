@@ -21,7 +21,8 @@ any of them leaves the earlier reviews and test runs behind and the status falls
 
 - `drafted`: the file passes its checks (`python3 -m attackclear check`).
 - `reviewed`: the latest review of this hash passes, and the reviewer is not an author of the response (names compared by
-  their letters and digits only).
+  their letters and digits only). A pass by `model:NAME` or `persona:NAME` stays in the record and raises nothing; a fail
+  by one counts.
 - `tested`: the latest test run of this hash on this platform has `removed = true`, `residue_found = false`,
   `broke_unlisted = false` and `rollback_ok` other than `no`, and the binding it went through still exists, passes its
   checks and has the hash the run recorded.

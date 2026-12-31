@@ -66,6 +66,20 @@ class Responses(Base):
         self.record(review(self.sha(), reviewer=" Writer-Model "))
         self.assertEqual(self.of(), "drafted")
 
+    def test_a_pass_by_a_model_raises_nothing_and_its_fail_counts(self):
+        sha = self.sha()
+        for name in ("model:second", "Model: second", "persona:reader"):
+            self.record(review(sha, reviewer=name))
+            self.assertEqual(self.of(), "drafted", name)
+        self.record(review(sha, reviewer="person:reader", date="2026-12-01") + review(sha, reviewer="model:second", date="2026-12-02"))
+        self.assertEqual(self.of(), "reviewed")
+        self.record(review(sha, reviewer="person:reader", date="2026-12-01")
+                    + review(sha, reviewer="model:second", date="2026-12-02", verdict="fail"))
+        self.assertEqual(self.of(), "drafted")
+        self.record(review(sha, reviewer="person:reader", date="2026-12-01", verdict="fail")
+                    + review(sha, reviewer="model:second", date="2026-12-02"))
+        self.assertEqual(self.of(), "drafted")
+
     def test_a_review_of_an_older_hash_does_not_count(self):
         self.record(review(self.sha()))
         path = self.data / "actions" / "isolate-host.toml"
