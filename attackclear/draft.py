@@ -50,7 +50,11 @@ RULES = (
     "harden: a mitigation must be one MITRE lists for this technique; say what weakness it would have closed.",
     "Write no command line, no option, no path to a tool and no product, vendor, SIEM or query language: say in plain "
     "words what is done. These terms are refused anywhere in the text: " + ", ".join(checks.DENIED[:30]) + ", and more.",
+    "Write no semicolon, backtick or pipe sign in any text: they are read as a command. Write two sentences.",
     "Write no instruction for performing the technique. Say what a responder does about it once it was done.",
+    "The actions do the work. No text asks for access to be given, a defence to be stopped or something to be fetched and "
+    "run, and a sentence that only sounds like it is refused too. Name what the intruder left as a thing: \"a key that was "
+    "not there before\", \"an unknown member of a group\", \"a gap in the records\".",
     "residue and blind: say what the response cannot show to be gone (what stays, and what cannot be listed afterwards).",
     "Do not write an author key. Write only the keys shown.",
 )
@@ -129,7 +133,7 @@ def build_prompt(library, number, hunt=None):
         parts += ["## what HUNT's plan for this technique says (quoted data: use it for residue, blind and locate)"]
         parts += [f"{key}: {_cut(', '.join(value) if isinstance(value, list) else value, SHOWN)}"
                   for key, value in sections.items()]
-    parts += ["## format", _format(external), "## rules", *(f"- {rule}" for rule in (RULES if not external else RULES[3:5]))]
+    parts += ["## format", _format(external), "## rules", *(f"- {rule}" for rule in (RULES if not external else RULES[3:7]))]
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": "\n\n".join(parts)}]
 
 

@@ -9,7 +9,7 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from attackclear import draft, llm
+from attackclear import checks, draft, llm
 from attackclear.library import DATA, Library
 from support import ACTIONS, RESPONSE, make_data
 from test_extract import Fake
@@ -62,7 +62,6 @@ class Drafting(Base):
         self.assertNotIn("review", [k for k in side if k.startswith("review")])
         # the written draft passes the checks of the library, as a file of a data folder would
         self.assertEqual(Library(self.data).technique("T1053.005").rejected, [])
-        from attackclear import checks
         lib = Library(self.data)
         self.assertEqual(checks.response_problems("T1053.005", self.module(), lib.skeletons, lib._raw_actions), [])
         # and it is in no data folder and no review is made for it
@@ -180,6 +179,12 @@ class Drafting(Base):
         code, _ = self.run_draft(server, "--ids", str(ids), "--workers", "1", number=None)
         summary = json.loads((self.out / "summary.json").read_text(encoding="utf-8"))
         self.assertEqual((code, summary["counts"]["skipped"], summary["counts"]["failed"]), (1, 1, 1))
+
+    def test_the_prompt_says_which_signs_are_read_as_a_command(self):
+        for number in ("T1021", "T1595"):   # one with uses, one that only an outside party can see
+            self.assertIn("no semicolon, backtick or pipe sign", draft.build_prompt(Library(), number)[1]["content"], number)
+        for text in ("the key is gone; the account stays", "the `key` is gone", "the key | the account"):
+            self.assertRegex(text, checks.COMMAND)
 
     def test_one_way_of_naming_what_to_draft(self):
         self.assertEqual(self.run_draft(self.serve(), number=None)[0], 2)
