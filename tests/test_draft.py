@@ -8,6 +8,7 @@ import threading
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from attackclear import checks, danger, draft, llm
 from attackclear.library import DATA, Library
@@ -256,6 +257,38 @@ class Drafting(Base):
 
     def test_one_way_of_naming_what_to_draft(self):
         self.assertEqual(self.run_draft(self.serve(), number=None)[0], 2)
+
+
+class AFullServer(unittest.TestCase):
+    """429 and 503: the same request goes again after a wait, and after the last wait the answer is an error."""
+
+    def chat(self, *answers):
+        waited, sent = [], []
+        good = json.dumps({"choices": [{"message": {"content": "done"}, "finish_reason": "stop"}]}).encode()
+
+        def post(_endpoint, body, _headers):
+            sent.append(body)
+            status = answers[min(len(sent), len(answers)) - 1]
+            return status, "", good if status == 200 else b""
+        with mock.patch.object(llm, "_post", post), mock.patch.object(llm.time, "sleep", waited.append):
+            try:
+                said = llm.chat(llm.Endpoint("http://127.0.0.1:9", "m"), [])[0]
+            except llm.ModelError as error:
+                said = str(error)
+        self.assertEqual(len(set(sent)), 1)
+        return said, waited, len(sent)
+
+    def test_it_is_asked_again(self):
+        self.assertEqual(self.chat(429, 503, 200), ("done", [5, 10], 3))
+        self.assertEqual(self.chat(200), ("done", [], 1))
+
+    def test_it_gives_up_after_the_last_wait(self):
+        said, waited, sent = self.chat(429)
+        self.assertIn("answered 429", said)
+        self.assertEqual((waited, sent), (list(llm.BUSY_WAITS), len(llm.BUSY_WAITS) + 1))
+
+    def test_another_error_is_not_asked_again(self):
+        self.assertEqual(self.chat(500)[1:], ([], 1))
 
 
 if __name__ == "__main__":

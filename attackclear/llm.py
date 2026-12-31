@@ -21,6 +21,9 @@ from dataclasses import dataclass, field
 
 ANSWER_CAP = 4_000_000     # bytes read of one answer
 RETRIES = 2
+# "too many requests" and "busy": the server read nothing, so the same request goes again after so many seconds
+BUSY = (429, 503)
+BUSY_WAITS = (5, 10, 20, 40, 60, 60)
 
 
 class ModelError(Exception):
@@ -159,8 +162,13 @@ def chat(endpoint, messages):
     headers = {"Content-Type": "application/json"}
     if endpoint.token:
         headers["Authorization"] = f"Bearer {endpoint.token}"
+    sent = json.dumps(body).encode("utf-8")
     try:
-        status, reason, data = _post(endpoint, json.dumps(body).encode("utf-8"), headers)
+        for wait in (*BUSY_WAITS, None):
+            status, reason, data = _post(endpoint, sent, headers)
+            if status not in BUSY or wait is None:
+                break
+            time.sleep(wait)
     except ModelError:
         raise
     except (OSError, ValueError, http.client.HTTPException) as error:
