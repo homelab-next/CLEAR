@@ -70,14 +70,15 @@ def _attack_version(library):
     return json.loads(path.read_text(encoding="utf-8")).get("attack_version", "") if path.is_file() else ""
 
 
-def _evidence(record, implied, because):
-    """{reason id: the places in the sources that show it}."""
+def _places(record, implied):
+    """{finding or technique id: the places in the sources that show it}, once for the whole plan."""
     findings = {f["id"]: f.get("at", []) for f in record.data.get("finding", [])}
     findings.update({f["id"]: sorted({at for other in f["from"] for at in findings.get(other, [])}) for f in implied})
     techniques = {}
     for row in record.techniques():
         techniques.setdefault(row["id"], set()).update(row.get("at", []))
-    return {why: sorted(findings[why]) if why in findings else sorted(techniques.get(why, ())) for why in because}
+    return {**{name: sorted(places) for name, places in techniques.items()},
+            **{name: sorted(places) for name, places in findings.items()}}
 
 
 def _statuses(library, record, because):
@@ -295,7 +296,7 @@ def _answers_for(step, library):
     return step.action
 
 
-def _step(step, library, record, implied, binding, ordered, waves, held, group_of, earliest, store, labels,
+def _step(step, library, record, places, binding, ordered, waves, held, group_of, earliest, store, labels,
           procedures, requests, floor="none", raised=None):
     action = library.actions[step.action]
     if step.id in labels:
@@ -321,7 +322,7 @@ def _step(step, library, record, implied, binding, ordered, waves, held, group_o
         "wave": waves[step.id],
         "gate": final, "group": group_of.get(step.id),
         "after": ordered.graph.before(step.id), "how": dict(bound) if bound else None, "because": step.because,
-        "evidence": _evidence(record, implied, step.because), "standing": step.standing,
+        "evidence": {why: list(places.get(why, ())) for why in step.because}, "standing": step.standing,
         "status": status.of_action(library, step.action), "responses": _statuses(library, record, step.because),
         "done": step.done, "held": step.id in held,
         # R14: whatever point is chosen to restore from must be earlier than this; null: not known
@@ -430,7 +431,8 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
         waves = ordered.graph.waves()
         group_of = {member: g["id"] for g in ordered.groups for member in g["members"]}
         raised = []
-        made = [_step(s, library, record, implied, binding, ordered, waves, held, group_of, earliest, store, labels,
+        places = _places(record, implied)
+        made = [_step(s, library, record, places, binding, ordered, waves, held, group_of, earliest, store, labels,
                       procedures, requests, effects["gate_floor"], raised)
                 for s in ordered.steps]
         made.sort(key=lambda s: (s["wave"], PHASES.index(s["phase"]), s["domain"], s["id"]))

@@ -389,21 +389,32 @@ class Research(Shipped):
 
 
 class ALargeIncident(Shipped):
-    """A group is one node to go through and one to leave by: the plan grows with the incident, not with its square."""
+    """A group is one node to go through and one to leave by: the plan grows with the incident, not with its square. The
+    time to make it grows with the square at most, measured against half the incident and not in seconds: a busy machine
+    is slow for both."""
 
-    def test_eighty_hosts_and_their_accounts(self):
-        data = incident(device=[device(f"d{i}", f"HOST-{i}") for i in range(80)],
-                        user=[{"id": f"u{i}", "name": f"user.{i}", **BY} for i in range(80)],
-                        finding=[row for i in range(80) for row in (
+    def planned(self, size):
+        """(the plan, the shorter of two times) for so many hosts, each with an account."""
+        data = incident(device=[device(f"d{i}", f"HOST-{i}") for i in range(size)],
+                        user=[{"id": f"u{i}", "name": f"user.{i}", **BY} for i in range(size)],
+                        finding=[row for i in range(size) for row in (
                             finding(f"c{i}", "compromised", [f"d{i}"]), finding(f"l{i}", "logged-on", [f"u{i}", f"d{i}"]),
                             finding(f"x{i}", "credential-exposed", [f"u{i}"]))])
+        times = []
+        for _ in range(2):
+            started = time.process_time()
+            found = plan.build(record.Record(data), self.library)
+            times.append(time.process_time() - started)
+        return found, min(times)
+
+    def test_eighty_hosts_and_their_accounts(self):
         self.library.ruleset()
-        started = time.process_time()
-        found = plan.build(record.Record(data), self.library)
-        taken = time.process_time() - started
+        half, before = self.planned(40)
+        found, taken = self.planned(80)
         self.assertEqual(found["incomplete"], [])
         self.assertLess(len(found["edges"]), 5000)
-        self.assertLess(taken, 2)
+        self.assertLess(len(found["edges"]), 2.5 * len(half["edges"]))
+        self.assertLess(taken, 6 * before)
 
 
 class RandomRecords(Shipped):
