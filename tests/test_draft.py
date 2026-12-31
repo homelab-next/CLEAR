@@ -195,6 +195,11 @@ class Drafting(Base):
         summary = json.loads((self.out / "summary.json").read_text(encoding="utf-8"))
         self.assertEqual((code, summary["counts"]["skipped"], summary["counts"]["failed"]), (1, 1, 1))
 
+    def test_the_prompt_says_that_seen_is_not_succeeded(self):
+        text = draft.build_prompt(Library(), "T1110")[1]["content"]
+        self.assertIn("standing:observed says only that the technique was seen", text)
+        self.assertIn("answer:active_harm=yes", checks.CONDITIONS)
+
     def test_the_prompt_says_which_signs_are_read_as_a_command(self):
         for number in ("T1021", "T1595"):   # one with uses, one that only an outside party can see
             self.assertIn("no semicolon, backtick or pipe sign", draft.build_prompt(Library(), number)[1]["content"], number)

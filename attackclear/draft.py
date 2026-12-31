@@ -51,6 +51,11 @@ RULES = (
     "asks for one platform and sees only the steps that name it, so for each platform you name the steps alone must be a "
     "whole response, from the first to the last. Write the texts so that they are true on every platform of the step. "
     "Only where a platform needs something else, write a step of its own for it.",
+    "when: standing:observed says only that the technique was seen, and that can be a mere attempt (a guessed password, a "
+    "mail that arrived, a scan). A step that takes something from people who did nothing wrong (an account disabled, a "
+    "machine cut off, a service stopped, a machine rebuilt) needs a condition under which the attempt succeeded or does "
+    "harm, such as answer:active_harm=yes, and its text says which sign shows that. Otherwise an attacker can lock out "
+    "everybody by only trying.",
     "basis says truthfully what a use rests on: exactly one of \"writer\" (your own judgement) or "
     "\"mitigation:<id>\" where <id> is a mitigation MITRE lists for this technique above.",
     "harden: a mitigation must be one MITRE lists for this technique; say what weakness it would have closed.",
