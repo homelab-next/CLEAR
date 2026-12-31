@@ -478,7 +478,8 @@ class Endpoints(Base):
         self.assertNotIn(TOKEN, self.out.with_name(self.out.name + extract.SIDECAR).read_text(encoding="utf-8"))
         with mock.patch.dict(os.environ, {"X_TOKEN": TOKEN}):
             args = mock.Mock(base_url="http://127.0.0.1:1/v1", model=MODEL, timeout=1, max_tokens=None,
-                             token_env="X_TOKEN", reasoning_effort=None, allow_remote_synthetic=False)
+                             token_env="X_TOKEN", reasoning_effort=None, thinking_budget=None,
+                             allow_remote_synthetic=False)
             self.assertNotIn(TOKEN, repr(llm.endpoint(args, incident_text=True)))
 
 

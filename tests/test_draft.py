@@ -1,5 +1,6 @@
 """Drafting response modules with a model (Task 57): a fake endpoint on this machine, never a real model."""
 
+import argparse
 import contextlib
 import io
 import json
@@ -289,6 +290,25 @@ class AFullServer(unittest.TestCase):
 
     def test_another_error_is_not_asked_again(self):
         self.assertEqual(self.chat(500)[1:], ([], 1))
+
+
+class ALimitOnThinking(unittest.TestCase):
+    def body(self, *options):
+        parser, sent = argparse.ArgumentParser(), []
+        llm.add_arguments(parser)
+        answer = json.dumps({"choices": [{"message": {"content": "done"}, "finish_reason": "stop"}]}).encode()
+
+        def post(_endpoint, body, _headers):
+            sent.append(json.loads(body))
+            return 200, "", answer
+        with mock.patch.object(llm, "_post", post):
+            llm.chat(llm.endpoint(parser.parse_args(["--base-url", "http://127.0.0.1:9/v1", "--model", "m", *options])), [])
+        return sent[0]
+
+    def test_it_is_sent_only_when_asked_for(self):
+        self.assertEqual(self.body("--thinking-budget", "4000")["thinking_budget_tokens"], 4000)
+        self.assertEqual(self.body("--thinking-budget", "0")["thinking_budget_tokens"], 0)
+        self.assertNotIn("thinking_budget_tokens", self.body())
 
 
 if __name__ == "__main__":

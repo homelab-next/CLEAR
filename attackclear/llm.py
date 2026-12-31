@@ -39,6 +39,7 @@ class Endpoint:
     token: str | None = field(default=None, repr=False)
     reasoning_effort: str | None = None
     local_only: bool = False
+    thinking_budget: int | None = None
 
     def hide(self, text):
         return text.replace(self.token, "[token]") if self.token and isinstance(text, str) else text
@@ -159,6 +160,8 @@ def chat(endpoint, messages):
         body["max_tokens"] = endpoint.max_tokens
     if endpoint.reasoning_effort:
         body["reasoning_effort"] = endpoint.reasoning_effort
+    if endpoint.thinking_budget is not None:
+        body["thinking_budget_tokens"] = endpoint.thinking_budget
     headers = {"Content-Type": "application/json"}
     if endpoint.token:
         headers["Authorization"] = f"Bearer {endpoint.token}"
@@ -231,6 +234,9 @@ def add_arguments(parser):
     parser.add_argument("--token-env", help="the environment variable that holds a bearer token for the endpoint")
     parser.add_argument("--timeout", type=float, default=600, help="seconds for one answer (default 600)")
     parser.add_argument("--reasoning-effort", choices=("low", "high", "xhigh"), help="how long a thinking model may reason")
+    parser.add_argument("--thinking-budget", type=int, metavar="N",
+                        help="tokens a thinking model may think before it has to answer (thinking_budget_tokens of "
+                             "llama.cpp); without it a long thought can use up --max-tokens and leave no answer")
     parser.add_argument("--allow-remote-synthetic", action="store_true",
                         help="allow an endpoint that is not on this machine; ONLY for an invented incident, never real text")
     parser.add_argument("--max-tokens", type=int, help="the answer's token limit, when the server's own is too low")
@@ -262,4 +268,4 @@ def endpoint(args, model=None, option="--model", incident_text=False):
         raise ValueError("--base-url must be an http or https address")
     return Endpoint(args.base_url, _model_name(args.model if model is None else model, option), args.timeout,
                     args.max_tokens, _token(args.token_env), args.reasoning_effort,
-                    incident_text and not getattr(args, "allow_remote_synthetic", False))
+                    incident_text and not getattr(args, "allow_remote_synthetic", False), args.thinking_budget)
