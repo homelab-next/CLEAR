@@ -18,6 +18,8 @@ real approvers** (see `docs/status.md`).
 - Optional model assistance is built (`attackclear.extract` proposes a record, `attackclear.draft` drafts a module); it only
   proposes, and everything works without it.
 - Treat a plan as a careful checklist to be read, not as advice to be followed.
+- Before the steps of any response stands one short opening, the same for every technique and `drafted` like all of
+  it: four questions that ask first whether the alert is an attack at all (`attackclear/opening.py`).
 
 ## Try it
 
@@ -42,7 +44,7 @@ The plan names the weakest status it rests on (`rests on: 37 drafted`). `--help`
 | `approval`, `handover` | what an approver is shown; what is still to be hunted, hardened and re-tested |
 | `research` | what has to be looked up, answers taken in as hostile data, and the library of approved procedures |
 | `improvement`, `afteraction` | the hand-off record of what an incident taught; the skeleton of an after-action report |
-| `get`, `action`, `list`, `check`, `hash` | read and check the written responses and actions |
+| `get`, `action`, `list`, `gaps`, `check`, `hash` | read, check and find gaps in the written responses and actions |
 | `catalogue`, `describe` | the `library-catalogue/1` snapshot and what CLEAR emits, for programs |
 | `context ...` | bring your own plans, runbooks and policies in one private folder |
 | `scenarios` | run every shipped scenario |

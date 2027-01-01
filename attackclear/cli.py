@@ -22,7 +22,7 @@ import traceback
 from pathlib import Path
 
 from . import adapters, afteraction, answer, answers, candidates, catalogue, checks, context_cli, contract, danger, derive, describe
-from . import fit, grounding, hardening, ledger
+from . import fit, grounding, hardening, ledger, opening
 from . import improvement, lint, proclib, procedure, record
 from . import approval as approving
 from . import reference as reference_
@@ -33,8 +33,13 @@ from .model import (QUESTIONS, SECTIONS, SOURCE_KINDS, STATUSES, ModuleRejected,
                     ProcedureRejected, RecordRejected, UnknownAction, UnknownBinding, UnknownPlatform, UnknownSection,
                     UnknownTechnique, nearest_technique)
 
-# the sections of a whole response, in order; MITRE's mitigations are shown only when asked for
+# the sections of a whole response, in order; MITRE's mitigations are shown only when asked for. Of these, `uses`
+# lists the steps to do and so carries the fixed opening before its first step (opening.py)
 WHOLE = ("residue", "uses", "implies", "locate", "harden", "assess", "blind", "sources")
+# the section that lists the steps to do: the one a --json answer carries the opening beside
+STEPS = ("uses",)
+# the section read before the opening is asked, so its --json answer carries what the opening holds beside its text
+IMPLIED = ("implies",)
 
 
 def status_line(technique, platform=None):
@@ -46,6 +51,7 @@ def status_line(technique, platform=None):
 
 
 def whole_response(technique, platform=None, binding=None):
+    """A whole response. The section `implies` shows the opening's line first, through model.implies_lines."""
     blocks = [technique.section("summary", platform)]
     texts = [(name, technique.section(name, platform, binding)) for name in WHOLE]
     if technique.response is not None and technique.response.external:
@@ -130,6 +136,91 @@ def hashes(library, args):
 def listing(library, args):
     for number in library.list(args.tactic, args.platform, args.status, args.action):
         print(f"{number} {library.name_of(number)}")
+    return 0
+
+
+def _missing_sections(technique):
+    """Section names a written, non-external response lacks. Of WHOLE, all but `sources` are attributes of the
+    response; `sources` is made of its uses (model.py `_sources`), so it is missing only where no use says what it
+    rests on."""
+    response = technique.response
+    if response is None or response.external:
+        return []
+    missing = [name for name in WHOLE if name != "sources" and not getattr(response, name)]
+    if not any(use["basis"] for use in response.uses):
+        missing.append("sources")
+    return missing
+
+
+def _gap_item(library, number, platform=None):
+    """The gap entry for one technique, or None if it has no gaps."""
+    technique = library.technique(number)
+    if technique.external and technique.response is None:
+        return None  # it happens outside the reader's machines: there is nothing to write here
+    words = status.words_of(technique, platform)
+    flags, reasons = [], []
+    if technique.external:
+        flags.append("external")
+    if technique.rejected:
+        flags.append("rejected")
+        reasons.append("rejected response")
+        state = "rejected"
+    elif technique.response is None:
+        reasons.append("no written response")
+        state = "skeleton"
+    else:
+        written = [w for w in words.values() if w not in ("skeleton", "external")]
+        order = {w: i for i, w in enumerate(STATUSES)}
+        if technique.external or technique.response.external:
+            state = "external"
+        else:
+            state = min(written, key=lambda w: order.get(w, 0)) if written else "skeleton"
+            for name in _missing_sections(technique):
+                reasons.append(f"missing section {name}")
+            folded = platform.casefold() if platform is not None else None
+            target = [folded] if folded is not None else list(technique.platforms)
+            all_uses = technique.uses_for(None)
+            for p in target:
+                if words.get(p.casefold()) == "skeleton" or (all_uses and not technique.uses_for(p)):
+                    reasons.append(f"missing platform {p}")
+    if not reasons:
+        return None
+    return {"id": number, "title": library.name_of(number), "kind": "response", "state": state,
+            "flags": flags, "gaps": reasons}
+
+
+def gap_items(library, tactic=None, platform=None, wanted=None, action=None):
+    """The techniques with gaps, in `list` order."""
+    found = library.list(tactic, platform, wanted, action)
+    items = []
+    for number in found:
+        item = _gap_item(library, number, platform)
+        if item is not None:
+            items.append(item)
+    return items
+
+
+def _check_limit(limit):
+    if limit is not None and limit < 1:
+        raise ValueError("--limit must be a positive whole number")
+    return limit
+
+
+def gaps_answer(items, limit=None, private=False):
+    _check_limit(limit)
+    shown = items if limit is None else items[:limit]
+    more = len(items) - len(shown)
+    return contract.answer("gaps", {"total": len(items), "items": shown, "more": more},
+                           cut=more > 0, private=private)
+
+
+def gaps(library, args):
+    # the numbers of gaps_answer: one computation of the limit, the shown items and `more` for both forms
+    said = gaps_answer(gap_items(library, args.tactic, args.platform, args.status, args.action), args.limit)["data"]
+    shown, more, total = said["items"], said["more"], said["total"]
+    for item in shown:
+        print(f"{item['id']} {item['title']} | {item['state']} | {', '.join(item['gaps'])}")
+    print(f"total: {total}" + (f" ({more} more not shown)" if more else ""))
     return 0
 
 
@@ -1061,8 +1152,14 @@ def _improvement_json(library, args, private):
 
 def _get_json(library, args, private):
     technique, platform, missing, body = read(library, args.id, args.section, args.platform, args.binding)
+    # the opening is given only where the steps are shown: the uses section, or a whole response, which shows it. It
+    # is a field of its own, so that no step number or wave moves. `implies` is read before them, so it says what the
+    # opening holds, as a field of its own beside `text` and not a step of it.
+    shown = args.section in STEPS if args.section is not None else True
+    holds = args.section in IMPLIED and opening.HOLDS in body
     return answers.get_answer(technique, args.section, platform, body, missing, status_line(technique, platform),
-                              private), 0
+                              private, opening=dict(opening.FIELD) if shown else None,
+                              condition=opening.HOLDS if holds else None), 0
 
 
 def _action_json(library, args, private):
@@ -1072,6 +1169,12 @@ def _action_json(library, args, private):
 def _list_json(library, args, private):
     found = library.list(args.tactic, args.platform, args.status, args.action)
     return answers.list_answer(library, found, args.platform, private=private), 0
+
+
+def _gaps_json(library, args, private):
+    limit = _check_limit(args.limit)
+    items = gap_items(library, args.tactic, args.platform, args.status, args.action)
+    return gaps_answer(items, limit, private=private), 0
 
 
 def _hash_json(library, args, private):
@@ -1104,8 +1207,9 @@ def _record_json(library, args, private):
     return (shown_answer if args.step == "show" else checked_answer)(library, args)
 
 
-ANSWERS = {"get": _get_json, "action": _action_json, "list": _list_json, "hash": _hash_json,
-           "candidates": _candidates_json, "record": _record_json, "improvement": _improvement_json}
+ANSWERS = {"get": _get_json, "action": _action_json, "list": _list_json, "gaps": _gaps_json,
+           "hash": _hash_json, "candidates": _candidates_json, "record": _record_json,
+           "improvement": _improvement_json}
 
 
 def command_name(args):
@@ -1237,7 +1341,7 @@ def refuse_arguments(argv, message):
     return contract.ERRORS["unknown-argument"]
 
 
-COMMANDS = ("get", "action", "list", "check", "describe", "catalogue", "hash", "intake", "candidates", "plan", "lint",
+COMMANDS = ("get", "action", "list", "gaps", "check", "describe", "catalogue", "hash", "intake", "candidates", "plan", "lint",
             "next", "diff", "approval", "handover", "scenarios", "research", "record", "improvement", "afteraction",
             "context")
 
@@ -1272,6 +1376,12 @@ def parser(kind=argparse.ArgumentParser):
     many.add_argument("--platform")
     many.add_argument("--status", help=", ".join(STATUSES))
     many.add_argument("--action", help="whose response uses this action")
+    of_gaps = command("gaps", help="techniques with no response, missing sections or missing platforms")
+    of_gaps.add_argument("--tactic")
+    of_gaps.add_argument("--platform")
+    of_gaps.add_argument("--status", help=", ".join(STATUSES))
+    of_gaps.add_argument("--action", help="whose response uses this action")
+    of_gaps.add_argument("--limit", type=int, help="at most this many items")
     of_check = command("check", help="check the written files")
     of_check.add_argument("--binding", help="also report what the reference says of its commands")
     of_check.add_argument("--reference", help="a folder of command reference indexes")
@@ -1496,7 +1606,7 @@ def parser(kind=argparse.ArgumentParser):
         one_.add_argument("--person-authored", action="store_true",
                           help="a person wrote it: lifts the rules for a model, for this run")
         one_.add_argument("--model-author", help="a model's name: if the record is its, nothing lifts its rules")
-    for one_ in (one, shown, many, of, found, checked, shown_record):
+    for one_ in (one, shown, many, of_gaps, of, found, checked, shown_record):
         one_.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
     return top
 
@@ -1551,7 +1661,7 @@ def main(argv=None):
         if args.command == "record":
             return {"new": new_record, "draft": draft, "check": check_record, "show": show,
                     "confirm": confirm}[args.step](args)
-        run = {"get": get, "action": action, "list": listing, "hash": hashes}[args.command]
+        run = {"get": get, "action": action, "list": listing, "gaps": gaps, "hash": hashes}[args.command]
         return run(Library(args.data), args)
     # a rejected file or record is a ValueError too, so these are caught first
     except (ModuleRejected, RecordRejected, PlanRejected, PlanConflict, ProcedureRejected) as error:

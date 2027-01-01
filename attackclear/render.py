@@ -4,6 +4,8 @@ A plan quotes sources an attacker may have written. Everything that can come fro
 one line, capped, with nothing in it that ends the code or a table cell; the written text of the library is escaped.
 """
 
+from . import opening
+
 CAP = 200
 # an excerpt is the evidence an approver reads, so it is shown whole: its cap is that of a citation
 EXCERPT = 1200
@@ -555,9 +557,18 @@ def _handover(plan):
     return out
 
 
+# The opening, as it stands before step 1 wherever the steps of a response are shown (opening.py). It is not a step:
+# no number, no heading of its own and no place in the graph, so a step's number, its wave and its hash are as they
+# were. Plain text, since no word of it comes from a source.
+OPENING = [opening.TRUSTED, "", *opening.OPENING]
+
+
 def markdown(plan):
     names = _numbers(plan)
-    out = _header(plan) + _before_you_start(plan) + _to_research(plan) + _waves(plan) + ["## Steps", ""]
+    out = _header(plan) + _before_you_start(plan) + _to_research(plan)
+    if plan["steps"]:
+        out += OPENING + [""]
+    out += _waves(plan) + ["## Steps", ""]
     for step in plan["steps"]:
         out += [f"### {names[step['id']]} {ident(step['id'])}", "", *_step(plan, step), ""]
     out += ["## Decisions", ""]

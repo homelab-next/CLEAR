@@ -339,6 +339,18 @@
   "not_planned": [
    "list"
   ],
+  "opening": [
+   "dict"
+  ],
+  "opening.questions": [
+   "list"
+  ],
+  "opening.questions[]": [
+   "str"
+  ],
+  "opening.status": [
+   "str"
+  ],
   "procedures_sha256": [
    "str"
   ],
@@ -1587,6 +1599,74 @@
   ],
   "data.unread[]": [
    "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 gaps": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.items": [
+   "list"
+  ],
+  "data.items[]": [
+   "dict"
+  ],
+  "data.items[].flags": [
+   "list"
+  ],
+  "data.items[].gaps": [
+   "list"
+  ],
+  "data.items[].gaps[]": [
+   "str"
+  ],
+  "data.items[].id": [
+   "str"
+  ],
+  "data.items[].kind": [
+   "str"
+  ],
+  "data.items[].state": [
+   "str"
+  ],
+  "data.items[].title": [
+   "str"
+  ],
+  "data.more": [
+   "int"
+  ],
+  "data.total": [
+   "int"
   ],
   "library": [
    "str"

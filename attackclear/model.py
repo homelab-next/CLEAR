@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .opening import HOLDS, OPENING
+
 PHASES = ("coordinate", "preserve", "contain", "locate", "eradicate", "restore", "verify", "monitor", "handover")
 DOMAINS = ("coordination", "endpoint", "identity", "network", "cloud", "data")
 EFFECTS = ("read-only", "changes", "destructive")
@@ -277,7 +279,11 @@ class Technique:
 
     def _uses(self, platform, binding):
         lines = [f"- if {t['if']}: see {self._named(t['then'])}" for t in self.response.triage]
-        for number, use in enumerate(self.uses_for(platform), 1):
+        uses = self.uses_for(platform)
+        if uses:
+            # the fixed opening stands before step 1, the same for every technique (opening.py)
+            lines += OPENING
+        for number, use in enumerate(uses, 1):
             lines += [f"{number}. [{use['platform']}] {use['action']} on {use['target']}: "
                       f"{self.library.actions[use['action']].title}",
                       f"   why: {use['why']}", f"   basis: {use['basis']}"]
@@ -294,8 +300,8 @@ class Technique:
         return self.response.blind
 
     def _implies(self):
-        return "\n".join(f"- {i['finding']} of {i['about']} when {i['given']}: {i['why']}"
-                         for i in self.response.implies)
+        """The section, with what the opening holds standing first when there is anything to condition."""
+        return "\n".join(implies_lines(self.response))
 
     def _locate(self):
         return "\n".join(self._named(number) for number in self.response.locate)
@@ -313,6 +319,14 @@ class Technique:
         notes = {**names, "writer": "the writer's own judgement, no outside source"}
         return "\n".join(f"- {basis}" + (f" {notes[basis]}" if basis in notes else "")
                          for basis in sorted({u["basis"] for u in self.response.uses}))
+
+
+def implies_lines(response):
+    """The lines of the section `implies`, with what the opening holds standing first when there is anything to
+    condition (opening.py). A response with no `implies` written gets nothing added: it has no content to condition.
+    """
+    found = [f"- {i['finding']} of {i['about']} when {i['given']}: {i['why']}" for i in response.implies]
+    return ([HOLDS, ""] + found) if found else found
 
 
 def _how(binding, action):

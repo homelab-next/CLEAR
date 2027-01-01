@@ -14,7 +14,7 @@ import re
 import unicodedata
 
 from . import adopt as adopting
-from . import context, danger, order, principal
+from . import context, danger, opening, order, principal
 from . import plan as planner
 from .model import PHASES
 
@@ -478,5 +478,6 @@ def apply(plain, pack, library=None, *, adopt=False):
     out["context"] = block
     if adoption is not None:
         out["adoption"] = adoption
+    out["opening"] = dict(opening.FIELD)
     out["sha256"] = planner.plan_sha256(out)
     return out

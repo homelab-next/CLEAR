@@ -104,6 +104,8 @@ COMMANDS = (
      "example": ["action", "isolate-host", "--json"], "unknown": ["action", "no-such-action", "--json"]},
     {"name": "list", "emits": contract.ANSWER, "arguments": ["tactic", "platform", "status", "action"],
      "example": ["list", "--tactic", "persistence", "--json"]},
+    {"name": "gaps", "emits": contract.ANSWER, "arguments": ["tactic", "platform", "status", "action", "limit"],
+     "example": ["gaps", "--json"]},
     {"name": "hash", "emits": contract.ANSWER, "arguments": ["id", "binding", "rules", "action"],
      "example": ["hash", "T1003.001", "--json"], "unknown": ["hash", "T9999", "--json"]},
     # the examples below are run from the repository's folder, over its invented incident
@@ -131,8 +133,8 @@ COMMANDS = (
 )
 
 # the MCP server's tools, each with the command it answers as
-TOOLS = ("approval", "context_brief", "context_check", "context_show", "describe", "find", "get", "lint", "list",
-         "next", "plan", "research_request", "research_show")
+TOOLS = ("approval", "context_brief", "context_check", "context_show", "describe", "find", "gaps", "get", "lint",
+         "list", "next", "plan", "research_request", "research_show")
 
 LIMITS = {"text": 60_000, "list": 200}
 

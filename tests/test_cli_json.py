@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from attackclear import __version__, cli, describe, status
+from attackclear import __version__, cli, describe, mcp, status
 from attackclear.library import DATA, Library
 
 REPO = Path(__file__).resolve().parent.parent
@@ -233,12 +233,12 @@ class Plan(unittest.TestCase):
 
 
 class TextIsUnchanged(unittest.TestCase):
-    """The bytes the text forms printed before --json was added."""
+    """The bytes the text forms print: --json changed none, the opening (opening.py) the first three."""
 
     EXPECTED = {
-        ("get", "T1003.001"): "1d80a75d4a7474b4",
-        ("get", "T1003.001", "--section", "uses", "--platform", "windows"): "a4e18c382cd71b0a",
-        ("get", "T1566.002"): "c611915d854c1a85",
+        ("get", "T1003.001"): "761431a94eae2bc5",
+        ("get", "T1003.001", "--section", "uses", "--platform", "windows"): "b1152341cedb9e78",
+        ("get", "T1566.002"): "f7f6b662b525280e",
         ("get", "T1595"): "566cb1778af4bc84",
         ("action", "isolate-host"): "5a0a060b3311114d",
         ("list", "--tactic", "persistence"): "bf6724298ab02804",
@@ -255,6 +255,106 @@ class TextIsUnchanged(unittest.TestCase):
                 code, out, err = run(*args)
                 self.assertEqual((code, err), (0, ""))
                 self.assertEqual(hashlib.sha256(out.encode()).hexdigest()[:16], expected)
+
+
+class Gaps(unittest.TestCase):
+    def answer(self, *args, code=0):
+        got, out, err = run(*args, "--json")
+        self.assertEqual(got, code, out + err)
+        self.assertNotIn("Traceback", err)
+        found = json.loads(out)
+        self.assertEqual((found["schema"], found["library"], found["version"], found["ok"]),
+                         ("library-answer/1", "clear", __version__, code in (0, 3)))
+        return found
+
+    def test_count_with_nothing_written_equals_index_minus_written(self):
+        library = Library()
+        order = library.list()
+        written = sum(1 for n in order if library.technique(n).response is not None)
+        found = self.answer("gaps")
+        items = found["data"]["items"]
+        unwritten = [item for item in items if "no written response" in item["gaps"]]
+        # what happens outside the reader's machines has nothing to write, so it is no gap
+        outside = [n for n in library.skeletons
+                   if library.technique(n).external and library.technique(n).response is None]
+        self.assertTrue(outside)
+        self.assertFalse(set(outside) & {item["id"] for item in items})
+        self.assertEqual(len(unwritten), len(library.skeletons) - written - len(outside))
+        positions = {n: i for i, n in enumerate(order)}
+        ids = [item["id"] for item in items]
+        self.assertEqual(ids, sorted(ids, key=positions.__getitem__))
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp, "data")
+            shutil.copytree(DATA, data)
+            for path in (data / "responses").rglob("*.toml"):
+                path.unlink()
+            bare = self.answer("--data", str(data), "gaps")
+            external = [n for n in library.skeletons if library.technique(n).external]
+            self.assertEqual(bare["data"]["total"], len(library.skeletons) - len(external))
+            self.assertIs(bare["private"], True)
+
+    def test_item_has_the_required_keys(self):
+        found = self.answer("gaps")
+        data = found["data"]
+        self.assertEqual((found["command"], found["private"], found["cut"]), ("gaps", False, False))
+        self.assertIsNone(found["trust"])
+        self.assertEqual(set(data), {"total", "items", "more"})
+        self.assertEqual((data["more"], len(data["items"])), (0, data["total"]))
+        self.assertTrue(data["items"])
+        for item in data["items"]:
+            self.assertEqual(set(item), {"id", "title", "kind", "state", "flags", "gaps"})
+            self.assertEqual(item["kind"], "response")
+            self.assertIsInstance(item["id"], str)
+            self.assertIsInstance(item["title"], str)
+            self.assertIsInstance(item["state"], str)
+            self.assertIsInstance(item["flags"], list)
+            self.assertIsInstance(item["gaps"], list)
+            self.assertTrue(item["gaps"])
+            for word in item["gaps"]:
+                self.assertIsInstance(word, str)
+
+    def test_limit_sets_more(self):
+        full = self.answer("gaps")["data"]
+        limited = self.answer("gaps", "--limit", "5")
+        data = limited["data"]
+        self.assertEqual(data["total"], full["total"])
+        self.assertEqual(len(data["items"]), 5)
+        self.assertEqual(data["more"], full["total"] - 5)
+        self.assertIs(limited["cut"], True)
+        self.assertEqual(data["items"], full["items"][:5])
+        self.assertEqual(self.answer("gaps", "--limit", "0", code=2)["error"]["code"], "bad-input")
+        self.assertEqual(self.answer("gaps", "--tactic", "nosuch", code=2)["error"]["code"], "bad-input")
+
+    def test_text_form(self):
+        full = self.answer("gaps")["data"]
+        code, out, err = run("gaps", "--limit", "5")
+        self.assertEqual((code, err), (0, ""))
+        lines = out.splitlines()
+        self.assertEqual(len(lines), 6)
+        first = full["items"][0]
+        self.assertIn(f"{first['id']} {first['title']}", lines[0])
+        self.assertIn(f"total: {full['total']}", lines[-1])
+        code, out, err = run("gaps")
+        self.assertEqual((code, err), (0, ""))
+        all_lines = out.splitlines()
+        self.assertEqual(len(all_lines), full["total"] + 1)
+        self.assertEqual(all_lines[-1], f"total: {full['total']}")
+
+    def test_describe_names_gaps_and_mcp_tool(self):
+        code, out, err = run("describe", "--json")
+        self.assertEqual((code, err), (0, ""))
+        said = json.loads(out)
+        by_name = {c["name"]: c for c in said["commands"]}
+        self.assertIn("gaps", by_name)
+        self.assertEqual(by_name["gaps"]["emits"], "library-answer/1")
+        self.assertEqual(by_name["gaps"]["example"], ["gaps", "--json"])
+        self.assertIn("clear_gaps", {t["name"] for t in said["tools"]})
+        text, structured = mcp.Tools(DATA).clear_gaps({"limit": 5})
+        self.assertTrue(text.startswith("status: none"))
+        self.assertEqual(structured["command"], "gaps")
+        self.assertEqual(len(structured["data"]["items"]), 5)
+        self.assertEqual(structured["data"]["more"], structured["data"]["total"] - 5)
+        self.assertIs(structured["cut"], True)
 
 
 if __name__ == "__main__":

@@ -31,7 +31,8 @@ import traceback
 from argparse import Namespace
 from collections import Counter, deque
 
-from . import __version__, answer, answers, cli, context, context_cli, contract, describe, ledger, lint, render
+from . import (__version__, answer, answers, cli, context, context_cli, contract, describe, ledger, lint, opening,
+               render)
 from . import request, status
 from .library import DATA, Library
 from .model import (SECTIONS, ModuleRejected, PlanConflict, PlanRejected, ProcedureRejected, RecordRejected,
@@ -256,8 +257,14 @@ class Tools:
         room = TEXT_CAP - sum(len(line) + 1 for line in lines)
         lines.append(body)
         cut = len(body) > room
+        # the opening is a field of its own, not a step of `text`, and only where the steps are shown (opening.py).
+        # `implies` is read before the steps, so it carries what the opening holds, and nothing else does.
+        shown = section in cli.STEPS
+        holds = section in cli.IMPLIED and opening.HOLDS in body
         return "\n".join(lines), answers.get_answer(technique, section, platform, clean(body, room) if cut else body,
-                                                    missing, head, self.private, cut)
+                                                    missing, head, self.private, cut,
+                                                    opening=opening.FIELD if shown else None,
+                                                    condition=opening.HOLDS if holds else None)
 
     def clear_list(self, arguments):
         kind = self.kind(arguments)
@@ -284,6 +291,19 @@ class Tools:
         if len(found) > limit:
             lines.append(f"and {len(found) - limit} more, not shown at limit {limit}")
         return "\n".join(lines), answers.list_answer(self.library, found, platform, limit, self.private)
+
+    def clear_gaps(self, arguments):
+        tactic, platform, wanted, action = (text_argument(arguments, name)
+                                            for name in ("tactic", "platform", "status", "action"))
+        limit = limit_argument(arguments, 50, describe.LIMITS["list"])
+        items = cli.gap_items(self.library, tactic, platform, wanted, action)
+        found = cli.gaps_answer(items, limit, self.private)
+        data = found["data"]
+        lines = ["status: none (a gap list holds no response)", f"{data['total']} gaps"]
+        lines += [f"{i['id']} {i['title']} | {i['state']} | {', '.join(i['gaps'])}" for i in data["items"]]
+        if data["more"]:
+            lines.append(f"and {data['more']} more, not shown at limit {limit}")
+        return "\n".join(lines), found
 
     def summary(self, found):
         """The first line of an answer about several responses: their status, counted per platform."""
@@ -426,6 +446,8 @@ class Tools:
         if "context" in made:
             data["context"] = {"fit": made["context"]["fit"], "pack_sha256": made["context"]["pack_sha256"],
                                "used": len(made["context"]["used"]), "refused": len(made["context"]["refused"])}
+        if isinstance(made.get("opening"), dict):
+            data["opening"] = made["opening"]
         lines = [head, f"plan {made['sha256']}: {len(steps)} steps, {len(made['decisions'])} decisions"
                  + (", incomplete: a person decides what is missing" if made["incomplete"] else "")]
         lines += [f"{s['id']} wave {s['wave']} {s['action_effect']} gate={s['gate']}" for s in data["steps"]]
@@ -557,6 +579,11 @@ TOOL_LIST = [
                         "descriptions. No model; synonyms are not matched.",
           {"query": _string("words to look for", maxLength=500),
            "type": _string("response or action", enum=list(KINDS)), "limit": _limit(10, 50)}, ["query"]),
+    _tool("clear_gaps", "ATT&CK techniques with no written response, missing sections, or fewer platforms than "
+                        "ATT&CK lists.",
+          {"tactic": _string("for example persistence"), "platform": _string("for example Linux"),
+           "status": _string("a trust status"), "action": _string("whose response uses this action"),
+           "limit": _limit(50, 200)}),
     _tool("clear_get", "One section of the written response to a MITRE ATT&CK technique, or one action, after its "
                        "trust status.",
           {"id": _string("ATT&CK ID, for example T1059.001, or an action's name with type action"),

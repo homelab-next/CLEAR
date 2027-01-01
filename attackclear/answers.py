@@ -11,9 +11,16 @@ ACTION_FIELDS = ("phase", "domain", "target", "classes", "reversible", "approver
                  "verify", "rollback", "visible", "visible_how")
 
 
-def get_answer(technique, section, platform, text, missing, line, private=False, cut=False):
+def get_answer(technique, section, platform, text, missing, line, private=False, cut=False, opening=None,
+               condition=None):
     data = {"id": technique.id, "title": technique.name, "section": section, "platform": platform, "text": text,
             "missing": missing}
+    # the fixed opening is a field of its own beside `text`, never a step of it: a step's number and hash are as they were
+    if opening is not None:
+        data["opening"] = opening
+    # for `implies` alone: what the opening holds, beside `text` and not a step of it (opening.py)
+    if condition is not None:
+        data["condition"] = condition
     return contract.answer("get", data, trust=contract.trust(status.words_of(technique, platform), "platform", line),
                            private=private, cut=cut)
 

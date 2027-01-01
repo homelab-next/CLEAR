@@ -13,7 +13,8 @@ import hashlib
 import json
 import re
 
-from . import __version__, comms, danger, derive, handover, lint, order, procedure, request, rules, select, severity, status
+from . import (__version__, comms, danger, derive, handover, lint, opening, order, procedure, request, rules, select,
+               severity, status)
 from . import record as records
 from .model import PHASES, ModuleRejected, PlanRejected, same
 
@@ -498,6 +499,8 @@ def build(record, library, binding_name=None, confirmed=None, min_status=None, s
         found["handover"] = handover.build(
             made, record, library, None if bundle is None else {sid: e["kind"] for sid, e in bundle.sources.items()},
             binding, research, found["return_to_hunt"])
+        # the fixed opening that stands before step 1: a field of its own, never a step of the plan (opening.py)
+        found["opening"] = opening.FIELD
         found["sha256"] = plan_sha256(found)
         return found
 

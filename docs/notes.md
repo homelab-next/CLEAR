@@ -692,6 +692,28 @@ record, the rules and the binding without the planner's help.
 - I51: `recovery_order` is the order of wave (each row's wave is its step's wave in the fitted plan) and stated business priority of the steps that restore or return, or a gap note where the record states no priority.
 Nothing here adds an edge or a decision to the plan, so no order rule, gate or invariant is changed by a declaration.
 
+## The opening before the steps (2027-01-01)
+Three cases that turned out harmless showed why a response must ask first: each text begins where an attack is certain,
+and some steps that change or remove something carry no condition. One change in the program, not in the texts: a
+short fixed opening now stands before step 1 wherever the steps of a response are shown — the `uses` section
+(`get`, and the whole response), and the plan output, whose JSON is the plan and whose Markdown is `render.markdown`.
+It asks what is really known (the machine, the account, the program, the time, and the machine behind a relay),
+whether the alert is ours (a planned test or an owner's change), whether the trace is already gone, and that every
+step that isolates, changes, removes or resets needs the yes of the person who decides. Under 90 words, the same for
+every technique, in `attackclear/opening.py` so that no response file, rule or context pack can change it.
+
+- Not a step: no number, no heading of its own, no place in the graph, so a step's number and its wave stay as
+  they were; the hash of a plan and the catalogue's hash of a text change, because what the reader gets has
+  changed. It carries the library's own status, `drafted` (`STATUS`, and the `status` of the JSON field).
+- In JSON it is its own field, `opening`, beside `text` in a `library-answer/1` and beside the steps in `clear-plan/1`;
+  `text` and the steps are untouched. Added it to `fit.apply` and `hardening.lay`, which lay things over a plan and
+  re-hash it.
+- Not in the other sections, and not in `render.approval` (what an approver is shown for one step).
+- One section is read before the opening is asked — `implies`, whose JSON `text` a reader meets first — so it shows
+  `opening.HOLDS` as its first line when it has content, and carries it in JSON as `condition` beside `text`; an
+  empty `implies` stays as it is and carries no `condition`.
+- The library's data files are untouched: the opening is code, not content.
+
 ## A plan made with a context (I52 to I54)
 - I52: a plan with a `context` block is held to the plan of the same record without one, which `lint --record` builds again
   and never takes from the plan: every step, edge, decision, group member and stop condition of the plain plan is in it, no
