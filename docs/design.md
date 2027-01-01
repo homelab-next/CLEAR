@@ -313,9 +313,9 @@ spread over eighty files and never reviewed as a whole).
 | R10 | While `identity_plane_compromised` is not `no`: a decision, with the hunts that would answer it, precedes every reset; if `yes`, the identity plane is cleaned first and directory-wide secrets are rotated as a gated step. If `yes` and **nothing is identified to contain**, no account is reset and the rotations wait behind `decision:foothold`: the plan stops at a decision and sends the hunt back for the foothold (2.6) | resets that the attacker can undo; a rotation the attacker watches from a foothold nobody found |
 | R11 | Credential resets are one synchronised group per identity system, from a clean administrative path, with sessions and tokens revoked in the same window | staggered resets, reuse of a live session |
 | R12 | "Scope settled" (a decision, by the incident lead) precedes every eradication step | removing one foothold while others watch |
-| R13 | Persistence and attacker artefacts are removed from a device before it is restored or returned to service | re-infection |
+| R13 | Persistence and attacker artefacts are removed from a device before it is restored or returned to service; a changed setting is put back only after that removal from the device or resource, and after its rebuild (rows R84 and R85, invariant I56) | re-infection |
 | R14 | Unless `backups_clean = yes`, and always where no time bounds the compromise (none stated, one that cannot be bounded, or a standing compromise-type finding with no time): a person chooses a restore point earlier than the earliest known compromise before any restore | restoring the intruder |
-| R15 | Every eradication is followed by a verification, and return to service waits for it | assumed success |
+| R15 | Every eradication is followed by a verification, and return to service waits for it; a changed setting is put back before its device or resource is verified and comes back (rows R86 and R87, invariant I56) | assumed success |
 | R16 | Return to service precedes the monitoring period; temporary containment measures are lifted only after verification, each by its own step; what is compromised, however weakly, is released or returned only after scope is settled, the identity plane is decided (unless said clean) and the accounts used on it are verified (rows R77 to R80, invariant I45) | forgotten blocks, early closure |
 | R17 | A step on a protected entity gets a lock-out check and a second approver | locking out responders |
 | R18 | A step that is not fully reversible and rests on findings below `confirmed` waits behind a decision naming them | destroying on a suspicion |
@@ -334,7 +334,8 @@ compromised device among its ancestors. No restore or return to service without 
 it. No eradication without "scope settled" before it. No changing step without "record confirmed" before it. A
 synchronised group is a true barrier. Nothing attacker-visible outside or before the containment group. Every step's
 target and reasons exist in the record. Steps resting on unconfirmed findings have a decision among their ancestors.
-The plan names the hash of the record it was made from.
+The plan names the hash of the record it was made from. A setting
+is put back after what would change it again is gone and before its device or resource is verified or comes back (I56).
 
 Two implementations of the same safety properties, one driven by data and one written out, is deliberate: a wrong
 rule or a wrong module cannot produce a served plan that breaks an invariant.
@@ -497,7 +498,7 @@ compares `_meta.json` with HUNT's when both are present.
 |---|---|
 | `title`, `author` | |
 | `phase`, `domain`, `target` | one phase; endpoint, identity, network, cloud, data, coordination; the entity kind it applies to |
-| `classes` | from a fixed list the rules refer to: `contain`, `attacker-visible`, `destroys-volatile`, `destroys-disk`, `preserve-volatile`, `preserve-durable`, `credential-reset`, `remove`, `restore`, `return`, `verify`, `monitor`, `temporary` … |
+| `classes` | from a fixed list the rules refer to: `contain`, `attacker-visible`, `destroys-volatile`, `destroys-disk`, `preserve-volatile`, `preserve-durable`, `credential-reset`, `remove`, `restore`, `put-back`, `return`, `verify`, `monitor`, `temporary` … |
 | `effect` | `read-only`, `changes`, `destructive` |
 | `reversible`, `rollback` | `yes`, `partly`, `no`; how to undo, required unless `no` |
 | `approver` | a role from `rules/roles.toml` (incident-lead, system-owner, identity-admin, network-admin, cloud-admin, forensics, legal, executive) |

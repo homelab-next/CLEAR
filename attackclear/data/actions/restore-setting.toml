@@ -1,0 +1,17 @@
+author = "claude-sonnet-5-5"
+title = "Put the changed setting back"
+phase = "restore"
+domain = "endpoint"
+target = "device"
+classes = ["put-back", "attacker-visible"]
+effect = "changes"
+reversible = "yes"
+approver = "system-owner"
+needs = ["The value that was decided for the setting and written down: on record from before the incident, or decided by a person now."]
+do = "Keep the changed value as evidence. Then put the setting back to the decided, written value, taken from the trusted definition and not from what the device says now. Where no decided value is on record, a person decides it first and it is written down. Do this only once what would change it again is gone: the planted thing removed, or the machine rebuilt."
+breaks = "Whatever relied on the changed value. A setting that is read at start may need a restart, which interrupts what runs on the device."
+verify = "Read the setting again from where it takes effect, and once more after a restart where it is read at start: both show the decided value."
+rollback = "Only where the decided value proves wrong: set the value that was kept as evidence again. What happened while either value was in force is not undone."
+visible = true
+visible_how = "The attacker sees the protection come back on, or their change undone."
+platforms = ["Windows", "Linux", "macOS", "ESXi", "Network Devices"]

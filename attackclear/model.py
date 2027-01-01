@@ -13,7 +13,7 @@ REVERSIBLE = ("yes", "partly", "no")
 GATES = ("none", "approve", "two-person")
 CLASSES = ("coordinate", "confirm-record", "responder-access", "preserve-volatile", "preserve-durable", "contain",
            "attacker-visible", "destroys-volatile", "destroys-disk", "locate", "credential-reset", "clean-path",
-           "remove", "rebuild", "restore-point", "restore", "reestablish", "return", "lift", "verify", "monitor", "temporary",
+           "remove", "rebuild", "restore-point", "restore", "put-back", "reestablish", "return", "lift", "verify", "monitor", "temporary",
            "data-loss", "lockout-check", "handover",
            "preserve-logs", "revoke-sessions", "second-reset",
            # design 7.9: looking a procedure up, a person approving it, and reading a product that is missing

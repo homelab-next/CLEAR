@@ -575,3 +575,39 @@ decider = "cloud-admin"
 question = "This cuts off a whole cloud account or tenant, not one credential or resource. Which applications and people use it, who loses access, and is that accepted? (Scope it to the credential or the resource where that is enough.)"
 why = "R07: A whole account is never restricted on one approval: a person names what it cuts off first."
 risk = "Everything that uses the account stops, and the response becomes the outage."
+
+[[rule]]
+id = "R84"
+kind = "before"
+first = "remove"
+then = "put-back"
+relate = "on"
+why = "R13: A changed setting is put back only after what was planted there is removed."
+risk = "What was planted changes it again."
+
+[[rule]]
+id = "R85"
+kind = "before"
+first = "rebuild"
+then = "put-back"
+relate = "same"
+why = "R13: A changed setting is put back on a rebuilt machine, not on the one about to be rebuilt."
+risk = "The rebuild loses what was set, or what is still there changes it again."
+
+[[rule]]
+id = "R86"
+kind = "before"
+first = "put-back"
+then = "verify"
+relate = "same"
+why = "R15: A setting that was put back is verified."
+risk = "Success is assumed."
+
+[[rule]]
+id = "R87"
+kind = "before"
+first = "put-back"
+then = "return"
+relate = "same"
+why = "R15: A changed setting is put back before what it protects returns to service."
+risk = "It returns with a defence still switched off."

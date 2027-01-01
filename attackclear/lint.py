@@ -6,7 +6,7 @@ module or a plan changed afterwards cannot be served. A plan with any line retur
 
 I18, I19 and I20 are the owner's changes of R07, R04 and R12 (docs/decisions.md); I21 is that a contradiction is
 decided before anything is changed on what it touches; I22 is R10, I23 is R15, I24 R09, I25 R11, I26 R14, I27 R16,
-I28 R17, I29 R20, I30 R21 and I31 R23; I45 is the second part of R16 (what is compromised comes back after scope and the identity plane); I46 is R13 for recovery copies; I48 is that what the attacker made is disabled before it is removed; I47 is that a whole cloud account is changed only after its blast radius is decided; I40 is that a plan with something missing says so and waits for a person; I44
+I28 R17, I29 R20, I30 R21 and I31 R23; I45 is the second part of R16 (what is compromised comes back after scope and the identity plane); I46 is R13 for recovery copies; I56 is R13 and R15 for a setting that is put back; I48 is that what the attacker made is disabled before it is removed; I47 is that a whole cloud account is changed only after its blast radius is decided; I40 is that a plan with something missing says so and waits for a person; I44
 that what no step acts on is listed. I32, I33 and I39, of research, are in lint_research.py. docs/notes.md has the table of rules and invariants, and what is only partly
 restated.
 """
@@ -1779,6 +1779,22 @@ class _Plan:
                     continue
                 if other not in self.above(sid):
                     out.append(f"I46 {sid} comes before {other}, of the host that holds the recovery copies")
+        return out
+
+    def i56_put_back(self):
+        """R13, R15: a changed setting is put back only after what would change it again is gone (what is removed from
+        the thing or from what lives on it, and its rebuild), and before the thing is verified and comes back."""
+        out = []
+        for sid in self.of_class("put-back"):
+            eid = self.entity(sid)
+            if eid is None:
+                continue
+            if early := [other for other in self.of_class("remove", "rebuild")
+                         if self.lives_on(other, eid) and other not in self.above(sid)]:
+                out.append(f"I56 {sid} puts the setting back before these have run: {', '.join(early)}")
+            out += [f"I56 {other} comes before {sid} has put the setting back"
+                    for other in self.of_class("verify", "return", "lift")
+                    if self.entity(other) == eid and sid not in self.above(other)]
         return out
 
     def i47_blast_radius(self):

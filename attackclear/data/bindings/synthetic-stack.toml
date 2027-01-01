@@ -221,6 +221,16 @@ how = "Follow the example runbook for: restore the data."
 approver = "example platform team"
 automated = false
 
+[action.restore-resource-setting]
+how = "Follow the example runbook for: put the changed setting of the resource back."
+approver = "example cloud team"
+automated = false
+
+[action.restore-setting]
+how = "Follow the example runbook for: put the changed setting back."
+approver = "example platform team"
+automated = false
+
 [action.restrict-resource]
 how = "Follow the example runbook for: cut off access to the resource."
 approver = "example cloud team"

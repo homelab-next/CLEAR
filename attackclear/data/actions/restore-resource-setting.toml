@@ -1,0 +1,17 @@
+author = "claude-sonnet-5-5"
+title = "Put the changed setting of the resource back"
+phase = "restore"
+domain = "cloud"
+target = "resource"
+classes = ["put-back", "attacker-visible"]
+effect = "changes"
+reversible = "yes"
+approver = "cloud-admin"
+needs = ["The value that was decided for the setting and written down: on record from before the incident, or decided by a person now."]
+do = "Keep the changed value as evidence. Then put the setting of the resource, tenant or service (an access policy, a log that was switched off) back to the decided, written value, taken from the trusted definition and not from what it says now. Where no decided value is on record, a person decides it first and it is written down. Do this only once what would change it again is gone."
+breaks = "Applications and people that relied on the changed value, such as access that the changed policy gave."
+verify = "Read the setting again from where it takes effect, and try what it controls: it shows and does what was decided. A log that was off receives new entries."
+rollback = "Only where the decided value proves wrong: set the value that was kept as evidence again. What was not logged or not refused in the meantime is not recovered."
+visible = true
+visible_how = "The attacker sees the protection come back on, or their change undone."
+platforms = ["IaaS", "SaaS", "Office Suite", "Containers", "ESXi"]

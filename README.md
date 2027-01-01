@@ -12,8 +12,8 @@ Uses MITRE ATT&CK (Enterprise 20.1, https://attack.mitre.org), © The MITRE Corp
 Version 0.1.0. Built through the planner, the scenarios and the library of approved procedures. **Not yet safe to give
 real approvers** (see `docs/status.md`).
 
-- Response modules for 20 ATT&CK techniques and 63 actions, all `drafted`: a model wrote them and no person has
-  reviewed them. Nothing is `reviewed` or `tested`, and no lab exists.
+- Written response modules for ATT&CK techniques, and the actions they are built from, all `drafted`: a model wrote
+  them and no person has reviewed them (`python3 -m attackclear catalogue --json` lists each with its status). Nothing is `reviewed` or `tested`, and no lab exists.
 - Ten invented incidents, each planned, read as a responder and attacked with faults the linter must refuse.
 - Optional model assistance is built (`attackclear.extract` proposes a record, `attackclear.draft` drafts a module); it only
   proposes, and everything works without it.

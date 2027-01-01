@@ -676,6 +676,14 @@ effect labels in `effects.toml` are drafted by a model and unreviewed. Real samp
 temp folder (STS model, one Azure locks spec, the KMS discovery document, two cmdlet pages, one Windows command page,
 three local manual pages) parsed correctly; nothing was kept.
 
+## A setting that is put back (R84 to R87, I56)
+`restore-setting` and `restore-resource-setting` have the class `put-back`. No default selects them: only a written
+response does. The class is its own because `restore` asks for a restore point (R14) and `reestablish` comes after the
+verification (R81). Their phase is `restore`, not `eradicate`: putting a setting back is not cleaning, so it never counts
+as what cleaned a compromised machine (I23).
+- I56: a put-back comes after every removal from its target and from what lives on it, and after its rebuild, and before
+  the target is verified, returns or has a measure lifted.
+
 ## Declaration, communications and recovery order (I49 to I51)
 These are not rules of order: they are things the linter holds true of what the plan adds, each read again from the
 record, the rules and the binding without the planner's help.

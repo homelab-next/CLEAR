@@ -15,8 +15,8 @@
   invented), for people to complete (design 1.8).
 - The planner: an incident record in, an ordered plan out (design 2; rules R01 to R24, invariants I01 to I44), with
   the linter written apart from it and the plan byte-identical on every run.
-- Response modules for 20 ATT&CK techniques and 63 actions, all `drafted` (a model wrote them; no person has reviewed
-  them), and ten invented incidents, each planned, read as a responder and attacked with faults the linter must refuse (`python3 -m attackclear scenarios`, `docs/testing.md`).
+- Written response modules for ATT&CK techniques, and the actions they are built from, all `drafted` (a model wrote
+  them; no person has reviewed them; `python3 -m attackclear catalogue --json` lists each with its status), and ten invented incidents, each planned, read as a responder and attacked with faults the linter must refuse (`python3 -m attackclear scenarios`, `docs/testing.md`).
 - Research, with no model and no network: a request that holds nothing of the incident, an answer taken in as hostile
   data, grounding of every statement in a cited line, source trust computed from the host, the danger screen, a command
   reference, and approval by hash by the people an action needs (`docs/research.md`).
