@@ -1,0 +1,617 @@
+author = "qwen4-35b"
+residue = "A raw socket, packet filter or kernel module left loaded in memory, a socket pair held open between a guest and the ESXi host over a channel that never reaches a switch, a small implant that only speaks ICMP or bare UDP, and firewall or segmentation rules the attacker widened to let the channel through. Flow records and sampled captures cannot list every exchange, so a channel that stopped can still be assumed present until the host is checked again."
+blind = "Content of a non-application layer exchange is never seen, only protocol, size and timing, so what was said over it cannot be listed. Tiny ICMP or UDP exchanges vanish in noise and sampled flows miss them. A channel inside one hypervisor never crosses a sensor, router or tap, so no external record can prove it absent. A kernel raw socket can hide its process and port from the connection tables taken afterwards."
+locate = ["T1071", "T1571", "T1572", "T1573", "T1048.003", "T1205", "T1040"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "Fix the record on what was seen, which host, which peer address and which protocol below the application layer carried it. The finding is a channel, not a file, so the record must name the exchange and its times before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "ESXi"
+why = "Open a way to work on the device that does not use the paths the implant holds. A non-application layer channel can carry interception or blocking of responder traffic, and a channel inside one hypervisor is not reachable from outside at all."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "Take memory and live connection state first. A raw socket, packet filter or hypervisor channel exists in memory and in socket state, and much of it is gone once the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "Keep the local records of this device before removal touches it, including the host side records on a hypervisor where the guest side keeps nothing."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "Keep the central records and flow records that show the exchange, its size and its peer. A channel that never left the machine has to be found in host and hypervisor records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Keep the planted item that speaks the protocol, with its definition, before it is removed. On a hypervisor this is the item holding the channel open between a guest and the host."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "ESXi"
+why = "Take a durable copy so the channel can be studied later without the live device. This is the only copy that survives a rebuild of a hypervisor host or a network device."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "ESXi"
+why = "Settle what left over the channel. A non-application layer channel is often used for transfer as well as control, and the volume and direction in flow records is the only measure available."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+why = "Cut the device off so the channel stops. The sign that this is warranted is that the exchange was answered and repeated rather than merely attempted, which shows the channel is live and not a failed probe."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "ESXi"
+why = "Refuse the peer address or name the channel used, so the implant cannot fall back to it while the device is still up. Done only where the exchange was answered and repeated, which shows a live channel rather than a failed attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Remove what was planted, including any loaded packet filter or kernel level component that keeps the channel open after the process is gone. On a hypervisor this closes the channel between guest and host."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Check the planted item is really gone, including the open channel on a hypervisor and any loaded component that survives a restart of the device."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "ESXi"
+why = "Check the device as a whole before it goes back, watching for the exchange starting again over another protocol below the application layer."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "ESXi"
+why = "Take the isolation off once the device is clean, so the machine is not left cut off longer than the incident needs."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "ESXi"
+why = "Give the device back to its owners after the channel is closed and the check is done."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "ESXi"
+why = "Keep watching the device after it goes back, because a channel that can be resumed will often reopen over another protocol below the application layer, and a hypervisor channel leaves no external record to alarm on."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the record on what was seen, which host, which peer address and which protocol below the application layer carried it. The finding is a channel, not a file, so the record must name the exchange and its times before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open a way to work on the device that does not use the paths the implant holds. A non-application layer channel can carry interception or blocking of responder traffic, and a channel inside one hypervisor is not reachable from outside at all."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take memory and live connection state first. A raw socket, packet filter or hypervisor channel exists in memory and in socket state, and much of it is gone once the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep the local records of this device before removal touches it, including the host side records on a hypervisor where the guest side keeps nothing."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Flow records show the size, timing and peer of traffic that left the machine, which is how such a channel is measured, while a channel that stayed inside the machine is found in host and hypervisor records instead. Holding all of it past the normal retention window means the incident cannot age out or alter the evidence it will be judged on."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Keep the planted item that speaks the protocol, with its definition, before it is removed. On a hypervisor this is the item holding the channel open between a guest and the host."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "Take a durable copy so the channel can be studied later without the live device. This is the only copy that survives a rebuild of a hypervisor host or a network device."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Settle what left over the channel. A non-application layer channel is often used for transfer as well as control, and the volume and direction in flow records is the only measure available."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off so the channel stops. The sign that this is warranted is that the exchange was answered and repeated rather than merely attempted, which shows the channel is live and not a failed probe."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Refuse the peer address or name the channel used, so the implant cannot fall back to it while the device is still up. Done only where the exchange was answered and repeated, which shows a live channel rather than a failed attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted, including any loaded packet filter or kernel level component that keeps the channel open after the process is gone. On a hypervisor this closes the channel between guest and host."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Check the planted item is really gone, including the open channel on a hypervisor and any loaded component that survives a restart of the device."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check the device as a whole before it goes back, watching for the exchange starting again over another protocol below the application layer."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Take the isolation off once the device is clean, so the machine is not left cut off longer than the incident needs."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Give the device back to its owners after the channel is closed and the check is done."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Keep watching the device after it goes back, because a channel that can be resumed will often reopen over another protocol below the application layer, and a hypervisor channel leaves no external record to alarm on."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Fix the record on what was seen, which host, which peer address and which protocol below the application layer carried it. The finding is a channel, not a file, so the record must name the exchange and its times before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Open a way to work on the device that does not use the paths the implant holds. A non-application layer channel can carry interception or blocking of responder traffic, and a channel inside one hypervisor is not reachable from outside at all."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Take memory and live connection state first. A raw socket, packet filter or hypervisor channel exists in memory and in socket state, and much of it is gone once the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Keep the local records of this device before removal touches it, including the host side records on a hypervisor where the guest side keeps nothing."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Keep the central records and flow records that show the exchange, its size and its peer. A channel that never left the machine has to be found in host and hypervisor records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "macOS"
+why = "Keep the planted item that speaks the protocol, with its definition, before it is removed. On a hypervisor this is the item holding the channel open between a guest and the host."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "Take a durable copy so the channel can be studied later without the live device. This is the only copy that survives a rebuild of a hypervisor host or a network device."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "Settle what left over the channel. A non-application layer channel is often used for transfer as well as control, and the volume and direction in flow records is the only measure available."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cut the device off so the channel stops. The sign that this is warranted is that the exchange was answered and repeated rather than merely attempted, which shows the channel is live and not a failed probe."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Refuse the peer address or name the channel used, so the implant cannot fall back to it while the device is still up. Done only where the exchange was answered and repeated, which shows a live channel rather than a failed attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Remove what was planted, including any loaded packet filter or kernel level component that keeps the channel open after the process is gone. On a hypervisor this closes the channel between guest and host."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Check the planted item is really gone, including the open channel on a hypervisor and any loaded component that survives a restart of the device."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Check the device as a whole before it goes back, watching for the exchange starting again over another protocol below the application layer."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "macOS"
+why = "Lift the isolation only after the checks show the raw channel is closed and the device is clean, so the machine is not left cut off longer than the incident needs. Until those checks pass, the device stays isolated."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Give the device back to its owners after the channel is closed and the check is done."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "Keep watching the device after it goes back, because a channel that can be resumed will often reopen over another protocol below the application layer, and a hypervisor channel leaves no external record to alarm on."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Network Devices"
+why = "Fix the record on what was seen, which host, which peer address and which protocol below the application layer carried it. The finding is a channel, not a file, so the record must name the exchange and its times before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Network Devices"
+why = "Open a way to work on the device that does not use the paths the implant holds. A non-application layer channel can carry interception or blocking of responder traffic, and a channel inside one hypervisor is not reachable from outside at all."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Network Devices"
+why = "Take memory and live connection state first. A raw socket, packet filter or hypervisor channel exists in memory and in socket state, and much of it is gone once the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Network Devices"
+why = "Keep the local records of this device before removal touches it, including the host side records on a hypervisor where the guest side keeps nothing."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Network Devices"
+why = "Keep the central records and flow records that show the exchange, its size and its peer. A channel that never left the machine has to be found in host and hypervisor records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Network Devices"
+why = "Keep the planted item that speaks the protocol, with its definition, before it is removed. On a hypervisor this is the item holding the channel open between a guest and the host."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Network Devices"
+why = "Take a durable copy so the channel can be studied later without the live device. This is the only copy that survives a rebuild of a hypervisor host or a network device."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Network Devices"
+why = "Settle what left over the channel. A non-application layer channel is often used for transfer as well as control, and the volume and direction in flow records is the only measure available."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Network Devices"
+why = "Cut the device off so the channel stops. The sign that this is warranted is that the exchange was answered and repeated rather than merely attempted, which shows the channel is live and not a failed probe."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Network Devices"
+why = "Refuse the peer address or name the channel used, so the implant cannot fall back to it while the device is still up. Done only where the exchange was answered and repeated, which shows a live channel rather than a failed attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Network Devices"
+why = "Remove what was planted, including any loaded packet filter or kernel level component that keeps the channel open after the process is gone. On a hypervisor this closes the channel between guest and host."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Network Devices"
+why = "Check the planted item is really gone, including the open channel on a hypervisor and any loaded component that survives a restart of the device."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Network Devices"
+why = "Check the device as a whole before it goes back, watching for the exchange starting again over another protocol below the application layer."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Network Devices"
+why = "Take the isolation off once the device is clean, so the machine is not left cut off longer than the incident needs."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Network Devices"
+why = "Give the device back to its owners after the channel is closed and the check is done."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Network Devices"
+why = "Keep watching the device after it goes back, because a channel that can be resumed will often reopen over another protocol below the application layer, and a hypervisor channel leaves no external record to alarm on."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the record on what was seen, which host, which peer address and which protocol below the application layer carried it. The finding is a channel, not a file, so the record must name the exchange and its times before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The implant works below the application layer, so it can watch or drop traffic that travels the paths it controls. A channel that avoids those paths keeps responder traffic out of its reach and shows whether the work still holds."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take memory and live connection state first. A raw socket, packet filter or hypervisor channel exists in memory and in socket state, and much of it is gone once the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "This device holds its own record of the connection, and that record is overwritten or lost once removal starts. Copying it out with hashes and halting rollover keeps the exchange visible for later comparison."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Keep the central records and flow records that show the exchange, its size and its peer. A channel that never left the machine has to be found in host and hypervisor records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Keep the planted component that speaks the protocol, with its definition, before it is removed. Saving any file it starts or points to with hashes, owner and times fixes a record of what was there and stops the evidence changing while the host is worked on."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Take a durable copy of the storage so the channel can be studied later without the live device. Recording its hash first shows the copy is unchanged and keeps the evidence intact before the machine is rebuilt or reset."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Settle what left over the channel. A non-application layer channel is often used for transfer as well as control, and the volume and direction in flow records is the only measure available."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off so the channel stops. The sign that this is warranted is that the exchange was answered and repeated rather than merely attempted, which shows the channel is live and not a failed probe."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Refuse the peer address or name the channel used, so the implant cannot fall back to it while the device is still up. Done only where the exchange was answered and repeated, which shows a live channel rather than a failed attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted, including any loaded packet filter or kernel level component that keeps the channel open after the process is gone, so the host stops carrying traffic on a protocol the stack never uses. Where removal cannot be shown complete, record that and rebuild."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that the planted item is really gone, including any loaded component that survives a restart of the device. Looking a second time after a restart or a sign-in shows whether the channel stays closed or comes back."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the device as a whole before it goes back, watching for the exchange starting again over another protocol below the application layer."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Take the isolation off once the device is clean, so the machine is not left cut off longer than the incident needs."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Give the device back to its owners after the channel is closed and the check is done."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Keep watching the device after it goes back, because a channel that can be resumed will often reopen over another protocol below the application layer. The named exit criteria show when the device can be released from monitoring."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A host that answers over a protocol below the application layer has been run by someone else, not merely probed."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A channel that can be resumed means something was left behind to open it again, on the device or on a peer that can reach it."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "Hosts were allowed to talk to any address over any protocol, so a channel over ICMP or bare UDP left the machine unremarked, and on a hypervisor a guest could reach the host without passing any boundary that could be policed."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Nothing watched for the shape of the exchange, so repeated tiny messages to one peer went unnoticed for as long as the channel ran."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Protocols that no business need crosses the boundary, and on ESXi the guest to host channel that is not required, were left open, which is exactly the space this technique uses."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody looked for an open channel between a guest and the ESXi host, so a backdoor there stayed open across restarts and behind every segmentation rule."
+
+[[assess]]
+claim = "The exchange that carried the channel is named in the record with its peer address, protocol and times, and the same exchange is not seen after the device was cleaned."
+
+[[assess]]
+claim = "No process on the device holds a raw socket or a loaded packet filter that can carry traffic outside a normal application protocol."
+
+[[assess]]
+claim = "On every ESXi host in scope, no channel is open between a guest and the host, and the check was repeated after a restart of the host."
+
+[[assess]]
+claim = "Outbound traffic from the device is limited to what its work needs, and the peer address the channel used is refused at the boundary."
+
+[[assess]]
+claim = "Other devices were searched for the same channel and none was found still open."

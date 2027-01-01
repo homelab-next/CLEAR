@@ -1,0 +1,420 @@
+author = "qwen4-35b"
+residue = "The remote access program itself, its start entry or service, the account it signs in with and any relay setting or key it was given. A session that ran only in memory leaves no file. Hardware keyboard, video and mouse devices over IP leave nothing on the host at all. Vendor relay logs held by the service operator are out of reach. A session driven from an account nobody treats as stolen leaves no planted item to list."
+blind = "Whether the operator looked at the screen, copied text or moved files during the session. Traffic through the vendor relay looks like ordinary approved use. A tunnel carried inside development or management software is indistinguishable from normal work. Hardware access on an unmanaged machine is never recorded. Whether the same tool was installed on other hosts cannot be shown from this device."
+locate = ["T1543.003", "T1547.001", "T1548.001", "T1021.001", "T1021.002", "T1021.004", "T1078", "T1078.001", "T1078.003", "T1090", "T1102", "T1572"]
+
+[[triage]]
+if = "The channel is a port forwarded through development or management software that already had an authenticated connection, so no remote access program is installed."
+then = "T1219.001"
+
+[[triage]]
+if = "The channel is a desktop or command session opened by installed support or management software that signs in with an account."
+then = "T1219.002"
+
+[[triage]]
+if = "The channel arrives from a keyboard, video and mouse device over IP wired to the machine or to an unmanaged machine beside it."
+then = "T1219.003"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "A tunnel carried by development software, an installed support program and a hardware device over IP are contained differently, so which of the three was used is settled before anything is cut."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The channel found here belongs to the operator, so instructions and evidence requests move over a path the operator does not hold."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "A live session exists only while it runs. The open session, the connections it holds and the program serving it are taken before anything is stopped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Start records, sign-in records and connection records on this device show when the tool began and which account drove the session."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The host shows the session itself, but the relay, the gateway and the proxy hold the record of where that session came from outside the network, and that record is not on the host. Extending retention or exporting it now keeps it out of reach of the intrusion."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "An interactive session is a person at the keyboard, so the device is cut from the network. The sign is a session that is open now or was open with no support ticket behind it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The address or name the session came back to is blocked where traffic leaves, so other devices cannot connect to it either."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The remote access program and its configuration are kept as they were found, because the configuration names the relay and the account."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The program is made unable to start again on this device. The sign is that its file is present and its session was live."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Linux"
+why = "The installation routine leaves a start entry, a service or an agent behind, and that entry is kept as it was found before it is taken away."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "The tool is normally installed as a service so the session can be reopened, and that service is taken away once its file is kept."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "Where no service was made, a start entry brings the tool back at logon, and that entry is taken away."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "The session inherits the permissions of the account it runs as, so its live sessions and tokens are ended. The sign is that the account drove the session found here."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for a returning session, a rebuilt start entry or a second copy of the program before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back to its users once the tool is gone, the session is cut and the check comes back clean."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is watched after it goes back, because a tool that was removed once can be put back and a session reopened."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "macOS"
+why = "A tunnel carried by development software, an installed support program and a hardware device over IP are contained differently, so which of the three was used is settled before anything is cut."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "The channel found here belongs to the operator, so instructions and evidence requests move over a path the operator does not hold."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "A live session exists only while it runs. The open session, the connections it holds and the program serving it are taken before anything is stopped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Start records, sign-in records and connection records on this device show when the tool began and which account drove the session."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "The relay service, the gateway and the proxy hold the only record of where the session came from, and that record is not on the host."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "A session that is open on the device right now means someone is at the keyboard, so the device is cut from the network while it stays powered. Only the access responders need is kept."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "The address or name the session came back to is blocked where traffic leaves, so other devices cannot connect to it either."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The remote access program and its configuration are kept as they were found, because the configuration names the relay and the account."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "The program is made unable to start again on this device. The sign is that its file is present and its session was live."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "macOS"
+why = "The installation routine leaves a start entry, a service or an agent behind, and that entry is kept as it was found before it is taken away."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "macOS"
+why = "The tool is normally installed as a service so the session can be reopened, and that service is taken away once its file is kept."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "macOS"
+why = "Where no service was made, a start entry brings the tool back at logon, and that entry is taken away."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "macOS"
+why = "The session inherits the permissions of the account it runs as, so its live sessions and tokens are ended. The sign is that the account drove the session found here."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device is checked for a returning session, a rebuilt start entry or a second copy of the program before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device goes back to its users once the tool is gone, the session is cut and the check comes back clean."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "The device is watched after it goes back, because a tool that was removed once can be put back and a session reopened."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "A tunnel carried by development software, an installed support program and a hardware device over IP are contained differently, so which of the three was used is settled before anything is cut."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The channel found here belongs to the operator, so instructions and evidence requests move over a path the operator does not hold."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "A live session exists only while it runs. The open session, the connections it holds and the program serving it are taken before anything is stopped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Start records, sign-in records and connection records on this device show when the tool began and which account drove the session."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The relay service, the gateway and the proxy hold the network-side view of where the session came from, which the host alone cannot give. That record sits outside the machine, so it must be kept before it rolls over."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "An interactive session is a person at the keyboard, so the device is cut from the network. The sign is a session that is open now or was open with no support ticket behind it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The address or name the session came back to is blocked where traffic leaves, so other devices cannot connect to it either."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The remote access program and its configuration are kept as they were found, because the configuration names the relay and the account."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The program is made unable to start again on this device. The sign is that its file is present and its session was live."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+why = "The installation routine leaves a start entry, a service or an agent behind, and that entry is kept as it was found before it is taken away."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "The tool is normally installed as a service so the session can be reopened, and that service is taken away once its file is kept."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "Where no service was made, a start entry brings the tool back at logon, and that entry is taken away."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "The session inherits the permissions of the account it runs as, so its live sessions and tokens are ended. The sign is that the account drove the session found here."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for a returning session, a rebuilt start entry or a second copy of the program before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back to its users once the tool is gone, the session is cut and the check comes back clean."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The device is watched after it goes back, because a tool that was removed once can be put back and a session reopened."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "An installed remote access tool normally leaves a service, a start entry or an agent behind so the session can be reopened."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "The session runs with the rights of the account it signed in as, so that account's credential is treated as known to the operator."
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:observed"
+why = "An interactive session means a person was in front of the desktop, so whatever was on screen or open in a window was read."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Outbound traffic to the relay and registration services of remote access software was allowed, so a session could be opened from inside out to anywhere the operator waited."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Nothing on the network watched for traffic to remote access services, so a session stayed open long enough to be used interactively."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Any signed program could be installed and started, so an approved remote access tool could be brought in without anyone noticing."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Remote connection features built into supported applications and unapproved support tools were left switched on, giving a ready channel into the desktop."
+
+[[harden]]
+mitigation = "M1034"
+weakness = "Keyboard, video and mouse devices over IP could be wired to machines without approval, giving control of a screen with no software installed on it."
+
+[[assess]]
+claim = "Every remote access program found on the device is accounted for as approved support use with a matching ticket, or as removed."
+
+[[assess]]
+claim = "No start entry, service or agent belonging to a remote access tool remains on the device after removal."
+
+[[assess]]
+claim = "The account that drove the session no longer holds a live session or token, and its credential has been changed."
+
+[[assess]]
+claim = "The device that was returned to service shows no new session and no new start entry for the same tool."
+
+[[assess]]
+claim = "Outbound traffic to remote access relay services is refused by policy and the refusal is seen in the network records."
+
+[[assess]]
+claim = "The way responders reach a device is known that does not pass through the channel that was found."

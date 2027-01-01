@@ -1,0 +1,413 @@
+author = "qwen4-35b"
+residue = "An implant, autostart entry, scheduled task, service, mail rule, web shell, cloud identity, stolen key or token, or another planted item left after the user opened a file or followed a link. The message itself lives on a third-party service outside the enterprise and cannot be listed or removed from here."
+blind = "Message content on personal accounts and social media is not visible to enterprise logging. Encrypted web traffic hides the page and file source beyond the service name. Phones and personal devices are outside host records. Whether the user opened a file or followed a link on a personal device cannot be confirmed from enterprise telemetry alone."
+locate = ["T1204.002", "T1219", "T1059", "T1555.003"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Record that spearphishing arrived through a third-party service such as social media, personal webmail, or external chat, and note which service and account were involved."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version so that the platform-specific response steps are correctly targeted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence including memory, network connections, and running processes before containment changes the state of the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the logs held centrally so that the timeline of the spearphishing message, the user's interaction with it, and any subsequent activity are available for analysis."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device so that local evidence of the delivered file, its execution, and any persistence it created is not lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Preserve the delivered file when it is present on the device so that its content, origin, and behaviour can be analysed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Quarantine the delivered file when it is present on the device. The sign that active harm has occurred is that the file was opened, executed, or produced a child process or network connection."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device from the network to prevent the attacker from communicating with or extracting data from it. The sign that active harm has occurred is unexpected outbound connections, a planted implant, or credential use from the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Disable the account to prevent the attacker from using stolen or phished credentials. The sign that active harm has occurred is a successful sign-in from an unexpected location or the use of credentials the user did not enter."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the account's credential when the sign of active harm is a successful sign-in with credentials the user did not enter or a session from an unexpected location. This invalidates any credential obtained through the third-party service."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the account's sessions and tokens when the sign of active harm is a session from an unexpected location or use of a token the user did not create. This terminates active sessions held by the attacker."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Wait for a sign that the user interacted with the delivered message, such as the file being executed, a child process, an autostart entry or an unexpected connection. Only then remove what was planted or rebuild, since a message that was never opened leaves nothing behind and a rebuild would be wasted."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean by checking that the planted implant is gone, no unexpected autostart entries or scheduled tasks remain, and no unexpected network connections are present."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Lift the isolation after the device is verified clean and the attacker's access has been cut off. This returns network connectivity to the device."
+basis = "writer"
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "Linux"
+why = "Enable the account again after the credential has been changed and the device is verified clean. This restores the user's access without returning the attacker's sessions."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service once it has been verified clean, isolation is lifted, and the account is enabled."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Record that spearphishing arrived through a third-party service such as social media, personal webmail, or external chat, and note which service and account were involved."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Establish what the device runs and its version so that the platform-specific response steps are correctly targeted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Capture volatile evidence including memory, network connections, and running processes before containment changes the state of the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Preserve the logs held centrally so that the timeline of the spearphishing message, the user's interaction with it, and any subsequent activity are available for analysis."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Preserve the logs of this device so that local evidence of the delivered file, its execution, and any persistence it created is not lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Preserve the delivered file when it is present on the device so that its content, origin, and behaviour can be analysed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "Quarantine the delivered file when it is present on the device. The sign that active harm has occurred is that the file was opened, executed, or produced a child process or network connection."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Isolate the device from the network to prevent the attacker from communicating with or extracting data from it. The sign that active harm has occurred is unexpected outbound connections, a planted implant, or credential use from the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "macOS"
+why = "Disable the account to prevent the attacker from using stolen or phished credentials. The sign that active harm has occurred is a successful sign-in from an unexpected location or the use of credentials the user did not enter."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "Change the account's credential when the sign of active harm is a successful sign-in with credentials the user did not enter or a session from an unexpected location. This invalidates any credential obtained through the third-party service."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "macOS"
+why = "End the account's sessions and tokens when the sign of active harm is a session from an unexpected location or use of a token the user did not create. This terminates active sessions held by the attacker."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Remove what was planted on the device after the user opened a file or followed a link through a third-party service."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Verify the device is clean by checking that the planted implant is gone, no unexpected autostart entries or scheduled tasks remain, and no unexpected network connections are present."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "macOS"
+why = "Lift the isolation after the device is verified clean and the attacker's access has been cut off. This returns network connectivity to the device."
+basis = "writer"
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "macOS"
+why = "Enable the account again after the credential has been changed and the device is verified clean. This restores the user's access without returning the attacker's sessions."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Return the device to service once it has been verified clean, isolation is lifted, and the account is enabled."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Record that spearphishing arrived through a third-party service such as social media, personal webmail, or external chat, and note which service and account were involved."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version so that the platform-specific response steps are correctly targeted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence including memory, network connections, and running processes before containment changes the state of the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally so that the timeline of the spearphishing message, the user's interaction with it, and any subsequent activity are available for analysis."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device so that local evidence of the delivered file, its execution, and any persistence it created is not lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Preserve the delivered file when it is present on the device so that its content, origin, and behaviour can be analysed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Quarantine the delivered file when it is present on the device. The sign that active harm has occurred is that the file was opened, executed, or produced a child process or network connection."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device from the network to prevent the attacker from communicating with or extracting data from it. The sign that active harm has occurred is unexpected outbound connections, a planted implant, or credential use from the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Disable the account to prevent the attacker from using stolen or phished credentials. The sign that active harm has occurred is a successful sign-in from an unexpected location or the use of credentials the user did not enter."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the account's credential when the sign of active harm is a successful sign-in with credentials the user did not enter or a session from an unexpected location. This invalidates any credential obtained through the third-party service."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the account's sessions and tokens when the sign of active harm is a session from an unexpected location or use of a token the user did not create. This terminates active sessions held by the attacker."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted on the device after the user opened a file or followed a link through a third-party service."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean by checking that the planted implant is gone, no unexpected autostart entries or scheduled tasks remain, and no unexpected network connections are present."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Lift the isolation after the device is verified clean and the attacker's access has been cut off. This returns network connectivity to the device."
+basis = "writer"
+
+[[uses]]
+action = "enable-account"
+target = "user"
+platform = "Windows"
+why = "Enable the account again after the credential has been changed and the device is verified clean. This restores the user's access without returning the attacker's sessions."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service once it has been verified clean, isolation is lifted, and the account is enabled."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "users-logged-on"
+given = "standing:observed"
+why = "If spearphishing via a third-party service was observed and the user interacted with the message, the account and device may be compromised. This is taken as true when the user opened a file or followed a link."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "The user may have entered credentials on a page or service controlled by the attacker after following a link or opening a file delivered through the third-party service."
+
+[[harden]]
+mitigation = "M1017"
+weakness = "Users were not trained to recognise spearphishing delivered through third-party services such as social media, personal webmail, or external chat, and were tricked into opening a file or following a link."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "Social media sites, personal webmail services, and other non-enterprise platforms that can be used for spearphishing were accessible from the network without monitoring or restriction."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Interactions with third-party messaging services and collaboration platforms were not logged or audited, so spearphishing messages and the user's response to them were invisible to the enterprise."
+
+[[harden]]
+mitigation = "M1049"
+weakness = "Anti-virus or anti-malware was not in place or not effective at detecting and quarantining the file delivered through the third-party service."
+
+[[assess]]
+claim = "The user who received the spearphishing message through the third-party service has been trained to recognise social engineering delivered outside enterprise email channels."
+
+[[assess]]
+claim = "Access to social media, personal webmail, and other non-enterprise services from the network has been reviewed and restricted where it cannot be monitored."
+
+[[assess]]
+claim = "Logs for interactions with third-party messaging services and collaboration platforms are being collected and reviewed for signs of spearphishing."
+
+[[assess]]
+claim = "The account credential was changed and all sessions were revoked after the spearphishing incident, and the old credential is refused."

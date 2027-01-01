@@ -1,0 +1,385 @@
+author = "qwen4-35b"
+residue = "The file a user opened is only the door. What stays is what the payload left: a start entry, a scheduled task, a service, a second stage dropped into a writable folder, a loader placed later, and whatever it wrote while running. Copies of the document remain in mailboxes, temporary folders, shared directories and on removable media. Anything the payload read from the signed-in session, including tokens and saved credentials, is already outside and cannot be taken back."
+blind = "The click itself is not logged, so its absence later proves nothing about whether it happened. Code run inside the document application, sideloaded into a signed program, or triggered by an exploit may start no child process and leave no process record. Origin marks are lost through archives and some file systems. Whether the payload read the session or sent anything out cannot be listed after the fact. A file deleted before capture leaves no hash to compare against."
+locate = ["T1566.001", "T1204.001", "T1203", "T1059.001", "T1218.005", "T1553.005", "T1547.001", "T1105", "T1027", "T1036", "T1534"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the record before anything moves. Note which file was opened, by whom, when, and where it came from, because the file is the only anchor for every later step and it is the first thing an attacker makes disappear."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The device may already be carrying an attacker's channel, and the user who opened the file may still be sitting at it. Talk to that person and to the team over a channel the intruder does not watch."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Settle before containment which accounts, keys and routes the responders themselves use, so that cutting off the user who opened the file does not cut off the people working the incident."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The running payload is the only copy of what was injected, what it connected to and what it read from the session. Once the device is cut off or rebuilt that is gone for good."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Process ancestry is one of the clearest traces that a file was opened. Take the local records before the file is removed or the machine is returned to service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Central records outlive the device and show whether the same file arrived for other people. Secure them now, while retention is still running in the attacker's favour."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep the file that was opened, exactly as it lay, with its name, location and hash. Without it nothing later can be matched, hunted for or explained to the user."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Take the file out of reach of the user who opened it and of anyone else it may reach. The sign that this is warranted is code that ran from it, shown by a child process, a new start entry or an outbound connection."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off once code is known to have run, so the payload cannot reach shares and services or bring in another stage. The sign is execution, not the arrival of the file alone."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Delete the file that was opened and any copy the payload dropped, once the preserved copy is held. Leaving it lets the user or a later stage run it again."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "A file that ran once is usually made to run again. Take out the start entry that points at it, and check that the entry named something the user did not install."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Check that the file is gone from the device and from the places a user can write, rather than assuming the deletion took."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Show that no start entry, task or service still points at the removed file and that no new outbound connection appears, before the device is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Give the device back once the file is gone and the checks are clean, and say plainly which checks were passed so the gap is on the record if it runs again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Pass on what is still open: the user who has not been told, the delivery route that is still reachable, and the accounts whose credentials were never changed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Fix the record before anything moves. Note which file was opened, by whom, when, and where it came from, because the file is the only anchor for every later step and it is the first thing an attacker makes disappear."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "The device may already be carrying an attacker's channel, and the user who opened the file may still be sitting at it. Talk to that person and to the team over a channel the intruder does not watch."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "macOS"
+why = "Settle before containment which accounts, keys and routes the responders themselves use, so that cutting off the user who opened the file does not cut off the people working the incident."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The running payload is the only copy of what was injected, what it connected to and what it read from the session. Once the device is cut off or rebuilt that is gone for good."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Process ancestry is one of the clearest traces that a file was opened. Take the local records before the file is removed or the machine is returned to service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Central records outlive the device and show whether the same file arrived for other people. Secure them now, while retention is still running in the attacker's favour."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Keep the file that was opened, exactly as it lay, with its name, location and hash. Without it nothing later can be matched, hunted for or explained to the user."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "Take the file out of reach of the user who opened it and of anyone else it may reach. The sign that this is warranted is code that ran from it, shown by a child process, a new start entry or an outbound connection."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cut the device off once code is known to have run, so the payload cannot reach shares and services or bring in another stage. The sign is execution, not the arrival of the file alone."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "macOS"
+why = "Delete the file that was opened and any copy the payload dropped, once the preserved copy is held. Leaving it lets the user or a later stage run it again."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "macOS"
+why = "A file that ran once is usually made to run again. Take out the start entry that points at it, and check that the entry named something the user did not install."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "macOS"
+why = "Check that the file is gone from the device and from the places a user can write, rather than assuming the deletion took."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Show that no start entry, task or service still points at the removed file and that no new outbound connection appears, before the device is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Give the device back once the file is gone and the checks are clean, and say plainly which checks were passed so the gap is on the record if it runs again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "Pass on what is still open: the user who has not been told, the delivery route that is still reachable, and the accounts whose credentials were never changed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the record before anything moves. Note which file was opened, by whom, when, and where it came from, because the file is the only anchor for every later step and it is the first thing an attacker makes disappear."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The device may already be carrying an attacker's channel, and the user who opened the file may still be sitting at it. Talk to that person and to the team over a channel the intruder does not watch."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Settle before containment which accounts, keys and routes the responders themselves use, so that cutting off the user who opened the file does not cut off the people working the incident."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The running payload is the only copy of what was injected, what it connected to and what it read from the session. Once the device is cut off or rebuilt that is gone for good."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Local records can show process ancestry and other traces that the file was opened. Copy them with hashes before they roll over or the machine is returned to service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Central records outlive the device and show whether the same file arrived for other people. Secure them now, while retention is still running in the attacker's favour."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep the file that was opened, exactly as it lay, with its name, location and hash. Without it nothing later can be matched, hunted for or explained to the user."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Take the file out of reach of the user who opened it and of anyone else it may reach. The sign that this is warranted is code that ran from it, shown by a child process, a new start entry or an outbound connection."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off once code is known to have run, so the payload cannot reach shares and services or bring in another stage. The sign is execution, not the arrival of the file alone."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Deleting the file after it is preserved stops the opened file from being run again. Searching for copies by hash shows whether other copies are present."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "A file that ran once is usually made to run again. Take out the start entry that points at it, and check that the entry named something the user did not install."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Check that the file is gone from the device and from the places a user can write, rather than assuming the deletion took."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Show that no start entry, task or service still points at the removed file and that no new outbound connection appears, before the device is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Give the device back once the file is gone and the checks are clean, and say plainly which checks were passed so the gap is on the record if it runs again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Pass on what is still open: the user who has not been told, the delivery route that is still reachable, and the accounts whose credentials were never changed."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Code ran inside the user's own session with that user's rights, so the device is treated as attacker-controlled from the moment the file was opened, not only once later behaviour appears."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A file that was opened once is normally arranged to run again, so a start entry, a task or a service is looked for as a matter of course rather than as a suspicion."
+
+[[harden]]
+mitigation = "M1017"
+weakness = "Nothing made a trojanised document look wrong to the person who opened it, and mail that arrives with instructions to enable content or to open a password protected archive was read as ordinary business."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "An executable that arrived by mail, chat or a shared folder ran in the user's session because nothing compared what was allowed to run with what actually arrived."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Office applications and scripting interpreters were free to start executables and to reach out to the network, so a document that ran could drop and launch a second stage unopposed."
+
+[[assess]]
+claim = "The file that was opened is held as evidence with its hash, and no copy of it remains in any user writable folder, temporary folder or shared directory on the device."
+
+[[assess]]
+claim = "No start entry, scheduled task or service on the device points at a file that was removed during this incident."
+
+[[assess]]
+claim = "The user who opened the file can say how the file reached them, and that route is now blocked for them and for the others the hunt found."
+
+[[assess]]
+claim = "Application control or endpoint behaviour rules are in place on this class of device and block executables started by document applications and scripting interpreters."
+
+[[assess]]
+claim = "The credential of the account that opened the file has been changed and its old sessions ended, or the reason it was left alone is written down."

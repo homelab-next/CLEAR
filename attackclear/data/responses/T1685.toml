@@ -111,6 +111,13 @@ why = "Remove what was planted to keep a tool from working, such as a start entr
 basis = "writer"
 
 [[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Linux"
+why = "Protection or recording that no longer runs does not come back by itself when the attacker's tools are gone, and the host looks quiet because nothing reports. Its settings, its exceptions and its start go back to the decided values, and a new record is seen to arrive from this host."
+basis = "writer"
+
+[[uses]]
 action = "verify-absent"
 target = "persistence:implant"
 platform = "Linux"
@@ -222,6 +229,13 @@ action = "remove-implant"
 target = "persistence:implant"
 platform = "Windows"
 why = "Remove what was planted to keep a tool from working, such as a start entry, a scheduled task or a loaded component that was not there before. Removing it is what lets the repair hold."
+basis = "writer"
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "Protection or recording that no longer runs does not come back by itself when the attacker's tools are gone, and the host looks quiet because nothing reports. Its settings, its exceptions and its start go back to the decided values, and a new record is seen to arrive from this host."
 basis = "writer"
 
 [[uses]]

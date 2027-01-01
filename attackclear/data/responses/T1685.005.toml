@@ -98,6 +98,13 @@ basis = "writer"
 when = ["answer:active_harm=yes"]
 
 [[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "Where recording was switched off or its size and retention were cut, later actions leave no trace. The settings go back to the decided values, and a new record is seen to be written and to arrive where records are collected."
+basis = "writer"
+
+[[uses]]
 action = "verify-host"
 target = "device"
 platform = "Windows"
@@ -109,13 +116,6 @@ action = "return-to-service"
 target = "device"
 platform = "Windows"
 why = "Give the host back once the check passes and the record gap is explained. Note in the record that the window it covers was erased and was reconstructed from copies held elsewhere."
-basis = "writer"
-
-[[uses]]
-action = "hand-over"
-target = "incident"
-platform = "Windows"
-why = "Hand over what remains: the preserved copies, the disk image, the reconstructed window and the list of what could not be recovered. The next team must know where the record stops."
 basis = "writer"
 
 [[implies]]

@@ -1,0 +1,628 @@
+author = "qwen4-35b"
+residue = "The obfuscated item itself: a packed, encoded, encrypted, padded or split file, the archive or script that carries it, and any decoded copy written to disk or held in memory while it ran. Also the wrapper around it, the password or key needed to open it, and whatever starts it. Where the payload was kept outside files, in a registry store or a management repository, that stored copy must be found too. Decoded output may also sit in temporary folders and in the memory of the process that unpacked it."
+blind = "Content that was never collected cannot be judged, and obfuscation done before delivery leaves no local event. Decoding in memory may leave nothing on disk to list afterwards. Encrypted transfers hide what crossed the network. A payload split into seemingly harmless parts can be removed part by part and still reassemble elsewhere. Padding, junk code and invisible characters mean a file that looks clean by size or name may still carry the payload, so absence of a known signature proves nothing."
+locate = ["T1140", "T1059", "T1204.002", "T1105", "T1620"]
+
+[[triage]]
+if = "Dead bytes or unused space were added to change how the file looks without changing what it does"
+then = "T1027.001"
+
+[[triage]]
+if = "The file is wrapped by a packer that unpacks its real body at run time"
+then = "T1027.002"
+
+[[triage]]
+if = "The payload is hidden inside an image, sound or video file that keeps a normal appearance"
+then = "T1027.003"
+
+[[triage]]
+if = "Something was delivered first and then compiled or assembled on the host itself"
+then = "T1027.004"
+
+[[triage]]
+if = "Strings that named the tool were altered or removed so its own indicators no longer match"
+then = "T1027.005"
+
+[[triage]]
+if = "A web page carries content smuggled past inspection that assembles the payload in the browser"
+then = "T1027.006"
+
+[[triage]]
+if = "Library calls are resolved by hash or by name at run time instead of through a visible import list"
+then = "T1027.007"
+
+[[triage]]
+if = "Names and descriptive strings were stripped so the payload is small and hard to attribute"
+then = "T1027.008"
+
+[[triage]]
+if = "A second payload is carried inside another file, archive or document"
+then = "T1027.009"
+
+[[triage]]
+if = "Commands were rewritten with environment variables, aliases, character substitution or language quirks"
+then = "T1027.010"
+
+[[triage]]
+if = "The payload is held in a registry store, a management repository or another place that is not a file"
+then = "T1027.011"
+
+[[triage]]
+if = "A shortcut shows an icon that hides what the shortcut really points at"
+then = "T1027.012"
+
+[[triage]]
+if = "The file is encrypted or encoded with a known scheme that can be decoded without the original carrier"
+then = "T1027.013"
+
+[[triage]]
+if = "The code rewrites itself so that no two copies look alike"
+then = "T1027.014"
+
+[[triage]]
+if = "The payload was compressed or archived to shrink it or to split it into pieces"
+then = "T1027.015"
+
+[[triage]]
+if = "Harmless instructions were inserted to pad the code and break signature matches"
+then = "T1027.016"
+
+[[triage]]
+if = "A scalable vector graphic carries hidden script or hidden data"
+then = "T1027.017"
+
+[[triage]]
+if = "Invisible or look-alike unicode characters hide the true content of a string or a name"
+then = "T1027.018"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "Fix the record before anything is touched. Obfuscation is stealth, so the first question is what was actually seen: a file on disk, a command line, or content crossing the network. Write down which of those it was, because the rest of the response differs for each."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "ESXi"
+why = "Name the sub-technique from the triage list. Packed executables, encoded files, fileless storage and command obfuscation each leave different residue and need a different removal step, so the name decides what is searched for and what is taken."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "Take memory and running state before anything is stopped. The decoded form of the payload often exists only while the process that unpacked it lives, and that decoded form is the only readable evidence of what the obfuscation was hiding."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "ESXi"
+why = "Copying the file to evidence storage without running it keeps the obfuscated content for later decoding even if the original is altered or destroyed. The hash, path, owner and times show what was found and where."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "Take this device's logs while they still exist. Obfuscation is often paired with clearing of records, and the entries showing when the payload first appeared and what it unpacked into are the only timeline available if they are later wiped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "Take the centrally held records too, because a device whose logs were cleared still leaves the gap in the central collection. That gap, and the entries from other devices that saw the same transferred content, are what show how far the obfuscated payload spread."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+when = ["answer:active_harm=yes"]
+why = "Cut the device from the network once the obfuscated payload is known to have run, shown by a process started from it, a decoded file written to disk, or a connection it made after unpacking. Isolation stops the payload reaching other hosts while the volatile capture and the preserved file are still needed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "ESXi"
+when = ["answer:active_harm=yes"]
+why = "Move the obfuscated file and its carrier out of reach once it is known to have run, shown by the payload unpacking or by activity from the process that ran it. Quarantine holds it attacker-visible and reversible, unlike removal, so the decoded content can still be read from the preserved copy."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "ESXi"
+why = "Remove the obfuscated file, the archive or script carrying it, and any decoded copy left in a temporary folder. Remove every split part as well, because pieces that look harmless on their own are the ones usually left behind."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "ESXi"
+why = "Check that the file and each of its parts are really gone, including copies in temporary folders and in places the payload wrote to itself while unpacking. A file that only looks removed because its name or size changed is still the residue."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Remove what the obfuscated payload planted, including copies held outside ordinary files in a registry store or a management repository. On a device with no file system to search, the planted item is whatever the unpacked content wrote into configuration."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Confirm the planted item is gone by reading the place it was held, not by assuming removal succeeded. Where the payload was stored in a non-file location, the check must look there directly, since nothing on disk will show the change."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "ESXi"
+why = "Sweep the device once more for anything still unreadable or unexpected: unknown packed files, encoded strings in configuration, hidden content inside ordinary documents, and commands rewritten to avoid inspection. Obfuscation hides itself, so a clean result must come from looking for the unreadable, not for a known bad name."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "ESXi"
+why = "Put the device back once the preserved copies are taken, the residue is removed and the sweep found nothing still unreadable. If the device cannot be shown clean because its content was never collected, rebuild it from a trusted source instead of returning it."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "ESXi"
+why = "Hand over what remains: the preserved obfuscated files and their carriers, the decoded content that was read from them, the keys or passwords found, the log gap where records were cleared, and the list of places that were searched and could not be searched again."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the record before anything is touched. Obfuscation is stealth, so the first question is what was actually seen: a file on disk, a command line, or content crossing the network. Write down which of those it was, because the rest of the response differs for each."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Name the sub-technique from the triage list. Packed executables, encoded files, fileless storage and command obfuscation each leave different residue and need a different removal step, so the name decides what is searched for and what is taken."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take memory and running state before anything is stopped. The decoded form of the payload often exists only while the process that unpacked it lives, and that decoded form is the only readable evidence of what the obfuscation was hiding."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep the obfuscated file exactly as found, with its hash, path, owner and timestamps, before it is quarantined or removed, so the encoded content can still be decoded later and the copy is shown to be untouched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Take this device's logs while they still exist. Obfuscation is often paired with clearing of records, and the entries showing when the payload first appeared and what it unpacked into are the only timeline available if they are later wiped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Take the centrally held records too, because a device whose logs were cleared still leaves the gap in the central collection. That gap, and the entries from other devices that saw the same transferred content, are what show how far the obfuscated payload spread."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "Cut the device from the network once the obfuscated payload is known to have run, shown by a process started from it, a decoded file written to disk, or a connection it made after unpacking. Isolation stops the payload reaching other hosts while the volatile capture and the preserved file are still needed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "Move the obfuscated file and its carrier out of reach once it is known to have run, shown by the payload unpacking or by activity from the process that ran it. Quarantine holds it attacker-visible and reversible, unlike removal, so the decoded content can still be read from the preserved copy."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Remove the obfuscated file, the archive or script carrying it, and any decoded copy left in a temporary folder. Remove every split part as well, because pieces that look harmless on their own are the ones usually left behind."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Check that the file and each of its parts are really gone, including copies in temporary folders and in places the payload wrote to itself while unpacking. A file that only looks removed because its name or size changed is still the residue."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what the obfuscated payload planted, including copies held outside ordinary files in a registry store or a management repository. On a device with no file system to search, the planted item is whatever the unpacked content wrote into configuration."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Confirm the planted item is gone by reading the place it was held, not by assuming removal succeeded. Where the payload was stored in a non-file location, the check must look there directly, since nothing on disk will show the change."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Sweep the device once more for anything still unreadable or unexpected: unknown packed files, encoded strings in configuration, hidden content inside ordinary documents, and commands rewritten to avoid inspection. Obfuscation hides itself, so a clean result must come from looking for the unreadable, not for a known bad name."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Put the device back once the preserved copies are taken, the residue is removed and the sweep found nothing still unreadable. If the device cannot be shown clean because its content was never collected, rebuild it from a trusted source instead of returning it."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains: the preserved obfuscated files and their carriers, the decoded content that was read from them, the keys or passwords found, the log gap where records were cleared, and the list of places that were searched and could not be searched again."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Fix the record before anything is touched. Obfuscation is stealth, so the first question is what was actually seen: a file on disk, a command line, or content crossing the network. Write down which of those it was, because the rest of the response differs for each."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "macOS"
+why = "Name the sub-technique from the triage list. Packed executables, encoded files, fileless storage and command obfuscation each leave different residue and need a different removal step, so the name decides what is searched for and what is taken."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Take memory and running state before anything is stopped. The decoded form of the payload often exists only while the process that unpacked it lives, and that decoded form is the only readable evidence of what the obfuscation was hiding."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Copying the file without running it keeps the obfuscated payload intact for analysis and leaves the copy undecoded. The hash, path, owner and times show what the file was and where it sat."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Take this device's logs while they still exist. Obfuscation is often paired with clearing of records, and the entries showing when the payload first appeared and what it unpacked into are the only timeline available if they are later wiped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Take the centrally held records too, because a device whose logs were cleared still leaves the gap in the central collection. That gap, and the entries from other devices that saw the same transferred content, are what show how far the obfuscated payload spread."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+when = ["answer:active_harm=yes"]
+why = "Cut the device from the network once the obfuscated payload is known to have run, shown by a process started from it, a decoded file written to disk, or a connection it made after unpacking. Isolation stops the payload reaching other hosts while the volatile capture and the preserved file are still needed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+when = ["answer:active_harm=yes"]
+why = "Move the obfuscated file and its carrier out of reach once it is known to have run, shown by the payload unpacking or by activity from the process that ran it. Quarantine holds it attacker-visible and reversible, unlike removal, so the decoded content can still be read from the preserved copy."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "macOS"
+why = "Remove the obfuscated file, the archive or script carrying it, and any decoded copy left in a temporary folder. Remove every split part as well, because pieces that look harmless on their own are the ones usually left behind."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "macOS"
+why = "Check that the file and each of its parts are really gone, including copies in temporary folders and in places the payload wrote to itself while unpacking. A file that only looks removed because its name or size changed is still the residue."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Removing the planted component stops the unpacked payload from running again and shows what it left behind, which on this platform means launch agents, launch daemons, login items, and configuration files. Where the payload is shown to have run and left something that cannot be accounted for, that gap is recorded and the host is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Confirm the planted item is gone by reading the place it was held, not by assuming removal succeeded. Where the payload was stored in a non-file location, the check must look there directly, since nothing on disk will show the change."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Sweep the device once more for anything still unreadable or unexpected: unknown packed files, encoded strings in configuration, hidden content inside ordinary documents, and commands rewritten to avoid inspection. Obfuscation hides itself, so a clean result must come from looking for the unreadable, not for a known bad name."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Put the device back once the preserved copies are taken, the residue is removed and the sweep found nothing still unreadable. If the device cannot be shown clean because its content was never collected, rebuild it from a trusted source instead of returning it."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "Hand over what remains: the preserved obfuscated files and their carriers, the decoded content that was read from them, the keys or passwords found, the log gap where records were cleared, and the list of places that were searched and could not be searched again."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Network Devices"
+why = "Fix the record before anything is touched. Obfuscation is stealth, so the first question is what was actually seen: a file on disk, a command line, or content crossing the network. Write down which of those it was, because the rest of the response differs for each."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Network Devices"
+why = "Name the sub-technique from the triage list. Packed executables, encoded files, fileless storage and command obfuscation each leave different residue and need a different removal step, so the name decides what is searched for and what is taken."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Network Devices"
+why = "Take memory and running state before anything is stopped, because the decoded form of the payload often exists only while the process that unpacked it lives. That decoded form is important readable evidence of what the obfuscation was hiding, and it is lost the moment the process ends."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Network Devices"
+why = "Take this device's logs while they still exist. Obfuscation is often paired with clearing of records, and the entries showing when the payload first appeared and what it unpacked into are the only timeline available if they are later wiped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Network Devices"
+why = "Take the centrally held records too, because a device whose logs were cleared still leaves the gap in the central collection. That gap, and the entries from other devices that saw the same transferred content, are what show how far the obfuscated payload spread."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Network Devices"
+when = ["answer:active_harm=yes"]
+why = "Cut the device from the network once the obfuscated payload is known to have run, shown by a process started from it, a decoded file written to disk, or a connection it made after unpacking. Isolation stops the payload reaching other hosts while the volatile capture and the preserved file are still needed."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Network Devices"
+why = "Remove what the obfuscated payload planted, including copies held outside ordinary files in a registry store or a management repository. On a device with no file system to search, the planted item is whatever the unpacked content wrote into configuration."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Network Devices"
+why = "Confirm the planted item is gone by reading the place it was held, not by assuming removal succeeded. Where the payload was stored in a non-file location, the check must look there directly, since nothing on disk will show the change."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Network Devices"
+why = "Sweep the device once more for anything still unreadable or unexpected: unknown packed files, encoded strings in configuration, hidden content inside ordinary documents, and commands rewritten to avoid inspection. Obfuscation hides itself, so a clean result must come from looking for the unreadable, not for a known bad name."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Network Devices"
+why = "Put the device back once the preserved copies are taken, the residue is removed and the sweep found nothing still unreadable. If the device cannot be shown clean because its content was never collected, rebuild it from a trusted source instead of returning it."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Network Devices"
+why = "Hand over what remains: the preserved obfuscated files and their carriers, the decoded content that was read from them, the keys or passwords found, the log gap where records were cleared, and the list of places that were searched and could not be searched again."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the record before anything is touched. Obfuscation is stealth, so the first question is what was actually seen: a file on disk, a command line, or content crossing the network. Write down which of those it was, because the rest of the response differs for each."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Name the sub-technique from the triage list. Packed executables, encoded files, fileless storage and command obfuscation each leave different residue and need a different removal step, so the name decides what is searched for and what is taken."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture memory and running state before anything is stopped, because the unpacked payload may exist only inside the live process that wrote it. The capture shows what the obfuscation was hiding at the moment of the attack and preserves evidence that is lost once the machine is powered down or the process exits."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Copy the file to evidence storage without running it, so the obfuscated content survives any later quarantine or removal and can still be decoded for analysis. Recording its hash, path, owner and times shows what was found, where it sat, and that the copy is untouched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Take this device's logs while they still exist. Obfuscation is often paired with clearing of records, and the entries showing when the payload first appeared and what it unpacked into are the only timeline available if they are later wiped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Take the centrally held records too, because a device whose logs were cleared still leaves the gap in the central collection. That gap, and the entries from other devices that saw the same transferred content, are what show how far the obfuscated payload spread."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "Cut the device from the network once the obfuscated payload is known to have run, shown by a process started from it, a decoded file written to disk, or a connection it made after unpacking. Isolation stops the payload reaching other hosts while the volatile capture and the preserved file are still needed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "Move the obfuscated file and its carrier out of reach once it is known to have run, shown by the payload unpacking or by activity from the process that ran it. Quarantine holds it attacker-visible and reversible, unlike removal, so the decoded content can still be read from the preserved copy."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Remove the obfuscated file, the archive or script carrying it, and any decoded copy left in a temporary folder. Remove every split part as well, because pieces that look harmless on their own are the ones usually left behind."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Check that the file and each of its parts are really gone, including copies in temporary folders and in places the payload wrote to itself while unpacking. A file that only looks removed because its name or size changed is still the residue."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "The obfuscation was used to hide what the unpacked content changed, so removal is limited to what that content is shown to have written into configuration or a store. Acting on that evidence shows the hidden change is gone and stops the payload from surviving the response."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Where the obfuscated content actually installed something, the second look goes back to the encoded or packed content itself and to what it started. It shows whether that residue and anything it launched survive a restart or sign-in, and it stops the response from closing on an assumption."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Sweep the device once more for anything still unreadable or unexpected: unknown packed files, encoded strings in configuration, hidden content inside ordinary documents, and commands rewritten to avoid inspection. Obfuscation hides itself, so a clean result must come from looking for the unreadable, not for a known bad name."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Put the device back once the preserved copies are taken, the residue is removed and the sweep found nothing still unreadable. If the device cannot be shown clean because its content was never collected, rebuild it from a trusted source instead of returning it."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains: the preserved obfuscated files and their carriers, the decoded content that was read from them, the keys or passwords found, the log gap where records were cleared, and the list of places that were searched and could not be searched again."
+basis = "writer"
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "A file or command was deliberately made hard to read on this device. Ordinary software is sometimes packed, so this holds as malicious only where the obfuscated content had no legitimate reason to be there, such as an unknown packed file in a temporary folder or a rewritten command run by an account that does not use one."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "Obfuscation is used to keep something in place without being noticed, so where the payload was found to have run, treat an entry that starts it as likely present until the places it could have been held have been read and cleared."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Potentially obfuscated payloads were allowed to execute on the endpoint. With the behaviour prevention rules for obfuscated content enabled on Windows 10 and later, a packed, encoded or otherwise unreadable payload would have been stopped at the point of execution rather than unpacked first."
+
+[[harden]]
+mitigation = "M1049"
+weakness = "Content was judged only as a stored file, so an obfuscated payload passed inspection and was read only after it had been interpreted. Scanning commands after they are processed by an interpreter closes that gap, and automatic quarantine would have held the file instead of letting it run."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody reviewed the places a payload can be held outside ordinary files, so an obfuscated copy sitting in a registry store or a management repository was never seen. Periodic review of those locations would have surfaced the stored copy before it was used."
+
+[[harden]]
+mitigation = "M1017"
+weakness = "New software could arrive through an uncontrolled path, so an obfuscated or packed payload was deployed without anyone checking that it was allowed. A finite number of ingress points, restricted to those who must approve new deployments, closes the route the payload came in by."
+
+[[assess]]
+claim = "The obfuscated file, every part it was split into and its carrier have been preserved in readable form, and the decoded content has been read and recorded in the incident."
+
+[[assess]]
+claim = "Every sub-technique that could apply to what was seen has been named, and the removal step chosen matches that name rather than the general technique."
+
+[[assess]]
+claim = "The search for the same wrapper, encoding scheme, rewritten command pattern or hidden content returned no further device, account or service."
+
+[[assess]]
+claim = "Places where a payload can be held outside ordinary files were read directly on the device, and the planted item was confirmed absent rather than assumed removed."
+
+[[assess]]
+claim = "The gap in the records, where entries were cleared or never collected, is written down with the period it covers and the devices it covers."
+
+[[assess]]
+claim = "Endpoint behaviour prevention and post-interpretation scanning are enabled on the returned device, so an obfuscated payload would be stopped rather than unpacked."

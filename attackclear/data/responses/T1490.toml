@@ -1,6 +1,6 @@
 author = "claude-sonnet-5-5"
 residue = "Deleted recovery copies, changed recovery settings and the account and program that did it."
-blind = "Recovery copies that were deleted cannot be listed from the machine afterwards, only the backup system's own record says what was there."
+blind = "Which recovery copies there were before can no longer be seen on the machine. Only the record of the backup system says it."
 locate = ["T1486", "T1078"]
 
 [[uses]]
@@ -34,6 +34,13 @@ platform = "Windows"
 why = "Deleted recovery copies are not restored from anything: recovery is set up again on a clean host."
 basis = "writer"
 when = ["standing:observed", "kind:recovery"]
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "Where the repair at start was switched off or the keeping of older copies was turned down, the host stays without a way back for the next failure. Those settings go back to the decided values. Copies that were deleted do not return with them."
+basis = "writer"
 
 [[harden]]
 mitigation = "M1053"

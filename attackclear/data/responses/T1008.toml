@@ -1,0 +1,503 @@
+author = "qwen4-35b"
+residue = "A fallback channel leaves the alternate destination, port or protocol the program switched to, backup command servers, secondary transfer points, config or registry entries naming them, DNS names that resolve to backup hosts, certificates or keys used by the path, and the reconnection logic that triggers the switch. All of this must be found and taken off, because leaving any one of it lets control resume."
+blind = "A fallback that never triggered stays invisible, so a dormant failover or a delayed switch cannot be shown to be gone. A channel through the same popular service defeats correlation, and non-IP paths are not covered. Without the history of both the failed and the new destinations, the response cannot prove the alternate path is dead."
+locate = ["T1071", "T1568", "T1095", "T1571", "T1572", "T1105"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "Confirm the incident record so the fallback channel is logged against this device and the timeline of the failed primary channel and the new destination is kept."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "ESXi"
+why = "Establish what the device runs and its version, because the fallback path may rely on a service or protocol specific to that product."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "Capture volatile evidence before containment, since the live connection to the fallback destination, its process and any in-memory keys are lost on reboot or isolation."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "Preserve the logs of this device, which hold the record of the primary channel failing and the switch to the alternate destination."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "Preserve the logs held centrally, which may show the same fallback pattern on other devices and the history of both destinations."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "ESXi"
+why = "Open an out-of-band channel for responders, so that cutting the device off or blocking the fallback destination does not also cut off the responders."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "ESXi"
+why = "Check that responders will not be locked out, because blocking the attacker address and isolating the device could otherwise remove the access responders depend on."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "ESXi"
+why = "Establish what data left, because a fallback channel is often chosen to move data past a threshold on the primary channel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "ESXi"
+why = "Block the attacker address or name, to cut the fallback path at the network level. Done where the harm is real, shown by a live connection to the alternate destination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+why = "Isolate the device from the network, to stop the fallback channel and any further failover. Done where the harm is real, shown by an active connection to the alternate destination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Take off what was planted, since the program that fell back to an alternate channel is itself the implant and must be taken off the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Verify the planted item is gone, so the fallback logic that chose the alternate destination cannot run again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "ESXi"
+why = "Verify the device is clean, so the return to service is not into a host that still holds the fallback channel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "ESXi"
+why = "Lift the isolation, once the fallback channel is taken off and the device is verified clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "ESXi"
+why = "Return the device to service, once the implant is gone and the device is verified clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record so the fallback channel is logged against this device and the timeline of the failed primary channel and the new destination is kept."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version, because the fallback path may rely on a service or protocol specific to that product."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence before containment, since the live connection to the fallback destination, its process and any in-memory keys are lost on reboot or isolation."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device, which hold the record of the primary channel failing and the switch to the alternate destination."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the logs held centrally, which may show the same fallback pattern on other devices and the history of both destinations."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel for responders, so that cutting the device off or blocking the fallback destination does not also cut off the responders."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Check that responders will not be locked out, because blocking the attacker address and isolating the device could otherwise remove the access responders depend on."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish what data left, because a fallback channel is often chosen to move data past a threshold on the primary channel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Block the attacker address or name, to cut the fallback path at the network level. Done where the harm is real, shown by a live connection to the alternate destination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device from the network, to stop the fallback channel and any further failover. Done where the harm is real, shown by an active connection to the alternate destination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Take off what was planted, since the program that fell back to an alternate channel is itself the implant and must be taken off the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Verify the planted item is gone, so the fallback logic that chose the alternate destination cannot run again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Verify the device is clean, so the return to service is not into a host that still holds the fallback channel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Lift the isolation, once the fallback channel is taken off and the device is verified clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service, once the implant is gone and the device is verified clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Confirm the incident record so the fallback channel is logged against this device and the timeline of the failed primary channel and the new destination is kept."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Establish what the device runs and its version, because the fallback path may rely on a service or protocol specific to that product."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Capture volatile evidence before containment, since the live connection to the fallback destination, its process and any in-memory keys are lost on reboot or isolation."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Preserve the logs of this device, which hold the record of the primary channel failing and the switch to the alternate destination."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Preserve the logs held centrally, which may show the same fallback pattern on other devices and the history of both destinations."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Open an out-of-band channel for responders, so that cutting the device off or blocking the fallback destination does not also cut off the responders."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "macOS"
+why = "Check that responders will not be locked out, because blocking the attacker address and isolating the device could otherwise remove the access responders depend on."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "Establish what data left, because a fallback channel is often chosen to move data past a threshold on the primary channel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Block the attacker address or name, to cut the fallback path at the network level. Done where the harm is real, shown by a live connection to the alternate destination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Isolate the device from the network, to stop the fallback channel and any further failover. Done where the harm is real, shown by an active connection to the alternate destination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Something on the device is choosing an alternate destination, so the component that makes those connections is identified and taken off. That stops the fallback path from being used again, and where complete removal cannot be shown the record says so and the device is rebuilt."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Verify the planted item is gone, so the fallback logic that chose the alternate destination cannot run again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Verify the device is clean, so the return to service is not into a host that still holds the fallback channel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "macOS"
+why = "The isolation stays in place until the fallback channel is removed and the device has been checked clean, so the device does not return to service still carrying the hidden path. Lifting it once that check passes restores normal traffic without reopening the route the attacker used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device goes back into use only after the checks show it is clean, so a fallback channel left behind by the attacker cannot carry traffic again. The completed check is the sign that puts the device back into service with the agreed hardening."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record so the fallback channel is logged against this device and the timeline of the failed primary channel and the new destination is kept."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version, because the fallback path may rely on a service or protocol specific to that product."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before containment, since the live connection to the fallback destination, its process and any in-memory keys are lost on reboot or isolation."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device, which hold the record of the primary channel failing and the switch to the alternate destination."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally, which may show the same fallback pattern on other devices and the history of both destinations."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel for responders, so that cutting the device off or blocking the fallback destination does not also cut off the responders."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Check that responders will not be locked out, because blocking the attacker address and isolating the device could otherwise remove the access responders depend on."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish what data left, because a fallback channel is often chosen to move data past a threshold on the primary channel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Block the attacker address or name, to cut the fallback path at the network level. Done where the harm is real, shown by a live connection to the alternate destination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device from the network, to stop the fallback channel and any further failover. Done where the harm is real, shown by an active connection to the alternate destination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Take off what was planted, since the program that fell back to an alternate channel is itself the implant and must be taken off the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Verify the planted item is gone, so the fallback logic that chose the alternate destination cannot run again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean, so the return to service is not into a host that still holds the fallback channel."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Isolation comes down only after the fallback channel is taken off and the host has been checked clean, so the device is not returned to normal use while the implant is still present. Recording that check first shows the device was verified before its restriction was removed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back into use only once it has been cleaned or rebuilt and the clean check is on record, so that a device still carrying the fallback channel is not put back into service. It shows the recovery rests on evidence of a clean device, not on the alert having closed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A fallback channel was used, which means the device is under active command and control, not merely probed."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "The program that fell back to an alternate channel is planted on the device and must be taken off."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "The fallback used an alternate destination, port or protocol that network signatures did not cover, so blocking the primary channel did not stop control. M1031 would have closed this by matching the unique indicators within the fallback protocol and blocking it at the network level."
+
+[[assess]]
+claim = "After the fallback destination was blocked and the implant was cleared, no device used the alternate command server or its backup ports for a sustained period, and network signatures for the fallback protocol are in place without firing."

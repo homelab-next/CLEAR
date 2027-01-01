@@ -1,0 +1,607 @@
+author = "qwen4-35b"
+residue = "The implant that beacons, the entry that starts it when the device or a user begins, and the destination it is told to call. Also any certificate, token, session cookie or cached credential the implant kept, proxy settings it changed, and a trusted process it was injected into. Where the operator used a free or paid web service, the account and content they made there stay usable until they are closed. Long lived tokens issued before the incident keep working."
+blind = "Without decryption the path, headers and body of the sessions are hidden, so only destination, size and timing are on the record. Traffic to widely used web services, traffic carried inside a browser or injected into a trusted process, and domain fronting leave no host side trace of what was said. QUIC and other encrypted tunnels can pass uninspected. A beacon slower than the collection window leaves no record at all. Nothing afterwards shows which commands were carried or what left inside them."
+locate = ["T1071.004", "T1573", "T1102", "T1090", "T1571", "T1572", "T1041", "T1105", "T1219", "T1568", "T1132", "T1027"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "Fix the record on the host, the account or service where the web protocol traffic was seen, with the destination, the first and last sighting and the volume. Everything after this is measured against that record."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "ESXi"
+why = "Responders work over a path the operator does not hold. This matters here because the channel the attacker chose is ordinary web traffic, so anything that looks like normal browsing may be theirs."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "ESXi"
+why = "Confirm that responders and administrators keep their way in before any measure that could cut access is taken, so that cutting the beacon off does not also cut the response off."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "ESXi"
+why = "Record what the device runs and at which version, because an unpatched service or a known old build explains how the implant got in and whether a fix is already available."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "Take memory, live connections and the current process list before anything is stopped. The beacon, its injected host process and the keys it holds in memory are lost the moment it is stopped or the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "Keep the logs of this host before they rotate away, as they show what was run and changed on it. Outbound connections and their times come mainly from network and gateway records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "Keep the centrally held records for the same window, since the device itself can be silenced or emptied by the operator once it notices it is being watched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Keep the planted program and the entry that starts it, together with the configuration that names the destination it calls. Removing it later must not destroy the only copy."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "ESXi"
+why = "Take a durable copy before the device is changed, so that the implant, its start entry and any trusted process it was injected into can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+why = "Cut the device off when the beacon is confirmed to be working, shown by commands that came back answered or by results arriving at the operator. Isolation stops the tasking and leaves the device as it was for examination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "ESXi"
+why = "Refuse the destination the implant calls once that destination is confirmed as the operator's and not a legitimate service the device needs. Blocking is visible to the operator, so it is done after evidence is kept."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "ESXi"
+why = "Commands and results travel in the same sessions, so anything read on the host may have gone out. Establish what left before deciding which secrets have to be changed."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "ESXi"
+why = "Change the secrets that were readable on a host that was talking to the operator, once something is known to have left. A stolen token or service account keeps the channel open after the implant is gone."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Take out the planted program and the entry that starts it, together with any setting that points it at the destination. Removing only the running program leaves the beacon to come back at the next start."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Show that the implant and its start entry are gone, by watching the device past one beacon interval and finding no further call to the destination. Removal that is not checked is only assumed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the record on the host, the account or service where the web protocol traffic was seen, with the destination, the first and last sighting and the volume. Everything after this is measured against that record."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Responders work over a path the operator does not hold. This matters here because the channel the attacker chose is ordinary web traffic, so anything that looks like normal browsing may be theirs."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Confirm that responders and administrators keep their way in before any measure that could cut access is taken, so that cutting the beacon off does not also cut the response off."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Establish what the device is and where it sits, since the same web protocol traffic from a server, a workstation or an appliance means different exposure and different ways to contain it."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Record what the device runs and at which version, because an unpatched service or a known old build explains how the implant got in and whether a fix is already available."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take memory, live connections and the current process list before anything is stopped. The beacon, its injected host process and the keys it holds in memory are lost the moment it is stopped or the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep the logs of this device before they rotate away. They help show the destination and timing of the beacons, alongside the central and network records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Keep the centrally held records for the same window, since the device itself can be silenced or emptied by the operator once it notices it is being watched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Keep the planted program and the entry that starts it, together with the configuration that names the destination it calls. Removing it later must not destroy the only copy."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "Take a durable copy before the device is changed, so that the implant, its start entry and any trusted process it was injected into can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off when the beacon is confirmed to be working, shown by commands that came back answered or by results arriving at the operator. Isolation stops the tasking and leaves the device as it was for examination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Refuse the destination the implant calls once that destination is confirmed as the operator's and not a legitimate service the device needs. Blocking is visible to the operator, so it is done after evidence is kept."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Commands and results travel in the same sessions, so anything read on the host may have gone out. Establish what left before deciding which secrets have to be changed."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Change the secrets that were readable on a host that was talking to the operator, once something is known to have left. A stolen token or service account keeps the channel open after the implant is gone."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Take out the planted program and the entry that starts it, together with any setting that points it at the destination. Removing only the running program leaves the beacon to come back at the next start."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Removal that is never looked for again is only assumed, so the implant and its start entry are searched for a second time on the device, once more after a restart or a sign-in, and the same item is looked for on other machines. Finding nothing in both passes shows the foothold is genuinely gone and stops the claim that it was cleared."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Fix the record on the host, the account or service where the web protocol traffic was seen, with the destination, the first and last sighting and the volume. Everything after this is measured against that record."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Responders work over a path the operator does not hold. This matters here because the channel the attacker chose is ordinary web traffic, so anything that looks like normal browsing may be theirs."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "macOS"
+why = "Confirm that responders and administrators keep their way in before any measure that could cut access is taken, so that cutting the beacon off does not also cut the response off."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "macOS"
+why = "Establish what the device is and where it sits, since the same web protocol traffic from a server, a workstation or an appliance means different exposure and different ways to contain it."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Record what the device runs and at which version, because an unpatched service or a known old build explains how the implant got in and whether a fix is already available."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Take memory, live connections and the current process list before anything is stopped. The beacon, its injected host process and the keys it holds in memory are lost the moment it is stopped or the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The device keeps its own record of the connections it made, and copying it out with hashes preserves it before the oldest entries roll over. It shows what the host reached and when, and keeps that record from being lost or altered later."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Keep the centrally held records for the same window, since the device itself can be silenced or emptied by the operator once it notices it is being watched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "macOS"
+why = "Keep the planted program and the entry that starts it, together with the configuration that names the destination it calls. Removing it later must not destroy the only copy."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "Take a durable copy before the device is changed, so that the implant, its start entry and any trusted process it was injected into can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cut the device off when the beacon is confirmed to be working, shown by commands that came back answered or by results arriving at the operator. Isolation stops the tasking and leaves the device as it was for examination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Refuse the destination the implant calls once that destination is confirmed as the operator's and not a legitimate service the device needs. Blocking is visible to the operator, so it is done after evidence is kept."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "Commands and results travel in the same sessions, so anything read on the host may have gone out. Establish what left before deciding which secrets have to be changed."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "macOS"
+why = "Change the secrets that were readable on a host that was talking to the operator, once something is known to have left. A stolen token or service account keeps the channel open after the implant is gone."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Take out the planted program and the entry that starts it, together with any setting that points it at the destination. Removing only the running program leaves the beacon to come back at the next start."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Show that the implant and its start entry are gone, by watching the device past one beacon interval and finding no further call to the destination. Removal that is not checked is only assumed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Network Devices"
+why = "Fix the record on the host, the account or service where the web protocol traffic was seen, with the destination, the first and last sighting and the volume. Everything after this is measured against that record."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Network Devices"
+why = "Responders work over a path the operator does not hold. This matters here because the channel the attacker chose is ordinary web traffic, so anything that looks like normal browsing may be theirs."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Network Devices"
+why = "Confirm that responders and administrators keep their way in before any measure that could cut access is taken, so that cutting the beacon off does not also cut the response off."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Network Devices"
+why = "Establish what the device is and where it sits, since the same web protocol traffic from a server, a workstation or an appliance means different exposure and different ways to contain it."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Network Devices"
+why = "Record what the device runs and at which version, because an unpatched service or a known old build explains how the implant got in and whether a fix is already available."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Network Devices"
+why = "Take memory, live connections and the current process list before anything is stopped. The beacon, its injected host process and the keys it holds in memory are lost the moment it is stopped or the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Network Devices"
+why = "Keep the logs of this device before they rotate away. They help show the destination and timing of the beacons, alongside the central and network records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Network Devices"
+why = "Keep the centrally held records for the same window, since the device itself can be silenced or emptied by the operator once it notices it is being watched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Network Devices"
+why = "Keep the planted program and the entry that starts it, together with the configuration that names the destination it calls. Removing it later must not destroy the only copy."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Network Devices"
+why = "Take a durable copy before the device is changed, so that the implant, its start entry and any trusted process it was injected into can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Network Devices"
+why = "Cut the device off when the beacon is confirmed to be working, shown by commands that came back answered or by results arriving at the operator. Isolation stops the tasking and leaves the device as it was for examination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Network Devices"
+why = "Refuse the destination the implant calls once that destination is confirmed as the operator's and not a legitimate service the device needs. Blocking is visible to the operator, so it is done after evidence is kept."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Network Devices"
+why = "Commands and results travel in the same sessions, so anything read on the host may have gone out. Establish what left before deciding which secrets have to be changed."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Network Devices"
+why = "Change the secrets that were readable on a host that was talking to the operator, once something is known to have left. A stolen token or service account keeps the channel open after the implant is gone."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Network Devices"
+why = "Take out the planted program and the entry that starts it, together with any setting that points it at the destination. Removing only the running program leaves the beacon to come back at the next start."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Network Devices"
+why = "Show that the implant and its start entry are gone, by watching the device past one beacon interval and finding no further call to the destination. Removal that is not checked is only assumed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the record on the host, the account or service where the web protocol traffic was seen, with the destination, the first and last sighting and the volume. Everything after this is measured against that record."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Responders work over a path the operator does not hold. This matters here because the channel the attacker chose is ordinary web traffic, so anything that looks like normal browsing may be theirs."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Confirm that responders and administrators keep their way in before any measure that could cut access is taken, so that cutting the beacon off does not also cut the response off."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Establish what the device is and where it sits, since the same web protocol traffic from a server, a workstation or an appliance means different exposure and different ways to contain it."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Record what the device runs and at which version, because an unpatched service or a known old build explains how the implant got in and whether a fix is already available."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take memory, live connections and the current process list before anything is stopped. The beacon, its injected host process and the keys it holds in memory are lost the moment it is stopped or the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep the logs of this device before they rotate away. They help show the destination and timing of the beacons, alongside the central and network records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Keep the centrally held records for the same window, since the device itself can be silenced or emptied by the operator once it notices it is being watched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Keep the planted program and the entry that starts it, together with the configuration that names the destination it calls. Removing it later must not destroy the only copy."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Take a durable copy before the device is changed, so that the implant, its start entry and any trusted process it was injected into can be examined after removal."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off when the beacon is confirmed to be working, shown by commands that came back answered or by results arriving at the operator. Isolation stops the tasking and leaves the device as it was for examination."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Refuse the destination the implant calls once that destination is confirmed as the operator's and not a legitimate service the device needs. Blocking is visible to the operator, so it is done after evidence is kept."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Commands and results travel in the same sessions, so anything read on the host may have gone out. Establish what left before deciding which secrets have to be changed."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Change the secrets that were readable on a host that was talking to the operator, once something is known to have left. A stolen token or service account keeps the channel open after the implant is gone."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Take out the planted program and the entry that starts it, together with any setting that points it at the destination. Removing only the running program leaves the beacon to come back at the next start."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Show that the implant and its start entry are gone, by watching the device past one beacon interval and finding no further call to the destination. Removal that is not checked is only assumed."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A device that is taking commands over web protocols is already running something that was put there, so the implant and whatever starts it are on that device."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "Commands and their results travel in the same sessions, so anything typed or read on the host may have been seen by the operator."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Outbound web traffic was open to anywhere, so a host could reach an address the operator chose and carry commands inside ordinary looking sessions. Free and paid web services were reachable too, which gave the beacon a destination that looked legitimate."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Nothing at the network edge watched for the shape of this malware's web traffic, so beacons to a known destination continued unnoticed until someone looked at the host."
+
+[[assess]]
+claim = "The destination the implant called is recorded, and every device that reached it has been listed."
+
+[[assess]]
+claim = "The implant and the entry that starts it are gone, and the device made no further call to that destination across a whole beacon interval."
+
+[[assess]]
+claim = "Outbound web traffic from servers and appliances now leaves only to destinations that were approved in advance."
+
+[[assess]]
+claim = "Every secret that was readable on the affected devices has been changed and the old value is refused."
+
+[[assess]]
+claim = "The interval and volume of the beacons are known, so a slower or larger beacon elsewhere would be noticed."

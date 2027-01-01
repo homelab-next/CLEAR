@@ -36,14 +36,6 @@ basis = "writer"
 when = ["standing:observed"]
 
 [[uses]]
-action = "open-responder-channel"
-target = "incident"
-platform = "Windows"
-why = "The write may have come from another machine over remote administration, so a separate responder channel is opened before the device is cut off, and the path the attacker has is not the only path."
-basis = "writer"
-when = ["standing:observed"]
-
-[[uses]]
 action = "check-clean-admin-path"
 target = "incident"
 platform = "Windows"
@@ -98,6 +90,13 @@ platform = "Windows"
 why = "The write may have been made with an account the attacker has, and the change may have been used to leave a credential where it can be read back. Change that account's credential when the write did harm, shown by a sign-in from an unexpected place or a value containing a credential."
 basis = "writer"
 when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "Values that were rewritten stay weak after every planted file is gone: macros allowed, secrets kept readable in memory, records switched off. Each changed value goes back to the one that was decided, and the value found is kept beside it."
+basis = "writer"
 
 [[uses]]
 action = "verify-absent"

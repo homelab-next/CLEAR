@@ -1,0 +1,557 @@
+author = "qwen4-35b"
+residue = "A staged copy of what was gathered, left in a working folder, a temporary folder or a user home. Search traces the search itself leaves: command history, recently opened lists, jump entries, prefetch and thumbnail caches, and changed access times on the files read. Any archive tool or script the operator brought along. These are found and removed only after the image and the copies are held, and a copy taken by the operator elsewhere cannot be listed from this host."
+blind = "Reads made by ordinary applications, or inside a remote session, leave little and are rarely logged completely. A reader that works only in process memory leaves nothing on disk. A copy of the storage taken from outside the host is never seen. Collection alone does not show that data left, so the responder cannot prove from this host that nothing went out. Once content has been read it cannot be unread, and the exact set of files opened cannot always be listed afterwards."
+locate = ["T1074.001", "T1560", "T1041", "T1048", "T1119", "T1059", "T1059.008", "T1552.001"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "ESXi"
+why = "The operator may be watching the session in which the search was run, so agree with the owner of the host on a path the attacker does not hold before anything on the host is touched."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "Most of this technique lives in memory. The interpreter or management session that did the searching, the open handles on the files read, and the live connections are taken first, before anything is stopped or the host is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "Local records hold what was opened, by which account and when. The operator can clear or overwrite them next, so they are copied off the host before containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "The same records held centrally are copied into the incident, out of reach of the host, so the search can still be reconstructed if the local copies are wiped."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "ESXi"
+why = "A copy of local storage is taken before the host is changed, so the files that were read, any staged archive and the times on them can be examined later without altering the host."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "ESXi"
+why = "The files that were opened and any archive or working copy left behind are copied into responder storage with their names, owners and times kept, so the scope of the search can be stated."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "ESXi"
+why = "Collection alone does not show that data left. What was opened is set against what is known to have gone out, and the gap is written down as unknown where no transfer record exists."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+why = "Cut the host so the search and any transfer out of it stop. The sign that this holds is that files of real value were opened and the operator still has a way back to the host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "ESXi"
+why = "Blocking this address stops transfers to it only. Gathered data can still leave by another address or channel, and the block is no substitute for isolating the host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "ESXi"
+why = "Local sources hold keys, configuration secrets and stored credentials. Where the gathered content is known to have left, every secret found inside it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "ESXi"
+why = "A host that has been searched once is searched again. It is watched for a second round of file access, for a new archive, and for the transfer that would follow it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "ESXi"
+why = "Check that the staged copy, the archive left behind and the search traces are gone, and that nothing was planted to come back for the data later."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "ESXi"
+why = "The host goes back into use once the image, the preserved files and the records are held, the secrets in the gathered data are changed, and monitoring is in place."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "ESXi"
+why = "What remains is handed on together: the disk copy, the preserved files, the records of the search, and the written statement of what was read and what is still unknown."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The operator may be watching the session in which the search was run, so agree with the owner of the host on a path the attacker does not hold before anything on the host is touched."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Most of this technique lives in memory. The interpreter or management session that did the searching, the open handles on the files read, and the live connections are taken first, before anything is stopped or the host is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Local records hold what was opened, by which account and when. The operator can clear or overwrite them next, so they are copied off the host before containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The same records held centrally are copied into the incident, out of reach of the host, so the search can still be reconstructed if the local copies are wiped."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "A copy of local storage is taken before the host is changed, so the files that were read, any staged archive and the times on them can be examined later without altering the host."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The files that were opened and any archive or working copy left behind are copied into responder storage with their names, owners and times kept, so the scope of the search can be stated."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Collection alone does not show that data left. What was opened is set against what is known to have gone out, and the gap is written down as unknown where no transfer record exists."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the host so the search and any transfer out of it stop. The sign that this holds is that files of real value were opened and the operator still has a way back to the host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The address or name the operator answers to is blocked so nothing more can be sent to it. Other addresses and channels stay open until the host is isolated."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Local sources hold keys, configuration secrets and stored credentials. Where the gathered content is known to have left, every secret found inside it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "An account whose credential sat in the files that were gathered is changed, and its live sessions are ended, because the operator now holds that credential."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "A host that has been searched once is searched again. It is watched for a second round of file access, for a new archive, and for the transfer that would follow it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Looking on the device for the traces of the search, any staged copy or archive, and signs of something planted to come back for the data shows what the attacker reached and what is still sitting there. Report what is found, since clearing it is a separate step."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The host goes back into use once the image, the preserved files and the records are held, the secrets in the gathered data are changed, and monitoring is in place."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains is handed on together: the disk copy, the preserved files, the records of the search, and the written statement of what was read and what is still unknown."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "The operator may be watching the session in which the search was run, so agree with the owner of the host on a path the attacker does not hold before anything on the host is touched."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Most of this technique lives in memory. The interpreter or management session that did the searching, the open handles on the files read, and the live connections are taken first, before anything is stopped or the host is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Local records hold what was opened, by which account and when. The operator can clear or overwrite them next, so they are copied off the host before containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "The same records held centrally are copied into the incident, out of reach of the host, so the search can still be reconstructed if the local copies are wiped."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "A copy of local storage is taken before the host is changed, so the files that were read, any staged archive and the times on them can be examined later without altering the host."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The files that were opened and any archive or working copy left behind are copied into responder storage with their names, owners and times kept, so the scope of the search can be stated."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "Collection alone does not show that data left. What was opened is set against what is known to have gone out, and the gap is written down as unknown where no transfer record exists."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cut the host so the search and any transfer out of it stop. The sign that this holds is that files of real value were opened and the operator still has a way back to the host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "The address the operator answers to is blocked here so nothing more can be pulled out to it, and the log shows what was blocked. That closes this one destination, so a host that still holds real files needs isolation to stop the rest."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "macOS"
+why = "Local sources hold keys, configuration secrets and stored credentials. Where the gathered content is known to have left, every secret found inside it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "An account whose credential sat in the files that were gathered is changed, and its live sessions are ended, because the operator now holds that credential."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "A host that has been searched once is searched again. It is watched for a second round of file access, for a new archive, and for the transfer that would follow it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Check that the staged copy, the archive left behind and the search traces are gone, and that nothing was planted to come back for the data later."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The host goes back into use once the image, the preserved files and the records are held, the secrets in the gathered data are changed, and monitoring is in place."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "What remains is handed on together: the disk copy, the preserved files, the records of the search, and the written statement of what was read and what is still unknown."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Network Devices"
+why = "The operator may be watching the session in which the search was run, so agree with the owner of the host on a path the attacker does not hold before anything on the host is touched."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Network Devices"
+why = "Most of this technique lives in memory. The interpreter or management session that did the searching, the open handles on the files read, and the live connections are taken first, before anything is stopped or the host is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Network Devices"
+why = "Local records hold what was opened, by which account and when. The operator can clear or overwrite them next, so they are copied off the host before containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Network Devices"
+why = "The same records held centrally are copied into the incident, out of reach of the host, so the search can still be reconstructed if the local copies are wiped."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Network Devices"
+why = "A copy of local storage is taken before the host is changed, so the files that were read, any staged archive and the times on them can be examined later without altering the host."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Network Devices"
+why = "Collection alone does not show that data left. What was opened is set against what is known to have gone out, and the gap is written down as unknown where no transfer record exists."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Network Devices"
+why = "Cut the host so the search and any transfer out of it stop. The sign that this holds is that files of real value were opened and the operator still has a way back to the host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Network Devices"
+why = "Blocking the address the operator answers to, where one is known, stops transfers to it only. It does not stop files being read on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Network Devices"
+why = "Local sources hold keys, configuration secrets and stored credentials. Where the gathered content is known to have left, every secret found inside it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Network Devices"
+why = "A host that has been searched once is searched again. It is watched for a second round of file access, for a new archive, and for the transfer that would follow it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Network Devices"
+why = "Check that the staged copy, the archive left behind and the search traces are gone, and that nothing was planted to come back for the data later."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Network Devices"
+why = "The host goes back into use once the image, the preserved files and the records are held, the secrets in the gathered data are changed, and monitoring is in place."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Network Devices"
+why = "What remains is handed on together: the disk copy, the preserved files, the records of the search, and the written statement of what was read and what is still unknown."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The operator may be watching the session in which the search was run, so agree with the owner of the host on a path the attacker does not hold before anything on the host is touched."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Most of this technique lives in memory. The interpreter or management session that did the searching, the open handles on the files read, and the live connections are taken first, before anything is stopped or the host is cut off."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Local records hold what was opened, by which account and when. The operator can clear or overwrite them next, so they are copied off the host before containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The same records held centrally are copied into the incident, out of reach of the host, so the search can still be reconstructed if the local copies are wiped."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "A copy of local storage is taken before the host is changed, so the files that were read, any staged archive and the times on them can be examined later without altering the host."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The files that were opened and any archive or working copy left behind are copied into responder storage with their names, owners and times kept, so the scope of the search can be stated."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Collection alone does not show that data left. What was opened is set against what is known to have gone out, and the gap is written down as unknown where no transfer record exists."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the host so the search and any transfer out of it stop. The sign that this holds is that files of real value were opened and the operator still has a way back to the host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Blocking this address stops transfers to it only, so it is done to cut the channel the operator uses to move collected data out of the host. It shows real files were opened and the session is still live, and an archive already staged or another channel can still carry data out."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Local sources hold keys, configuration secrets and stored credentials. Where the gathered content is known to have left, every secret found inside it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "An account whose credential sat in the files that were gathered is changed, and its live sessions are ended, because the operator now holds that credential."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "A host that has been searched once is searched again. It is watched for a second round of file access, for a new archive, and for the transfer that would follow it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check that the staged copy, the archive left behind and the search traces are gone, and that nothing was planted to come back for the data later."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The host goes back into use once the image, the preserved files and the records are held, the secrets in the gathered data are changed, and monitoring is in place."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains is handed on together: the disk copy, the preserved files, the records of the search, and the written statement of what was read and what is still unknown."
+basis = "writer"
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:observed"
+why = "The search of local sources was seen on this host, so files here were opened by someone with no business opening them, whatever the outcome of the search was."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Local configuration, key material and stored credentials sit in the places this technique searches, so accounts tied to those files are treated as exposed until the files read are listed."
+
+[[harden]]
+mitigation = "M1057"
+weakness = "Sensitive content sat in ordinary readable places on the host, in clear, so any account or session that reached the file system could open it and take it away without meeting a control. Nothing marked it as sensitive and nothing watched for it being read or gathered."
+
+[[assess]]
+claim = "The files that were opened on this host have been listed from the disk copy, and the list says what kind of content was in them."
+
+[[assess]]
+claim = "A statement exists of whether any of the gathered content left the host, and where no transfer record exists the gap is written down as unknown rather than as nothing."
+
+[[assess]]
+claim = "The staged copy, the archive and the search traces left on the host have been removed, and the removal was checked after the disk copy and the file copies were held."
+
+[[assess]]
+claim = "Every secret found inside the gathered content has been changed, and the change was verified rather than assumed."
+
+[[assess]]
+claim = "The same search has been looked for on other hosts and on the same class of device, and the result of that hunt is recorded."

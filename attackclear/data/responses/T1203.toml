@@ -1,0 +1,400 @@
+author = "qwen4-35b"
+residue = "The document or payload that carried the exploit, any second stage file it wrote, and whatever the code planted: an implant, an autostart entry, a service, a scheduled task, a mail rule, a key or a token. Code pushed into a program that was already running leaves no file of its own. Sign-in material the user held may have been read and stays valid until it is ended. The address the code called back to stays reachable until it is blocked."
+blind = "Code that stays inside the exploited process, or reuses its connections, shows nothing new. Sandboxes and crash handling hide crashes, and a successful exploit need not crash at all. The flaw itself is seldom named by host records, so a device cannot be proved safe by looking at it. Nothing on the device shows whether the same file was opened on other devices, and a browser sandbox escape leaves no trace that separates it from ordinary use."
+locate = ["T1189", "T1566.001", "T1204.002", "T1059.001", "T1055", "T1068", "T1105"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The exploited program may hold the only copy of what ran. Memory is taken before the program is closed, because a flaw turned into code often leaves nothing on disk and the process ends when the user closes the window."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The document or page that carried the exploit is kept whole before anything is quarantined or deleted, so its content can be studied and matched against other devices."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device holds the record of what the exploited program started and where it connected. That record is held now, before the device is changed, rebuilt or returned to the user."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Logs held away from the device survive anything done to it later. They are taken first so that later containment cannot erase the sign of the exploitation."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "The client program and version show whether a fix already exists and which other devices share the same exposure. They narrow the candidate flaws but do not by themselves name the flaw that was used."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The exploited program may already hold the user's connections, so a separate way of reaching the people involved is opened before the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Done when code is seen to have run, shown by a file written, a child process started or an outbound connection the user did not make. Cutting the device off stops the code reaching anything else while it is still held."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Done once the address the exploited process contacted is known. Blocking it closes the way back out without touching the device itself, so the held evidence stays intact."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Done when the file that carried the exploit is identified. It is kept out of reach of the user and of any other program, but not deleted, so it can still be studied."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Removal is done once there is a sign the code ran, such as a file written, a child process or an outbound connection, because an attempt that never ran leaves nothing planted to take out. It stops the device being used again, and the rebuild is kept for the case where removal cannot be shown to be complete."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Removal is only real once the device is looked at again and the planted item is not there. A gap left where the item used to be is itself worth recording."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Done when the code ran with the user's rights, shown by the account being used from somewhere new or by material the user held turning up elsewhere. The old credential is then worthless to whoever read it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the sessions and tokens together with the credential change, because a session taken while the user worked can keep working after the password changes."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is looked at again after removal to see that nothing the code left is still running. Until that is done, a clean result cannot be claimed for it."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is watched after the work is finished, because code that stayed inside the exploited program leaves nothing to find and only fresh activity would show it again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Once the device is verified, the user gets it back. This waits for no answer, because holding it out of use would punish the person the exploit was aimed at."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The exploited program may hold the only copy of what ran. Memory is taken before the program is closed, because a flaw turned into code often leaves nothing on disk and the process ends when the user closes the window."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The document or page that carried the exploit is kept whole before anything is quarantined or deleted, so its content can be studied and matched against other devices."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The device holds the record of what the exploited program started and where it connected. That record is held now, before the device is changed, rebuilt or returned to the user."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Logs held away from the device survive anything done to it later. They are taken first so that later containment cannot erase the sign of the exploitation."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Record which client program ran and its version, which shows the shared exposure and whether a fix exists. The exact flaw has to come from the exploit evidence."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "The exploited program may already hold the user's connections, so a separate way of reaching the people involved is opened before the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Done when code is seen to have run, shown by a file written, a child process started or an outbound connection the user did not make. Cutting the device off stops the code reaching anything else while it is still held."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Done once the address the exploited process contacted is known. Blocking it closes the way back out without touching the device itself, so the held evidence stays intact."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "Done when the file that carried the exploit is identified. It is kept out of reach of the user and of any other program, but not deleted, so it can still be studied."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Whatever the code planted to still be there later is taken out. This waits for no answer, because leaving it in place would let the device be used again the moment harm is declared over."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Removal is only real once the device is looked at again and the planted item is not there. A gap left where the item used to be is itself worth recording."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "Done when the code ran with the user's rights, shown by the account being used from somewhere new or by material the user held turning up elsewhere. The old credential is then worthless to whoever read it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "macOS"
+why = "End the sessions and tokens together with the credential change, because a session taken while the user worked can keep working after the password changes."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device is looked at again after removal to see that nothing the code left is still running. Until that is done, a clean result cannot be claimed for it."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "The device is watched after the work is finished, because code that stayed inside the exploited program leaves nothing to find and only fresh activity would show it again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device is handed back only once the removal is finished and the check after it comes back clean, so the handover never runs ahead of the cleanup. That keeps the user from taking back a machine that still carries what was planted, while the agreed hardening stays in place."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The exploited program may hold the only copy of what ran. Memory is taken before the program is closed, because a flaw turned into code often leaves nothing on disk and the process ends when the user closes the window."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The document or page that carried the exploit is kept whole before anything is quarantined or deleted, so its content can be studied and matched against other devices."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device holds the record of what the exploited program started and where it connected. That record is held now, before the device is changed, rebuilt or returned to the user."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Logs held away from the device survive anything done to it later. They are taken first so that later containment cannot erase the sign of the exploitation."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Which client ran and at what version shows which devices shared the exposure and whether a fix already exists. It narrows the exposure to a known product line, but the exact gap that was used still has to come from the exploit evidence."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The exploited program may already hold the user's connections, so a separate way of reaching the people involved is opened before the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Done when code is seen to have run, shown by a file written, a child process started or an outbound connection the user did not make. Cutting the device off stops the code reaching anything else while it is still held."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Done once the address the exploited process contacted is known. Blocking it closes the way back out without touching the device itself, so the held evidence stays intact."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Done when the file that carried the exploit is identified. It is kept out of reach of the user and of any other program, but not deleted, so it can still be studied."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Wait for a sign that the code actually ran or left something on the machine, such as a child process, a written file, or an outbound connection the user did not make, before treating anything as planted. Taking the component out on that evidence stops the machine being used again the moment harm is declared over."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Removal is only real once the device is looked at again and the planted item is not there. A gap left where the item used to be is itself worth recording."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Done when the code ran with the user's rights, shown by the account being used from somewhere new or by material the user held turning up elsewhere. The old credential is then worthless to whoever read it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the sessions and tokens together with the credential change, because a session taken while the user worked can keep working after the password changes."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is looked at again after removal to see that nothing the code left is still running. Until that is done, a clean result cannot be claimed for it."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The device is watched after the work is finished, because code that stayed inside the exploited program leaves nothing to find and only fresh activity would show it again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Once the device is verified, the user gets it back. This waits for no answer, because holding it out of use would punish the person the exploit was aimed at."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Code ran inside a program the user opened, so the device is no longer doing only what its user asked of it."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "The code ran with the user's rights and could read what the programs the user had open were holding, including sign-in material."
+
+[[harden]]
+mitigation = "M1048"
+weakness = "The browser and office programs ran with the full rights of the signed in user and could reach the network and the whole file system, so one flaw gave code that wide a reach."
+
+[[harden]]
+mitigation = "M1050"
+weakness = "Nothing objected to the memory and control flow behaviour the flaw relied on, so turning the flaw into running code met no obstacle at all."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "The client program was a version whose flaw was already known and already fixed, and the fix had not been applied to this device."
+
+[[assess]]
+claim = "The client program that ran the code is a version with no fix, or a version whose fix exists and was not applied to this device."
+
+[[assess]]
+claim = "The file that carried the exploit is held, and enough is known about it to look for the same file on other devices."
+
+[[assess]]
+claim = "No implant, autostart entry, service or scheduled task appeared on this device after the exploited program ran."
+
+[[assess]]
+claim = "The account's sessions were ended and the old credential is refused when it is offered."
+
+[[assess]]
+claim = "The address the exploited process contacted is blocked, and no other device is recorded reaching it."
+
+[[assess]]
+claim = "The flaw that was used is named, and every device running that version is patched or taken out of use."
+
+[[assess]]
+claim = "The same file or page was opened on other devices, and each of those was checked and accounted for."

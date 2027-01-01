@@ -1,0 +1,499 @@
+author = "qwen4-35b"
+residue = "The payload itself, and the value it waited for: a share name, a joined domain, an attached device, an address range, a password or an argument. A check that lets a second copy start only once leaves a marker such as a lock file, a named object or a registry value. The condition is often written into the payload's own text, so removing the copy that ran leaves the rule behind."
+blind = "The check happens inside the payload, so a host that never satisfied it produces no event and cannot be listed afterwards as clear. A sample that declines to run may show only a short lived process. The value the code waited for, and any second stage held back for intended targets, stay unknown until the sample is analysed. Quiet elsewhere is not evidence of absence."
+locate = ["T1497", "T1027.013", "T1140", "T1082", "T1204.002"]
+
+[[triage]]
+if = "The code only acted where a particular value was present, such as a share name, a joined domain, an attached device or an address range."
+then = "T1480.001"
+
+[[triage]]
+if = "The code acted once and stayed quiet afterwards, or left a marker so a second copy would not start."
+then = "T1480.002"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "The technique was seen on this device, so the record is confirmed and the finding is tied to one device rather than to the estate."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "ESXi"
+why = "Work continues over a channel of the responders' own, because the payload may test conditions of the device it runs on and anything done inside it can be seen."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "ESXi"
+why = "Which sub-technique was used decides what residue to look for, since a keying check leaves the value it waited for while a once-only check leaves a marker."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "ESXi"
+why = "Guardrails are often keyed to what the device is and which version it runs, so this is recorded and compared with the condition found in the sample."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "The check leaves little telemetry and a copy that declines to run may show only a short lived process, so memory is taken before it is lost."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "ESXi"
+why = "A durable copy holds the payload, the value it waited for and any marker left behind, and keeps them after the device is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "ESXi"
+why = "The file carrying the check is kept whole so its condition can be read, because that condition is what tells responders which other devices it was meant for."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "The device may be cut off or rebuilt, and its own records are the only account of when the condition was met and what happened next."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "ESXi"
+why = "The copy that ran is taken out of service so it cannot act again. The sign that this is warranted is that a process from it actually started or the device reached out."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+why = "The device is cut off while the condition is worked out. The sign that this is warranted is that the payload ran and wrote or connected, not merely that it was found."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Removal is done only once a sign on the host shows that something was actually left behind, such as a scheduled task, a service or a startup entry that starts the payload. Until such a sign appears the step only records what is found, so nothing is taken out and no rebuild follows without evidence."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "ESXi"
+why = "The planted item is checked for afterwards, because a guardrail payload that stays quiet looks clean and only a check shows whether it can start again."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "ESXi"
+why = "The device is checked after removal, because a guardrail payload that stays quiet looks clean and only a check shows whether the condition is still met."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "ESXi"
+why = "Once the device is checked, the cut is lifted so it is not left out of service without cause."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "ESXi"
+why = "The device is watched afterwards, because a second stage held back for intended targets may only act once its condition is met again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "ESXi"
+why = "What is still to be hunted and hardened goes back to those who own it, together with the sample and the condition found in it, so the work continues from where it stopped rather than starting again. The temporary measures still in force are named with the person who will lift or keep each, so nothing is quietly dropped while the hand-over takes place."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The technique was seen on this device, so the record is confirmed and the finding is tied to one device rather than to the estate."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Work continues over a channel of the responders' own, because the payload may test conditions of the device it runs on and anything done inside it can be seen."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Settle from the sample whether it waits for a value of its environment or checks that it runs only once, since each leaves different residue, then record it and plan again."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Guardrails are often keyed to what the device is and which version it runs, so this is recorded and compared with the condition found in the sample."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The check leaves little telemetry and a copy that declines to run may show only a short lived process, so memory is taken before it is lost."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "A durable copy holds the payload, the value it waited for and any marker left behind, and keeps them after the device is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The file carrying the check is kept whole so its condition can be read, because that condition is what tells responders which other devices it was meant for."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device may be cut off or rebuilt, and its own records are the only account of when the condition was met and what happened next."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The copy that ran is taken out of service so it cannot act again. The sign that this is warranted is that a process from it actually started or the device reached out."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut off while the condition is worked out. The sign that this is warranted is that the payload ran and wrote or connected, not merely that it was found."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Whatever was planted so the payload could start again is taken out, together with any marker left by a once-only check."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "The planted item is checked for afterwards, because a guardrail payload that stays quiet looks clean and only a check shows whether it can start again."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked after removal, because a guardrail payload that stays quiet looks clean and only a check shows whether the condition is still met."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Once the device is checked, the cut is lifted so it is not left out of service without cause."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is watched afterwards, because a second stage held back for intended targets may only act once its condition is met again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains is handed on with the sample, the condition found in it and the list of devices that did and did not satisfy it."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The technique was seen on this device, so the record is confirmed and the finding is tied to one device rather than to the estate."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Work continues over a channel of the responders' own, because the payload may test conditions of the device it runs on and anything done inside it can be seen."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "macOS"
+why = "Which sub-technique was used decides what residue to look for, since a keying check leaves the value it waited for while a once-only check leaves a marker."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Guardrails are often keyed to what the device is and which version it runs, so this is recorded and compared with the condition found in the sample."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The check leaves little telemetry and a copy that declines to run may show only a short lived process, so memory is taken before it is lost."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "A durable copy holds the payload, the value it waited for and any marker left behind, and keeps them after the device is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The file carrying the check is kept whole so its condition can be read, because that condition is what tells responders which other devices it was meant for."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The device may be cut off or rebuilt, and its own records are the only account of when the condition was met and what happened next."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "The copy that ran is taken out of service so it cannot act again. The sign that this is warranted is that a process from it actually started or the device reached out."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "The device is cut off while the condition is worked out. The sign that this is warranted is that the payload ran and wrote or connected, not merely that it was found."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Take out the file or script that carries the check after it is preserved. Whether it is gone is checked afterwards, and where that cannot be shown the device is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "The planted item is checked for afterwards, because a guardrail payload that stays quiet looks clean and only a check shows whether it can start again."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device is checked after removal, because a guardrail payload that stays quiet looks clean and only a check shows whether the condition is still met."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "macOS"
+why = "The device has now been checked, so the isolation and the restriction that stood in for it are lifted and the device returns to service. This stops it from being left out of service without cause."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "The device is watched afterwards, because a second stage held back for intended targets may only act once its condition is met again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "What remains is handed on with the sample, the condition found in it and the list of devices that did and did not satisfy it."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The technique was seen on this device, so the record is confirmed and the finding is tied to one device rather than to the estate."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Work continues over a channel of the responders' own, because the payload may test conditions of the device it runs on and anything done inside it can be seen."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Which sub-technique was used decides what residue to look for, since a keying check leaves the value it waited for while a once-only check leaves a marker."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Guardrails are often keyed to what the device is and which version it runs, so this is recorded and compared with the condition found in the sample."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The check leaves little telemetry and a copy that declines to run may show only a short lived process, so memory is taken before it is lost."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "A durable copy holds the payload, the value it waited for and any marker left behind, and keeps them after the device is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The file carrying the check is kept whole so its condition can be read, because that condition is what tells responders which other devices it was meant for."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device may be cut off or rebuilt, and its own records are the only account of when the condition was met and what happened next."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The copy that ran is taken out of service so it cannot act again. The sign that this is warranted is that a process from it actually started or the device reached out."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is cut off while the condition is worked out. The sign that this is warranted is that the payload ran and wrote or connected, not merely that it was found."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Whatever was planted so the payload could start again is taken out, together with any marker left by a once-only check."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "The planted item is checked for afterwards, because a guardrail payload that stays quiet looks clean and only a check shows whether it can start again."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked before it returns to service because a guardrail payload that stays quiet looks clean, and only a check shows what is still present there. It confirms what the record and the hunts found and which incident indicators remain, so the device does not go back into use carrying them."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Once the device is checked, the cut is lifted so it is not left out of service without cause."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The device is watched afterwards, because a second stage held back for intended targets may only act once its condition is met again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains is handed on with the sample, the condition found in it and the list of devices that did and did not satisfy it."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "Code that waited for a value and then ran was already installed and had a way to start, so whatever starts it again is still on the device."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:suspected"
+why = "A guardrail check has no lawful purpose on a managed device, so a device only suspected of holding such code is treated as holding malicious code until the sample is explained."
+
+[[harden]]
+mitigation = "M1055"
+weakness = "No preventative control closes this, because the test is inside the payload and only an intended target satisfies it. The weakness left open is that a control waiting for the payload to act sees it act only on the hosts it was meant for, while the rest of the estate stays unwatched."
+
+[[assess]]
+claim = "The sample that carried the check has been kept and the value it waited for is written down, so the same code can be recognised on other devices."
+
+[[assess]]
+claim = "Every device that satisfied the condition is listed, and devices that stayed quiet are recorded as unexplained rather than as clean."
+
+[[assess]]
+claim = "Any marker left by a once-only check has been removed and its absence confirmed on the device."
+
+[[assess]]
+claim = "No response step depended on the value the payload tested for, so responders kept a way in that the code does not look for."
+
+[[assess]]
+claim = "Devices of the same kind and version as the one found were looked at, since the condition often names what the device is."

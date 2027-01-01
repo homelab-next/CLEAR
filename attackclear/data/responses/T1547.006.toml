@@ -1,0 +1,281 @@
+author = "qwen4-35b"
+residue = "A module file left where modules are loaded from, a copy folded into the image the host starts from, an entry that loads it when the host starts, a service definition that loads it, the code still resident in the running kernel, and any signing or approval record that made it acceptable. Root-level access was needed, so credentials and sessions held by whoever loaded it. Host records may have been edited while it ran, so gaps in them are residue too."
+blind = "A module still resident can hide itself, its files, its processes and its connections from the tools on that host, so nothing run on the host proves absence. Code reached through other kernel features leaves no module to list. Memory-only code is gone at power off. A module loaded before auditing began, or one carried in the image the host starts from, may leave no record of who loaded it. Renamed tools and direct system calls leave no command in the records."
+locate = ["T1014", "T1068", "T1543.002", "T1553.006", "T1685.002", "T1070"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "macOS"
+why = "A module running in the kernel can watch and answer for the whole host, so responders settle on a path the implant does not control before they touch the machine."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Instructions are kept off the compromised host, because kernel-level code can read what is typed there and can alter the record of it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "A loaded module lives only in memory and can be unloaded or hidden at any moment, so memory and the list of what is loaded are taken before anything is changed or the machine is restarted."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "macOS"
+why = "The planted module, its signing or approval record and the entry that loads it are kept, because after removal there is nothing left to examine and the sample is what finds the same one on other hosts."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The file on disk is the durable copy of what was planted, and its hash is what ties code seen in memory to a file that can be found elsewhere."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Local records are the only trace of when the module appeared, and a rootkit can edit or delete them, so they are copied out before the host is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Records held away from the host cannot be rewritten by kernel code on it, and they show who held root when the module was loaded."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "The sign is a module that was not there before and is loaded and running. Cutting the network stops that code reaching other hosts while evidence is taken."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "macOS"
+why = "The entry that makes the module load each time the host starts is taken out once its copy is kept, so a restart does not bring it back."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "The module is taken out of the running kernel where that can be done without losing evidence, and where it cannot, the host is rebuilt instead of argued with."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "macOS"
+why = "The file is removed after its copy is kept, so it cannot be loaded again by hand or when the host starts."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "The check is made from outside the host or from a trusted state, because a module still resident can hide its own presence from the tools running on it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The host is checked from a trusted state for what a rootkit covers, namely hidden files and processes, changed records and any module that comes back on its own."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "macOS"
+why = "Kernel-level code can put itself back and cannot be proved gone in place, so the machine is rebuilt from a trusted source once the harm is confirmed. The sign is a loaded module that was not there before."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "Root-level access was needed to load the module, so the credential that allowed it is changed and the sessions that came with it are ended."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "The host is watched for the module or its file returning, which would show the cause was left in place rather than removed."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "A module running in the kernel can watch and answer for the whole host, so responders settle on a path the implant does not control before they touch the machine."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Instructions are kept off the compromised host, because kernel-level code can read what is typed there and can alter the record of it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "A loaded module lives only in memory and can be unloaded or hidden at any moment, so memory and the list of what is loaded are taken before anything is changed or the machine is restarted."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "The planted module, its signing or approval record and the entry that loads it are kept, because after removal there is nothing left to examine and the sample is what finds the same one on other hosts."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The file on disk is the durable copy of what was planted, and its hash is what ties code seen in memory to a file that can be found elsewhere."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Local records are the only trace of when the module appeared, and a rootkit can edit or delete them, so they are copied out before the host is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Records held away from the host cannot be rewritten by kernel code on it, and they show who held root when the module was loaded."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The sign is a module that was not there before and is loaded and running. Cutting the network stops that code reaching other hosts while evidence is taken."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "The entry that makes the module load each time the host starts is taken out once its copy is kept, so a restart does not bring it back."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "The module is taken out of the running kernel where that can be done without losing evidence, and where it cannot, the host is rebuilt instead of argued with."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "The file is removed after its copy is kept, so it cannot be loaded again by hand or when the host starts."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "The check is made from outside the host or from a trusted state, because a module still resident can hide its own presence from the tools running on it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The host is checked from a trusted state for what a rootkit covers, namely hidden files and processes, changed records and any module that comes back on its own."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Linux"
+why = "Kernel-level code can put itself back and cannot be proved gone in place, so the machine is rebuilt from a trusted source once the harm is confirmed. The sign is a loaded module that was not there before."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Root-level access was needed to load the module, so the credential that allowed it is changed and the sessions that came with it are ended."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The host is watched for the module or its file returning, which would show the cause was left in place rather than removed."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A module or extension that loads each time the host starts runs from the first moment the host is up, so the host carries persistence from then on."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Loading kernel code needs the highest privilege on the host, so a module that was not there before means that privilege was already in hostile hands."
+
+[[implies]]
+finding = "credential-exposed"
+about = "device"
+given = "standing:suspected"
+why = "If the module was loaded by a person rather than by a faulty update, the credential used for it was typed on that host and must be treated as known to the attacker."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Anyone who could reach the approval setting could make an unsigned or hostile extension acceptable, and approved extensions were not checked against policy, so kernel code could be made to load whenever the host starts."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Root was reachable by too many people and by ordinary service accounts, and nothing separated the ability to reach root from the ability to put code in the kernel."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Module loading was open to anyone with root, so a single stolen credential was enough to put code in the kernel and keep it across restarts."
+
+[[harden]]
+mitigation = "M1049"
+weakness = "Nothing on the host compared what was loaded with what should be loaded, so a module that was not expected could stay resident unnoticed."
+
+[[assess]]
+claim = "Every host that shows a module or extension which was not expected has had its memory and its loaded list taken before anything was changed on it."
+
+[[assess]]
+claim = "A copy of each planted module, its signing or approval record and the entry that loaded it is held, and that copy accounts for every host where the same module was seen."
+
+[[assess]]
+claim = "The check that the module is gone was made from outside the host or from a trusted state, and not only by tools running on the host itself."
+
+[[assess]]
+claim = "The credential that allowed the module to be loaded has been changed, and the old one is refused."
+
+[[assess]]
+claim = "The gaps left in the host records are written down as gaps, and not read as a clean history."

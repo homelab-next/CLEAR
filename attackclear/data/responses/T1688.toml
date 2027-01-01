@@ -1,0 +1,159 @@
+author = "qwen4-35b"
+residue = "What stays behind is the startup setting that was changed so the host comes up in safe mode, and any service entry added to the list of things that start there. Also any file placed for that limited start, and the account that made the change. A start chosen at the console leaves no setting to find, and changes made while the disk was offline leave no trace on the host, so neither can be listed afterwards."
+blind = "While the host is in safe mode its agent and often its forwarding are not running, so what happened there is not recorded and cannot be shown to be gone. A startup setting changed while the disk was offline leaves nothing on the host to read. A safe mode start chosen at the console leaves no command anywhere. The gap in the records stays a gap."
+locate = ["T1486", "T1685", "T1112", "T1529", "T1543.003", "T1547.001"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record must say which host came up in safe mode, who changed its startup setting and when. Everything after this hangs off that record."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The agent on this host is one of the things that did not start, so work cannot be pushed through it. An out-of-band channel is opened before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take what only exists while the host is up: whether it is in safe mode now, what the startup settings store says for the next start, and which services loaded. A restart loses all of it."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Startup and service start records on this host show when the setting was changed and what ran without defences. They are taken before anything is altered."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Forwarding from this host may have been off in safe mode, so the central records can have a gap. Preserve what was collected and fill the gap from the host's own logs where possible."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The sign that this is real harm and not a failed attempt is that the host is up in safe mode now with endpoint defences not loaded. While that is true the host is cut off, because whatever ran there ran unwatched."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+why = "Keep the startup setting that forces safe mode and the service entry that was added to the list of services that start there, exactly as they were found. They are the proof of what was changed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The code that was arranged to start in safe mode is taken out of service where it sits, so it cannot be loaded on the next start while the rest is put back."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "The entry the attacker added so their program runs at sign-in is removed, and the program it started is kept with it as evidence. The setting that forces the limited start is put back by a separate step."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "A service that was added to the list of services that start in safe mode is removed, so nothing the attacker planted is started by the limited start."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "Check that the startup setting no longer forces safe mode and that no service is listed for safe mode that was not there before. Removal that is not checked is only assumed."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The sign that an account was abused is that the startup setting was changed by someone who is not the person on record for that host. That account's credential is changed and its sessions ended."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Administrators are the people who can force a safe mode start, and they are also the people responders need. Check that nobody who has to work the incident is locked out by what was just changed."
+basis = "writer"
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "As long as the start option is set, the host comes up again and again with few services and without its protection. The option goes back to a normal start, and after the restart the protection is seen running."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Confirm the host comes up with its defences loaded and that nothing planted for safe mode is still present, before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Once the startup setting is back and the host has been checked, it goes back into service with its defences running."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "A safe mode start only happens if the startup settings were changed or the start was chosen at the console, so the startup configuration of this host is not as it was issued."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Bringing a host up without its defences serves no purpose of its own, so whoever did it had a reason and the host is treated as held until it is checked."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "Code added to the list of services that start in safe mode survives the restart that was meant to clear it, so something planted may still be there."
+
+[[harden]]
+mitigation = "M1054"
+weakness = "Endpoint defences were not set to run in safe mode, so a limited start was a way to switch them off. Where they do run, the change gains nothing."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Too many accounts could change the startup settings or force a remote safe mode start, so any one stolen account could strip a host of its defences. Fewer people able to do it narrows that."
+
+[[assess]]
+claim = "The startup settings of this host were read and the setting that forces safe mode is gone, and the next start was watched to load the endpoint defences."
+
+[[assess]]
+claim = "Every service that was listed for safe mode was accounted for, and the one that was not there before is removed and checked as gone."
+
+[[assess]]
+claim = "The period the host spent in safe mode is written down, with the gap in its own records named and filled from what was collected elsewhere."
+
+[[assess]]
+claim = "Other hosts were looked at for the same startup setting, and any that carry it are listed."
+
+[[assess]]
+claim = "The account that changed the startup setting was identified, and either shown to belong to the person on record or had its credential changed."

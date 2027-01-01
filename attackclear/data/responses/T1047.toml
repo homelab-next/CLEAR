@@ -1,0 +1,164 @@
+author = "qwen4-35b"
+residue = "WMI execution leaves objects in the management repository rather than files alone: a permanent event subscription made of a filter, a consumer and the binding between them, a service entry created through the interface, a payload written by the management host process, and remote logon sessions on the target. It also leaves the account the call ran under, the peer that called in, and a gap where read-only queries were never recorded. The subscription objects, the created service entry and the dropped file must be found and removed, and the account credential changed."
+blind = "Read-only queries are usually not recorded on the target, so what was learned there cannot be listed afterwards. Programs and scripts that use the management interfaces directly leave no command line at all. The management activity log does not record every successful remote call. A source host without process recording, or a non-Windows attacker machine, is invisible except through the target logon. Activity by a genuine administrator looks the same as activity by an attacker."
+locate = ["T1546.003", "T1021.003", "T1021.006", "T1078", "T1490", "T1059.001", "T1021.002"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "WMI activity is short lived. The management host process, the live remote session and the consumer objects held in memory are gone once the call finishes, so take them before anything else changes on the host."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Copy the host management activity, security logon and remote management channel records now so they cannot age out or be cleared by whoever is on the machine. They show which peer called the tool and which account ran it, and central and network records carry the same detail for cross checking."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The call may have come from another machine, so the centrally held records of the peer hosts and of the management channels between them must be kept now, while the peer is still identifiable."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Establish what this device is and whether it is still connected, and which neighbours it talked to over the management channels. Remote execution means at least two hosts are in scope, and the same account and peer should be looked for on the others."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Agree how responders talk and share files outside the remote management paths the intruder used, which may still be watched or be cut during containment."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Confirm responders keep a working way to administer before any account is changed or a host is cut off. Only administrators may connect remotely by default, so the wrong change can lock out both sides."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the host from the network when the sign of harm is a command run through the interface that changed the host or wrote a file, not a query that only read. Isolation stops further remote calls landing."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Keep the subscription objects that were not there before, the filter, the consumer and the binding between them, together with the definition that describes them. They are the durable part of the execution."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep any file the management activity wrote, including a payload dropped by the management host process. Its name, time and writer are the link between the call and what ran."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Take the file the activity wrote out of reach on this host while the copy is kept. Only the file tied to the management activity is taken, nothing that predates it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove only a persistence object that is confirmed to be new, because it is the planted component and its removal stops the payload from running again without a second remote call. If removal cannot be shown to be complete, record the gap and rebuild instead of cleaning on mere sighting."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that no filter, consumer or binding from the activity remains and that the created service entry is gone. A leftover binding re-executes the payload and the incident reopens."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the credential of the account the call ran under when the sign of harm is a command that changed the host. The same credential may open remote management channels on every other host it reaches."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the host is clean before it goes back: no leftover subscription objects, no created service entry, no unexpected remote management sessions and no further calls from the peer."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the host to service once the residue is gone and the credential is changed, and record what was left behind so the gap in the records is not read as clean history."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "Execution through the interface is cheap and repeated, so a permanent subscription is often planted at the same time to avoid a second remote call."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "A remote call needs a valid account, and the same privileged credential commonly works on many hosts, so the account behind the call should be treated as exposed."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "The management interface answered remote connections from accounts that do not need them, so anyone holding one of those credentials could run commands on the host from another machine."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "The same privileged credential worked across many systems, so one remote management call could be repeated everywhere and one stolen credential reached the whole estate."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "The legacy command line interface for the management interface still ran where no administration needed it, giving a ready way to execute commands and to interfere with recovery copies."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Nothing stopped processes started by management activity, so a payload delivered through the interface started straight away on the target."
+
+[[assess]]
+claim = "Every host that accepted a remote management call from the peer named in the records has been listed, and each one has been checked for subscription objects that were not there before."
+
+[[assess]]
+claim = "The account the call ran under has been identified, its credential changed, and the old credential is refused on every host it could reach."
+
+[[assess]]
+claim = "The peer host that made the call has been found and either shown clean or treated as its own incident."
+
+[[assess]]
+claim = "The gap where read-only queries were never recorded on the target has been written into the record, and no claim of a clean host rests on those missing entries."

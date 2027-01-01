@@ -115,18 +115,18 @@ when = ["answer:identity_plane_compromised=yes"]
 why = "Taken once the first change has settled and no sign-in made during the incident can still be honoured. A second change is what retires the value an attacker may have copied while the first was in use."
 
 [[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "A changed domain policy or trust keeps reaching every machine and account under it, whatever is removed on single hosts. It goes back to the recorded version where the policy is held, and then a few machines are checked for having taken it over."
+basis = "writer"
+
+[[uses]]
 action = "verify-absent"
 target = "persistence:other"
 platform = "Windows"
 basis = "writer"
 why = "Checked after removal, not before. The changed relationship, the federation entry, the pushed task and the account that was not there before are looked for again on the machines that took the policy, so the response closes on proof rather than on the belief that removal worked."
-
-[[uses]]
-action = "hand-over"
-target = "incident"
-platform = "Windows"
-basis = "writer"
-why = "What remains is passed on with the preserved records, the list of what was changed and reverted, and the secrets that were changed. The next responder needs to know which gaps in the records are still open."
 
 [[implies]]
 finding = "compromised"

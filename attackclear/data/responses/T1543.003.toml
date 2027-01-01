@@ -76,6 +76,13 @@ why = "The payload file stays on disk after the service is gone and can be start
 basis = "writer"
 
 [[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "Where an existing service was pointed at the payload, the service itself is not the planted thing. Its program path, start type and account go back to the recorded values, so that the host neither starts the payload nor loses the service."
+basis = "writer"
+
+[[uses]]
 action = "verify-absent"
 target = "persistence:service"
 platform = "Windows"
@@ -108,13 +115,6 @@ action = "return-to-service"
 target = "device"
 platform = "Windows"
 why = "Return the device only after verification, and put any legitimate service that was changed back to its original executable path, start type and account rather than leaving it removed."
-basis = "writer"
-
-[[uses]]
-action = "hand-over"
-target = "incident"
-platform = "Windows"
-why = "Pass on what remains: the preserved entry and payload, the logs, the accounts whose credentials were changed, and anything that could not be shown to be gone, so the next responder does not repeat work or inherit an unlisted implant."
 basis = "writer"
 
 [[implies]]

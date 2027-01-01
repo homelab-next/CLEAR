@@ -1,0 +1,436 @@
+author = "qwen4-35b"
+residue = "A key that was not there before, an unknown member of a group, an application consent that was not there before, a sign-in factor that was not there before, a shared link that was not there before, and a copy of data in another storage location."
+blind = "Object-level access records are not always present, so bulk reads can leave no record. Signed or anonymous links can hide who read the data. A copy made inside the provider can show little network traffic. Mail and repository applications belong to other techniques."
+locate = ["T1619", "T1078.004", "T1537", "T1567.002", "T1552.001"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "IaaS"
+why = "Confirm that the incident is about cloud storage data being read or copied without a business reason."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "IaaS"
+why = "The incident concerns a cloud storage service, so the service name and version are read and recorded here together with the place they were read from, which fixes what is being examined before any account or resource step. This stops later steps from acting on an assumed service or version."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-resource"
+target = "resource"
+platform = "IaaS"
+why = "Establish what the cloud resource is so the response is aimed at the storage that was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "IaaS"
+why = "Establish which identity system holds the account used for the cloud storage reads."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "IaaS"
+why = "Open an out-of-band channel so responders can coordinate without using the affected cloud path."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "test-responder-access"
+target = "incident"
+platform = "IaaS"
+why = "Test the access responders depend on before containment changes are made."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "IaaS"
+why = "Check that responders will not be locked out by account or resource restrictions."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "IaaS"
+why = "Preserve the logs held centrally before they age out or are altered."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "IaaS"
+why = "Preserve the access logs of the resource so later review can show what was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "IaaS"
+why = "Establish what data left so the scope of the collection can be judged."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "IaaS"
+why = "Disable the account only when the sign shows successful cloud storage reads or copies by that account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "IaaS"
+why = "End the account sessions and tokens only when the sign shows successful cloud storage reads or copies by that account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "IaaS"
+why = "Cut off access to the resource only when the sign shows bulk reads or copies by an unknown principal."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "IaaS"
+why = "Disable a stolen or planted key or token when the sign shows a key that was not there before used for the reads."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "IaaS"
+why = "Remove a key, identity, role or trust that was not there before when the identity plane is compromised."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "IaaS"
+why = "Hand over what remains, including the resource, the account state, and the preserved logs."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Office Suite"
+why = "Confirm that the incident is about cloud storage data being read or copied without a business reason."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Office Suite"
+why = "The incident concerns a cloud storage service, so its name and version are read from the system or its inventory and recorded with the place they were read. This fixes which service the later account and resource actions apply to, and stops work from drifting onto an unrelated one."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-resource"
+target = "resource"
+platform = "Office Suite"
+why = "Establish what the cloud resource is so the response is aimed at the storage that was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Office Suite"
+why = "Establish which identity system holds the account used for the cloud storage reads."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Office Suite"
+why = "Open an out-of-band channel so responders can coordinate without using the affected cloud path."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "test-responder-access"
+target = "incident"
+platform = "Office Suite"
+why = "Test the access responders depend on before containment changes are made."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Office Suite"
+why = "Check that responders will not be locked out by account or resource restrictions."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Office Suite"
+why = "Preserve the logs held centrally before they age out or are altered."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "Office Suite"
+why = "Preserve the access logs of the resource so later review can show what was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Office Suite"
+why = "Establish what data left so the scope of the collection can be judged."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Office Suite"
+why = "Disable the account only when the sign shows successful cloud storage reads or copies by that account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Office Suite"
+why = "End the account sessions and tokens only when the sign shows successful cloud storage reads or copies by that account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "Office Suite"
+why = "Cut off access to the resource only when the sign shows bulk reads or copies by an unknown principal."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Office Suite"
+why = "Disable a stolen or planted key or token when the sign shows a key that was not there before used for the reads."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "Office Suite"
+why = "Remove a key, identity, role or trust that was not there before when the identity plane is compromised."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Office Suite"
+why = "Hand over what remains, including the resource, the account state, and the preserved logs."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "SaaS"
+why = "Confirm that the incident is about cloud storage data being read or copied without a business reason."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "SaaS"
+why = "The record must carry the name and version of the affected product, read from the system or its inventory and noted with where they were read, so that every later step works on a known target. Until that is fixed, no account or resource action can be justified."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-resource"
+target = "resource"
+platform = "SaaS"
+why = "Establish what the cloud resource is so the response is aimed at the storage that was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "SaaS"
+why = "Establish which identity system holds the account used for the cloud storage reads."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "SaaS"
+why = "Open an out-of-band channel so responders can coordinate without using the affected cloud path."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "test-responder-access"
+target = "incident"
+platform = "SaaS"
+why = "Test the access responders depend on before containment changes are made."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "SaaS"
+why = "Check that responders will not be locked out by account or resource restrictions."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "SaaS"
+why = "Preserve the logs held centrally before they age out or are altered."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "SaaS"
+why = "Preserve the access logs of the resource so later review can show what was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "SaaS"
+why = "Establish what data left so the scope of the collection can be judged."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "SaaS"
+why = "Disable the account only when the sign shows successful cloud storage reads or copies by that account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "SaaS"
+why = "End the account sessions and tokens only when the sign shows successful cloud storage reads or copies by that account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "SaaS"
+why = "Cut off access to the resource only when the sign shows bulk reads or copies by an unknown principal."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "SaaS"
+why = "Disable a stolen or planted key or token when the sign shows a key that was not there before used for the reads."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "remove-cloud-identity"
+target = "persistence:cloud-role"
+platform = "SaaS"
+why = "Remove a key, identity, role or trust that was not there before when the identity plane is compromised."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "SaaS"
+why = "Hand over what remains, including the resource, the account state, and the preserved logs."
+basis = "writer"
+
+[[implies]]
+finding = "data-accessed"
+about = "user"
+given = "standing:suspected"
+why = "The technique is collection from cloud storage, so the account that performed the reads should be treated as having accessed data."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Leaked credentials from source repositories, logs, or other means may be used to gain access to cloud storage objects."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Open or unprivileged access to cloud storage was not denied by frequent permission checks."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "User permissions, groups, and roles allowed access to cloud storage beyond what was required."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "Access to cloud storage APIs did not require multi-factor authentication."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Access to cloud storage was not restricted to expected IP ranges."
+
+[[harden]]
+mitigation = "M1041"
+weakness = "Data stored at rest in cloud storage was not encrypted or keys were not rotated."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Access control lists on storage systems and objects were too broad."
+
+[[assess]]
+claim = "Cloud storage access logs are enabled for the affected resource and show the principal that read the data."
+
+[[assess]]
+claim = "No anonymous or public access is allowed on the affected storage resource."
+
+[[assess]]
+claim = "Multi-factor authentication is required for the account that accessed the cloud storage."
+
+[[assess]]
+claim = "IP allowlisting restricts access to the cloud storage resource to expected ranges."
+
+[[assess]]
+claim = "Data at rest in the affected cloud storage is encrypted and keys are rotated."

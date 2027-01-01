@@ -1,0 +1,462 @@
+author = "qwen4-35b"
+residue = "This technique plants nothing, so what stays is the way it was run. An implant, a scheduled task, a service, a web shell or an account whose credential still works, plus any session it opened, all remain until they are found and removed. The knowledge the attacker gained cannot be taken back, only made useless by changing credentials and ending sessions. Anything written to command history, a shell trace or a temporary file while the device was asked who its owner is also stays until it is preserved and removed."
+blind = "Reading an environment variable, calling an interface directly or looking at who owns a process leaves no command behind, so there is nothing to list afterwards. Commands typed inside an interactive interpreter may never be recorded at all. An implant that already holds discovery runs nothing new, so its traffic looks like an ordinary check-in. The response cannot show that no other account learned the same thing, and cannot show that a value read from memory was not kept."
+locate = ["T1087.001", "T1087.002", "T1069", "T1082", "T1057", "T1049"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The discovery was seen on this record. Confirming it first ties every later step to one incident, so the same discovery is not answered twice on two records and the account it named is not left out of the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Establish what the device is and whether it is still connected before anything is changed. A network device reached from its own management side is not the same case as a workstation, and a device already cut off needs no further containment."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Find a way to administer the device that does not pass through the account the discovery named or the channel the attacker holds. This is checked before any visible step, so that containment does not close the only way in."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open a way of talking that the attacker does not see, so the account named by the discovery cannot watch what is decided about it and the responder is not answered through a channel the attacker reads."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Who was logged on, which sessions were open and which processes ran under which owner are all lost when the device is rebooted or rebuilt. This is the only moment they can be seen, so they are taken before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device holds its own record of the session the discovery ran in. Taken before the device is changed, it helps tie the discovery to one account and one moment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The central record of the same session is held somewhere other than the device, and it survives a rebuild of the device. It is taken once, at the start, so later changes cannot overwrite the part that shows the discovery."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Checked before any account is touched. The discovery named an account that is in use, and ending its sessions or changing its credential must not also lock out the people who work on the device every day."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Taken only when the discovery is known to have done harm, and the sign is a change on the device or an account acting that the owner does not recognise. Isolation stops the same access being used for the account and host checks that follow discovery."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Where the lookups belong to an outside address or name, blocking it ends connections from inside to it and the records show further tries. It does not by itself end inbound contact from that source."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "The discovery was answered from an account that was already working. Ending its sessions and tokens stops those sessions being used again, and the sign of harm is a change on the device or an action the owner does not recognise."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Discovery is a step towards account and host checks, so the device is checked for what was left behind before it is trusted again. The check is done on the device itself, not on the report of the tool that found the discovery."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Lifted once the device has been checked and the account it named is under control. Leaving it cut off costs the owner more than the incident did, and the measure is only held for as long as it is doing work."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back to its owners only after it has been checked and the access that produced the discovery has been taken away. Returning it early would hand the attacker the same position again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains is handed over with the evidence taken at the start, the accounts that were touched and the devices still being watched. The next responder should not have to rediscover which account was named."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The discovery was seen on this record. Confirming it first ties every later step to one incident, so the same discovery is not answered twice on two records and the account it named is not left out of the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "macOS"
+why = "Establish what the device is and whether it is still connected before anything is changed. A network device reached from its own management side is not the same case as a workstation, and a device already cut off needs no further containment."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "macOS"
+why = "Find a way to administer the device that does not pass through the account the discovery named or the channel the attacker holds. This is checked before any visible step, so that containment does not close the only way in."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Open a way of talking that the attacker does not see, so the account named by the discovery cannot watch what is decided about it and the responder is not answered through a channel the attacker reads."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Who was logged on, which sessions were open and which processes ran under which owner are all lost when the device is rebooted or rebuilt. This is the only moment they can be seen, so they are taken before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The device holds its own record of the session the discovery ran in. Taken before the device is changed, it helps tie the discovery to one account and one moment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "The central record of the same session is held somewhere other than the device, and it survives a rebuild of the device. It is taken once, at the start, so later changes cannot overwrite the part that shows the discovery."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "macOS"
+why = "Checked before any account is touched. The discovery named an account that is in use, and ending its sessions or changing its credential must not also lock out the people who work on the device every day."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Taken only when the discovery is known to have done harm, and the sign is a change on the device or an account acting that the owner does not recognise. Isolation stops the same access being used for the account and host checks that follow discovery."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Where the account that made the listing was used from an outside address or name, blocking it ends connections to it. It does not end a listing made on the device itself."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "macOS"
+why = "The discovery was answered from an account that was already working. Ending its sessions and tokens stops those sessions being used again, and the sign of harm is a change on the device or an action the owner does not recognise."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Discovery is a step towards account and host checks, so the device is checked for what was left behind before it is trusted again. The check is done on the device itself, not on the report of the tool that found the discovery."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "macOS"
+why = "Lifted once the device has been checked and the account it named is under control. Leaving it cut off costs the owner more than the incident did, and the measure is only held for as long as it is doing work."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device goes back to its owners only after it has been checked and the access that produced the discovery has been taken away. Returning it early would hand the attacker the same position again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "What remains is handed over with the evidence taken at the start, the accounts that were touched and the devices still being watched. The next responder should not have to rediscover which account was named."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Network Devices"
+why = "The discovery was seen on this record. Confirming it first ties every later step to one incident, so the same discovery is not answered twice on two records and the account it named is not left out of the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Network Devices"
+why = "Establish what the device is and whether it is still connected before anything is changed. A network device reached from its own management side is not the same case as a workstation, and a device already cut off needs no further containment."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Network Devices"
+why = "Find a way to administer the device that does not pass through the account the discovery named or the channel the attacker holds. This is checked before any visible step, so that containment does not close the only way in."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Network Devices"
+why = "Open a way of talking that the attacker does not see, so the account named by the discovery cannot watch what is decided about it and the responder is not answered through a channel the attacker reads."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Network Devices"
+why = "Who was logged on, which sessions were open and which processes ran under which owner are all lost when the device is rebooted or rebuilt. This is the only moment they can be seen, so they are taken before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Network Devices"
+why = "The device holds its own record of the session the discovery ran in. Taken before the device is changed, it helps tie the discovery to one account and one moment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Network Devices"
+why = "The central record of the same session is held somewhere other than the device, and it survives a rebuild of the device. It is taken once, at the start, so later changes cannot overwrite the part that shows the discovery."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Network Devices"
+why = "Checked before any account is touched. The discovery named an account that is in use, and ending its sessions or changing its credential must not also lock out the people who work on the device every day."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Network Devices"
+why = "Taken only when the discovery is known to have done harm, and the sign is a change on the device or an account acting that the owner does not recognise. Isolation stops the same access being used for the account and host checks that follow discovery."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Network Devices"
+why = "Blocking this address stops the device from reaching it outward and in name resolution. It does not by itself stop inbound contact from that source, which isolation is what covers."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Network Devices"
+why = "Discovery is a step towards account and host checks, so the device is checked for what was left behind before it is trusted again. The check is done on the device itself, not on the report of the tool that found the discovery."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Network Devices"
+why = "Lifted once the device has been checked and the account it named is under control. Leaving it cut off costs the owner more than the incident did, and the measure is only held for as long as it is doing work."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Network Devices"
+why = "The device goes back to its owners only after it has been checked and the access that produced the discovery has been taken away. Returning it early would hand the attacker the same position again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Network Devices"
+why = "What remains is handed over with the evidence taken at the start, the accounts that were touched and the devices still being watched. The next responder should not have to rediscover which account was named."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The discovery was seen on this record. Confirming it first ties every later step to one incident, so the same discovery is not answered twice on two records and the account it named is not left out of the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Establish what the device is and whether it is still connected before anything is changed. A network device reached from its own management side is not the same case as a workstation, and a device already cut off needs no further containment."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Find a way to administer the device that does not pass through the account the discovery named or the channel the attacker holds. This is checked before any visible step, so that containment does not close the only way in."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Talk that the attacker cannot read lets the responders agree on what to do next and pass what they find without the attacker learning when they move. It is opened first so the rest of the work is planned and shared between people the attacker cannot reach."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Who was logged on, which sessions were open and which processes ran under which owner are all lost when the device is rebooted or rebuilt. This is the only moment they can be seen, so they are taken before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device holds its own record of the session the discovery ran in. Taken before the device is changed, it helps tie the discovery to one account and one moment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The central record of the same session is held somewhere other than the device, and it survives a rebuild of the device. It is taken once, at the start, so later changes cannot overwrite the part that shows the discovery."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Checked before any account is touched. The discovery named an account that is in use, and ending its sessions or changing its credential must not also lock out the people who work on the device every day."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Taken only when the discovery is known to have done harm, and the sign is a change on the device or an account acting that the owner does not recognise. Isolation stops the same access being used for the account and host checks that follow discovery."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Blocking cuts connections from the environment to the address or name and logs them. It does not by itself stop inbound contact or the discovery activity on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "The discovery was answered from an account that was already working. Ending its sessions and tokens stops those sessions being used again, and the sign of harm is a change on the device or an action the owner does not recognise."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Discovery is a step towards account and host checks, so the device is checked for what was left behind before it is trusted again. The check is done on the device itself, not on the report of the tool that found the discovery."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Isolation comes down only once the device has been checked and the account it named is under control, so the measure never outlasts the work it does. Leaving it in place past that point costs the owner more than the incident did."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Returning the device to its owners ends the interruption and puts it back to work with the hardening agreed for it. That hardening removes the access the discovery relied on, so the attacker is not handed the same position again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains is handed over with the evidence taken at the start, the accounts that were touched and the devices still being watched. The next responder should not have to rediscover which account was named."
+basis = "writer"
+
+[[implies]]
+finding = "data-accessed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "Account names, session information and process ownership were read in order to answer the question. That information was accessed even though nothing on the device was changed."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "Discovery is normally run from a position already held, so something may be planted on the device even though nothing planted was seen. This is only suspected here and is what the later checks are for."
+
+[[assess]]
+claim = "The session table, the logged-on accounts and the process owners of the device were captured before the device was changed in any way."
+
+[[assess]]
+claim = "Every account the discovery named was checked against the identity system that holds it, and sessions were ended only where the sign of harm was present."
+
+[[assess]]
+claim = "The follow-on techniques named in the hunt plan were searched for on the same device and on other devices reached by the same account."
+
+[[assess]]
+claim = "No step that was visible to the attacker was taken while the sign of harm was absent."
+
+[[assess]]
+claim = "The device was checked clean before isolation was lifted and before it was returned to its owners."
+
+[[assess]]
+claim = "The evidence taken at the start is held somewhere the attacker cannot reach or delete, and it outlives the device it came from."

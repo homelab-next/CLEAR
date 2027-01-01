@@ -1,0 +1,468 @@
+author = "qwen4-35b"
+residue = "An implant that runs and reports, plus whatever makes it run again on a schedule or when a user signs in or a service is started. Web service tokens, session cookies, API keys and the addresses or paste links it reads, written into files, registry, environment or memory. The attacker's account on the outside service, any second account made for it, and any key or webhook left behind. A gap in the records where the channel was worked from. The service's own copy of the traffic stays with the attacker."
+blind = "TLS hides the paths, the tokens and which account or tenant was used unless the traffic is inspected in the clear. Code injected into a browser or into the real client blends in fully, so a clean disk proves nothing about it. The service's own logs belong to the attacker's account and cannot be read afterwards. Devices that were never on this network are unseen. Nothing shows that the attacker deleted the output that came back, or that every account, paste and repository they made is closed."
+locate = ["T1102.001", "T1102.003", "T1071.001", "T1567", "T1573", "T1055"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "The technique was seen on this device, so the incident is confirmed and everything that follows is recorded against it. Nothing is taken from anyone at this point."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "The channel lives in memory and in the tokens the implant holds. Memory, live connections, loaded modules and running processes are taken before anything is stopped, because a reboot or a removal loses them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "Copy the record this device holds of what it connected to and when, and keep it where the attacker cannot reach it before containment changes anything."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "Proxy, firewall and name resolution records for the whole period are held centrally now, because the attacker can delete what the device keeps and cannot reach what is stored outside it."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "ESXi"
+why = "The implant is watching the service the attacker chose, so responder work moves to a path the attacker does not see. This is opened before the device is cut off, not after."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+why = "Cutting the device off stops further commands going in and output coming back. Do this where output was seen returning or where something ran that nobody authorised. The sign is returned output or an unexplained action, not a mere attempt."
+when = ["answer:active_harm=yes"]
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "ESXi"
+why = "This technique carries output back out, so what was gathered and sent has to be established. Name the files, the records and the credentials that left, because that decides what must be changed afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "ESXi"
+why = "The implant and the material that starts it are kept as they were found, with their definitions, before removal. Removal is destructive and nothing can be re-read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Take out the implant and the entries that start it again. This does not close the outside service account or its keys, which have to be raised as open work."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Check that the implant and its start entry are gone and that no connection to the service resumes. A clean check is the only thing that says the removal took."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "ESXi"
+why = "Watch the returned device for a renewed connection to the service, for a new start entry, and for the account appearing again. Monitoring is what shows whether the removal held."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "ESXi"
+why = "Confirm the device is clean before it goes back, with no implant, no start entry and no token that was not issued to it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "ESXi"
+why = "Give the device back once it is verified clean. What is still open about the account at the outside service is recorded first, because closing it may be in the hands of that service."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "ESXi"
+why = "Handing over what remains keeps the hunt, the hardening and the re-testing with the people who own them, so the temporary measures stay in force and each one is lifted or kept by its owner. Passing on the memory capture, the centrally held logs and the implant as found preserves what containment left behind for those who continue the work."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The technique was seen on this device, so the incident is confirmed and everything that follows is recorded against it. Nothing is taken from anyone at this point."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The channel lives in memory and in the tokens the implant holds. Memory, live connections, loaded modules and running processes are taken before anything is stopped, because a reboot or a removal loses them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Copy the record this device holds of what it connected to and when, and keep it where the attacker cannot reach it before containment changes anything."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Proxy, firewall and name resolution records for the whole period are held centrally now, because the attacker can delete what the device keeps and cannot reach what is stored outside it."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The implant is watching the service the attacker chose, so responder work moves to a path the attacker does not see. This is opened before the device is cut off, not after."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cutting the device off stops further commands going in and output coming back. Do this where output was seen returning or where something ran that nobody authorised. The sign is returned output or an unexplained action, not a mere attempt."
+when = ["answer:active_harm=yes"]
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "This technique carries output back out, so what was gathered and sent has to be established. Name the files, the records and the credentials that left, because that decides what must be changed afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "The implant and the material that starts it are kept as they were found, with their definitions, before removal. Removal is destructive and nothing can be re-read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Take out the implant and the entries that start it to end the callback. Whether they are gone is checked afterwards, and anything that cannot be shown gone is recorded and the device rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Check that the implant and its start entry are gone and that no connection to the service resumes. A clean check is the only thing that says the removal took."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the sessions and revoke the tokens of any account the implant held access for, once harm is shown, and record what cannot be revoked and when it expires."
+when = ["answer:active_harm=yes"]
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Watch the returned device for a renewed connection to the service, for a new start entry, and for the account appearing again. Monitoring is what shows whether the removal held."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Confirm the device is clean before it goes back, with no implant, no start entry and no token that was not issued to it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Give the device back once it is verified clean. What is still open about the account at the outside service is recorded first, because closing it may be in the hands of that service."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains, with the memory taken before containment, the logs held centrally, the implant kept as found, and the list of accounts and keys that were closed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The technique was seen on this device, so the incident is confirmed and everything that follows is recorded against it. Nothing is taken from anyone at this point."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The channel lives in memory and in the tokens the implant holds. Memory, live connections, loaded modules and running processes are taken before anything is stopped, because a reboot or a removal loses them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Copy the record this device holds of what it connected to and when, and keep it where the attacker cannot reach it before containment changes anything."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Proxy, firewall and name resolution records for the whole period are held centrally now, because the attacker can delete what the device keeps and cannot reach what is stored outside it."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "The implant is watching the service the attacker chose, so responder work moves to a path the attacker does not see. This is opened before the device is cut off, not after."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cutting the device off stops further commands going in and output coming back. Do this where output was seen returning or where something ran that nobody authorised. The sign is returned output or an unexplained action, not a mere attempt."
+when = ["answer:active_harm=yes"]
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "This technique carries output back out, so what was gathered and sent has to be established. Name the files, the records and the credentials that left, because that decides what must be changed afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "macOS"
+why = "The implant and the material that starts it are kept as they were found, with their definitions, before removal. Removal is destructive and nothing can be re-read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Take out the implant and the entries that start it again. This does not close the outside service account or its keys, which have to be raised as open work."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Check that the implant and its start entry are gone and that no connection to the service resumes. A clean check is the only thing that says the removal took."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "macOS"
+why = "Sessions and tokens the implant held are ended, so the outside account cannot keep working with them. Do this where harm is established, shown by returned output or an unexplained action, and change the credential of any account whose material was readable on the device."
+when = ["answer:active_harm=yes"]
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "Watch the returned device for a renewed connection to the service, for a new start entry, and for the account appearing again. Monitoring is what shows whether the removal held."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Confirm the device is clean before it goes back, with no implant, no start entry and no token that was not issued to it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Give the device back once it is verified clean. What is still open about the account at the outside service is recorded first, because closing it may be in the hands of that service."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "Hand over what remains, with the memory taken before containment, the logs held centrally, the implant kept as found, and the list of accounts and keys that were closed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The technique was seen on this device, so the incident is confirmed and everything that follows is recorded against it. Nothing is taken from anyone at this point."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The channel lives in memory and in the tokens the implant holds. Memory, live connections, loaded modules and running processes are taken before anything is stopped, because a reboot or a removal loses them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Copy the record this device holds of what it connected to and when, and keep it where the attacker cannot reach it before containment changes anything."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Proxy, firewall and name resolution records for the whole period are held centrally now, because the attacker can delete what the device keeps and cannot reach what is stored outside it."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The implant is watching the service the attacker chose, so responder work moves to a path the attacker does not see. This is opened before the device is cut off, not after."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cutting the device off stops further commands going in and output coming back. Do this where output was seen returning or where something ran that nobody authorised. The sign is returned output or an unexplained action, not a mere attempt."
+when = ["answer:active_harm=yes"]
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "This technique carries output back out, so what was gathered and sent has to be established. Name the files, the records and the credentials that left, because that decides what must be changed afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "The implant and the material that starts it are kept as they were found, with their definitions, before removal. Removal is destructive and nothing can be re-read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Take out the implant and the entries that start it again. This does not close the outside service account or its keys, which have to be raised as open work."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that the implant and its start entry are gone and that no connection to the service resumes. A clean check is the only thing that says the removal took."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "Ending the sessions and revoking the tokens the implant holds stops it from keeping access through them, and doing this where harm is confirmed by returned output or an unexplained action shows the access is cut. Any credential the action cannot revoke is recorded with the time it expires."
+when = ["answer:active_harm=yes"]
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Watch the returned device for a renewed connection to the service, for a new start entry, and for the account appearing again. Monitoring is what shows whether the removal held."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Confirm the device is clean before it goes back, with no implant, no start entry and no token that was not issued to it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Give the device back once it is verified clean. What is still open about the account at the outside service is recorded first, because closing it may be in the hands of that service."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, with the memory taken before containment, the logs held centrally, the implant kept as found, and the list of accounts and keys that were closed."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A device that returns command output over an outside service was under attacker control long enough to run something and report the result."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A channel that is polled again and again needs the implant to survive a reboot, so something on the device starts it."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "The implant held the tokens and session material it used to talk to the service, and anything readable on the device is readable to it."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "Outbound web traffic from servers was allowed to any code host, chat, social, cloud storage or paste service, so an implant could pick one and hide in traffic the network already expects. Nothing limited which outside services a device may reach."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "No network signature or policy covered this malware family, so repeated small requests to the service's application programming interfaces passed as ordinary browsing and the channel was never remarked on."
+
+[[assess]]
+claim = "Outbound connections from the device are limited to a named list of outside services, and that list is enforced on the network rather than on the host."
+
+[[assess]]
+claim = "The account the implant used on the outside service is closed, and its tokens and sessions are refused."
+
+[[assess]]
+claim = "No process on the device holds a token, cookie or key that was not issued to that device."
+
+[[assess]]
+claim = "Records of what the device connected to cover the whole period of infection and are held somewhere the attacker cannot delete them."
+
+[[assess]]
+claim = "Removing the implant did not stop the channel, which would mean a second copy or a scheduled re-registration is still present."
+
+[[assess]]
+claim = "The output that came back over the channel is named, and every credential in it has been changed."

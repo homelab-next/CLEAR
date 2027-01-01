@@ -1,0 +1,156 @@
+author = "qwen4-35b"
+residue = "A Winlogon value that names a program or library no approved change accounts for, sitting in the machine hive or in a user hive. The file that value names, wherever it sits on disk, and any copy left in a staging folder. Each user hive that was loaded after the change, holding its own copy of the value. The credential of the account that logged on afterwards, and any helper still loaded in a session that has not ended."
+blind = "A value written into a hive that was never loaded cannot be listed while the user is signed out, so an unloaded hive can still hold it. Replacing the shell or user initialisation program itself leaves no value to list. A notification package value is ignored by current Windows, so on old hosts it matters and on new ones it is only noise. Code already running in a live session is not unrun by removing the value, and anything the helper sent out cannot be recalled."
+locate = ["T1547.001", "T1547.002", "T1037.001", "T1546.012", "T1036.005", "T1112"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Winlogon helper settings are changed by someone who can already act on the host, so the account and route responders use may be watched or taken. A route the attacker has not touched is checked before any change is made there."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The helper only runs while a user logs on, so what is loaded in a live session is the best proof of what the value did. Memory, the list of loaded modules and the user hives loaded at that moment are taken before anything is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+why = "The value that was found is the persistence itself. Its name, the data it holds, the hive it lived in and when it appeared are recorded, so removal can be checked against a known before and after."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The program or library the value names is copied and hashed before it is touched, so what ran at logon can be compared with later findings and with other hosts."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Copying the logs to storage outside the incident keeps the record of what happened on this host at logon and when, and the hashes show the copies were not altered later. Fixing the retention settings stops the oldest entries from being overwritten or cleared while the work continues."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "A logon after the value was written, or a helper file on disk that no change record accounts for, shows the attempt succeeded. Cutting the network while the host stays powered keeps the responder able to reach it and blocks any further network contact while the helper is examined, though a local logon can still start it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "The value is what makes the helper run again at every logon, so it is taken out first and no new executions start. The program file is kept for now and is deleted in a later step."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "With the value gone, the program or library it named can no longer be started by logon and is taken off disk. It has already been preserved, so nothing is lost for later analysis."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "A listing of the Winlogon values on this host is compared with the approved state, and with the preserved copy of what was found. This is what shows the persistence is gone rather than assumed gone."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "The helper file is looked for again in the places it was seen, so a second copy left behind by the same account is found now rather than at the next logon."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The helper runs inside the session of whoever logs on, so an account that logged on after the change may have had what it typed taken. The sign is that such a logon happened. That account signs in with a new credential."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "The values that name what starts at sign-in existed before and are needed. They go back to the decided text instead of being deleted, because a user may not get a working session without them."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "A fresh logon on the host is watched to see that nothing extra starts, and the checks above are repeated. Only then is the host treated as clean rather than as merely quiet."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "The host has been checked and the persistence removed, so keeping it cut off only delays the owner. Isolation is lifted once the checks are done and before the host goes back to work."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The value is gone, the file is gone and the checks passed, so the host is handed back to its owner rather than held out of use."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The helper only ran at logon, so the next few logons are the real test. The device is watched for a value or a file that turns up again, which would mean the account that wrote it is still active."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "A Winlogon value was seen to be written, so the logon configuration of that host differs from its approved state whether or not any code ran from it."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "A helper that runs at logon sits where a user types and works, so accounts that logged on after the change are treated as exposed until the logon records show otherwise."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Winlogon helper values could be written by accounts that had no business changing logon behaviour, so anyone with local rights on a host could make their own program run at every logon. Only a small, recorded group should be able to alter those settings."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Winlogon runs whatever file the helper values name, so an unknown or untrusted library or program placed there started with the logging on user and no control objected. Application control that audits or blocks unapproved files would have stopped that file running at logon."
+
+[[assess]]
+claim = "The Winlogon values on this host name only files that are known, approved and accounted for by a change record."
+
+[[assess]]
+claim = "Only the small group on the change-control list is able to alter logon helper settings on this host."
+
+[[assess]]
+claim = "The file the helper value named is gone from disk, and no user hive loaded during the incident still holds the value that was found."
+
+[[assess]]
+claim = "The credential of the account whose hive was edited is refused, and its old sessions no longer work."
+
+[[assess]]
+claim = "Looking across the estate found no other host with a Winlogon helper value pointing at an unapproved file."
+
+[[assess]]
+claim = "Application control on this host recorded a refusal or an alert when the helper file was first written or first run."

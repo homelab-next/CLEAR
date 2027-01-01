@@ -1,5 +1,5 @@
-"""The two actions that put a changed setting back, in a plan and against the linter. The shipped responses do not use
-them yet, so a copy of the shipped data gets a use added."""
+"""The two actions that put a changed setting back, in a plan and against the linter, on a copy of the shipped data
+whose uses are set here: one order rule at a time is then what puts the steps in order."""
 
 import copy
 import shutil

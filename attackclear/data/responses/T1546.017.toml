@@ -1,0 +1,145 @@
+author = "qwen4-35b"
+residue = "A rule file added or edited in a udev rule directory, most often the writable one that survives package updates, together with the program it launches and any service unit it starts instead of running a program directly. Also the detached background process it left running, and any copy of the rule baked into an image or an initramfs that a rebuild would put straight back."
+blind = "A rule placed in the runtime rule directory disappears at the next reboot, so nothing there can be listed afterwards. A rule that matches a rarely plugged device may never fire while the host is watched, so quiet observation proves nothing. A rule that starts a service unit leaves no visible tie back to the device manager, and a detached background process runs with no parent left to trace. Rules carried inside an image or an initramfs return with any rebuild."
+locate = ["T1543.002", "T1053.003", "T1053.006", "T1547.006", "T1070.004", "T1036.005"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Rules placed in the runtime rule directory are gone at the next reboot, and the program a rule launched may exist only in memory. Capture what is running, what the device manager holds loaded, open connections and recent process starts before anything on the host is changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device manager and the journal record which rules were read and which programs were started by them. Those records are the only account of when the rule fired and what it ran, and they are the first thing an attacker clears."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Linux"
+why = "Keep the rule file exactly as found, with its name, digit prefix, directory, owner and timestamps, and keep the program it launches. The digit prefix and the directory show which rule wins over the packaged ones, and the saved copy with its hashes and times leaves a record that survives any later change to the file."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The program a rule launches runs as root on every matching event. Copy it aside with its hash before it is removed, so it can be studied and so its removal can be proved later."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Which distribution and version the host runs decides which rule directories belong to packages and which were added by hand, and whether the rule arrived with an update rather than with an intruder."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "Cut the host from the network when the rule has already fired, shown by a program running as root that nobody on the host started, or by a device event in the records with no administrator behind it. Isolation is visible to the attacker, so it comes only after evidence is kept."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Take out the rule and the program it launches together. Removing only the rule leaves the payload on disk ready to be triggered again, and removing only the payload leaves a rule that fires on every matching event."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Delete the rule file and the payload from every rule directory they were found in, including the runtime one, so that no copy is left for the next device event to run."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Linux"
+why = "Confirm that no rule in any rule directory on the host names a program that is not part of an installed package, and that the removed rule has not returned after the device manager was reloaded."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Confirm the rule file and the payload are gone from disk and that the places they occupied have not been refilled."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Linux"
+when = ["answer:active_harm=yes", "answer:backups_clean=no"]
+why = "Rebuild from a trusted source when the rule was found inside an image or an initramfs, or when root level tampering beyond the rule cannot be ruled out. This destroys the running state and the disk, so it is taken only after evidence is kept."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Confirm the host is clean by watching it across at least one device plug or unplug event and checking that nothing started as root that nobody asked for."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Lift any isolation that was placed on the host once the rule and its program are gone and the clean check has passed, so the device can be given back to its users."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Give the host back to its users once the rule and its program are gone and the check across a device event has stayed quiet."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Watch the returned host for a program starting as root with no administrator behind it, and for a rule file reappearing in a rule directory after the next package update or reboot."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Pass on what remains, which is the rule text, the program it launched, the accounts that could have written to a rule directory, and the hosts that have not yet been checked."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Writing a rule needs root on the host, so a rule that no administrator put there means an attacker already held root there and can have done more than add a rule."
+
+[[implies]]
+finding = "credential-exposed"
+about = "device"
+given = "standing:observed"
+why = "Root on the host exposes everything root can read, so cached credentials, keys and tokens held there must be treated as exposed even if the rule never fired."
+
+[[assess]]
+claim = "No rule file in any udev rule directory on this host names a program that is not part of an installed package."
+
+[[assess]]
+claim = "The program the removed rule launched has not run again since removal, checked across a period that includes at least one device plug or unplug event."
+
+[[assess]]
+claim = "Other Linux hosts built from the same image were checked for the same rule text and none carry it."
+
+[[assess]]
+claim = "The root credential of this host was changed after the rule was removed, and the old one is refused."
+
+[[assess]]
+claim = "The host was returned to service only after the clean check passed, and it is still under watch."

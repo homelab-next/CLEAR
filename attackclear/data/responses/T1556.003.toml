@@ -12,14 +12,6 @@ basis = "writer"
 when = ["standing:observed"]
 
 [[uses]]
-action = "open-responder-channel"
-target = "incident"
-platform = "Linux"
-why = "Open an out-of-band channel because the tampered PAM stack may capture credentials typed by responders and may log their sessions."
-basis = "writer"
-when = ["standing:observed"]
-
-[[uses]]
 action = "check-clean-admin-path"
 target = "incident"
 platform = "Linux"
@@ -114,6 +106,13 @@ platform = "Linux"
 why = "End the account's sessions and tokens so that any access the attacker gained with the captured password is ended."
 basis = "writer"
 when = ["standing:observed"]
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Linux"
+why = "The sign-in configuration decides which modules judge a password. It goes back to the version of the installed package or the recorded one, and a wrong password is then seen to be refused."
+basis = "writer"
 
 [[uses]]
 action = "verify-absent"

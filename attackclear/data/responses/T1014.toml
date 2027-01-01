@@ -1,0 +1,367 @@
+author = "qwen4-35b"
+residue = "A planted driver or service, an autostart entry, a hooked library, a modified system file, hidden files, processes, connections or drivers, and altered low level system components may remain. The implant and its loader must be found and removed."
+blind = "A working rootkit can falsify listings and records, so absence of findings proves little. Code below the operating system may need offline or external inspection. Modules loaded before logging starts leave no event. A loader driver can map further code into the kernel with no driver load record."
+locate = ["T1547.006", "T1574.006", "T1543.003", "T1068", "T1542.001"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version so integrity comparisons and trusted rebuild sources are correct."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Keep an out-of-band responder channel because the host may report false state."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Check a clean path to administer from so responders are not working through a host that may be controlled by the rootkit."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence before the device is changed or rebuilt, because memory and loaded state may be lost."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device before removal or rebuild so the records that may show what was hidden are kept."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "Take an image of the disk to preserve durable evidence before the device is altered."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Preserve the planted item and its definition so the rootkit component can be analysed and later removed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device from the network when hidden files, processes, connections or drivers are confirmed, because the host cannot be trusted to report its own state."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted as the rootkit component after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "Remove a service entry used to load the rootkit after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "Remove an automatic start entry used to start the rootkit after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Remove the rootkit file or modified file after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Verify the planted item is gone using sources not controlled by the host."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Linux"
+why = "Rebuild the device from a trusted source when the low level system path is confirmed compromised and cannot be proven clean."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check the device from clean media or another machine for every indicator on record, because the host may falsify what it shows, and keep it out of service until that is done."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service after it is clean and evidence is preserved."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Establish what the device runs and its version so integrity comparisons and trusted rebuild sources are correct."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Keep an out-of-band responder channel because the host may report false state."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "macOS"
+why = "Check a clean path to administer from so responders are not working through a host that may be controlled by the rootkit."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Capture volatile evidence before the device is changed or rebuilt, because memory and loaded state may be lost."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Preserve the logs of this device before removal or rebuild so the records that may show what was hidden are kept."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "Take an image of the disk to preserve durable evidence before the device is altered."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "macOS"
+why = "Preserve the planted item and its definition so the rootkit component can be analysed and later removed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Isolate the device from the network when hidden files, processes, connections or drivers are confirmed, because the host cannot be trusted to report its own state."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Remove what was planted as the rootkit component after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "macOS"
+why = "Remove a service entry used to load the rootkit after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "macOS"
+why = "Remove an automatic start entry used to start the rootkit after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "macOS"
+why = "Remove the rootkit file or modified file after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Verify the planted item is gone using sources not controlled by the host."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "macOS"
+why = "Rebuild the device from a trusted source when the low level system path is confirmed compromised and cannot be proven clean."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Verify the device is clean using sources not controlled by the host, because the host may still falsify its own listings."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Return the device to service after it is clean and evidence is preserved."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version so integrity comparisons and trusted rebuild sources are correct."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Keep an out-of-band responder channel because the host may report false state."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Check a clean path to administer from so responders are not working through a host that may be controlled by the rootkit."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before the device is changed or rebuilt, because memory and loaded state may be lost."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device before removal or rebuild so the records that may show what was hidden are kept."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Take an image of the disk to preserve durable evidence before the device is altered."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Preserve the planted item and its definition so the rootkit component can be analysed and later removed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device from the network when hidden files, processes, connections or drivers are confirmed, because the host cannot be trusted to report its own state."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted as the rootkit component after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "Remove a service entry used to load the rootkit after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "Remove an automatic start entry used to start the rootkit after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Remove the rootkit file or modified file after it has been preserved."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "A rootkit still lives on the machine it sits on, so it can hide what it planted from any check made there, and the second look is taken from clean media or another machine the host cannot alter. This shows whether the item is truly gone, and a repeat check after a restart counts only when it is made from that same outside view."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "Rebuild the device from a trusted source when the low level system path is confirmed compromised and cannot be proven clean."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "A rootkit still living on the machine can hide what it holds, so the check has to come from outside it, from clean media or another machine. Only then does a clean result mean anything, and the device stays out of service until that is shown."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service after it is clean and evidence is preserved."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A rootkit found on the device means the attacker has a way to hide code or components, so other persistence may also be present."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Rootkit behaviour indicates the operating system reporting path may be under attacker control, so the device should be treated as compromised until proven otherwise."
+
+[[assess]]
+claim = "The device has been rebuilt or otherwise proven clean using sources not controlled by the host."
+
+[[assess]]
+claim = "The planted rootkit component, its service or autostart entry, and any modified files have been removed and verified absent."
+
+[[assess]]
+claim = "Volatile evidence, disk image, local logs and central logs have been preserved before the device was changed."

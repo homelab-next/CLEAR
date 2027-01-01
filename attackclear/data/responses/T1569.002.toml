@@ -1,0 +1,150 @@
+author = "qwen4-35b"
+residue = "A service entry that was not there before, or a known service whose binary path, start account or start type was changed. The file it points at, often in a folder a standard user can write to or in a temporary directory. The temporary service a remote execution tool leaves behind when it does not clean up. The payload it ran, any copy it dropped, and the records naming it. The credential of the account used to create it, which the attacker now knows."
+blind = "A service that loads a library into a shared host process leaves no separate entry, and a known service whose file was replaced looks routine until the file is compared with a trusted copy. Calls made to the service manager from another host are not recorded as commands on the source, so what ran there cannot be listed from this device. Anything the service read, wrote or sent while it ran is out of view once memory is gone. A renamed tool looks like any installer at first."
+locate = ["T1543.003", "T1021.002", "T1570", "T1078", "T1003.001", "T1059.001"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take memory and the live service state before anything is changed. The list of services, the account each one starts as and the processes started from the service manager show what ran and with what rights. A service that was created and removed again may show only here and in the service records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep the service records of this device and of the host the command was started from. Service creation, change and start records name the service, the account and the time. Without them the removal cannot be checked against what was there, and the source host of a remote call cannot be named."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:service"
+platform = "Windows"
+why = "Keep the service definition exactly as found, with its name, the file it points at, the account it starts as, its start type and the time it appeared. This is what tells a later reader whether the service was new or a known one whose file was replaced."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep the file the service was set to run and anything it dropped beside it, before the service is removed. Once the entry is deleted the file may be the only copy of what was executed, and its hash is what the search across other hosts is matched on."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off from the network. The sign that this was more than an attempt is a process started from the service manager whose file is not a known service binary, or a service with no change record behind it. Isolation stops the same call being made to the next host while evidence is kept."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "Remove the service the attacker created, so the payload cannot start again when the device starts or when it is asked to run. Where only the file of a known service was replaced, keep the entry and repair the file instead, because deleting it would break the device. The definition is already preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Remove the file the service ran once it is preserved and its hash is taken. A file left in a writable folder can be pointed at again by a new service entry, so removing the entry alone leaves the way open."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:service"
+platform = "Windows"
+why = "Check that the service name is gone and that no other entry points at the same file or the same folder. A second entry under another name is common, so checking only the one that was seen proves nothing about the rest."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Check that the payload file is gone from this device and from the shares and folders it was copied over. A copy left in a writable place is enough for the service entry to be recreated later."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the device as a whole before it goes back into use. Service execution is usually one step of a wider visit, so the check looks for other things started from the service manager and for entries changed at the same time."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Changing the credential of the account whose rights started the service and ending its live sessions cuts off the access the attacker is holding through it. A logon from a host the account does not normally come from is the sign that the account itself is in attacker hands, while a service created with no change record behind it only shows that the attack ran."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Lift the isolation once the checks on this device are clean, so the device stops losing the telemetry the responders still need from it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service after the service entry, the file and the rest of the device have been checked. Where the replaced file of a known service cannot be restored from a trusted copy, rebuild instead of returning it."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Watch the returned device for a service entry or a file that reappears, which would show that something was left behind or that the way in is still open."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, with the preserved service definition, the preserved file, the records kept and the hosts the search covered. The next responder needs the account that was used and the gap in the records to be named, not implied."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A service that ran a command did so with the rights of the account it starts as, so the device handed those rights to whoever started it for as long as the service ran."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "Starting a service under an account name means that account was usable on this device, so its credential is treated as exposed until it is checked and changed."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "A service binary sat in a folder that a standard user could write to, so the file behind a legitimate service name could be replaced and then started with more rights than the user holds."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Ordinary users could create, start or change services, including services that start above their own rights, so a low privileged foothold could run code as the most privileged account."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Nothing on the endpoint stopped a program launched through a service created by a remote administration tool, so the first process started from the service manager ran unblocked."
+
+[[assess]]
+claim = "Every service on the device that was created or changed during the incident window is accounted for, either by a change record or by the attacker."
+
+[[assess]]
+claim = "The account whose rights started the service has a new credential and no session from before the change."
+
+[[assess]]
+claim = "No other host shows a service created from this device or pointing at the same file."
+
+[[assess]]
+claim = "The file the service ran is gone from the device and from every share and folder it was copied over."
+
+[[assess]]
+claim = "Service creation and change records are kept on the devices that matter, so the next attempt is not blind."

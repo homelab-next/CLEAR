@@ -1,0 +1,353 @@
+author = "qwen4-35b"
+residue = "The staged archive itself, plus split parts, temporary working copies and encoded text versions of the same data, left in staging folders, temporary directories, user profiles and on shares. Copies of an archiving tool brought in from outside, often under a new name. Shell and command history entries naming the run. Any scheduled task or service that repeats it. The record of which files were packed, which shows what was collected."
+blind = "An encrypted archive cannot be opened afterwards, so the contents that left cannot be listed from the file alone. Command lines that use wildcards or list files hide what was packed. A tool that was renamed or built statically evades a match on its name. An archive written to a share by a host that is not watched, or one already deleted, may be unrecoverable. Packing done through a library is a sibling hunt and is not shown here."
+locate = ["T1074.001", "T1039", "T1048", "T1567.002", "T1070.004", "T1560.002"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The record is fixed before anything changes, so the archive found, the device it was found on and the time of the run stay tied to one incident."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Work from a path the attacker has not touched, because the same session that packed the files can also clear the archive and the local records."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The archiving process, the files it holds open and the list of what it read live only in memory and are lost when the device stops."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Process records, shell history and file access entries for the run are the only account of what was packed and by which account."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Copies held centrally outlive the local records, which the attacker can clear once the staging is finished."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "A copy of the disk keeps the archive, its leftovers and the originals it was made from in one place before anything is removed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The archive and any split or partial output are the evidence of what was collected, so they are kept with what they contain recorded before they are moved."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cutting the device off stops the staged archive from being carried out. The sign that this is real harm is an archive of collected files on the device together with a session of the attacker still open on it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "The contents of the archive and the outbound traffic around the run show what actually left, which decides whether secrets inside it must be changed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The archive the attacker made is held out of reach while it is examined, and the preserved copy is left untouched."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Once preserved, the staging archive and its leftover parts are taken off the device so they cannot be carried out or used again."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "A second sweep shows that no further archive, split part or encoded copy of the collected data is left behind."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Credentials, keys and tokens found inside the packed data are exposed once it leaves, so they are changed. The sign is outbound traffic carrying the staged file."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "A clean check after removal shows the device holds no archiving tool that was not there before and no further staging output."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into use only after the residue is gone, the check is clean and the isolation is no longer needed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The record is fixed before anything changes, so the archive found, the device it was found on and the time of the run stay tied to one incident."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "macOS"
+why = "Work from a path the attacker has not touched, because the same session that packed the files can also clear the archive and the local records."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The archiving process, the files it holds open and the list of what it read live only in memory and are lost when the device stops."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Process records, shell history and file access entries for the run are the only account of what was packed and by which account."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Copies held centrally outlive the local records, which the attacker can clear once the staging is finished."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "A copy of the disk keeps the archive, its leftovers and the originals it was made from in one place before anything is removed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The archive and any split or partial output are the evidence of what was collected, so they are kept with what they contain recorded before they are moved."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cutting the device off stops the staged archive from being carried out. The sign that this is real harm is an archive of collected files on the device together with a session of the attacker still open on it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "The contents of the archive and the outbound traffic around the run show what actually left, which decides whether secrets inside it must be changed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "The archive the attacker made is held out of reach while it is examined, and the preserved copy is left untouched."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "macOS"
+why = "Once preserved, the staging archive and its leftover parts are taken off the device so they cannot be carried out or used again."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "macOS"
+why = "A second sweep shows that no further archive, split part or encoded copy of the collected data is left behind."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "macOS"
+why = "Credentials, keys and tokens found inside the packed data are exposed once it leaves, so they are changed. The sign is outbound traffic carrying the staged file."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "A clean check after removal shows the device holds no archiving tool that was not there before and no further staging output."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device goes back into use only after the residue is gone, the check is clean and the isolation is no longer needed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record is fixed before anything changes, so the archive found, the device it was found on and the time of the run stay tied to one incident."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Work from a path the attacker has not touched, because the same session that packed the files can also clear the archive and the local records."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The archiving process, the files it holds open and the list of what it read live only in memory and are lost when the device stops."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Process records, shell history and file access entries for the run are the only account of what was packed and by which account."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Copies held centrally outlive the local records, which the attacker can clear once the staging is finished."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "A copy of the disk keeps the archive, its leftovers and the originals it was made from in one place before anything is removed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The archive and any split or partial output are the evidence of what was collected, so they are kept with what they contain recorded before they are moved."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cutting the device off stops the staged archive from being carried out. The sign that this is real harm is an archive of collected files on the device together with a session of the attacker still open on it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "The contents of the archive and the outbound traffic around the run show what actually left, which decides whether secrets inside it must be changed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The archive the attacker made is held out of reach while it is examined, and the preserved copy is left untouched."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Once preserved, the staging archive and its leftover parts are taken off the device so they cannot be carried out or used again."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "A second sweep shows that no further archive, split part or encoded copy of the collected data is left behind."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Credentials, keys and tokens found inside the packed data are exposed once it leaves, so they are changed. The sign is outbound traffic carrying the staged file."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "A clean check after removal shows the device holds no archiving tool that was not there before and no further staging output."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back into use only after the residue is gone, the check is clean and the isolation is no longer needed."
+basis = "writer"
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:observed"
+why = "An archive of collected files was produced on this device, so the files inside it were read by whatever ran the archiving tool."
+
+[[implies]]
+finding = "data-exfiltrated"
+about = "device"
+given = "standing:suspected"
+why = "Packing is done to carry data out, so exfiltration is treated as suspected until the outbound traffic around the run is checked."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "There was no inventory or scan of which archiving and encoding utilities are present and allowed, so a tool brought in from outside, or a renamed copy of one that is normally installed, blends into ordinary administration."
+
+[[assess]]
+claim = "Every archive, split part and encoded copy found on the device is accounted for as preserved, quarantined or removed, and a later sweep finds none."
+
+[[assess]]
+claim = "The list of files that were packed is established, and it is stated whether any of that data left the device."
+
+[[assess]]
+claim = "Other devices were checked for the same archiving activity and the result of that check is recorded."
+
+[[assess]]
+claim = "Secrets held inside the packed data were changed, and the change was verified, if any of that data left."

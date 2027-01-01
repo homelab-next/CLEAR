@@ -1,0 +1,490 @@
+author = "qwen4-35b"
+residue = "The listing itself leaves nothing behind. What stays is whatever the listing was for: an implant placed after the inventory, an account or key that was not there before, a scheduled task, service or autostart entry, a mail rule, a web shell, a cloud role or trust, and a gap in the records where a query was never logged. None of this can be listed afterwards from the device alone, because the inventory reads leave no mark of their own."
+blind = "Reads done through an interface or inside a running process leave no command and no file, so a responder cannot show that no further listing happened. A single package query looks like ordinary administration. Cloud inventory reads may not be logged at all, and where they are not, nothing afterwards can prove they stopped. A listing of all installed software is also indistinguishable from an administrator at work."
+locate = ["T1082", "T1068", "T1072", "T1518.001", "T1518.002"]
+
+[[triage]]
+if = "how to tell which"
+then = "T1518.001"
+
+[[triage]]
+if = "how to tell which"
+then = "T1518.002"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "The observation is written down with the device, the account and the time it happened before anything is changed. A listing is easy to mistake for an administrator at work, so the record has to say what was seen and by whom."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "ESXi"
+why = "Record what the device runs and at which version before it is altered, because the version shows which of the listed items the attacker could have chosen."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "The listing may have been made by a process that is still running. Running processes, loaded modules, open handles and the account they run under are gone the moment the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "The host logs are the first and most detailed record of who asked and when, and central logs also cover it. They are copied out while the device is still reachable, because the next containment step can make it unreachable."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "Keep the centrally held records now while they are complete, because they can outlast the device's own logs if the device is changed or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "ESXi"
+why = "It is settled whether what was listed was protection or backup software. The answer changes what is checked next, because one points at blinding defences and the other at what would be lost or restored."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "ESXi"
+why = "The device is watched for another listing or for the follow-on action the inventory was meant to choose. This keeps the response looking for residue without changing what the attacker can see."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "ESXi"
+why = "An out-of-band path is opened before any change is made, so the work does not travel the route the attacker is watching and cannot be stopped by a change they see coming."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+when = ["answer:active_harm=yes"]
+why = "The sign is a listing that came from a session nobody on the device owns, or from an account whose owner denies it. The device is cut off so the follow-on choice the inventory was meant to inform cannot be carried out."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "ESXi"
+why = "The device is checked for what the listing was meant to choose, and for anything the attacker left while it was reachable. Nothing is lifted until this comes back clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "ESXi"
+why = "Once the device is verified the isolation is lifted and it goes back into use. Leaving it cut off costs more than the incident does."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "ESXi"
+why = "What remains is passed on with the record, the preserved copies and the open questions, so the next person is not left to guess what was seen and what was changed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "IaaS"
+why = "The observation is written down with the device, the account and the time it happened before anything is changed. A listing is easy to mistake for an administrator at work, so the record has to say what was seen and by whom."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "IaaS"
+why = "Record what the device runs and at which version before it is altered, because the version shows which of the listed items the attacker could have chosen."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "IaaS"
+why = "Keep the centrally held records now while they are complete, because they can outlast the device's own logs if the device is changed or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "IaaS"
+why = "Inventory reads against a cloud resource may not be recorded at all. Whatever access record does exist is kept before the resource is changed or removed, because it is the only evidence of who looked."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "IaaS"
+why = "Triage notes can suggest that the discovery targeted security software, but that stays a judgement until the access records are read. Adding the sub-technique records the current judgement and keeps the renewed plan focused on security software discovery rather than unrelated software."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "IaaS"
+why = "An out-of-band path is opened before any change is made, so the work does not travel the route the attacker is watching and cannot be stopped by a change they see coming."
+basis = "writer"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "IaaS"
+when = ["answer:active_harm=yes"]
+why = "The sign is that the listing was returned to someone who could not have asked for it in the ordinary way. The account is disabled so no further inventory can be taken through it."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "IaaS"
+when = ["answer:active_harm=yes"]
+why = "The same sign as for the disabled account. Ending sessions and tokens stops the listing continuing through a session that outlives the account."
+basis = "writer"
+
+[[uses]]
+action = "verify-resource"
+target = "resource"
+platform = "IaaS"
+why = "The cloud resource is checked against how it should be, with attention to any role, trust or key that was not there before. Nothing is handed back until this comes back clean."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "IaaS"
+why = "What remains is passed on with the record, the preserved copies and the open questions, so the next person is not left to guess what was seen and what was changed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The observation is written down with the device, the account and the time it happened before anything is changed. A listing is easy to mistake for an administrator at work, so the record has to say what was seen and by whom."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Record what the device runs and at which version before it is altered, because the version shows which of the listed items the attacker could have chosen."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The listing may have been made by a process that is still running. Running processes, loaded modules, open handles and the account they run under are gone the moment the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device holds its own record of who asked and when. It is copied out while the device is still reachable, because the next containment step can make it unreachable."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Keep the centrally held records now while they are complete, because they can outlast the device's own logs if the device is changed or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "It is settled whether what was listed was protection or backup software. The answer changes what is checked next, because one points at blinding defences and the other at what would be lost or restored."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is watched for another listing or for the follow-on action the inventory was meant to choose. This keeps the response looking for residue without changing what the attacker can see."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band path is opened before any change is made, so the work does not travel the route the attacker is watching and cannot be stopped by a change they see coming."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "The sign is a listing that came from a session nobody on the device owns, or from an account whose owner denies it. The device is cut off so the follow-on choice the inventory was meant to inform cannot be carried out."
+basis = "writer"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "The sign is that the listing was returned to someone who could not have asked for it in the ordinary way. The account is disabled so no further inventory can be taken through it."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "The same sign as for the disabled account. Ending sessions and tokens stops the listing continuing through a session that outlives the account."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for what the listing was meant to choose, and for anything the attacker left while it was reachable. Nothing is lifted until this comes back clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into use only once the check comes back clean, so nothing that was taken off the network returns while the attacker may still hold it. Where the device had been cut off, that isolation ends here, and where it was never cut off, there is nothing to lift."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains is passed on with the record, the preserved copies and the open questions, so the next person is not left to guess what was seen and what was changed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The observation is written down with the device, the account and the time it happened before anything is changed. A listing is easy to mistake for an administrator at work, so the record has to say what was seen and by whom."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Record what the device runs and at which version before it is altered, because the version shows which of the listed items the attacker could have chosen."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The listing may have been made by a process that is still running. Running processes, loaded modules, open handles and the account they run under are gone the moment the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The device holds its own record of who asked and when. It is copied out while the device is still reachable, because the next containment step can make it unreachable."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Keep the centrally held records now while they are complete, because they can outlast the device's own logs if the device is changed or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "macOS"
+why = "The triage notes are read against the evidence so the record states whether the listing covered security tools or other software, since that decides what is checked next. One points at blinding defences, the other at what would be lost or restored."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "The device is watched for another listing or for the follow-on action the inventory was meant to choose. This keeps the response looking for residue without changing what the attacker can see."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "An out-of-band path is opened before any change is made, so the work does not travel the route the attacker is watching and cannot be stopped by a change they see coming."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+when = ["answer:active_harm=yes"]
+why = "The sign is a listing that came from a session nobody on the device owns, or from an account whose owner denies it. The device is cut off so the follow-on choice the inventory was meant to inform cannot be carried out."
+basis = "writer"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "macOS"
+when = ["answer:active_harm=yes"]
+why = "The sign is that the listing was returned to someone who could not have asked for it in the ordinary way. The account is disabled so no further inventory can be taken through it."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "macOS"
+when = ["answer:active_harm=yes"]
+why = "The same sign as for the disabled account. Ending sessions and tokens stops the listing continuing through a session that outlives the account."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device is checked for what the listing was meant to choose, and for anything the attacker left while it was reachable. Nothing is lifted until this comes back clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Once the device is verified the isolation is lifted and it goes back into use. Leaving it cut off costs more than the incident does."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "What remains is passed on with the record, the preserved copies and the open questions, so the next person is not left to guess what was seen and what was changed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The observation is written down with the device, the account and the time it happened before anything is changed. A listing is easy to mistake for an administrator at work, so the record has to say what was seen and by whom."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Record what the device runs and at which version before it is altered, because the version shows which of the listed items the attacker could have chosen."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The listing may have been made by a process that is still running. Running processes, loaded modules, open handles and the account they run under are gone the moment the device is powered off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device logs are one record of who asked and when, and central logs may hold the same. They are copied out while the device is still reachable, because the next containment step can make it unreachable."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Keep the centrally held records now while they are complete, because they can outlast the device's own logs if the device is changed or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "It is settled whether what was listed was protection or backup software. The answer changes what is checked next, because one points at blinding defences and the other at what would be lost or restored."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The device is watched for another listing or for the follow-on action the inventory was meant to choose. This keeps the response looking for residue without changing what the attacker can see."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "An out-of-band path is opened before any change is made, so the work does not travel the route the attacker is watching and cannot be stopped by a change they see coming."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "The sign is a listing that came from a session nobody on the device owns, or from an account whose owner denies it. The device is cut off so the follow-on choice the inventory was meant to inform cannot be carried out."
+basis = "writer"
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "The sign is that the listing was returned to someone who could not have asked for it in the ordinary way. The account is disabled so no further inventory can be taken through it."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "The same sign as for the disabled account. Ending sessions and tokens stops the listing continuing through a session that outlives the account."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for what the listing was meant to choose, and for anything the attacker left while it was reachable. Nothing is lifted until this comes back clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Once the device is verified the isolation is lifted and it goes back into use. Leaving it cut off costs more than the incident does."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains is passed on with the record, the preserved copies and the open questions, so the next person is not left to guess what was seen and what was changed."
+basis = "writer"
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "The listing was returned to someone who had no ordinary reason to ask for it, so the account that produced it is taken as exposed until its owner is heard from and its credential is changed."
+
+[[assess]]
+claim = "The listing is explained by a named administrator or a named change process, and that person confirms on the record that they asked for it."
+
+[[assess]]
+claim = "Every device the same account or process touched has been checked, and no second listing was found on any of them."
+
+[[assess]]
+claim = "No implant, account, key, scheduled task, service, autostart entry, mail rule, web shell, cloud role or trust that was not there before remains on the device or in the account."
+
+[[assess]]
+claim = "The gap in the records where the inventory reads were not logged is written into the incident, and the logging that should have covered them is in place."

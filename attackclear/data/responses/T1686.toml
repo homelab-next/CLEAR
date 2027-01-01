@@ -95,6 +95,13 @@ why = "Remove what was planted, the rule that was added or the profile whose sta
 basis = "writer"
 
 [[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Linux"
+why = "A firewall that no longer filters keeps every listening service reachable for the next visitor. Its state and its rules go back to the recorded set, and a connection that must be refused is tried from another machine."
+basis = "writer"
+
+[[uses]]
 action = "verify-absent"
 target = "persistence:other"
 platform = "Linux"
@@ -120,13 +127,6 @@ action = "return-to-service"
 target = "device"
 platform = "Linux"
 why = "Return the device to service so the host is back in normal use with its firewall restored."
-basis = "writer"
-
-[[uses]]
-action = "hand-over"
-target = "incident"
-platform = "Linux"
-why = "Hand over what remains so the case, the preserved rule and any gap in the records pass to the next responder."
 basis = "writer"
 
 [[uses]]
@@ -209,6 +209,13 @@ why = "Remove what was planted, the rule that was added or the profile whose sta
 basis = "writer"
 
 [[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "A firewall that no longer filters keeps every listening service reachable for the next visitor. Its state and its rules go back to the recorded set, and a connection that must be refused is tried from another machine."
+basis = "writer"
+
+[[uses]]
 action = "verify-absent"
 target = "persistence:other"
 platform = "Windows"
@@ -234,13 +241,6 @@ action = "return-to-service"
 target = "device"
 platform = "Windows"
 why = "Return the device to service so the host is back in normal use with its firewall restored."
-basis = "writer"
-
-[[uses]]
-action = "hand-over"
-target = "incident"
-platform = "Windows"
-why = "Hand over what remains so the case, the preserved rule and any gap in the records pass to the next responder."
 basis = "writer"
 
 [[implies]]

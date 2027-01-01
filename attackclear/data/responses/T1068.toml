@@ -1,0 +1,510 @@
+author = "qwen4-35b"
+residue = "A vulnerable driver or shared library left in place, a service or autostart entry that starts it, a set-uid copy of a program, a patched binary that hides the flaw, a new local account or group member, a key or token the attacker made, and the rights the exploit won. Records written after the rights change can be edited or deleted, so a gap in the records is itself residue. A container escape leaves the host unchanged on disk, so nothing there shows it happened."
+blind = "Whether the flaw used was known or unpatched, and whether other machines carry the same build. An unknown flaw cannot be matched by name, and a kernel exploit can leave no record before rights change. Rights taken in memory show only by their effects, and a container escape leaves no trace on the host. Whether the attacker kept a second way in, and whether the patched flaw was re-opened, cannot be shown afterwards."
+locate = ["T1548.003", "T1543.003", "T1055", "T1547.006", "T1543.004", "T1611", "T1610", "T1105", "T1078", "T1003.001", "T1210"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Containers"
+why = "The technique was seen, so the record is opened with the device, the account and the time of the rights change named. Later steps are hung from it, and a record left open is the only place the residue list survives."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Containers"
+why = "Work on this device happens under rights the attacker may already hold, so responders talk over a channel of their own. Anything said over the compromised device can be read or answered by the attacker."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Containers"
+why = "The build and patch level of what was exploited is written down, because the same flaw decides whether the next machine falls. On a container the image and its base layers are recorded the same way."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Containers"
+why = "The file that carried the exploit is kept before anything is deleted, with its hash and where it came from. A driver or library brought in from outside is the proof that the flaw was used on purpose."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Containers"
+why = "The carried file is made unable to run again. The sign that this is warranted is a rights change seen on the device, or a service or driver that started without anyone asking."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Containers"
+why = "The rights won by the exploit are usually held by something planted, so the planted thing is taken out. Removing it first would destroy the evidence, so it is kept and then removed."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Containers"
+why = "The device is checked again for the planted thing and for the extra rights it gave. A check that only looks for the file misses a service or autostart entry left behind."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Containers"
+why = "What is left on the device, what was kept and what could not be shown is passed to whoever owns the machine next, so the open questions are not lost at shift change."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-resource"
+target = "resource"
+platform = "Containers"
+why = "The image, its base layers and the runtime are recorded, because the same unpatched layer decides whether the next container falls the same way."
+basis = "writer"
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "Containers"
+why = "The access records of the resource are copied before the container is torn down, since those records outlive it and are the only account of what was reached."
+basis = "writer"
+
+[[uses]]
+action = "snapshot-resource"
+target = "resource"
+platform = "Containers"
+why = "The state of the resource is kept before it is changed, so the escape path and the files the exploit wrote can still be read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "Containers"
+why = "Access to the resource is cut while the escape is worked out. The sign that this is warranted is a process reaching past its own container, or a host change seen from inside it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Containers"
+why = "The file is deleted from the running container after it has been kept, so it can no longer be run from there. The image layer still holds it, so a container started from that image would carry it again."
+basis = "writer"
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Containers"
+why = "A key or token is only pulled once there is a sign it was really taken, such as its use from an unexpected place or host. Until that sign appears it stays recorded and the revocation is prepared, so access is not cut off without cause."
+basis = "writer"
+
+[[uses]]
+action = "verify-resource"
+target = "resource"
+platform = "Containers"
+why = "The resource is checked to be as it should be, because a container put back from an image that still carries the flaw returns the attacker to the same rights."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The technique was seen, so the record is opened with the device, the account and the time of the rights change named. Later steps are hung from it, and a record left open is the only place the residue list survives."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Work on this device happens under rights the attacker may already hold, so responders talk over a channel of their own. Anything said over the compromised device can be read or answered by the attacker."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "The build and patch level of what was exploited is written down, because the same flaw decides whether the next machine falls. On a container the image and its base layers are recorded the same way."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The file that carried the exploit is kept before anything is deleted, with its hash and where it came from. A driver or library brought in from outside is the proof that the flaw was used on purpose."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The carried file is made unable to run again. The sign that this is warranted is a rights change seen on the device, or a service or driver that started without anyone asking."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "The rights won by the exploit are usually held by something planted, so the planted thing is taken out. Removing it first would destroy the evidence, so it is kept and then removed."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Linux"
+why = "The device is checked again for the planted thing and for the extra rights it gave. A check that only looks for the file misses a service or autostart entry left behind."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What is left on the device, what was kept and what could not be shown is passed to whoever owns the machine next, so the open questions are not lost at shift change."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Rights taken in memory leave no file, so memory is taken while the device still runs. This is the only chance to see the loaded driver, the injected code and the token the exploit produced."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device keeps its own records until they are copied, because records written after the rights change are the ones an attacker with those rights can edit."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "A copy of the disk is taken before the device is changed, so the patched binary, the set-uid copy and the planted driver can be studied after the machine is put back."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut from the network so the new rights cannot be used to reach other machines. The sign that this is warranted is a process running above its rights, or a service or driver that started on its own."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Rights won by an exploit can be used to read the secrets held on the device, so the credential of the account that was there is changed and its sessions ended."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for the extra rights and for the planted thing before it is trusted again, because a re-opened flaw gives the same access back."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is watched after the work stops, because a second exploit or a re-opened flaw shows first as another process above its rights."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back once the flaw is patched, the planted thing is gone and the credential is changed, so the isolation is not left in place longer than needed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The technique was seen, so the record is opened with the device, the account and the time of the rights change named. Later steps are hung from it, and a record left open is the only place the residue list survives."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Work on this device happens under rights the attacker may already hold, so responders talk over a channel of their own. Anything said over the compromised device can be read or answered by the attacker."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "The build and patch level of what was exploited is written down, because the same flaw decides whether the next machine falls. On a container the image and its base layers are recorded the same way."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The file that carried the exploit is kept before anything is deleted, with its hash and where it came from. A driver or library brought in from outside is the proof that the flaw was used on purpose."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "The carried file is made unable to run again. The sign that this is warranted is a rights change seen on the device, or a service or driver that started without anyone asking."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "The rights won by the exploit are usually held by something planted, so the planted thing is taken out. Removing it first would destroy the evidence, so it is kept and then removed."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "macOS"
+why = "The device is checked again for the planted thing and for the extra rights it gave. A check that only looks for the file misses a service or autostart entry left behind."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "What is left on the device, what was kept and what could not be shown is passed to whoever owns the machine next, so the open questions are not lost at shift change."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Rights taken in memory leave no file, so memory is taken while the device still runs. This is the only chance to see the loaded driver, the injected code and the token the exploit produced."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The device keeps its own records until they are copied, because records written after the rights change are the ones an attacker with those rights can edit."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "A copy of the disk is taken before the device is changed, so the patched binary, the set-uid copy and the planted driver can be studied after the machine is put back."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "The device is cut from the network so the new rights cannot be used to reach other machines. The sign that this is warranted is a process running above its rights, or a service or driver that started on its own."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "Do this once a process is seen running above its rights, a new privileged account or token has appeared, or the device state is unclear, since those signs show the exploit gained rights and not only tried to. Resetting the credential and ending its sessions and tokens then stops the gained rights from being reused, and checking second factors and recovery details shows whether the account can be taken back."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device is checked for the extra rights and for the planted thing before it is trusted again, because a re-opened flaw gives the same access back."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "The device is watched after the work stops, because a second exploit or a re-opened flaw shows first as another process above its rights."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device goes back once the flaw is patched, the planted thing is gone and the credential is changed, so the isolation is not left in place longer than needed."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The technique was seen, so the record is opened with the device, the account and the time of the rights change named. Later steps are hung from it, and a record left open is the only place the residue list survives."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Work on this device happens under rights the attacker may already hold, so responders talk over a channel of their own. Anything said over the compromised device can be read or answered by the attacker."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "The build and patch level of what was exploited is written down, because the same flaw decides whether the next machine falls. On a container the image and its base layers are recorded the same way."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The file that carried the exploit is kept before anything is deleted, with its hash and where it came from. A driver or library brought in from outside is the proof that the flaw was used on purpose."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The carried file is made unable to run again. The sign that this is warranted is a rights change seen on the device, or a service or driver that started without anyone asking."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "The rights won by the exploit are usually held by something planted, so the planted thing is taken out. Removing it first would destroy the evidence, so it is kept and then removed."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "The device is checked again for the planted thing and for the extra rights it gave. A check that only looks for the file misses a service or autostart entry left behind."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What is left on the device, what was kept and what could not be shown is passed to whoever owns the machine next, so the open questions are not lost at shift change."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Rights taken in memory leave no file, so memory is taken while the device still runs. This is the only chance to see the loaded driver, the injected code and the token the exploit produced."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device keeps its own records until they are copied, because records written after the rights change are the ones an attacker with those rights can edit."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "A copy of the disk is taken and hashed before the device is wiped or rebuilt, so the exploited binary and the planted driver can still be studied after the machine is put back."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is cut from the network so the new rights cannot be used to reach other machines. The sign that this is warranted is a process running above its rights, or a service or driver that started on its own."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Rights won by an exploit can be used to read the secrets held on the device, so the credential of the account that was there is changed and its sessions ended."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for the extra rights and for the planted thing before it is trusted again, because a re-opened flaw gives the same access back."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The device is watched after the work stops, because a second exploit or a re-opened flaw shows first as another process above its rights."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back once the flaw is patched, the planted thing is gone and the credential is changed, so the isolation is not left in place longer than needed."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A program running with limited rights reached rights it was not given, so the device cannot be treated as holding only its normal state."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "Rights above the account can be used to read what that account held, so secrets on the device are treated as known until they are changed."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "Rights are rarely taken once and dropped, so something planted is assumed until a check shows the device holds nothing new."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "The flaw used was one that a patch already covered, or one nobody had shipped, so the device was reachable by anyone who knew the version. Patch state was not known per device, and containers ran base layers older than the fleet."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "A signed driver with a known flaw could be loaded and used to run code in the kernel, which is how rights above the system were reached. Nothing checked what was allowed to load."
+
+[[harden]]
+mitigation = "M1050"
+weakness = "The exploit ran with no check on the behaviour of a program taking rights it was not given, and protections that watch for that were not on the endpoints or in the container runtime."
+
+[[harden]]
+mitigation = "M1048"
+weakness = "One flaw gave rights over the whole device, and a container shared the host kernel without a boundary, so the escape reached the host. Nothing limited what a program could reach after it moved up."
+
+[[harden]]
+mitigation = "M1019"
+weakness = "Nobody knew that this class of exploit was aimed at the estate, so the vulnerable component was neither patched first nor watched, and the first sign was the rights change itself."
+
+[[assess]]
+claim = "The component that was exploited is patched or replaced on every device of the same build, and the patch state is recorded per device."
+
+[[assess]]
+claim = "No signed driver with a known flaw is loadable on the endpoints, and the block rules were checked in audit mode before they were turned on."
+
+[[assess]]
+claim = "The credential of the account that was on the device was changed and its sessions ended, and the old credential is refused."
+
+[[assess]]
+claim = "The file that carried the exploit was kept, and the device was checked afterwards and holds nothing that was planted."
+
+[[assess]]
+claim = "Containers run base layers without the flaw, and no container reached past its own boundary during the check."
+
+[[assess]]
+claim = "The device was watched after the work stopped and no further rights change was seen."

@@ -1,0 +1,495 @@
+author = "qwen4-35b"
+residue = "Browser push notification permissions granted to hostile sites, cached script and extension content, and any file the exploit wrote outside the browser. A session token taken from the browser is not a file and cannot be deleted, only ended. Where the page was served from a cloud storage bucket, the write access that allowed the change may still exist. Pages that were targeted are often gone by the time anyone looks."
+blind = "An exploit that stays inside the browser process leaves no child process and no file, so nothing on disk proves it happened. Encrypted page content cannot be read without inspection. Browsing done on personal devices or off the network is unseen. A second visit that delivers the exploit may leave no trace of the first. Whether a token was copied before the session ended cannot be shown afterwards."
+locate = ["T1204", "T1204.002", "T1203", "T1185", "T1539", "T1055", "T1071", "T1547"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Identity Provider"
+why = "The first sign is usually a report from a person or an alert about a browser, so the record is confirmed before anything is touched. It fixes what was seen, on which device, for which person, and when."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Identity Provider"
+why = "A drive-by can end in a taken web session, so the identity system the incident is about is established first. Everything that follows on the identity plane depends on that answer."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Identity Provider"
+why = "The identity system in scope is read for its product name and version, so the record shows what it runs and at which version, together with where that was read. This fixes the starting point before anything is changed and lets the next step be chosen from what is actually there."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Identity Provider"
+why = "The affected person is the one who reached the hostile page, so a way of reaching them that does not use the machine or the browser under suspicion is opened before any question is asked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Identity Provider"
+why = "A browser can hand over the session it holds, so the credential is changed and the sessions and tokens ended. The sign is a sign-in from a place or time the person does not recognise."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Identity Provider"
+why = "Whatever the browser could read left with the page, so what data left is established before the device is returned to its owner."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Identity Provider"
+why = "Where data left, the secrets held in it are changed, because a token or key read by the hostile page stays usable until it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Identity Provider"
+why = "What is left with the responder, the copies taken and the open questions are handed over so the next person does not repeat work or lose the evidence."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The first sign is usually a report from a person or an alert about a browser, so the record is confirmed before anything is touched. It fixes what was seen, on which device, for which person, and when."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Linux"
+why = "The record needs the product name and version the page actually targeted, so the browser or plugin version is read from the system or its inventory and written down with where it was read. That fixes which build the attack was aimed at and stops later judgement from resting on an assumed one."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "The exploit phase needs a browser or plugin on a version that can be exploited, so what the device runs and at which version is established before the device is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The affected person is the one who reached the hostile page, so a way of reaching them that does not use the machine or the browser under suspicion is opened before any question is asked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "An exploit that stays inside the browser leaves no file, and the memory of that process holds the injected script and any session token it read. This is taken before the device is cut off or rebuilt."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The visit, the browser start and anything launched from it are held on the device itself, and a rebuild or a browser reset would destroy them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Anything the exploit wrote outside the browser is copied with its name, size and time before it is quarantined or removed, so the sample survives the cleanup."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolation is taken when code ran outside the browser, which shows as a child process of the browser, a file written that nobody asked for, or a connection out to a host nobody chose."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Quarantine stops the written payload running again. It is done once code execution is confirmed, which shows as a process started by the browser or a new file in a person folder."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The host name or number that served the content is blocked so the same page cannot be reached again from this device while the visit is still being worked."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "A browser can hand over the session it holds, so the credential is changed and the sessions and tokens ended. The sign is a sign-in from a place or time the person does not recognise."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Whatever the browser could read left with the page, so what data left is established before the device is returned to its owner."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Where data left, the secrets held in it are changed, because a token or key read by the hostile page stays usable until it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "One person reaching a hostile page says nothing about the others, so the device is watched after cleanup for a second exploit delivery, which often needs another visit."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for the planted item and for anything the exploit started, so the answer to whether it is clean is a check and not an assumption."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What is left with the responder, the copies taken and the open questions are handed over so the next person does not repeat work or lose the evidence."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The first sign is usually a report from a person or an alert about a browser, so the record is confirmed before anything is touched. It fixes what was seen, on which device, for which person, and when."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "macOS"
+why = "A drive-by starts in the browser, so the browser and its version are read and recorded here with where they came from. That gives later steps a fixed starting point to be planned against."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "The exploit phase needs a browser or plugin on a version that can be exploited, so what the device runs and at which version is established before the device is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "The affected person is the one who reached the hostile page, so a way of reaching them that does not use the machine or the browser under suspicion is opened before any question is asked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "An exploit that stays inside the browser leaves no file, and the memory of that process holds the injected script and any session token it read. This is taken before the device is cut off or rebuilt."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The visit, the browser start and anything launched from it are held on the device itself, and a rebuild or a browser reset would destroy them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Anything the exploit wrote outside the browser is copied with its name, size and time before it is quarantined or removed, so the sample survives the cleanup."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Isolation is taken when code ran outside the browser, which shows as a child process of the browser, a file written that nobody asked for, or a connection out to a host nobody chose."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "Quarantine stops the written payload running again. It is done once code execution is confirmed, which shows as a process started by the browser or a new file in a person folder."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "The host name or number that served the content is blocked so the same page cannot be reached again from this device while the visit is still being worked."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "A browser can hand over the session it holds, so the credential is changed and the sessions and tokens ended. The sign is a sign-in from a place or time the person does not recognise."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "Whatever the browser could read left with the page, so what data left is established before the device is returned to its owner."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "macOS"
+why = "Where data left, the secrets held in it are changed, because a token or key read by the hostile page stays usable until it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "One person reaching a hostile page says nothing about the others, so the device is watched after cleanup for a second exploit delivery, which often needs another visit."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device is checked for the planted item and for anything the exploit started, so the answer to whether it is clean is a check and not an assumption."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "What is left with the responder, the copies taken and the open questions are handed over so the next person does not repeat work or lose the evidence."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The first sign is usually a report from a person or an alert about a browser, so the record is confirmed before anything is touched. It fixes what was seen, on which device, for which person, and when."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Windows"
+why = "The browser and its version are read from the device so the exploitable surface is known. That answer fixes which code path the drive-by could have reached and stops later steps from assuming a surface the record never showed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "The exploit phase needs a browser or plugin on a version that can be exploited, so what the device runs and at which version is established before the device is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The affected person is the one who reached the hostile page, so a way of reaching them that does not use the machine or the browser under suspicion is opened before any question is asked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "An exploit that stays inside the browser leaves no file, and the memory of that process holds the injected script and any session token it read. This is taken before the device is cut off or rebuilt."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The visit, the browser start and anything launched from it are held on the device itself, and a rebuild or a browser reset would destroy them."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Anything the exploit wrote outside the browser is copied with its name, size and time before it is quarantined or removed, so the sample survives the cleanup."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolation is taken when code ran outside the browser, which shows as a child process of the browser, a file written that nobody asked for, or a connection out to a host nobody chose."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Quarantine stops the written payload running again. It is done once code execution is confirmed, which shows as a process started by the browser or a new file in a person folder."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The host name or number that served the content is blocked so the same page cannot be reached again from this device while the visit is still being worked."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "A browser can hand over the session it holds, so the credential is changed and the sessions and tokens ended. The sign is a sign-in from a place or time the person does not recognise."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "The preserved logs are read to find out what the page could reach and what was actually read or sent, how much, when and to where. This is done before the device goes back to its owner, and it shows whether secrets or regulated data were involved or whether the logs cannot answer that."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Where data left, the secrets held in it are changed, because a token or key read by the hostile page stays usable until it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "One person reaching a hostile page says nothing about the others, so the device is watched after cleanup for a second exploit delivery, which often needs another visit."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for the planted item and for anything the exploit started, so the answer to whether it is clean is a check and not an assumption."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What is left with the responder, the copies taken and the open questions are handed over so the next person does not repeat work or lose the evidence."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "A person reports a strange page or a browser that behaved oddly. Until code is seen running, the device is only suspected, so nothing is cut off and only evidence is taken."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "The page was served in a session the person was already signed into, so the credential and the sessions the browser holds are treated as exposed from the start."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "Code ran on the device, so anything it planted is assumed present until a check shows otherwise."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "Browsers and plugins left on an old version, which is what the exploit phase of this technique looks for before it delivers code."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "Script and ad content from a page nobody chose was allowed to run, and browser push notifications were left enabled for sites that had no reason to ask."
+
+[[harden]]
+mitigation = "M1048"
+weakness = "The browser ran with the person's own rights on the whole device, so a single exploit reached everything that person could reach."
+
+[[harden]]
+mitigation = "M1050"
+weakness = "Nothing watched for the behaviour of an exploit inside the browser, so code execution looked like ordinary browser activity."
+
+[[harden]]
+mitigation = "M1017"
+weakness = "People accepted push notifications and active content from sites they had no reason to trust, and dismissed the warnings the browser showed."
+
+[[assess]]
+claim = "Every browser and plugin on the affected devices is on a current version, and the update path for each was checked rather than assumed."
+
+[[assess]]
+claim = "Browser push notification permission was withdrawn from the sites named in this incident, and that change is visible in the browser settings of the affected devices."
+
+[[assess]]
+claim = "The copies taken before isolation hold the browser memory and the written payload, and each copy can be tied to one device and one time."
+
+[[assess]]
+claim = "No account of the affected person still has a session or token that was live before the credential was changed."
+
+[[assess]]
+claim = "The devices that showed this behaviour were watched after cleanup, and that watch produced a stated result rather than silence."

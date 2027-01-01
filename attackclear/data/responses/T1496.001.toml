@@ -1,0 +1,466 @@
+author = "qwen4-35b"
+residue = "The mining program and the config that names the pool and the wallet. The service, scheduled task, cron entry, startup item or launch agent that restarts it. Watchdog scripts that relaunch it and routines that stop rival miners. Replaced graphics or maths libraries. In cloud and container estates, instances, regions, deployments, scaling settings, startup scripts, roles and keys the intruder added. The exposed interface or stolen credential used to deploy the workload. Gaps where records were cleared."
+blind = "Throttled mining can sit inside ordinary load, so a normal reading of processor use does not prove the work has stopped. A hidden process or a replaced graphics library can report false utilisation. Pools reached over encrypted web traffic or through a relay look like ordinary browsing. Cloud regions and accounts outside the logging scope, and containers that were already terminated, leave nothing a responder can list afterwards."
+locate = ["T1190", "T1078.004", "T1053.003", "T1053.005", "T1610", "T1578.002"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Open one record for the whole event before anything changes, so the first host, container or instance that ran the work and the account behind it stay tied together."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Write down what each affected host, image or cloud workload runs and at which version. The way in is usually an old or exposed service, and the version decides what has to be rebuilt later."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take the running state before the machine is touched. The mining process, its parent, its open connections to the pool and the libraries it loaded are all lost when the device is stopped or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep this device's own records before removal work starts, because mining programs and the intruder that placed them often clear or truncate what they can reach."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Keep the entry that restarts the work, exactly as found. A service definition, a scheduled task, a cron entry, a startup item or a cloud startup script is the proof of how the work comes back."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep the mining program and its config, which name the pool, the wallet and any relay. These are the values used to hunt the same campaign on other hosts and accounts."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off so the running work cannot report to the pool or reach other machines. This stops the reporting and the spread, while the processor load only ends when the process is stopped or the machine is rebuilt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Refuse the pool address, wallet host or relay found in the config, which stops the running work reporting home. Do this once the work is confirmed as running rather than merely attempted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove the entry that relaunches the work, including any watchdog and any routine that stops rival miners. Leaving it in place brings the load back within minutes of cleanup."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Remove the mining program, its config and any dropped helper files once they are preserved, so the work cannot be started again by hand or by a second entry."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Check that the mining program and its config are gone from the device, image or cloud workload, because a leftover copy can be started again."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that no restart entry for the work remains on the device, in the image or in the cloud account, because a single leftover entry is enough to resume mining."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Lift the isolation and put the device back into service once the work and its restart entry are gone and the load reading is normal for the workload it is meant to carry."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "IaaS"
+why = "Open one record for the whole event before anything changes, so the first host, container or instance that ran the work and the account behind it stay tied together."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "IaaS"
+why = "Write down what each affected host, image or cloud workload runs and at which version. The way in is usually an old or exposed service, and the version decides what has to be rebuilt later."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "IaaS"
+why = "Keep the entry that restarts the work, exactly as found. A service definition, a scheduled task, a cron entry, a startup item or a cloud startup script is the proof of how the work comes back."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "IaaS"
+why = "Keep the mining program and its config, which name the pool, the wallet and any relay. These are the values used to hunt the same campaign on other hosts and accounts."
+basis = "writer"
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "IaaS"
+why = "Keep the access records of the cloud resource or cluster before the workload is cut off, since those records show which identity deployed it and which other resources it touched."
+basis = "writer"
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "IaaS"
+why = "Cut off access to the cloud resource or cluster that is carrying the unauthorised work, which stops further deployment and scaling. Do this where the harm is real, shown by spend or capacity growth nobody authorised."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "IaaS"
+why = "Remove the entry that relaunches the work, including any watchdog and any routine that stops rival miners. Leaving it in place brings the load back within minutes of cleanup."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "IaaS"
+why = "Remove the mining program, its config and any dropped helper files once they are preserved, so the work cannot be started again by hand or by a second entry."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "IaaS"
+why = "Check that the mining program and its config are gone from the device, image or cloud workload, because a leftover copy can be started again."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "IaaS"
+why = "Check that no restart entry for the work remains on the device, in the image or in the cloud account, because a single leftover entry is enough to resume mining."
+basis = "writer"
+
+[[uses]]
+action = "lift-restriction"
+target = "resource"
+platform = "IaaS"
+why = "The resource goes back to its owners with the network and access rules it had, minus the ones the incident showed to be unsafe. Handing access back is only sound once the unauthorised deployments, the scaling settings and startup script and the account behind them are dealt with, so that the restored rules do not carry the hijack back in with them."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Open one record for the whole event before anything changes, so the first host, container or instance that ran the work and the account behind it stay tied together."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Write down what each affected host, image or cloud workload runs and at which version. The way in is usually an old or exposed service, and the version decides what has to be rebuilt later."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take the running state before the machine is touched. The mining process, its parent, its open connections to the pool and the libraries it loaded are all lost when the device is stopped or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep this device's own records before removal work starts, because mining programs and the intruder that placed them often clear or truncate what they can reach."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Keep the entry that restarts the work, exactly as found. A service definition, a scheduled task, a cron entry, a startup item or a cloud startup script is the proof of how the work comes back."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep the mining program and its config, which name the pool, the wallet and any relay. These are the values used to hunt the same campaign on other hosts and accounts."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cutting the device off stops contact with the pool and any spread to other machines, though the local processor keeps loading until the running process is stopped. Do this where the harm is real, shown by sustained processor or graphics load with no workload anyone owns, or by a device already unresponsive."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Refuse the pool address, wallet host or relay found in the config, which stops the running work reporting home. Do this once the work is confirmed as running rather than merely attempted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove the entry that relaunches the work, including any watchdog and any routine that stops rival miners. Leaving it in place brings the load back within minutes of cleanup."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Remove the mining program, its config and any dropped helper files once they are preserved, so the work cannot be started again by hand or by a second entry."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Check that the mining program and its config are gone from the device, image or cloud workload, because a leftover copy can be started again."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Check that no restart entry for the work remains on the device, in the image or in the cloud account, because a single leftover entry is enough to resume mining."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Lift the isolation and put the device back into service once the work and its restart entry are gone and the load reading is normal for the workload it is meant to carry."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Open one record for the whole event before anything changes, so the first host, container or instance that ran the work and the account behind it stay tied together."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Write down what each affected host, image or cloud workload runs and at which version. The way in is usually an old or exposed service, and the version decides what has to be rebuilt later."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Take the running state before the machine is touched. The mining process, its parent, its open connections to the pool and the libraries it loaded are all lost when the device is stopped or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Keep this device's own records before removal work starts, because mining programs and the intruder that placed them often clear or truncate what they can reach."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "macOS"
+why = "Keep the entry that restarts the work, exactly as found. A service definition, a scheduled task, a cron entry, a startup item or a cloud startup script is the proof of how the work comes back."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Keep the mining program and its config, which name the pool, the wallet and any relay. These are the values used to hunt the same campaign on other hosts and accounts."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cut the device off so the work stops reporting to its owner and stops reaching other hosts, while the powered device stays reachable for responders. Do this where the harm is real, shown by sustained processor or graphics load with no workload that anyone owns, or by a device already unresponsive."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Refuse the pool address, wallet host or relay found in the config, which stops the running work reporting home. Do this once the work is confirmed as running rather than merely attempted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Remove the entry that relaunches the work, including any watchdog and any routine that stops rival miners. Leaving it in place brings the load back within minutes of cleanup."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "macOS"
+why = "Remove the mining program, its config and any dropped helper files once they are preserved, so the work cannot be started again by hand or by a second entry."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "macOS"
+why = "Check that the mining program and its config are gone from the device, image or cloud workload, because a leftover copy can be started again."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Check that no restart entry for the work remains on the device, in the image or in the cloud account, because a single leftover entry is enough to resume mining."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Lift the isolation and put the device back into service once the work and its restart entry are gone and the load reading is normal for the workload it is meant to carry."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Containers"
+why = "Open one record for the whole event before anything changes, so the first host, container or instance that ran the work and the account behind it stay tied together."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Containers"
+why = "Write down what each affected host, image or cloud workload runs and at which version. The way in is usually an old or exposed service, and the version decides what has to be rebuilt later."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Containers"
+why = "Keep the entry that restarts the work, exactly as found. A service definition, a scheduled task, a cron entry, a startup item or a cloud startup script is the proof of how the work comes back."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Containers"
+why = "Keep the mining program and its config, which name the pool, the wallet and any relay. These are the values used to hunt the same campaign on other hosts and accounts."
+basis = "writer"
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "Containers"
+why = "Keep the access records of the cloud resource or cluster before the workload is cut off, since those records show which identity deployed it and which other resources it touched."
+basis = "writer"
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "Containers"
+why = "Cut off access to the cloud resource or cluster that is carrying the unauthorised work, which stops further deployment and scaling. Do this where the harm is real, shown by spend or capacity growth nobody authorised."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Containers"
+why = "Remove the entry that relaunches the work, including any watchdog and any routine that stops rival miners. Leaving it in place brings the load back within minutes of cleanup."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Containers"
+why = "Remove the mining program, its config and any dropped helper files once they are preserved, so the work cannot be started again by hand or by a second entry."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Containers"
+why = "Check that the mining program and its config are gone from the device, image or cloud workload, because a leftover copy can be started again."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Containers"
+why = "Check that no restart entry for the work remains on the device, in the image or in the cloud account, because a single leftover entry is enough to resume mining."
+basis = "writer"
+
+[[uses]]
+action = "lift-restriction"
+target = "resource"
+platform = "Containers"
+why = "Put the network and access rules back to the state they should have been in, leaving out the changes the incident showed to be wrong. This closes the paths the unauthorised deployments ran through and shows the resource is reachable only as intended."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Unauthorised compute work only runs where someone already controls code execution, so a host, container or instance seen running it is taken as held by the intruder."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Where the work appeared in a cloud account or cluster, the usual route is a stolen key or an exposed deployment interface, so the identity behind it is treated as exposed until shown otherwise."
+
+[[assess]]
+claim = "Every host, container and cloud workload in the affected scope shows processor, memory and graphics load that can be tied to a named and owned workload for a full reporting cycle."
+
+[[assess]]
+claim = "The pool addresses, wallet strings and relays found in the preserved config are refused at the point of egress and no connection to any of them is recorded after the removal time."
+
+[[assess]]
+claim = "The instances, regions, deployments, scaling settings, roles and keys the intruder added are listed, removed and confirmed absent by a second check of the same accounts."
+
+[[assess]]
+claim = "The entry point that allowed the work to be deployed is identified, closed, and the credentials or interfaces it used are changed and confirmed refused."
+
+[[assess]]
+claim = "The gap in the records found on the affected devices is explained, and the central copies of the same period are complete for the whole window of the incident."

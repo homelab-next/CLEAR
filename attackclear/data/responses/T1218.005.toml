@@ -1,0 +1,154 @@
+author = "qwen4-35b"
+residue = "The HTML application file or code text left on disk, the code it placed elsewhere, and any start entry, scheduled task or service that starts the helper again with the same argument. Also the network location it contacted and any renamed copy of the signed helper placed outside the system directory."
+blind = "Code taken from a network location and held only in memory leaves no file, so nothing on disk shows it is gone. A helper started through a file association or COM may carry no useful start details. A renamed copy of the signed helper defeats name based checks. The staging location may be taken down or rotated, so the code it placed cannot be listed afterwards."
+locate = ["T1059.001", "T1059.005", "T1059.007", "T1204.002", "T1105", "T1547.001", "T1053.005", "T1071.001", "T1218.010", "T1218.011"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the record before anything is touched so the observation, the time and the device are tied together and every later step can be traced back to one finding."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Learn whether the device is still reachable and what it is talking to, because the helper often contacts a network location for its next stage and that connection is the quickest way to find the staging location."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Know the version and role of the device, since the signed helper ships by default on most Windows hosts and whether it is needed at all decides the later hardening."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take memory, live processes and open connections before the device is cut off, because the code text and any code it placed exist only while the process lives."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Hold the local logs now, because a device that is rebuilt or reimaged loses the records that show how the helper was started and by whom."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Central copies outlive the device, and the start of the process, the account that used it and the network location it reached are the only proof once the host is gone."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep the HTML application file, the code text and anything the helper wrote, since these are the only samples that show what the next stage was and whether it was ever placed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "The sign is code that executed and wrote something new. Stop the file from being used again while the sample is kept, so the device cannot be re-entered through the same document or code."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "The sign is code that executed. Cut the network path the helper used for its next stage, which stops further transfers and blocks the channel back to the location it contacted."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "Refuse the host name or network location the helper was told to contact, so a repeat attempt finds nothing and the staging location stops serving this device."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Keep the definition of whatever was planted before it is taken away, because a start entry or dropped code removed without a copy cannot be studied or matched to other hosts."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Take away what the attacker left so the device does not start the helper again on its own after the file is cleared."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Remove the file that carried the code after a copy is kept, so the same item cannot be used again on this device."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that the planted item is really gone, because a start entry that only looks removed will start the helper again at the next logon or reboot."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Check that the file is gone, because a remaining copy can be used again even after the planted item is cleared."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Confirm the device is clean before it goes back into use, since a host that still answers to the staging location will simply be given work again."
+basis = "writer"
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "A start of the helper with a network location or code text is not normal, so treat the device as doing something malicious until the argument is explained."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "If the helper has been seen to start again after a reboot, take a start entry as present until it has been looked for and cleared."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Application control allowed a signed system helper to start arbitrary code, so a document or a saved item could begin code without any unsigned file being written. A policy rule that refuses the helper on hosts that never need it closes that gap."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "The helper ships by default and is tied to a browser technology that is no longer supported, so every host was offered it as a way in. Removing or disabling it where nothing depends on it takes the option away entirely."
+
+[[assess]]
+claim = "No start of the helper with a network location or code text has been seen on this device since the incident was opened."
+
+[[assess]]
+claim = "The HTML application file, the code text and anything the helper placed are no longer present on this device."
+
+[[assess]]
+claim = "Application control on this device refuses the helper, and the refusal has been seen to fire in a test."
+
+[[assess]]
+claim = "No start entry, scheduled task or service on this device starts the helper again."
+
+[[assess]]
+claim = "The host name or network location the helper was told to contact no longer answers from this device."

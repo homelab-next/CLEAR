@@ -1,0 +1,161 @@
+author = "qwen4-35b"
+residue = "A shortcut file in a startup folder, on a desktop, in a pinned or recent list, or in a redirected profile, no longer matches the program it should open. It carries a change time later than the time the account first used the folder, a target that is an unapproved program or script, and often an icon copied from a real program. Beside it sits the payload it points at, and often a second copy elsewhere. Removing the entry leaves the payload, the program that placed the shortcut and the account that placed it all in place."
+blind = "File events rarely carry the target, so the shortcut has to be collected and read before its meaning is known, and one already deleted cannot be listed afterwards. Shortcuts on redirected profiles, roaming shares and remote sessions were changed away from the endpoint and cannot be seen from it. A shortcut that opens the real program first and the payload second looks normal to the user and to the machine. An unpinned desktop shortcut may not be opened for months, so no execution is ever seen."
+locate = ["T1547.001", "T1204.002", "T1036.005", "T1566.001", "T1176.001", "T1059.001"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "A shortcut that was created or changed is easily mistaken for a leftover file. Confirming the record fixes the device, the account and the time of the change, so the later steps are aimed at the right machine and the finding is not closed as harmless clutter."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take memory, running processes and open connections before the file is touched, because what the shortcut started may be gone once the process ends."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:autostart"
+platform = "Windows"
+why = "The entry is the evidence. Where it sits, what it points at, what it passes and when it was changed are all taken as a copy with its timestamps before anything is deleted, so the indirection can still be read and compared with a known good shortcut."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The shortcut file and whatever it points at are copied whole, with their times, before removal. A changed target is only visible by comparing the file with what the same icon should open, and that comparison is impossible once the file is gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device holds the file and process records that show when the shortcut appeared and what it started. These are the first place a deleted shortcut can still be seen, and they are lost when the machine is rebuilt or the profile is reset."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The same shortcut may exist on other devices, and only the centrally held records show which ones. Taking them now keeps the sweep possible after the device is cleaned or returned."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "The shortcut may be one part of a planted set, and the disk holds the payload, the program that placed it and any earlier stage. A whole copy is taken before removal so the questions raised by the shortcut can still be answered afterwards."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Taken once the payload is known to be running on the device. Cutting the network does not stop the program from starting, it stops it from reaching systems outside, so the device stays powered for what responders need while its contact with the outside stops."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Taken when the identity plane is known to be affected, which shows as sign-ins from places the account does not use. A shortcut that ran a payload can have read what the account had in memory or in saved form, and the entry alone does not close that."
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "The entry is what makes the payload start again at system start or logon. Taking it out ends the repeat, and it is done for every account on the device because the same start location is read by whoever logs on next."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "The shortcut file itself is taken off the device once a copy is held. Leaving it in place means the next logon can start it again, and a user who clicks it hands the payload a second start."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "A shortcut is only a pointer, so the program it points at has to be taken out as well. Removing the entry alone leaves the payload on disk ready to be pointed at again by a new shortcut."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:autostart"
+platform = "Windows"
+why = "The start locations are read again after removal to show no entry was left, including one placed for another account or one that reappeared after a profile sync."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "The shortcut file and the payload it named are looked for again after removal, because a copy kept in a second folder restores the whole chain without any further work by the attacker."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked as a whole before it goes back, since the shortcut was only the visible part and the account that placed it may have left other things behind."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back only once the entry, the file and the payload are confirmed gone, so the next logon does not hand the attacker a fresh start on a machine believed to be clean."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A shortcut placed in a place a start process reads means something runs at logon that nobody chose, whether or not it has been opened yet."
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "A target that was changed means the program the icon used to open is no longer the program that opens now, and that change outlives the incident unless it is put back."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Ordinary accounts could place or change shortcuts in system critical start locations, and some held the right to create symbolic links, so anyone who reached a keyboard could plant an autostart entry that ran at the next logon."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "The folders that hold shortcuts could be changed by the accounts that use them, so an existing shortcut could be changed in place and the change picked up without anything new appearing on the desktop."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "A shortcut could point to an unapproved target, and that target could execute unwanted code."
+
+[[assess]]
+claim = "The shortcut file found on the device is gone from every start location, and the program it pointed at is gone with it."
+
+[[assess]]
+claim = "A sweep across the other devices shows no shortcut placed in a start location in the same window of time."
+
+[[assess]]
+claim = "The account that placed the shortcut cannot change the folders a logon reads."
+
+[[assess]]
+claim = "The payload the shortcut named has been accounted for, and any credential it could have read has been changed."

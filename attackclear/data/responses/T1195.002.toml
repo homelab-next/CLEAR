@@ -1,0 +1,432 @@
+author = "qwen4-35b"
+residue = "A tampered copy of the application or of its update sits on every host that took it, together with the automatic start entry, service or scheduled task that arrived with it. Passwords and tokens the tampered build read are gone from the estate. Signing material, update channels, package feeds and build secrets the attacker touched stay usable until they are changed. The part of the record held by the supplier and by the distribution path cannot be preserved from inside the estate."
+blind = "A build tampered with at the supplier is validly signed and arrives from the real update source, so signature and rarity checks pass and nothing looks wrong. Code that waits weeks or acts only on chosen hosts shows nothing in a short window. Supplier web scripts and cloud services are outside host records. Without a version inventory and retained installers, no later check can prove which copy a given host received, and a host that was never imaged cannot be shown clean."
+locate = ["T1195.001", "T1553.002", "T1071.001", "T1059", "T1543.003", "T1574.001", "T1547.001", "T1072", "T1542.001", "T1608.001", "T1195.003"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is that a trusted product or update reached our hosts in a state the supplier did not put it in. The record must say which product, which version and which hosts took it, because that list is the whole scope of the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Supply chain compromise is only traceable by version. What the device runs and which version of it arrived decides whether this host is in scope, and without that record no later check can say what a host was given."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "From the network side, establish what this machine is, whether it is connected and what it talks to. Other hosts that took the altered build still have to be found and looked at."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The tampered copy runs as the trusted product does. What it holds in memory, which connections it has open and what it loaded shows behaviour that a scan of the installed files cannot show, and it is lost when the device stops."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "The installed copy is the evidence that the build was altered. An image taken before anything is removed keeps the copy that arrived, so it can be compared with the supplier's published copy afterwards."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Install and update events on this device show when the tampered copy arrived and what it did first. Those events are the only local proof of the moment of compromise."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The distribution path is only partly ours. Records held centrally for the update source, the proxy and the identity system must be kept before they age out, because they cover hosts that were never examined."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The package or installer that arrived is the object said to be altered. It is kept as it lies, with the name and version it claims, so the difference from the trusted copy can be shown rather than argued."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The tampered copy is the thing doing the harm and it is trusted by the people who use it, so they will run it again. Quarantine stops that. The sign that this applies is that the copy has already run and done something on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "A tampered build reaches out over the same channels the real product uses, so it is not stopped by rules that trust the product. Isolation holds it while the copy is compared. The sign is that the copy has already acted on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "A build that was altered before it reached us may have been built to collect. What left, to where and under whose account decides whether passwords and tokens must be treated as gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Once data is known to have left, anything the tampered build could read on these hosts is assumed taken. Changing or revoking each secret stops it being used again, which limits the damage but does not undo the loss already done."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Linux"
+why = "Cleaning a copy whose source was altered elsewhere cannot be shown to be complete, and the trusted product's own repair path may pull the same altered copy back. Rebuilding from a source known good ends the question. It destroys the disk, so it is done only once the copy has run and done harm."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The claim that a host no longer runs the altered copy must be tested, not assumed. Verification looks for the tampered copy, the start entries that arrived with it and the behaviour it had."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Isolation is a holding measure that costs the owner of the device every time it stays up, so it comes down only once the device has been checked clean. Until that check is done the device stays out of reach, and the attack on its own is not enough to end it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The people waiting on this device need it back, so it returns only once the altered build has been replaced by a verified known-good copy and that copy has been checked. This keeps a host still running the changed build out of service until the trusted copy is confirmed in place."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The finding is that a trusted product or update reached our hosts in a state the supplier did not put it in. The record must say which product, which version and which hosts took it, because that list is the whole scope of the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Supply chain compromise is only traceable by version. What the device runs and which version of it arrived decides whether this host is in scope, and without that record no later check can say what a host was given."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Looking from the network shows what this machine is, whether it is online now, and which addresses it talks to. That gives a first view of the host and its contacts before anything is changed on it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The tampered copy runs as the trusted product does. What it holds in memory, which connections it has open and what it loaded shows behaviour that a scan of the installed files cannot show, and it is lost when the device stops."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "The installed copy is the evidence that the build was altered. An image taken before anything is removed keeps the copy that arrived, so it can be compared with the supplier's published copy afterwards."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Install and update events on this device show when the tampered copy arrived and what it did first. Those events are the only local proof of the moment of compromise."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The distribution path is only partly ours. Records held centrally for the update source, the proxy and the identity system must be kept before they age out, because they cover hosts that were never examined."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The package or installer that arrived is the object said to be altered. It is kept as it lies, with the name and version it claims, so the difference from the trusted copy can be shown rather than argued."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The tampered copy is the thing doing the harm and it is trusted by the people who use it, so they will run it again. Quarantine stops that. The sign that this applies is that the copy has already run and done something on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "A tampered build reaches out over the same channels the real product uses, so it is not stopped by rules that trust the product. Isolation holds it while the copy is compared. The sign is that the copy has already acted on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "A build that was altered before it reached us may have been built to collect. What left, to where and under whose account decides whether passwords and tokens must be treated as gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Once data is known to have left, every secret those hosts could read is assumed taken, so rotating them stops the stolen ones being used from now on. It does not undo what already left."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "Cleaning a copy whose source was altered elsewhere cannot be shown to be complete, and the trusted product's own repair path may pull the same altered copy back. Rebuilding from a source known good ends the question. It destroys the disk, so it is done only once the copy has run and done harm."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The claim that a host no longer runs the altered copy must be tested, not assumed. Verification looks for the tampered copy, the start entries that arrived with it and the behaviour it had."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Isolation is a holding measure and costs the owner of the device every time it stays up. It is lifted as soon as the device is verified, without waiting for the harm question to be settled."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device belongs to people who did nothing wrong and they are waiting on it. Return happens once the copy that arrived has been replaced and checked, and the trusted copy is put back from a source known good."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The finding is that a trusted product or update reached our hosts in a state the supplier did not put it in. The record must say which product, which version and which hosts took it, because that list is the whole scope of the response."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Supply chain compromise is only traceable by version. What the device runs and which version of it arrived decides whether this host is in scope, and without that record no later check can say what a host was given."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "macOS"
+why = "One altered build can reach many hosts, so this machine is checked from the network side to learn what it is, whether it is online now and which addresses it talks to. Unexpected contacts here point to this host having taken the altered copy, and the rest of the hosts still have to be looked at one by one."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The tampered copy runs as the trusted product does. What it holds in memory, which connections it has open and what it loaded shows behaviour that a scan of the installed files cannot show, and it is lost when the device stops."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "The installed copy is the evidence that the build was altered. An image taken before anything is removed keeps the copy that arrived, so it can be compared with the supplier's published copy afterwards."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Install and update events on this device show when the tampered copy arrived and what it did first. Those events are the only local proof of the moment of compromise."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "The distribution path is only partly ours. Records held centrally for the update source, the proxy and the identity system must be kept before they age out, because they cover hosts that were never examined."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The package or installer that arrived is the object said to be altered. It is kept as it lies, with the name and version it claims, so the difference from the trusted copy can be shown rather than argued."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "The tampered copy is the thing doing the harm and it is trusted by the people who use it, so they will run it again. Quarantine stops that. The sign that this applies is that the copy has already run and done something on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "A tampered build reaches out over the same channels the real product uses, so it is not stopped by rules that trust the product. Isolation holds it while the copy is compared. The sign is that the copy has already acted on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "A build that was altered before it reached us may have been built to collect. What left, to where and under whose account decides whether passwords and tokens must be treated as gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "macOS"
+why = "Once data is known to have left, anything the tampered build could read on these hosts is assumed taken. Rotating each exposed secret stops those credentials from being used again, though it cannot undo data that already left."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "macOS"
+why = "Cleaning a copy whose source was altered elsewhere cannot be shown to be complete, and the trusted product's own repair path may pull the same altered copy back. Rebuilding from a source known good ends the question. It destroys the disk, so it is done only once the copy has run and done harm."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The claim that a host no longer runs the altered copy must be tested, not assumed. Verification looks for the tampered copy, the start entries that arrived with it and the behaviour it had."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "macOS"
+why = "Isolation is a holding measure that costs the owner while it stays up, so it ends once the device has been verified and the trusted copy is back in place. Lifting it at that point shows the device is clean enough to rejoin the network and stops the hold from outlasting the check."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The people who use the device are waiting on it, so it goes back into service only after the copy that arrived has been replaced and the trusted copy from a known good source is in place and verified. That keeps the altered copy from running again and stops the same route back into the rest of the network."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A host that installed and ran a build altered before it reached us has code it did not choose running with its trust. That is compromise of the device, whatever the signature says."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "The tampered copy starts the way the real product does, so it is present again after every restart until it is removed or the device is rebuilt."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "Accounts that signed in while the altered copy was installed had their passwords readable by it. Until data loss is ruled out they are treated as exposed."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:suspected"
+why = "The installed copy is treated as malicious from the moment it is found, because its origin cannot be shown to be the supplier's."
+
+[[harden]]
+mitigation = "M1016"
+weakness = "Nothing checked continuously what third-party software was installed and in which version, and nothing reviewed the code that arrived. A build altered at the supplier therefore looked like an ordinary update and was accepted everywhere at once."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "Patch management took whatever the update mechanism offered and kept no record of the copy received, so there was nothing to compare a later finding against. Unmaintained and previously vulnerable products stayed in use and were updated without question."
+
+[[assess]]
+claim = "For every host in scope there is a record naming the product, the version it now runs and the date the copy arrived, and that record can be produced on request."
+
+[[assess]]
+claim = "The package or installer that arrived has been preserved and can be compared with the copy the supplier publishes, and the result of that comparison is written down."
+
+[[assess]]
+claim = "No host is still running the altered copy, and this was tested rather than assumed."
+
+[[assess]]
+claim = "Every secret that the altered copy could read on an affected host has been changed, and the old value is refused when it is offered."
+
+[[assess]]
+claim = "Isolation and quarantine were lifted only after the device was verified, and the time each was lifted is recorded."
+
+[[assess]]
+claim = "The trusted copy that replaced the altered one came from a source known good, and that source is named in the record."

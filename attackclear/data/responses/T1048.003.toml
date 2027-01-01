@@ -1,0 +1,617 @@
+author = "qwen4-35b"
+residue = "A sending tool or script on the device, a staged archive or encoded copy in a local folder, and a start entry or scheduled job that repeats the transfer. An outside address or name the device never used before, plus any name it looked up to reach it. Credentials, keys and marked documents that travelled inside the data. Gaps where the records of the transfer window stop."
+blind = "Without content capture only the size, timing and destination of the transfer are known, so the exact contents cannot be listed afterwards. Data already outside cannot be recalled or shown to be unused. Traffic that left over a link nobody records, or hidden in name resolution text and message payloads, stays under volume baselines. Encrypted variants and uploads to outside services are separate hunts."
+locate = ["T1560.001", "T1074.001", "T1041", "T1567.002", "T1071.004", "T1602.002"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "Fix the outbound transfer to one incident record before anything changes on the device. The destination, the protocol used and the window it happened in are attached there so later steps stay traceable."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "ESXi"
+why = "Settle whether the data really travelled in clear text or inside an encrypted channel, because the encrypted variants are answered elsewhere. The protocol seen on the wire and the shape of the payload decide it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "Capture live connections, the sending process and its memory before the device is cut off or restarted, since the running program behind the transfer cannot be read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "Take the local records covering the transfer window while they can still be overwritten. They carry the account that ran the transfer and the files it touched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "Flow records, name resolution records and proxy records held centrally outlive the device. Without them the full list of destinations reached during the window is lost."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "ESXi"
+why = "Establish how much left, when, to which address and from which folder. This decides whether secrets carried in the data must be changed and how wide the loss is."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "ESXi"
+why = "Agree how responders talk and share files outside the paths the attacker is watching, so the response keeps working while the outbound path is cut."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+why = "Cutting the device stops the same path being used again. The sign that this is warranted is a completed transfer to an outside address, not a single blocked attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "ESXi"
+why = "Block the outside address or name the data went to, on the device and at the edge. The sign is a transfer that completed to that address rather than one that was refused."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "ESXi"
+why = "Keep the staged archive and any encoded copy before they are removed. The copy shows what was packed and how it was disguised inside the protocol."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "ESXi"
+why = "Hold the file that travelled so a scheduled job cannot send it again. The sign is that the file was read and sent, not merely written to disk."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Remove the tool or script that pushed the data out, after its copy has been taken. Leaving it in place lets the same transfer repeat from the same device."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "ESXi"
+why = "Check that the sending tool and the start entry or scheduled job that called it are really gone. A leftover job is the usual reason a transfer starts again."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "ESXi"
+why = "Change every secret that was held in the data that left, including account credentials and keys found in the staged files. The old value stays useful to the attacker until it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-rotation"
+target = "incident"
+platform = "ESXi"
+why = "Confirm the changed secrets are in service and the old values are refused. A rotation that silently failed leaves the stolen copy working."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "ESXi"
+why = "Put the device back only once the sending tool is gone and the destination is blocked. Watch it afterwards for a repeat of the same destination or protocol."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the outbound transfer to one incident record before anything changes on the device. The destination, the protocol used and the window it happened in are attached there so later steps stay traceable."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Settle whether the data really travelled in clear text or inside an encrypted channel, because the encrypted variants are answered elsewhere. The protocol seen on the wire and the shape of the payload decide it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture live connections, the sending process and its memory before the device is cut off or restarted, since the running program behind the transfer cannot be read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Take the local records covering the transfer window while they can still be overwritten. They carry the account that ran the transfer and the files it touched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Flow records, name resolution records and proxy records held centrally outlive the device. Without them the full list of destinations reached during the window is lost."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish how much left, when, to which address and from which folder. This decides whether secrets carried in the data must be changed and how wide the loss is."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Agree how responders talk and share files outside the paths the attacker is watching, so the response keeps working while the outbound path is cut."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cutting the device stops the same path being used again. The sign that this is warranted is a completed transfer to an outside address, not a single blocked attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Block the outside address or name at the points where traffic leaves the network and in name resolution, so no connection from inside reaches it and each blocked attempt is logged. The sign is a transfer that completed to that address rather than one that was refused."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep the staged archive and any encoded copy before they are removed. The copy shows what was packed and how it was disguised inside the protocol."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Hold the file that travelled so a scheduled job cannot send it again. The sign is that the file was read and sent, not merely written to disk."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove the tool or script that pushed the data out, after its copy has been taken. Leaving it in place lets the same transfer repeat from the same device."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Linux"
+why = "Check that the sending tool and the start entry or scheduled job that called it are really gone. A leftover job is the usual reason a transfer starts again."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Change every secret that was held in the data that left, including account credentials and keys found in the staged files. The old value stays useful to the attacker until it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-rotation"
+target = "incident"
+platform = "Linux"
+why = "Confirm the changed secrets are in service and the old values are refused. A rotation that silently failed leaves the stolen copy working."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Put the device back only once the sending tool is gone and the destination is blocked. Watch it afterwards for a repeat of the same destination or protocol."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Fix the outbound transfer to one incident record before anything changes on the device. The destination, the protocol used and the window it happened in are attached there so later steps stay traceable."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "macOS"
+why = "Settle whether the data really travelled in clear text or inside an encrypted channel, because the encrypted variants are answered elsewhere. The protocol seen on the wire and the shape of the payload decide it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Live connections and the sending process are only readable while the machine stays powered, and they show which program made the transfer. Logs also carry the destination, but they do not show the running program behind it."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Take the local records covering the transfer window while they can still be overwritten. They carry the account that ran the transfer and the files it touched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Flow records, name resolution records and proxy records held centrally outlive the device. Without them the full list of destinations reached during the window is lost."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "Establish how much left, when, to which address and from which folder. This decides whether secrets carried in the data must be changed and how wide the loss is."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Agree how responders talk and share files outside the paths the attacker is watching, so the response keeps working while the outbound path is cut."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cutting the device stops the same path being used again. The sign that this is warranted is a completed transfer to an outside address, not a single blocked attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Blocking the outside address or name where traffic leaves the network and in name resolution stops the transfer from completing while leaving the endpoint itself usable. The sign is a transfer that completed to that address rather than one that was refused."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Keep the staged archive and any encoded copy before they are removed. The copy shows what was packed and how it was disguised inside the protocol."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "Hold the file that travelled so a scheduled job cannot send it again. The sign is that the file was read and sent, not merely written to disk."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Remove the tool or script that pushed the data out, after its copy has been taken. Leaving it in place lets the same transfer repeat from the same device."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "macOS"
+why = "Check that the sending tool and the start entry or scheduled job that called it are really gone. A leftover job is the usual reason a transfer starts again."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "macOS"
+why = "Change every secret that was held in the data that left, including account credentials and keys found in the staged files. The old value stays useful to the attacker until it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-rotation"
+target = "incident"
+platform = "macOS"
+why = "Confirm the changed secrets are in service and the old values are refused. A rotation that silently failed leaves the stolen copy working."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Put the device back only once the sending tool is gone and the destination is blocked. Watch it afterwards for a repeat of the same destination or protocol."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Network Devices"
+why = "Fix the outbound transfer to one incident record before anything changes on the device. The destination, the protocol used and the window it happened in are attached there so later steps stay traceable."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Network Devices"
+why = "Settle whether the data really travelled in clear text or inside an encrypted channel, because the encrypted variants are answered elsewhere. The protocol seen on the wire and the shape of the payload decide it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Network Devices"
+why = "Live connections, the sending process and its memory are gone once the device is cut off or restarted, so this is the only place the program behind the transfer can still be read. The destination itself is also carried by the preserved flow and proxy records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Network Devices"
+why = "Copy the local records for the transfer window before they roll over, so the addresses, protocol and volume moved are kept with hashes that hold up later. They show when the transfer happened and how much left the host, not which account ran it or which files it touched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Network Devices"
+why = "Flow records, name resolution records and proxy records held centrally outlive the device. Without them the full list of destinations reached during the window is lost."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Network Devices"
+why = "Establish how much left, when, to which address and from which folder. This decides whether secrets carried in the data must be changed and how wide the loss is."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Network Devices"
+why = "Agree how responders talk and share files outside the paths the attacker is watching, so the response keeps working while the outbound path is cut."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Network Devices"
+why = "Cutting the device stops the same path being used again. The sign that this is warranted is a completed transfer to an outside address, not a single blocked attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Network Devices"
+why = "Block the outside address or name the data went to, on the device and at the edge. The sign is a transfer that completed to that address rather than one that was refused."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Network Devices"
+why = "Remove the tool or script that pushed the data out, after its copy has been taken. Leaving it in place lets the same transfer repeat from the same device."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Network Devices"
+why = "Check that the sending tool and the start entry or scheduled job that called it are really gone. A leftover job is the usual reason a transfer starts again."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Network Devices"
+why = "Change every secret that was held in the data that left, including account credentials and keys found in the staged files. The old value stays useful to the attacker until it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-rotation"
+target = "incident"
+platform = "Network Devices"
+why = "Confirm the changed secrets are in service and the old values are refused. A rotation that silently failed leaves the stolen copy working."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Network Devices"
+why = "Put the device back only once the sending tool is gone and the destination is blocked. Watch it afterwards for a repeat of the same destination or protocol."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the outbound transfer to one incident record before anything changes on the device. The destination, the protocol used and the window it happened in are attached there so later steps stay traceable."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "The unencrypted non-C2 sub-technique is already fixed, so the triage notes are read against the evidence only to confirm that the protocol seen on the wire and the shape of the payload match it and to write that match into the record. With the sub-technique settled, the plan can move on to the next step."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Live connections and process memory can show the destination and the sending program before they disappear. Central flow, proxy and name-resolution records can also show the destination."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Take the local records covering the transfer window while they can still be overwritten. They carry the account that ran the transfer and the files it touched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Flow records, name resolution records and proxy records held centrally outlive the device. Without them the full list of destinations reached during the window is lost."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish how much left, when, to which address and from which folder. This decides whether secrets carried in the data must be changed and how wide the loss is."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Agree how responders talk and share files outside the paths the attacker is watching, so the response keeps working while the outbound path is cut."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cutting the device stops the same path being used again. The sign that this is warranted is a completed transfer to an outside address, not a single blocked attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Block the outside address or name the data went to, on the device and at the edge. The sign is a transfer that completed to that address rather than one that was refused."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep the staged archive and any encoded copy before they are removed. The copy shows what was packed and how it was disguised inside the protocol."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Hold the file that travelled so a scheduled job cannot send it again. The sign is that the file was read and sent, not merely written to disk."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove the tool or script that tried to send the data, after a copy is taken, even where the transfer was blocked, so it cannot try again."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "Check that the sending tool and the start entry or scheduled job that called it are really gone. A leftover job is the usual reason a transfer starts again."
+basis = "writer"
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Change every secret that was held in the data that left, including account credentials and keys found in the staged files. The old value stays useful to the attacker until it is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-rotation"
+target = "incident"
+platform = "Windows"
+why = "Confirm the changed secrets are in service and the old values are refused. A rotation that silently failed leaves the stolen copy working."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Put the device back only once the sending tool is gone and the destination is blocked. Watch it afterwards for a repeat of the same destination or protocol."
+basis = "writer"
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:observed"
+why = "Data cannot leave over a protocol the device does not otherwise use without something on it reading local files first. The read is assumed until the file records say otherwise."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "An outbound path that can be used again is usually kept by a start entry or a scheduled job. The sending tool is assumed still installed until it is found and removed."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "Hosts holding sensitive files sat on the same segment as everything else and could reach the open internet directly, so any outbound protocol was a way out."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Nothing at the edge compared outbound flows against known bad destinations, so a transfer to a new outside address looked like ordinary traffic."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Every host could resolve names and speak to outside services on its own, so data hidden in name resolution text or plain transfers left without passing a controlled server."
+
+[[harden]]
+mitigation = "M1057"
+weakness = "Nothing inspected the content of clear text transfers, so a marked document left the network without an alert and without a record of what it contained."
+
+[[assess]]
+claim = "Outbound traffic from the device is limited to the addresses and ports that were approved for it, and anything else is refused."
+
+[[assess]]
+claim = "The outside address the data went to is blocked at the edge and the block is still in place when it is checked again."
+
+[[assess]]
+claim = "Only the designated servers answer name resolution and talk to outside services, and no other host can send outside directly."
+
+[[assess]]
+claim = "Every secret held in the data that left has been changed and the old value is refused."
+
+[[assess]]
+claim = "The sending tool, its staged copy and the job that called it are gone from the device and cannot be found again."

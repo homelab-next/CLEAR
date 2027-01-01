@@ -82,6 +82,13 @@ why = "Removing the unit leaves the payload on disk for another unit, a timer or
 basis = "writer"
 
 [[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Linux"
+why = "Where the attacker rewrote a service that belongs to the host, deleting it would take a needed service away. Its definition goes back to the version of the installed package or the recorded one, with the account it is meant to run as."
+basis = "writer"
+
+[[uses]]
 action = "verify-absent"
 target = "persistence:service"
 platform = "Linux"
@@ -107,13 +114,6 @@ action = "return-to-service"
 target = "device"
 platform = "Linux"
 why = "Give the host back once the unit is gone, the payload is accounted for and the host is verified. Leaving it out of service costs more than the risk that remains."
-basis = "writer"
-
-[[uses]]
-action = "hand-over"
-target = "incident"
-platform = "Linux"
-why = "Pass on what is left, naming the unit that was removed, the payload that ran under it, the account it ran as and the checks that were not finished."
 basis = "writer"
 
 [[implies]]

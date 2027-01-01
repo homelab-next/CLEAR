@@ -1,0 +1,525 @@
+author = "qwen4-35b"
+residue = "A copy of the scanning tool and any target or result lists found on the device. Any start-up entry or scheduled task that was not there before. Any unfamiliar identity or secret that was not there before. The scan output already read is gone from the machine and cannot be listed afterwards."
+blind = "Slow or spread scans stay under rate thresholds and leave no record a responder can point at. Refused and filtered attempts appear only in flow and firewall records, and those records age out. Passive listening and cloud inventory calls leave no connection at all. What was learned cannot be unlearned, and a second scan from another host looks identical."
+locate = ["T1018", "T1135", "T1016", "T1210", "T1021", "T1090", "T1105", "T1027"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Containers"
+why = "A host used for scanning may let the attacker watch traffic near it, so agree a responder channel off that path before anything is contained."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Containers"
+why = "Refused and filtered attempts show up only in centrally held flow and firewall records, which age out first. Hold those copies so the scan can still be measured after the records turn over."
+basis = "writer"
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "Containers"
+why = "Cloud inventory calls and workload reach-out may be visible only in resource access logs. Hold those copies before they age out, so the scope of the scan can still be read."
+basis = "writer"
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "Containers"
+why = "In cloud and container estates the reach-out often comes from a workload or a service that can be cut off at the resource instead of at a device. It is attacker-visible, so it is taken only where the scan is known to have served the attacker, shown by a scanning tool found on the workload or by probes that came from it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Containers"
+why = "The scanning tool and any list of targets or results written beside it are the evidence of what was learned. Copy them whole before they are removed, so the scope of the scan can still be read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Containers"
+why = "Deleting the file removes the copy the attacker left behind once it has been preserved for evidence. The probing itself is stopped elsewhere, and the hash search shows whether other copies of the tool remain on the device."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Containers"
+why = "Removal is only done when the device is checked and the tool, its lists and its result files are all absent. A copy left behind would let the scanning start again."
+basis = "writer"
+
+[[uses]]
+action = "lift-restriction"
+target = "resource"
+platform = "Containers"
+why = "The cut stays on until the resource has been checked and the cause is gone, so the service is not left closed once the fault is cleared. Whatever the incident showed to be wrong in the rules stays out of what is put back."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Containers"
+why = "Hand over what remains, naming the device that reached out, the tool that was found and removed, and the parts of the scan that no record can settle."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "IaaS"
+why = "A host used for scanning may let the attacker watch traffic near it, so agree a responder channel off that path before anything is contained."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "IaaS"
+why = "Refused and filtered attempts show up only in centrally held flow and firewall records, which age out first. Hold those copies so the scan can still be measured after the records turn over."
+basis = "writer"
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "IaaS"
+why = "Cloud inventory calls and workload reach-out may be visible only in resource access logs. Hold those copies before they age out, so the scope of the scan can still be read."
+basis = "writer"
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "IaaS"
+why = "In cloud and container estates the reach-out often comes from a workload or a service that can be cut off at the resource instead of at a device. It is attacker-visible, so it is taken only where the scan is known to have served the attacker, shown by a scanning tool found on the workload or by probes that came from it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "IaaS"
+why = "The scanning tool and any list of targets or results written beside it are the evidence of what was learned. Copy them whole before they are removed, so the scope of the scan can still be read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "IaaS"
+why = "Removing the copied tool takes away one copy from the host and limits what the attacker can run next. A scan already running or started from another copy keeps going, so every copy has to be cleared and the running scan stopped to end the reach-out from this host."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "IaaS"
+why = "Removal is only done when the device is checked and the tool, its lists and its result files are all absent. A copy left behind would let the scanning start again."
+basis = "writer"
+
+[[uses]]
+action = "lift-restriction"
+target = "resource"
+platform = "IaaS"
+why = "Access cut off at a resource is lifted once that resource is verified as it should be, so the service is not left closed after the cause is gone."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "IaaS"
+why = "Hand over what remains, naming the device that reached out, the tool that was found and removed, and the parts of the scan that no record can settle."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "A host used for scanning may let the attacker watch traffic near it, so agree a responder channel off that path before anything is contained."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The open connections, the listening sockets and the process that made them are the only proof of what was probed, and they are gone when the device restarts. Take them before any containment step disturbs the device."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device holds its own record of the attempts it made and of the tool it ran. Copy it now, because the attacker that is still on the device can reach the same records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Refused and filtered attempts show up only in centrally held flow and firewall records, which age out first. Hold those copies so the scan can still be measured after the records turn over."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolation stops the probing while the work goes on. It is attacker-visible, so it is taken only where the scan is known to have served the attacker, shown by a scanning tool found on the device or by probes that came from it towards hosts it has no reason to reach."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Blocking this address cuts the named endpoint off from the environment, so no traffic can reach it and the log shows what was aimed at it. It does not stop the device from probing outward, which is dealt with on the device itself."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The scanning tool and any list of targets or results written beside it are the evidence of what was learned. Copy them whole before they are removed, so the scope of the scan can still be read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Once copied, the tool that was not there before is removed so that copy cannot be launched again. A scan already running or another copy has to be stopped and cleared separately."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Removal is only done when the device is checked and the tool, its lists and its result files are all absent. A copy left behind would let the scanning start again."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Before the device is trusted again, check that no scanning tool, no start-up entry that would bring one back and no unfamiliar identity remains on it."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Isolation is a measure, not a fix, and it is lifted as soon as the device is clean so that its work and its users are not held without cause."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back to its users once it is verified clean, and the return is recorded so the gap in service is accounted for."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains, naming the device that reached out, the tool that was found and removed, and the parts of the scan that no record can settle."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "A host used for scanning may let the attacker watch traffic near it, so agree a responder channel off that path before anything is contained."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The open connections, the listening sockets and the process that made them are the only proof of what was probed, and they are gone when the device restarts. Take them before any containment step disturbs the device."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The device holds its own record of the attempts it made and of the tool it ran. Copy it now, because the attacker that is still on the device can reach the same records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Refused and filtered attempts show up only in centrally held flow and firewall records, which age out first. Hold those copies so the scan can still be measured after the records turn over."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Isolation stops the probing while the work goes on. It is attacker-visible, so it is taken only where the scan is known to have served the attacker, shown by a scanning tool found on the device or by probes that came from it towards hosts it has no reason to reach."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Blocking an address that can be named ends connections from inside to it, and the records show further tries. Inbound probing from it has to be contained on the device or its network segment."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The scanning tool and any list of targets or results written beside it are the evidence of what was learned. Copy them whole before they are removed, so the scope of the scan can still be read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "macOS"
+why = "Deleting the file stops that copy being launched again. A scan already running has to be stopped on its own, and the hash search looks for other copies."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "macOS"
+why = "Removal is only done when the device is checked and the tool, its lists and its result files are all absent. A copy left behind would let the scanning start again."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Before the device is trusted again, check that no scanning tool, no start-up entry that would bring one back and no unfamiliar identity remains on it."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "macOS"
+why = "Isolation is a measure, not a fix, and it is lifted as soon as the device is clean so that its work and its users are not held without cause."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device goes back to its users once it is verified clean, and the return is recorded so the gap in service is accounted for."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "Hand over what remains, naming the device that reached out, the tool that was found and removed, and the parts of the scan that no record can settle."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Network Devices"
+why = "A host used for scanning may let the attacker watch traffic near it, so agree a responder channel off that path before anything is contained."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Network Devices"
+why = "The open connections, the listening sockets and the process that made them are the only proof of what was probed, and they are gone when the device restarts. Take them before any containment step disturbs the device."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Network Devices"
+why = "The device keeps its own record of the connections and probes it made, and whoever is still on it can reach those same records. Copy them now before they roll over."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Network Devices"
+why = "Refused and filtered attempts show up only in centrally held flow and firewall records, which age out first. Hold those copies so the scan can still be measured after the records turn over."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Network Devices"
+why = "Isolation stops the probing while the work goes on. It is attacker-visible, so it is taken only where the scan is known to have served the attacker, shown by a scanning tool found on the device or by probes that came from it towards hosts it has no reason to reach."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Network Devices"
+why = "Blocking at the perimeter and in name resolution only stops a source that sits outside the environment, so it does nothing against a device already inside probing its own neighbours. Where the source is internal, containment has to be applied on the segment the device sits on, and this step is not what holds it there."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Network Devices"
+why = "Before the device is trusted again, check that no scanning tool, no start-up entry that would bring one back and no unfamiliar identity remains on it."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Network Devices"
+why = "Isolation is a measure, not a fix, and it is lifted as soon as the device is clean so that its work and its users are not held without cause."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Network Devices"
+why = "The device goes back to its users once it is verified clean, and the return is recorded so the gap in service is accounted for."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Network Devices"
+why = "Hand over what remains, naming the device that reached out, anything found on it that still has to be cleared, and the parts of the scan that no record can settle. The owners then hold the open items and the temporary measures still in force, each with a named person to lift or keep it."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "A host used for scanning may let the attacker watch traffic near it, so agree a responder channel off that path before anything is contained."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The open connections, the listening sockets and the process that made them are the only proof of what was probed, and they are gone when the device restarts. Take them before any containment step disturbs the device."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device holds its own record of the attempts it made and of the tool it ran. Copy it now, because the attacker that is still on the device can reach the same records."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Refused and filtered attempts show up only in centrally held flow and firewall records, which age out first. Hold those copies so the scan can still be measured after the records turn over."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolation stops the probing while the work goes on. It is attacker-visible, so it is taken only where the scan is known to have served the attacker, shown by a scanning tool found on the device or by probes that came from it towards hosts it has no reason to reach."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Blocking traffic to this address contains contact with it, so nothing in the environment can reach it and nothing there can be reached back through it. It does not stop the probing itself, which ends only when the process doing the scanning is dealt with on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The scanning tool and any list of targets or results written beside it are the evidence of what was learned. Copy them whole before they are removed, so the scope of the scan can still be read afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Deleting the file clears the discovery tool from the device so it cannot be launched again, and the hash check turns up any other copies left behind. A copy that is already running keeps scanning until its process is stopped on its own."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "The file is already gone at this point, so the search looks for any copy left behind at the original path or at a location it could have been moved to. Finding none shows the removal held and that the scanning cannot be started again from a leftover copy."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Before the device is trusted again, check that no scanning tool, no start-up entry that would bring one back and no unfamiliar identity remains on it."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Isolation is a measure, not a fix, and it is lifted as soon as the device is clean so that its work and its users are not held without cause."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back to its users once it is verified clean, and the return is recorded so the gap in service is accounted for."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, naming the device that reached out, the tool that was found and removed, and the parts of the scan that no record can settle."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "A device that reached out to its neighbours was reached by someone who could run that tool on it. The scan itself does not prove control, so this is held as suspected until the process behind it is accounted for."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:suspected"
+why = "Where the reach-out came from a tool that was not part of the device's normal work, the activity is treated as hostile until an authorised scan is shown to cover it."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "Flat networks in which every host can reach every other host on the service ports, so one compromised device can map the whole estate. Segments and boundaries were missing between user areas, server areas and management areas."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Nothing watched for a burst of connection attempts to many ports or many addresses, so a scan ran to completion and its results were read before anyone noticed. Detection depended on people reporting trouble."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Ports were left open on devices that had no need to serve them, and services were left running after they were no longer used, which gave the scan something to find and something to exploit."
+
+[[assess]]
+claim = "The device that reached out is accounted for, and the tool it ran is copied and removed with its absence checked."
+
+[[assess]]
+claim = "Every host that the scan touched is listed, and each one has been checked for the same tool and for any unfamiliar identity or secret that was not there before."
+
+[[assess]]
+claim = "The reach-out is explained as either an authorised scan or hostile activity, and the answer is recorded with the evidence it rests on."
+
+[[assess]]
+claim = "The records that would show a scan, held centrally and on the device, are preserved for longer than their normal life."
+
+[[assess]]
+claim = "Boundaries and closed ports were changed so that a single device cannot reach the service ports of the rest of the estate."
+
+[[assess]]
+claim = "The parts of the scan that no record can settle are named in the hand-over instead of being left as an open question."

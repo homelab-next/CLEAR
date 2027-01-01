@@ -1,0 +1,148 @@
+author = "qwen4-35b"
+residue = "This proxy binary makes no system setting change of its own, so what stays is elsewhere. A scriptlet or DLL obtained from an external location may sit in a location that an account can write to. A COM hijack entry under a class identifier key can make the object start again. A scheduled task or logon entry may start the same invocation. The parent process that started the binary and any child it spawned are part of the residue too."
+blind = "Without detailed process records the invocation is invisible and its target unknown. A DLL that does its work and returns leaves only the load behind. A scriptlet obtained over the network may never touch disk. Code held in memory after the process exits cannot be listed. A renamed copy needs the original file name or hash to be found. Other proxy binaries and COM hijacks are separate hunts."
+locate = ["T1218.011", "T1218.005", "T1218.009", "T1218.012", "T1204.002", "T1546.015", "T1053.005", "T1105"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "A signed Windows binary executing code it was not built for is easy to dismiss as ordinary administration. Confirming the record fixes the device, the account and the time window before anything is changed on it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The invocation, the external location the scriptlet came from and the modules loaded into the process live in memory and in short-lived records. Take them before the device reboots or the process exits and they are gone."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Copy the local process and module load records while the device is up, because they age out first and can show the exact input passed to the binary."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Centrally held logs cover the same window on other devices and at the point where the scriptlet was obtained. They are the only place a blocked or failed attempt on another machine would show."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "A scriptlet or DLL dropped to disk is the payload the signed binary executed. Keep a copy with its name, location and hash before it is removed, because that hash is what the search across the estate uses."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+why = "The same registration path is often reused so a COM object starts again. Keep the entry and the object it points at before it is taken down, so the persistence can be described afterwards."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Code that executed under the account's rights may have collected and sent data before the proxy was noticed. Use the external location the scriptlet came from as the starting point for what left and to where."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The scriptlet is commonly obtained from an external location at the moment of execution. Blocking that location and name stops the next device from obtaining the same payload."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off when the scriptlet loaded and a child process appeared, or when a connection to the external location succeeded. A blocked or failed attempt alone does not justify cutting a machine off."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "The same invocation is often started again on a schedule or at logon. Remove the entry that calls the signed binary, once the entry and its target have been preserved."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove the COM object registration and any DLL it points at that was not there before. The registration is what makes the object start again without the binary being called directly."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Hold the scriptlet or DLL on the device so it cannot execute again while the copy is kept for analysis. Quarantine rather than delete, so the content and hash survive."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "Check that the COM registration, the scheduled entry and the DLL are gone and that the object no longer resolves. A removal that was not checked is not a removal."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check that no further invocation of the signed binary loading an external scriptlet appears on this device, and that the external location it came from stays blocked."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device once the residue is gone and the checks pass. Where the device was cut off, this is the point the cut-off is lifted and normal administration resumes."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Keep watching this device after it goes back into service, because the same signed binary being used again is the sign that the removal was incomplete or the entry point is still open."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A signed Windows binary was seen loading a scriptlet or DLL that did not come with the system, so code executed on this device under the rights of the account that started it."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "The same registration path is commonly reused so the object starts again, so a COM hijack entry or an entry that starts it again may already be in place on this device."
+
+[[harden]]
+mitigation = "M1050"
+weakness = "Application control allowed a signed Windows binary to load and execute a scriptlet or DLL from an external location, so code executed with no matching allowlist entry and no system setting change to inspect."
+
+[[assess]]
+claim = "The external location the scriptlet came from is blocked and no connection to it is seen from any device in the window after the block."
+
+[[assess]]
+claim = "No invocation of the signed binary on any device loads a scriptlet or DLL from outside the estate during the review window."
+
+[[assess]]
+claim = "The COM object registration that was added is gone and the object no longer resolves on the device."
+
+[[assess]]
+claim = "The entry that started the invocation on a schedule or at logon is gone and does not start again after a reboot."
+
+[[assess]]
+claim = "The hash of the scriptlet or DLL kept before removal matches nothing found on any other device in the estate."

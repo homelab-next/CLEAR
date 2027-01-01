@@ -1,0 +1,279 @@
+author = "qwen4-35b"
+residue = "Enforcement is left weakened in one of three places: a setting that accepts test signed or unsigned code and is kept across a restart, an enforcement flag held only in kernel memory, or a start policy turned off from recovery. Beside it sit the binaries that only run because of it, an unsigned or self signed driver, the service or start entry that loads it, and a vulnerable signed driver used to reach kernel memory. A test mode mark on screen, or the removal of that mark, is residue too."
+blind = "An enforcement flag patched in kernel memory leaves no configuration record, so after a restart nothing shows it was ever set. A change made from recovery or from another operating system appears only as a changed state afterwards and may leave no record on the device. The integrity check that runs before the operating system loads is often not reported at all. Putting enforcement back does not prove that no unsigned code ran while it was off."
+locate = ["T1068", "T1543.003", "T1014", "T1685", "T1542.003"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The record is fixed before anything is touched so the finding, the device and the time of the change are held in one place and every later step can be tied back to it."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "The build and version decide which enforcement controls exist and which of them can be turned off, so the rest of the work is read against the right baseline."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Enforcement can be weakened by a value held only in kernel memory and that value is gone at the next restart. Memory, the list of loaded drivers and the settings the device starts from are taken before any restart."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Local records of the change, of the account that made it and of the code loaded afterwards are copied off the device before it is rebuilt or returned to service."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "macOS"
+why = "A device whose signing enforcement was weakened cannot be trusted to carry the tools an administrator normally uses, so a path that does not depend on it is checked first."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Isolation is taken when the change is confirmed to have taken effect and not only been attempted, shown by unsigned or self signed code already having run or by an enforcement state that reads as weakened. It stops the device being a place to load further code."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "The change needs standing on the device, and the account that made it is one the adversary holds or used. Its credential is changed and its sessions ended once the change is confirmed to have taken effect."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The binaries that only run because enforcement was weakened are kept as they are, with their signing state, so later work can show what was unsigned or self signed and what it did."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "macOS"
+why = "The item planted to reach kernel memory, a vulnerable signed driver or a test signed loader, and the definition that starts it, are kept before they are removed."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "A whole disk image is taken before removal or rebuild so the settings that decide what the device starts from, the loaded code and any change made from recovery can be examined afterwards without touching the live device."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "What was planted to lower enforcement is removed once it is preserved, together with the start entry that brings it back, so the device cannot come back in the weakened state when it next starts."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "The planted driver, the loader and the start entry are checked to be gone by name and by the state the device reports, not only by their absence from one listing."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "macOS"
+why = "A rebuild from trusted media clears the weakened state and anything that was changed from recovery, and it stops the modified policy from being applied again on this host. Turning the enforcement setting back on can also restore it, so the rebuild is one way to get back to a working setting rather than the only one."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "macOS"
+why = "While the check of signatures stays relaxed, any unsigned code is accepted again, also after all planted code is gone. The setting goes back to enforcing and is read once more after a restart, because it is applied when the host starts."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The cleaned or rebuilt device is checked to report the enforcement state its build ships with and to show no unsigned or self signed code loaded, before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device goes back to normal use only after enforcement reads as it should and the planted items are gone, and it is watched afterwards for the same change being made again."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record is fixed before anything is touched so the finding, the device and the time of the change are held in one place and every later step can be tied back to it."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "The build and version decide which enforcement controls exist and which of them can be turned off, so the rest of the work is read against the right baseline."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Enforcement can be weakened by a value held only in kernel memory and that value is gone at the next restart. Memory, the list of loaded drivers and the settings the device starts from are taken before any restart."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Local records of the change, of the account that made it and of the code loaded afterwards are copied off the device before it is rebuilt or returned to service."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "A device whose signing enforcement was weakened cannot be trusted to carry the tools an administrator normally uses, so a path that does not depend on it is checked first."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolation is taken when the change is confirmed to have taken effect and not only been attempted, shown by unsigned or self signed code already having run or by an enforcement state that reads as weakened. It stops the device being a place to load further code."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The change needs standing on the device, and the account that made it is one the adversary holds or used. Its credential is changed and its sessions ended once the change is confirmed to have taken effect."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The binaries that only run because enforcement was weakened are kept as they are, with their signing state, so later work can show what was unsigned or self signed and what it did."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "The item planted to reach kernel memory, a vulnerable signed driver or a test signed loader, and the definition that starts it, are kept before they are removed."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "A whole disk image is taken before removal or rebuild so the settings that decide what the device starts from, the loaded code and any change made from recovery can be examined afterwards without touching the live device."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "The planted component and its start entry are removed so it cannot be launched again after restart. This only stops the implant from returning, so the weakened signing enforcement setting must still be restored to its shipped state or the device rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "The planted driver, the loader and the start entry are checked to be gone by name and by the state the device reports, not only by their absence from one listing."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "Where the weakening is confirmed to have taken effect, rebuild from a trusted source after the image and volatile capture, which removes changes made from recovery along with the weakened state."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "While the check of signatures stays relaxed, any unsigned code is accepted again, also after all planted code is gone. The setting goes back to enforcing and is read once more after a restart, because it is applied when the host starts."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The cleaned or rebuilt device is checked to report the enforcement state its build ships with and to show no unsigned or self signed code loaded, before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back to normal use only after enforcement reads as it should and the planted items are gone, and it is watched afterwards for the same change being made again."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "Enforcement is a configuration value, so seeing this technique means the device configuration was moved away from what the build ships with."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "Weakening enforcement is normally done so that code which would not otherwise run keeps running, so a start entry or a planted driver is assumed until it has been looked for."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "The standing needed to change enforcement is standing an adversary holds, so the device is treated as held until the change is explained by a named person."
+
+[[harden]]
+mitigation = "M1024"
+weakness = "The registry keys that decide whether unsigned code is accepted were left unprotected, so the setting could be changed with no approval and no alert."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Accounts used for ordinary work held more standing than the work needed, and this change was made from one of them, so it read as ordinary administration."
+
+[[harden]]
+mitigation = "M1046"
+weakness = "The integrity check that runs before the operating system loads was not in use, so a setting that accepts test signed code could be turned on and kept across a restart, and the weakening then showed only as a changed state."
+
+[[assess]]
+claim = "The device reports the enforcement state its build ships with and no setting that accepts test signed code is turned on."
+
+[[assess]]
+claim = "No unsigned or self signed driver or program was loaded on the device while enforcement was weakened."
+
+[[assess]]
+claim = "Only a short list of accounts holds the standing for this change and each one is named in the record."
+
+[[assess]]
+claim = "Other devices of the same build were checked and none reports a weakened enforcement state or the same unsigned code present."
+
+[[assess]]
+claim = "The vulnerable signed driver used to reach kernel memory is present on no device of the same build."

@@ -1,0 +1,369 @@
+author = "qwen4-35b"
+residue = "An unapproved certificate entry can remain in device certificate lists, application certificate lists, or on disk as a file. A cloned chain may leave metadata that looks like a legitimate entry. Proxy or encrypted session settings that rely on the entry may remain. The entry definition, file bytes, and logs must be preserved before removal."
+blind = "Entries that were present before monitoring began show only by inventory. Applications with their own certificate lists can be changed by writing files with no system event. Deception that uses the entry may happen off the host and leave no local trace. A cloned chain may carry the same metadata as a legitimate entry and cannot be distinguished after removal."
+locate = ["T1557", "T1090", "T1112", "T1553.002", "T1565.002"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm that an unapproved certificate entry was found on the device, establishing the incident before any containment or removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Identify the operating system and version so the correct certificate lists are examined and the right removal procedure is used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture running processes, network connections, and loaded certificate lists before the entry is removed, since removal destroys volatile evidence of active use."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Preserve the planted certificate entry and its definition, including issuer, subject, serial, and any cloned chain data, before removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Preserve the certificate file on disk if it still exists, so the exact bytes can be compared against known-good certificate lists."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve local logs that may record when the entry appeared, by which process, and whether encrypted session deception followed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device from the network while the unwanted entry is being examined, because the device may still be able to reach remote systems."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove the unapproved certificate entry from the device certificate lists so the device no longer treats certificates signed by the adversary as valid."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Confirm the unapproved certificate entry is gone from the certificate lists used by the device after removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Determine whether credentials or sensitive data were exposed while the device had the unapproved entry, which decides whether secrets must be rotated."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Change credentials that may have been exposed while the device had the unapproved certificate entry."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Lift network isolation after the unapproved entry is removed and any exposed secrets are rotated."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service once the unapproved entry is removed and any exposed secrets are rotated."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "The work that is still open goes back to the owners who can finish it, so the remaining hunting, hardening and re-testing does not stall once the response closes. Each temporary measure stays in force until its owner decides to lift it or keep it, which keeps the exposure visible rather than quietly accepted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Confirm that an unapproved certificate entry was found on the device, establishing the incident before any containment or removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Identify the operating system and version so the correct certificate lists are examined and the right removal procedure is used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Capture running processes, network connections, and loaded certificate lists before the entry is removed, since removal destroys volatile evidence of active use."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "macOS"
+why = "Preserve the planted certificate entry and its definition, including issuer, subject, serial, and any cloned chain data, before removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Preserve the certificate file on disk if it still exists, so the exact bytes can be compared against known-good certificate lists."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Preserve local logs that may record when the entry appeared, by which process, and whether encrypted session deception followed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cut the device from the network while the unwanted entry is being examined, because the device may still be able to reach remote systems."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Remove the unapproved certificate entry from the device certificate lists so the device no longer treats certificates signed by the adversary as valid."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Confirm the unapproved certificate entry is gone from the certificate lists used by the device after removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "Determine whether credentials or sensitive data were exposed while the device had the unapproved entry, which decides whether secrets must be rotated."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "macOS"
+why = "Change credentials that may have been exposed while the device had the unapproved certificate entry."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "macOS"
+why = "Lift the isolation only once the record shows the unapproved root certificate entry is gone and any exposed secrets have been changed. Until that is confirmed, the isolation stays in place."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device returns to use only once the record shows the unapproved entry removed and any exposed secrets changed, which shows the certificate store holds nothing the attacker placed there. Until that record exists the device stays out of service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "The response is not finished at containment, so the hunting, hardening and re-testing that is still open passes to the owners of each item with the temporary measures still active and a named decision on who lifts or keeps each. This keeps the trust store and certificate checks under watch until those owners close them, and stops the work being dropped when the responders stand down."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm that an unapproved certificate entry was found on the device, establishing the incident before any containment or removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Identify the operating system and version so the correct certificate lists are examined and the right removal procedure is used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture running processes, network connections, and loaded certificate lists before the entry is removed, since removal destroys volatile evidence of active use."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Preserve the planted certificate entry and its definition, including issuer, subject, serial, and any cloned chain data, before removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Preserve the certificate file on disk if it still exists, so the exact bytes can be compared against known-good certificate lists."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve local logs that may record when the entry appeared, by which process, and whether encrypted session deception followed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device from the network while the unwanted entry is being examined, because the device may still be able to reach remote systems."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove the unapproved certificate entry from the device certificate lists so the device no longer treats certificates signed by the adversary as valid."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Confirm the unapproved certificate entry is gone from the certificate lists used by the device after removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Determine whether credentials or sensitive data were exposed while the device had the unapproved entry, which decides whether secrets must be rotated."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Change credentials that may have been exposed while the device had the unapproved certificate entry."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "The hold on this device is released once the untrusted certificate is gone and every credential it could reach has been replaced, so the machine returns to service without leaving a trusted path for the intruder. Lifting it earlier would hand that intruder a working route back into the network."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service only after the unapproved certificate is removed and any secrets it exposed have been rotated, so the device you put back into use is one you have confirmed clean. Returning it on sight of the attack would put a device with an untrusted store back into production traffic."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Give the remaining hunting, hardening and re-testing to those who own it, with the temporary measures still in force and who will lift or keep each."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "An unapproved certificate entry that was not there before was placed on the device, changing its certificate settings and weakening encrypted session checks."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "The certificate entry was not approved by the organization, so it is treated as malicious and must be removed."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "Non-administrator users could place an unapproved certificate entry into their own certificate lists without approval, giving an adversary a way to make fraudulent certificates appear valid on that user's sessions."
+
+[[harden]]
+mitigation = "M1054"
+weakness = "Without pinning, an adversary who places an unapproved certificate entry can present a fraudulent certificate for a legitimate site and capture encrypted communications without the application rejecting it."
+
+[[assess]]
+claim = "An unapproved certificate entry is gone from the certificate lists used by the device."
+
+[[assess]]
+claim = "No application certificate list on the device still contains the unapproved entry."
+
+[[assess]]
+claim = "After removal, the device does not show unexpected certificate warnings or proxy behavior for encrypted web sessions."

@@ -53,13 +53,6 @@ why = "Check a clean path to administer from before any containment, because the
 basis = "writer"
 
 [[uses]]
-action = "open-responder-channel"
-target = "incident"
-platform = "Linux"
-why = "Open an out-of-band channel for responders so that coordination survives the loss of the services the attacker targeted."
-basis = "writer"
-
-[[uses]]
 action = "test-responder-access"
 target = "incident"
 platform = "Linux"
@@ -86,6 +79,13 @@ action = "remove-implant"
 target = "persistence:implant"
 platform = "Linux"
 why = "Anything left on the device to stop services is taken out so the stop cannot be resumed from the same place. If no tool or driver was left behind, there is nothing to remove and the step is recorded as not applying."
+basis = "writer"
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Linux"
+why = "A service that was set to disabled does not come back with the next start, even when nothing of the attacker is left. Its start setting goes back to what was decided, and the service is seen running before the host counts as restored."
 basis = "writer"
 
 [[uses]]
@@ -166,13 +166,6 @@ why = "Check a clean path to administer from before any containment, because the
 basis = "writer"
 
 [[uses]]
-action = "open-responder-channel"
-target = "incident"
-platform = "Windows"
-why = "Open an out-of-band channel for responders so that coordination survives the loss of the services the attacker targeted."
-basis = "writer"
-
-[[uses]]
 action = "test-responder-access"
 target = "incident"
 platform = "Windows"
@@ -199,6 +192,13 @@ action = "remove-implant"
 target = "persistence:implant"
 platform = "Windows"
 why = "Any tool or driver left on the device to stop services is taken out here so the stop cannot be run again. Where nothing was planted, there is nothing to remove and that is recorded."
+basis = "writer"
+
+[[uses]]
+action = "restore-setting"
+target = "device"
+platform = "Windows"
+why = "A service that was set to disabled does not come back with the next start, even when nothing of the attacker is left. Its start setting goes back to what was decided, and the service is seen running before the host counts as restored."
 basis = "writer"
 
 [[uses]]

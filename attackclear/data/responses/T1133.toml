@@ -1,0 +1,432 @@
+author = "qwen4-35b"
+residue = "A remote service left switched on and reachable from outside, with its own account, key or second factor. A listener on an internal port, a service or autostart entry that starts it, a hidden service definition and its published name, a relay or tunnel process that dials outward, a new member of a privileged group, a session or token still valid, and a gap where appliance records were rotated away. Removal leaves the exposed configuration itself behind until it is changed."
+blind = "A sign-in by an account already known to the service can look ordinary, so no log shows it as hostile. Appliance records are short and carry an internal pool value that must be tied to the incident timeline. Outbound tunnels and relay services need no inbound port. An unauthenticated exposed service may log nothing at all. Hidden onion services show only the outbound client. Once sessions are revoked and the credential changed, the attacker's own access cannot be listed afterwards."
+locate = ["T1078", "T1110.003", "T1621", "T1021.001", "T1021.004", "T1090.003", "T1219"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Containers"
+why = "Fix the record on the device, the account and the remote service that was reached, so later steps have one subject. A single sign-in through an Internet-facing service is easy to log twice and lose."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Containers"
+why = "The path the attacker used may be the path you would use to answer. Agree an out-of-band channel before any remote service is cut, so coordination survives the containment."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Containers"
+why = "Name the remote access software on the device or in the cluster and its version. The version decides whether the exposure is a known flaw or simply a service that was never meant to answer from outside."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Containers"
+why = "Gateway, concentrator and cluster control-plane records are held centrally and are kept for a short time. Take them now, including the internal pool values that must be tied to the incident timeline."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Containers"
+why = "Before an account is disabled or a service is cut off, confirm that responders, service accounts and legitimate remote users keep their way in. A guessed password alone must not lock everybody out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Containers"
+why = "Keep the thing that makes the way back: the account seen in the sign-in, an unfamiliar key or certificate, a hidden service definition and its published name, and the listener configuration. Keep the definition as well as the item."
+basis = "writer"
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "Containers"
+why = "The exposed service in the cluster keeps its own access records, and an unauthenticated call may leave nothing else. Take them before the resource is changed or cut off."
+basis = "writer"
+
+[[uses]]
+action = "restrict-resource"
+target = "resource"
+platform = "Containers"
+why = "Cut off access to the exposed service, such as a container or cluster interface or a dashboard that answers from outside. Do it where an unauthorised session or an unexpected change to the resource is shown."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Containers"
+why = "Act only after a sign that a session really opened and left something behind, such as an unfamiliar service, listener or agent on the container. Until that appears, record and preserve what was found, and remove or rebuild only what the planting actually left."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Containers"
+why = "Check that the account, key, second factor, listener and hidden service definition are really gone, and that no second copy was left for later use."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Containers"
+why = "Hand over what remains: the exposed service still open to the Internet, the records that were never written, and the accounts whose credentials are known to have been used."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the record on the device, the account and the remote service that was reached, so later steps have one subject. A single sign-in through an Internet-facing service is easy to log twice and lose."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The path the attacker used may be the path you would use to answer. Agree an out-of-band channel before any remote service is cut, so coordination survives the containment."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Name the remote access software on the device or in the cluster and its version. The version decides whether the exposure is a known flaw or simply a service that was never meant to answer from outside."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Gateway, concentrator and cluster control-plane records are held centrally and are kept for a short time. Take them now, including the internal pool values that must be tied to the incident timeline."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Live sessions, listening ports, tunnel processes and loaded relay configuration are gone at the next restart. Take them before the device is cut off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep this device's own sign-in and service records before anything is removed, so the order of events can still be read after the remote service is stopped."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Before an account is disabled or a service is cut off, confirm that responders, service accounts and legitimate remote users keep their way in. A guessed password alone must not lock everybody out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Linux"
+why = "Keep the thing that makes the way back: the account seen in the sign-in, an unfamiliar key or certificate, a hidden service definition and its published name, and the listener configuration. Keep the definition as well as the item."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off while the session may still be open. Do it where a successful sign-in is shown by a logon from outside the estate, a service installed for remote use, or a listener that answers from outside."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Disable the account the remote service used, so the same credential cannot open the path again. Do it only where the sign-in is shown to have succeeded, not merely attempted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the credential of that account and end the sessions and tokens it holds, because a stolen password still opens a remote service until it is changed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what was planted to keep the way back: a relay or tunnel tool, a hidden service setup, a remote access agent installed under the name of a trusted product."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Linux"
+why = "Check that the account, key, second factor, listener and hidden service definition are really gone, and that no second copy was left for later use."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains: the exposed service still open to the Internet, the records that were never written, and the accounts whose credentials are known to have been used."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Fix the record on the device, the account and the remote service that was reached, so later steps have one subject. A single sign-in through an Internet-facing service is easy to log twice and lose."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "The path the attacker used may be the path you would use to answer. Agree an out-of-band channel before any remote service is cut, so coordination survives the containment."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Name the remote access software on the device or in the cluster and its version. The version decides whether the exposure is a known flaw or simply a service that was never meant to answer from outside."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Gateway, concentrator and cluster control-plane records are held centrally and are kept for a short time. Take them now, including the internal pool values that must be tied to the incident timeline."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Live sessions, listening ports, tunnel processes and loaded relay configuration are gone at the next restart. Take them before the device is cut off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Keep this device's own sign-in and service records before anything is removed, so the order of events can still be read after the remote service is stopped."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "macOS"
+why = "Before an account is disabled or a service is cut off, confirm that responders, service accounts and legitimate remote users keep their way in. A guessed password alone must not lock everybody out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "macOS"
+why = "Keep the thing that makes the way back: the account seen in the sign-in, an unfamiliar key or certificate, a hidden service definition and its published name, and the listener configuration. Keep the definition as well as the item."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cut the device off while the session may still be open. Do it where a successful sign-in is shown by a logon from outside the estate, a service installed for remote use, or a listener that answers from outside."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "macOS"
+why = "Disable the account the remote service used, so the same credential cannot open the path again. Do it only where the sign-in is shown to have succeeded, not merely attempted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "Change the credential of that account and end the sessions and tokens it holds, because a stolen password still opens a remote service until it is changed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Remove what was planted to keep the way back: a relay or tunnel tool, a hidden service setup, a remote access agent installed under the name of a trusted product."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "macOS"
+why = "Check that the account, key, second factor, listener and hidden service definition are really gone, and that no second copy was left for later use."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "Hand over what remains: the exposed service still open to the Internet, the records that were never written, and the accounts whose credentials are known to have been used."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the record on the device, the account and the remote service that was reached, so later steps have one subject. A single sign-in through an Internet-facing service is easy to log twice and lose."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The path the attacker used may be the path you would use to answer. Agree an out-of-band channel before any remote service is cut, so coordination survives the containment."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Name the remote access software on the device or in the cluster and its version. The version shows which release is running, so you can match it against known flaws, while whether the service should answer from outside stays a question of its configuration."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Gateway, concentrator and cluster control-plane records are held centrally and are kept for a short time. Take them now, including the internal pool values that must be tied to the incident timeline."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Live sessions, listening ports, tunnel processes and loaded relay configuration are gone at the next restart. Take them before the device is cut off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep this device's own sign-in and service records before anything is removed, so the order of events can still be read after the remote service is stopped."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Before an account is disabled or a service is cut off, confirm that responders, service accounts and legitimate remote users keep their way in. A guessed password alone must not lock everybody out."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+why = "Keep the thing that makes the way back: the account seen in the sign-in, an unfamiliar key or certificate, a hidden service definition and its published name, and the listener configuration. Keep the definition as well as the item."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off while the session may still be open. Do it where a successful sign-in is shown by a logon from outside the estate, a service installed for remote use, or a listener that answers from outside."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Disable the account the remote service used, so the same credential cannot open the path again. Do it only where the sign-in is shown to have succeeded, not merely attempted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the credential of that account and end the sessions and tokens it holds, because a stolen password still opens a remote service until it is changed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what was planted to keep the way back: a relay or tunnel tool, a hidden service setup, a remote access agent installed under the name of a trusted product."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "Check that the account, key, second factor, listener and hidden service definition are really gone, and that no second copy was left for later use."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains: the exposed service still open to the Internet, the records that were never written, and the accounts whose credentials are known to have been used."
+basis = "writer"
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A sign-in through an Internet-facing service means the credential it used was presented from outside, so treat that credential as known to the attacker even if the sign-in looked normal."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "The technique is used as a redundant way back, so assume a second remote path exists on the device or in the cluster until it is searched for and ruled out."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "Internal systems answered directly from the Internet, with no proxy, gateway or firewall in front of them, so a remote service was reachable without going through anything that could refuse it."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "Remote service accounts protected by a password alone, so a stolen credential opened the service with no second step to stop it."
+
+[[harden]]
+mitigation = "M1035"
+weakness = "Remote access granted by many separate services instead of one centrally managed concentrator, so no single place held the list of who could reach the estate."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Remote services left running that nobody used, including a container or cluster interface and a management dashboard published to outside addresses."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "No control over traffic to and from public relay nodes, so a hidden service on a compromised system could be reached from outside without any inbound rule being opened."
+
+[[assess]]
+claim = "Every remote service that answered from outside the estate during the incident is named, with the account and source that reached it."
+
+[[assess]]
+claim = "The credential used through the remote service was changed and its sessions ended, and the old credential is refused on a test sign-in."
+
+[[assess]]
+claim = "No account, key, second factor, listener or hidden service definition left for the remote path was found on a second check after removal."
+
+[[assess]]
+claim = "The exposed service is no longer reachable from outside, and the change that published it has been recorded and reversed."
+
+[[assess]]
+claim = "The gap in the appliance records has been written into the record, and the sessions behind internal pool values were tied to the incident timeline."

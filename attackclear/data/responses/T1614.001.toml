@@ -1,0 +1,400 @@
+author = "qwen4-35b"
+residue = "A language check leaves no mark of its own. There is no key, account, task or service to remove. What stays is the program that asked the question, any copy of it where it started itself from, and the access it opened afterwards. The values it read are not written down anywhere a responder can list. Remove the program and everything it started, then check the host for what it left."
+blind = "Reads of the language settings are usually not logged, and reading an environment variable leaves nothing at all. A program that exits on a match leaves no process and no file behind. A responder cannot show afterwards that a query never happened, and cannot show the intent behind a query that looks like ordinary software. Only the running program and what it did next can be seen."
+locate = ["T1614", "T1012", "T1082", "T1106", "T1497", "T1059.003"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The check is a discovery step, so it is recorded against the host and the program that made it before anything is changed. The record carries the time, the program and the setting that was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band channel is opened before the host is touched, so responders keep a way to work on it if the operator narrows or cuts access after the check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The check is a read that is often not logged and the program may exit at once. Memory, running programs, connections and the environment of the session are taken before they are lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The local records are held before the host is changed, so the order of the check and of whatever came after it can still be read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "What the host runs and its version decides which language settings exist to be read and which build of a program could have asked. It also says whether the host is a machine that should never have made the check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Establish from the network side whether the host is connected and what it talks to. This helps judge whether an operator can still reach it, but does not show who made the check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "For each account a later step acts on, a second way in is named and tried so responders still have a path to the host once that account is locked out. It shows the lockout does not cut off the people who must keep working there."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The program that asked the question is preserved with its definition before anything is removed, so it can be read for what it decided and for other hosts it may have reached."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Where the program that made the check is unwanted and has gone on to act, it is quarantined so it cannot ask again or act on the answer. The sign is that a program ran that nobody started and further actions followed on the host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The host is cut off where the check was made by a program that then went on to act, and the sign of that is unwanted programs or connections on the host after the check. Isolation is a measure the operator can see, so it is not taken on a bare discovery finding."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Blocking the address or name the operator used ends connections to it, and the records show further tries. The operator may come back another way."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "The check itself leaves nothing to remove, so what is removed is the program that asked it and the entry that starts it again. Removal does not wait for a harm answer, because leaving it in place only helps the operator."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "The host is checked for the entry that started the program and for a copy of the program in the places it starts itself from. A clean result is what allows the host to go back into use."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The host is checked as a whole before it goes back into use, so a second program that waited for the answer to the language check is found now."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The host goes back into use once the check for the planted item is clean and the operator's way in is closed. Lifting a measure must not wait for a harm answer, or the host would stay out after the harm is over."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The host is watched after it goes back, because the check being made again would show that the operator still has a way in and that the removal was incomplete."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The check is a discovery step, so it is recorded against the host and the program that made it before anything is changed. The record carries the time, the program and the setting that was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "An out-of-band channel is opened before the host is touched, so responders keep a way to work on it if the operator narrows or cuts access after the check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The check is a read that is often not logged and the program may exit at once. Memory, running programs, connections and the environment of the session are taken before they are lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The local records are held before the host is changed, so the order of the check and of whatever came after it can still be read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "What the host runs and its version decides which language settings exist to be read and which build of a program could have asked. It also says whether the host is a machine that should never have made the check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "macOS"
+why = "Establish from the network side whether the host is connected and what it talks to. This helps judge whether an operator can still reach it, but does not show who made the check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "macOS"
+why = "Checked that the accounts and access responders use are not the ones the operator holds, so containment does not lock the responders out of the host."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The program that asked the question is preserved with its definition before anything is removed, so it can be read for what it decided and for other hosts it may have reached."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "Where the program that made the check is unwanted and has gone on to act, it is quarantined so it cannot ask again or act on the answer. The sign is that a program ran that nobody started and further actions followed on the host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "The host is cut off where the check was made by a program that then went on to act, and the sign of that is unwanted programs or connections on the host after the check. Isolation is a measure the operator can see, so it is not taken on a bare discovery finding."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "Blocking the address or name the operator used ends connections to it, and the records show further tries. The operator may come back another way."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "The check itself leaves nothing to remove, so what is removed is the program that asked it and the entry that starts it again. Removal does not wait for a harm answer, because leaving it in place only helps the operator."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "The host is checked for the entry that started the program and for a copy of the program in the places it starts itself from. A clean result is what allows the host to go back into use."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The host is checked as a whole before it goes back into use, so a second program that waited for the answer to the language check is found now."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The host goes back into use once the check for the planted item is clean and the operator's way in is closed. Lifting a measure must not wait for a harm answer, or the host would stay out after the harm is over."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "The host is watched after it goes back, because the check being made again would show that the operator still has a way in and that the removal was incomplete."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The check is a discovery step, so it is recorded against the host and the program that made it before anything is changed. The record carries the time, the program and the setting that was read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "An out-of-band channel is opened before the host is touched, so responders keep a way to work on it if the operator narrows or cuts access after the check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The check is a read that is often not logged and the program may exit at once. Memory, running programs, connections and the environment of the session are taken before they are lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The local records are held before the host is changed, so the order of the check and of whatever came after it can still be read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "What the host runs and its version decides which language settings exist to be read and which build of a program could have asked. It also says whether the host is a machine that should never have made the check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Establish from the network side whether the host is connected and what it talks to. This helps judge whether an operator can still reach it, but does not show who made the check."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Containment may take away an account or a path responders rely on, so a second way in is named and tried first. It shows that responders still reach the host afterwards."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The program that asked the question is preserved with its definition before anything is removed, so it can be read for what it decided and for other hosts it may have reached."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Where the program that made the check is unwanted and has gone on to act, it is quarantined so it cannot ask again or act on the answer. The sign is that a program ran that nobody started and further actions followed on the host."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The host is cut off where the check was made by a program that then went on to act, and the sign of that is unwanted programs or connections on the host after the check. Isolation is a measure the operator can see, so it is not taken on a bare discovery finding."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Blocking the address or name the operator used ends connections to it, and the records show further tries. The operator may come back another way."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Act only once the host shows a real trace of the attempt, such as a program file or a start entry that runs it again, because the language query itself leaves nothing behind to take out. Until that trace appears, record and preserve what was seen and change nothing, so the response matches what is actually on the machine and stops no working part of it."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "The host is checked for the entry that started the program and for a copy of the program in the places it starts itself from. A clean result is what allows the host to go back into use."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The host is checked as a whole before it goes back into use, so a second program that waited for the answer to the language check is found now."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The host goes back into use once the check for the planted item is clean and the operator's way in is closed. Lifting a measure must not wait for a harm answer, or the host would stay out after the harm is over."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The host is watched after it goes back, because the check being made again would show that the operator still has a way in and that the removal was incomplete."
+basis = "writer"
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "A language check has no reason on a host that was never asked for one. Where the program that made it is not one the owner recognises, the host is treated as running an unwanted program."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "Where the check was made by a program nobody started and other actions followed on the host, the host is taken as compromised and the account that ran it as exposed."
+
+[[assess]]
+claim = "The program that made the language check is named, its file is preserved, and the entry that started it is gone."
+
+[[assess]]
+claim = "No other host in the estate shows the same language check in the same window, or the check is explained as ordinary software."
+
+[[assess]]
+claim = "The address or name the operator came from is blocked, and the block was still in place at review."
+
+[[assess]]
+claim = "The host was returned to service only after the check for the planted item came back clean."
+
+[[assess]]
+claim = "The hand-over record says what could not be shown to be gone, and names the gap in the records."

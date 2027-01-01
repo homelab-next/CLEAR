@@ -1,0 +1,155 @@
+author = "qwen4-35b"
+residue = "The trusted Windows loader is a normal program, so the residue is what it was pointed at. A module the attacker wrote, a control panel item, a script, or a signed system module used as a cover. Also left are whatever that code started, the entry that called it, such as a task, a service or a run key, and any copy of the module dropped in a user or temporary folder. The command line is the only reliable trace and is often not collected."
+blind = "Module loads are often not collected, so a run that left no command line cannot be listed afterwards. Code put into an already running loader starts no new process and leaves no file of its own. A signed system module used as a cover looks clean and can be reached again at any time. Anything the loaded code held in memory or sent out cannot be shown absent from the device alone."
+locate = ["T1218.010", "T1218.002", "T1218.005", "T1129", "T1003.001", "T1055.001", "T1574.001", "T1105", "T1204.002"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "Fix the record to what was seen. A trusted Windows loader was started with a module the owner did not choose, and the sign of that is the command line naming a module outside the signed system set."
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "Agree a way of talking that does not use accounts, mail or machines that may be part of the incident, and name who is in it, so the answers that guide the work stay on a channel the attacker cannot reach and everyone handling it is known."
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "Confirm a way to reach the device that the attacker does not control before any change is made, since the same loader can be started again the moment a session is opened on it."
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+basis = "writer"
+why = "Learn where the device is and what it is connected to, so containment does not cut a device that carries work for others."
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+basis = "writer"
+why = "Record what the device runs and its version, because which modules are signed system modules on this build decides whether the module named on the command line is normal or planted."
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+basis = "writer"
+why = "Take memory, the process list with command lines and the loaded modules before anything is stopped, because a run that injected into a live process leaves no file and no new process to find later."
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+basis = "writer"
+why = "Hold the device logs as they are now, because the start of the loader and the module load around it are the only trace and they age out first."
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "Hold the copies kept away from the device, because the attacker who chose a trusted loader may also clear local records and the central copy is what survives."
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+basis = "writer"
+why = "Hold the module, control panel item or script that was named on the command line, with its name, size and hash, before it is quarantined or removed."
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+basis = "writer"
+why = "Cut the device off so the code the loader started cannot reach anything else. Do this when the run is known to have succeeded, shown by code running that the owner did not start or by contact with an address outside the estate."
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+basis = "writer"
+why = "Take the module out of reach on the device so the same loader cannot be pointed at it again. Do this once the run is known to have succeeded, shown by code running that the owner did not start."
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+basis = "writer"
+why = "Take away the entry that started the loader, such as a task, a service or a run key naming it, because the loader itself is normal and only the thing that calls it keeps the access alive."
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+basis = "writer"
+why = "Delete the module and any copy the loaded code dropped, once the copy is held as evidence, so the loader has nothing of the attacker left to run."
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+basis = "writer"
+why = "Check the device shows no further run of the loader, no module of the attacker and no entry calling it, before it is trusted again."
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+basis = "writer"
+why = "Give the device back to its owners once the checks are clean, so the isolation does not become the lasting cost of an attempt that did nothing."
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "Pass on what is still open, naming the module that was run, the entry that called it and the parts of the record that are missing."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "A trusted Windows loader was started with a module the owner did not choose, so the device is treated as running hostile code until the run is explained."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "A loader is only started by something, and if that something was placed by the attacker it survives a reboot, so an entry that calls the loader is assumed until it is looked for and not found."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Code run under a trusted name often runs as the signed-in owner, so anything that account could reach is assumed exposed until the account is checked."
+
+[[harden]]
+mitigation = "M1050"
+weakness = "Nothing on the device stopped a signed Windows loader from being pointed at a module the owner did not choose, so code ran under a trusted name and the allowlists that pass normal operations passed it too."
+
+[[assess]]
+claim = "Every start of this loader on the device was matched to a module that is signed by the operating system vendor and sits in a system folder, and each start that did not match is explained."
+
+[[assess]]
+claim = "The module named on the command line is held as evidence and no copy of it is left anywhere on the device."
+
+[[assess]]
+claim = "The entry that started the loader is gone and the device was watched long enough to show it did not come back."
+
+[[assess]]
+claim = "Module load events for this loader are now collected on this device, so a later run can be seen at all."
+
+[[assess]]
+claim = "The rule that blocks this loader from running modules outside the signed system set is in place on the device and its blocks are being reported."

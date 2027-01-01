@@ -1,0 +1,244 @@
+author = "qwen4-35b"
+residue = "A signed binary that passed trust checks, the signing certificate or private key used, any copy of the signed file placed for execution, and records of the signer at load time. The certificate may still be trusted until revoked."
+blind = "A certificate from a vendor already common in the estate can look normal. Signature details are only present if collected at execution or load time. Revocation often comes long after use. Signed scripts and installers may not have the signer recorded. The private key may be outside the device and cannot be listed from the endpoint."
+locate = ["T1204.002", "T1574.001", "T1036.001", "T1553.006", "T1068"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Confirm the incident record before any change so the signed file and certificate are tied to one case."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "macOS"
+why = "Check a clean path to administer from before touching the device or identity, because the signing key or account may be exposed."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Open an out-of-band channel for responders so work is not done through a path the attacker can see."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Establish what the device runs, with its version, because trust checks and signature handling differ by platform."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "macOS"
+why = "Check what the device is and whether it is connected, to know whether the signed binary could reach other systems."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Capture volatile evidence before the signed file is removed or the device is rebuilt, because signer details may only be present at execution or load time."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Preserve the logs of this device, because signature details are only present if collected at execution or load time."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Preserve the logs held centrally, because the certificate may have been used on other devices and revocation often comes long after use."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Preserve the file, because the signed binary and its certificate are evidence of what was trusted."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "Quarantine the file, because the signed binary can pass trust checks and should not run again while the certificate is checked."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Only isolate when the signed binary ran or made a change, not when it was only blocked."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "macOS"
+why = "Only revoke when the certificate is confirmed stolen or the signed binary ran, because the signing key or certificate material must be treated as untrusted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "macOS"
+why = "Remove the file, because the signed binary should not remain on the device after evidence is preserved."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "macOS"
+why = "Verify the file is gone, because the signed binary must not remain after removal."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "macOS"
+why = "Checking again shows whether the signed file is still present, whether anything it started is still running, and whether copies remain elsewhere. A second look after a restart or a sign-in shows whether the item stays gone or is brought back by something that starts with the user."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "Hand over what remains, including the preserved signed file, certificate details, and the gap in the records."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record before any change so the signed file and certificate are tied to one case."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Check a clean path to administer from before touching the device or identity, because the signing key or account may be exposed."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel for responders so work is not done through a path the attacker can see."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs, with its version, because trust checks and signature handling differ by platform."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Check what the device is and whether it is connected, to know whether the signed binary could reach other systems."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before the signed file is removed or the device is rebuilt, because signer details may only be present at execution or load time."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the device logs so the activity around the signed file is kept before they roll over or are cleared. This holds the record of what happened around the executable, while signature and signer details come from the memory capture."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally, because the certificate may have been used on other devices and revocation often comes long after use."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Preserve the file, because the signed binary and its certificate are evidence of what was trusted."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Quarantine the file, because the signed binary can pass trust checks and should not run again while the certificate is checked."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Only isolate when the signed binary ran or made a change, not when it was only blocked."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Windows"
+why = "Only revoke when the certificate is confirmed stolen or the signed binary ran, because the signing key or certificate material must be treated as untrusted."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Remove the file, because the signed binary should not remain on the device after evidence is preserved."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Verify the file is gone, because the signed binary must not remain after removal."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "The hunt looks for the signed file, anything it started, and copies of it elsewhere, so you can see whether the planted item is gone and whether it survived in another location. Whether the signing key or certificate material is still usable is settled by revocation, not by this search."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, including the preserved signed file, certificate details, and the gap in the records."
+basis = "writer"
+
+[[assess]]
+claim = "The signed binary that was found is no longer present on the device."
+
+[[assess]]
+claim = "The signing certificate or private key used has been revoked or treated as untrusted."
+
+[[assess]]
+claim = "No other device shows execution of the same signed binary."
+
+[[assess]]
+claim = "The account or service that held the signing material is not compromised."

@@ -1,0 +1,363 @@
+author = "qwen4-35b"
+residue = "A windowless program still has to be started, so the entry that starts it stays. On Windows a stored window position value that pushes a console off screen stays in the user configuration, and a hidden desktop keeps its own desktop and its own shell process. On macOS the property list tag that keeps an icon out of the Dock stays on the application. Any tool put on the device to give a session a surface the user cannot see stays, with its files and its start entry. The windowless interpreter itself stays in memory until it ends."
+blind = "A window hidden by an application call leaves no command line, so nothing in the records shows it was ever there. A window drawn on another desktop is out of the responder's sight and its contents cannot be listed afterwards. Services have no window by design, so their silence proves nothing. A terminal multiplexer hides a shell with no trace beyond the process itself. Once a hidden window is closed, no record shows what it displayed."
+locate = ["T1059.001", "T1219", "T1185", "T1053.005"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is that a window was kept from the user. Record what was seen, when, on which device and for which account, before anything is changed, so the record shows the difference between a window that was hidden and a window that was never opened."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "The desktop the user is shown cannot be trusted while a window can be hidden on it. Establish a path to administer the device that does not depend on that desktop, so the responder is not working on the surface the adversary controls."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Work with the person on the device over a channel that does not use its visible desktop, because anything shown on that desktop can be withheld or moved out of sight."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "A hidden desktop, the shell process attached to it and any window parked off screen exist only while the session lives. Take what is in memory first, including the list of virtual desktops and which process belongs to each, before the session ends."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The records of what started on this device are the only account of a window that was never shown. Hold them before the device is changed in any way."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Hold the centrally kept records too, because the device may later be rebuilt and its own copies lost with it."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "The sign that this is harm and not an administrator working quietly is a session on the device that nobody at the device is driving, or a program running with no window that the user did not start. Then cut the device off, because the hidden surface is still reachable from elsewhere."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "Take out of use the program that was started with no window and any tool that was put on the device to give a session a surface the user cannot see. Quarantine rather than delete, so the copies survive for later reading."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Capture the stored off-screen window position value and the tool that hides the window before anything alters them, so the planted item is recorded exactly as it stands. Hashes, owner and times fix that record, which stops a later change or deletion from erasing the evidence that the window was hidden."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Undo what was changed here so the surface is visible again, which means putting the stored window position back to its default and removing the tool that gave a session a hidden surface. Where removal cannot be shown to be complete, that goes on the record and the system is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "A program that must run with no window is started when a user signs in. Remove the entry that starts it, or the windowless program comes back at the next sign in."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Linux"
+why = "Check that the hidden surface is gone, meaning no second desktop, no stored window position that puts a window off screen, no start entry for the windowless program and no tool that was installed for it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Open a console from the clean path and confirm that it appears on the user's screen where it always appears, and confirm that no program is running with a window the user cannot see."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Once the hidden surface is gone and the device is verified, lift the isolation and give the device back, so the user is not left working without it for a measure that has already done its work."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Pass on what remains, namely the captured memory, the preserved copies, the records held centrally and the note of which setting was changed and put back, so the next person does not have to guess what was found."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The finding is that a window was kept from the user. Record what was seen, when, on which device and for which account, before anything is changed, so the record shows the difference between a window that was hidden and a window that was never opened."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "macOS"
+why = "The desktop the user is shown cannot be trusted while a window can be hidden on it. Establish a path to administer the device that does not depend on that desktop, so the responder is not working on the surface the adversary controls."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "Work with the person on the device over a channel that does not use its visible desktop, because anything shown on that desktop can be withheld or moved out of sight."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "A hidden window, the process that owns it and any off-screen position exist only while the session lives, so memory, running processes and signed-in sessions are taken first. The capture shows which process owns which window or desktop space and keeps that evidence from vanishing with the session."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The records of what started on this device are the only account of a window that was never shown. Hold them before the device is changed in any way."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Hold the centrally kept records too, because the device may later be rebuilt and its own copies lost with it."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+when = ["answer:active_harm=yes"]
+why = "The sign that this is harm and not an administrator working quietly is a session on the device that nobody at the device is driving, or a program running with no window that the user did not start. Then cut the device off, because the hidden surface is still reachable from elsewhere."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+when = ["answer:active_harm=yes"]
+why = "Take out of use the program that was started with no window and any tool that was put on the device to give a session a surface the user cannot see. Quarantine rather than delete, so the copies survive for later reading."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "macOS"
+why = "Keep a copy of what was planted and of the definition that matches it, namely the stored window position value, the property list tag that keeps an icon out of the Dock, and the second desktop with the shell process attached to it."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Undo what was changed so the surface is visible again. Put the stored window position back to its default, take the Dock hiding tag off an application that was never approved, and remove the tool that gave a session a hidden surface."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "macOS"
+why = "A program that must run with no window is started when a user signs in. Remove the entry that starts it, or the windowless program comes back at the next sign in."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "macOS"
+why = "Check that the hidden surface is gone, meaning no second desktop, no stored window position that puts a window off screen, no start entry for the windowless program and no tool that was installed for it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "Open a console from the clean path and confirm that it appears on the user's screen where it always appears, and confirm that no program is running with a window the user cannot see."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "Once the hidden surface is gone and the device is verified, lift the isolation and give the device back, so the user is not left working without it for a measure that has already done its work."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "Pass on what remains, namely the captured memory, the preserved copies, the records held centrally and the note of which setting was changed and put back, so the next person does not have to guess what was found."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The finding is that a window was kept from the user. Record what was seen, when, on which device and for which account, before anything is changed, so the record shows the difference between a window that was hidden and a window that was never opened."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "The desktop the user is shown cannot be trusted while a window can be hidden on it. Establish a path to administer the device that does not depend on that desktop, so the responder is not working on the surface the adversary controls."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Work with the person on the device over a channel that does not use its visible desktop, because anything shown on that desktop can be withheld or moved out of sight."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "A hidden desktop, the shell process attached to it and any window position stored off screen exist only while the session lives. Take what is in memory first, including the list of desktops and window stations and which process belongs to each, before the session ends."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The records of what started on this device are the only account of a window that was never shown. Hold them before the device is changed in any way."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Hold the centrally kept records too, because the device may later be rebuilt and its own copies lost with it."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "The sign that this is harm and not an administrator working quietly is a session on the device that nobody at the device is driving, or a program running with no window that the user did not start. Then cut the device off, because the hidden surface is still reachable from elsewhere."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "Take out of use the program that was started with no window and any tool that was put on the device to give a session a surface the user cannot see. Quarantine rather than delete, so the copies survive for later reading."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Recording the planted item and the settings that hide it, namely the stored window position value and the second desktop with the shell attached to it, fixes what was there before anything alters it. Hashes, owner and timestamps taken now give a baseline that any later change can be measured against."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Undo what was changed so the surface is visible again, by returning the stored window position to its default and removing the tool that gave a session a hidden surface. This shows the window sits in the normal visible state and stops that hidden surface from being used again."
+basis = "writer"
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "A program that must run with no window is started when a user signs in. Remove the entry that starts it, or the windowless program comes back at the next sign in."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "Check that the hidden surface is gone, meaning no second desktop, no stored window position that puts a window off screen, no start entry for the windowless program and no tool that was installed for it."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Open a console from the clean path and confirm that it appears on the user's screen where it always appears, and confirm that no program is running with a window the user cannot see."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Once the hidden surface is gone and the device is verified, lift the isolation and give the device back, so the user is not left working without it for a measure that has already done its work."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Pass on what remains, namely the captured memory, the preserved copies, the records held centrally and the note of which setting was changed and put back, so the next person does not have to guess what was found."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "A window can only be hidden by changing something, whether a stored window position, an application property list tag or the desktop a program is given. Seeing the hidden window means the device configuration was altered by someone other than the user."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "A window kept from the user serves no purpose the user asked for. Treat the device as under adversarial control until it is shown otherwise, because the hiding was done on purpose."
+
+[[harden]]
+mitigation = "M1033"
+weakness = "Anyone who could install software could put a hidden desktop tool or a windowless interpreter on the device, and the user saw no window that would have given notice. Limiting installation to the groups that need it closes that opening."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Programs that were never approved could run and keep their windows out of sight. On macOS any program carrying the tag that keeps an icon out of the Dock could run unnoticed. Allowlisting what may run, and treating every other program as suspicious, closes that opening."
+
+[[assess]]
+claim = "No program on the device runs with a window the user did not ask it to have, and this was checked from a clean path rather than from the desktop the user is shown."
+
+[[assess]]
+claim = "The stored window position on the device holds its default value, so a console opened by an administrator appears on screen where it always appears."
+
+[[assess]]
+claim = "The device has one desktop, the one the user is shown, and no second shell process belongs to another desktop."
+
+[[assess]]
+claim = "On macOS, every application that carries the tag keeping its icon out of the Dock is on the approved list."
+
+[[assess]]
+claim = "The tool that was found giving a session a surface the user cannot see is no longer installed, and the entry that started it is gone."
+
+[[assess]]
+claim = "The same windowless execution was looked for on other devices, and the result of that search is recorded."

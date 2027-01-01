@@ -1,0 +1,841 @@
+author = "qwen4-35b"
+residue = "Copies of the secret that were read but cannot be listed: text pasted into chat, notes, tickets, scripts, editor buffers, clipboard history, screenshots, offline copies and images taken from the device. Old sessions and tokens minted from it. The plaintext itself, wherever it was left. A file that held the secret may still sit on the device, in a share, in a backup or in a snapshot. Removal means changing the secret, not deleting the copy."
+blind = "Whether a copy was made. Reading is often unrecorded unless auditing was arranged beforehand, and a person who opens one document with a password in it looks like ordinary work. Off-device copies, images and backups cannot be listed afterwards. Cloud reads of the metadata service may leave no trace on the device. Later use of the secret can be the first visible sign, and use from a valid session can look like the rightful owner."
+locate = ["T1078", "T1555", "T1021.004", "T1550.001", "T1087", "T1552.001", "T1552.002", "T1552.003", "T1552.004", "T1552.005", "T1552.006", "T1552.007"]
+
+[[triage]]
+if = "The secret was found written in an ordinary file, in a script, in a configuration file or in an archive on the device."
+then = "T1552.001"
+
+[[triage]]
+if = "The secret was found held in the system credential store of the device rather than in a file."
+then = "T1552.002"
+
+[[triage]]
+if = "The secret was found in the recorded command history of an interactive shell account."
+then = "T1552.003"
+
+[[triage]]
+if = "A private key file was found readable, with or without a passphrase in front of it."
+then = "T1552.004"
+
+[[triage]]
+if = "The secret came from the metadata service of a cloud host or container, reached over the network."
+then = "T1552.005"
+
+[[triage]]
+if = "The secret was found in a policy preference file published to every device in the directory."
+then = "T1552.006"
+
+[[triage]]
+if = "The secret was read from the interface a container exposes to what runs inside it."
+then = "T1552.007"
+
+[[triage]]
+if = "The secret was found in a chat message, a thread or a shared conversation."
+then = "T1552.008"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The secret may only be readable while the device is running. Signed in sessions, opened files and anything held in memory are gone at shutdown, so they are taken before the device is touched or cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Reads of the secret are often unrecorded, so the records that do exist are the only way to date the exposure and to see what came after it. They are held before anyone changes anything on the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Sign-in records, directory records and platform records for the accounts that own the exposed secrets are held centrally, so they are secured once for the whole incident instead of per device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "It decides how far the response has to reach. If a copy of the secret left the device, every secret in that copy has to be changed, not only the one that was found."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Taken when the exposed account is being used from this device, which shows as activity its owner does not account for. It limits further use from that machine and keeps memory and other volatile evidence in place."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Taken when the exposed account is being used, shown by activity that its owner does not account for. It stops the stolen secret working while the credential is rebuilt, and it is reversible once the new secret is in place."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "A secret that was readable may already have bought a session or a token that outlives it. Ending them forces the holder back to the front door, where the new secret is demanded."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "A secret that was readable has to be treated as taken, whether or not a copy can be traced. Changing it is the only step that makes every copy worthless, and it is done for the account, not for the file that held it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Windows"
+why = "A password change does not cover keys and tokens, and many stay valid until revoked. Once there is a sign the exposed one was read or used, find what relies on it and revoke it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Service secrets, shared keys and directory wide secrets are usually stored beside the one that was found, and they fall with it. They are changed as a set, in the order the services expect."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Check the sign-in records for any success with a credential, session or token from before the change, so an unfinished change is caught before the account is trusted again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device that held the plaintext is checked for what else came with it, because the same access that read the secret may have left something behind. Nothing is lifted until this comes back clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Isolation is a holding measure, so it ends only once the exposed credential has been changed and the device has been checked, which shows the harm is closed rather than merely contained. The owner is left with a working machine instead of a device kept aside after the fact."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What was held, what was changed and what could not be shown to be gone is passed on with the record, so the next responder does not repeat the work or assume a copy was destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "SaaS"
+why = "Sign-in records, directory records and platform records for the accounts that own the exposed secrets are held centrally, so they are secured once for the whole incident instead of per device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "SaaS"
+why = "Where the secret belongs to a service rather than a device, the access records of that service are the only evidence of who used it. They are held before the secret is changed, while old use is still visible."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "SaaS"
+why = "It decides how far the response has to reach. If a copy of the secret left the device, every secret in that copy has to be changed, not only the one that was found."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "SaaS"
+why = "Taken when the exposed account is being used, shown by activity that its owner does not account for. It stops the stolen secret working while the credential is rebuilt, and it is reversible once the new secret is in place."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "SaaS"
+why = "A secret that was readable may already have bought a session or a token that outlives it. Ending them forces the holder back to the front door, where the new secret is demanded."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "SaaS"
+why = "Do this once the account signs in from a place or time that does not fit, or when nothing shows whether the secret was read, because a secret that was readable has to be treated as taken. Rotating it is the only step that makes every copy worthless, and ending the sessions and tokens stops the access that copy still gives."
+basis = "writer"
+when = ["standing:observed", "answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "SaaS"
+why = "Revoke only once there is a sign that the credential was really exposed or used, such as a successful use of it, because revoking cuts off access even when the attack stayed an attempt. First check what legitimately relies on it and say so before approval if it can only be revoked and not suspended."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "SaaS"
+why = "Rotation is done only once there is a sign that the exposed secret was actually read or copied, such as a successful use of the credential, so the work follows a confirmed loss instead of an attempt. When that sign appears, the secrets held beside it are changed as a set with their owners in the order the services expect, which closes every path the taken material could open."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "SaaS"
+why = "A change that was not finished leaves the old secret working, and nobody notices until it is used. Sign-in records show whether any success came from a credential, session or token that predates the change, so an unfinished change is caught before the account is trusted again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "SaaS"
+why = "What was held, what was changed and what could not be shown to be gone is passed on with the record, so the next responder does not repeat the work or assume a copy was destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "IaaS"
+why = "Sign-in records, directory records and platform records for the accounts that own the exposed secrets are held centrally, so they are secured once for the whole incident instead of per device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "IaaS"
+why = "Where the secret belongs to a service rather than a device, the access records of that service are the only evidence of who used it. They are held before the secret is changed, while old use is still visible."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "IaaS"
+why = "It decides how far the response has to reach. If a copy of the secret left the device, every secret in that copy has to be changed, not only the one that was found."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "IaaS"
+why = "Taken when the exposed account is being used, shown by activity that its owner does not account for. It stops the stolen secret working while the credential is rebuilt, and it is reversible once the new secret is in place."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "IaaS"
+why = "A secret that was readable may already have bought a session or a token that outlives it. Ending them forces the holder back to the front door, where the new secret is demanded."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "IaaS"
+why = "A secret that was readable has to be treated as taken, whether or not a copy can be traced. Changing it is the only step that makes every copy worthless, and it is done for the account, not for the file that held it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "IaaS"
+why = "A password change does not cover keys and tokens, and many stay valid until revoked. Once there is a sign the exposed one was read or used, find what relies on it and revoke it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "IaaS"
+why = "Service secrets, shared keys and directory wide secrets are usually stored beside the one that was found, and they fall with it. They are changed as a set, in the order the services expect."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "IaaS"
+why = "Check the sign-in records for any success with a credential, session or token from before the change, so an unfinished change is caught before the account is trusted again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "IaaS"
+why = "What was held, what was changed and what could not be shown to be gone is passed on with the record, so the next responder does not repeat the work or assume a copy was destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The secret may only be readable while the device is running. Signed in sessions, opened files and anything held in memory are gone at shutdown, so they are taken before the device is touched or cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Reads of the secret are often unrecorded, so the records that do exist are the only way to date the exposure and to see what came after it. They are held before anyone changes anything on the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Sign-in records, directory records and platform records for the accounts that own the exposed secrets are held centrally, so they are secured once for the whole incident instead of per device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "It decides how far the response has to reach. If a copy of the secret left the device, every secret in that copy has to be changed, not only the one that was found."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Taken when the exposed account is being used, which shows as activity that its owner does not account for. It stops further use while the device is still running and its memory is still held."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Taken when the exposed account is being used, shown by activity that its owner does not account for. It stops the stolen secret working while the credential is rebuilt, and it is reversible once the new secret is in place."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "A secret that was readable may already have bought a session or a token that outlives it. Ending them forces the holder back to the front door, where the new secret is demanded."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "A secret that was readable has to be treated as taken, whether or not a copy can be traced. Changing it is the only step that makes every copy worthless, and it is done for the account, not for the file that held it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Linux"
+why = "A password change does not cover keys and tokens, and many stay valid until revoked. Once there is a sign the exposed one was read or used, find what relies on it and revoke it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Service secrets, shared keys and directory wide secrets are usually stored beside the one that was found, and they fall with it. They are changed as a set, in the order the services expect."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "A change that was not completed leaves the old secret working, and nobody notices until it is used. Sign-in records show whether any success came from a credential, session or token that predates the change, so the account is not treated as clean until that is checked."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device that held the plaintext is checked for what else came with it, because the same access that read the secret may have left something behind. Nothing is lifted until this comes back clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Isolation is a holding measure and would otherwise outlast the harm. It is lifted once the secret is changed and the device is checked, so the owner is not left without a machine."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What was held, what was changed and what could not be shown to be gone is passed on with the record, so the next responder does not repeat the work or assume a copy was destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "The secret may only be readable while the device is running. Signed in sessions, opened files and anything held in memory are gone at shutdown, so they are taken before the device is touched or cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Reads of the secret are often unrecorded, so the records that do exist are the only way to date the exposure and to see what came after it. They are held before anyone changes anything on the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Sign-in records, directory records and platform records for the accounts that own the exposed secrets are held centrally, so they are secured once for the whole incident instead of per device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "It decides how far the response has to reach. If a copy of the secret left the device, every secret in that copy has to be changed, not only the one that was found."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "The device is cut off because the intruder is working on it now and is still reading or sending. That stops further access while the machine stays powered and its memory is kept."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "macOS"
+why = "Taken when the exposed account is being used, shown by activity that its owner does not account for. It stops the stolen secret working while the credential is rebuilt, and it is reversible once the new secret is in place."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "macOS"
+why = "A secret that was readable may already have bought a session or a token that outlives it. Ending them forces the holder back to the front door, where the new secret is demanded."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "A secret that was readable has to be treated as taken, whether or not a copy can be traced. Changing it is the only step that makes every copy worthless, and it is done for the account, not for the file that held it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "macOS"
+why = "A password change does not cover keys and tokens, and many stay valid until revoked. Once there is a sign the exposed one was read or used, find what relies on it and revoke it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "macOS"
+why = "Service secrets, shared keys and directory wide secrets are usually stored beside the one that was found, and they fall with it. They are changed as a set, in the order the services expect."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "macOS"
+why = "Reading the sign-in records shows whether anything still succeeds with a credential, session or token from before the change, which is how a rotation that left the old secret live stays hidden. A success on the old material means that path is still open, so the account is not treated as trusted until it is closed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device that held the plaintext is checked for what else came with it, because the same access that read the secret may have left something behind. Nothing is lifted until this comes back clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "macOS"
+why = "Isolation is a holding measure and would otherwise outlast the harm. It is lifted once the secret is changed and the device is checked, so the owner is not left without a machine."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "What was held, what was changed and what could not be shown to be gone is passed on with the record, so the next responder does not repeat the work or assume a copy was destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Network Devices"
+why = "The secret may only be readable while the device is running. Signed in sessions, opened files and anything held in memory are gone at shutdown, so they are taken before the device is touched or cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Network Devices"
+why = "Reads of the secret are often unrecorded, so the records that do exist are the only way to date the exposure and to see what came after it. They are held before anyone changes anything on the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Network Devices"
+why = "Sign-in records, directory records and platform records for the accounts that own the exposed secrets are held centrally, so they are secured once for the whole incident instead of per device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Network Devices"
+why = "It decides how far the response has to reach. If a copy of the secret left the device, every secret in that copy has to be changed, not only the one that was found."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Network Devices"
+why = "Taken when the exposed account is being used, which shows as activity that its owner does not account for. It stops further use while the device is still running and its memory is still held."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Network Devices"
+why = "Revoke only after a use from an unexpected source shows the key or token was read or copied. Revoking then stops further use, and the sign-in records show what it was used for."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Network Devices"
+why = "Service secrets, shared keys and directory wide secrets are usually stored beside the one that was found, and they fall with it. They are changed as a set, in the order the services expect."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Network Devices"
+why = "The device that held the plaintext is checked for what else came with it, because the same access that read the secret may have left something behind. Nothing is lifted until this comes back clean."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Network Devices"
+why = "Isolation stays in place until the exposed secret has been changed and the device has been checked clean, so the machine goes back to its owner without carrying the leaked credential with it. Ending the holding measure on the sighting alone would drop containment while the harm is still open."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Network Devices"
+why = "What was held, what was changed and what could not be shown to be gone is passed on with the record, so the next responder does not repeat the work or assume a copy was destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Office Suite"
+why = "Sign-in records, directory records and platform records for the accounts that own the exposed secrets are held centrally, so they are secured once for the whole incident instead of per device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-resource-logs"
+target = "resource"
+platform = "Office Suite"
+why = "Where the secret belongs to a service rather than a device, the access records of that service are the only evidence of who used it. They are held before the secret is changed, while old use is still visible."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Office Suite"
+why = "It decides how far the response has to reach. If a copy of the secret left the device, every secret in that copy has to be changed, not only the one that was found."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Office Suite"
+why = "Taken when the exposed account is being used, shown by activity that its owner does not account for. It stops the stolen secret working while the credential is rebuilt, and it is reversible once the new secret is in place."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Office Suite"
+why = "A secret that was readable may already have bought a session or a token that outlives it. Ending them forces the holder back to the front door, where the new secret is demanded."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Office Suite"
+why = "A secret that was readable has to be treated as taken, whether or not a copy can be traced. Changing it is the only step that makes every copy worthless, and it is done for the account, not for the file that held it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Office Suite"
+why = "Changing a password does not cover keys and tokens, so the exposed one stays valid until it is revoked. Revoking it stops anything still holding it from working."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Office Suite"
+why = "Service secrets, shared keys and directory wide secrets are usually stored beside the one that was found, and they fall with it. They are changed as a set, in the order the services expect."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Office Suite"
+why = "Check the sign-in records for any success with a credential, session or token from before the change, so an unfinished change is caught before the account is trusted again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Office Suite"
+why = "What was held, what was changed and what could not be shown to be gone is passed on with the record, so the next responder does not repeat the work or assume a copy was destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Identity Provider"
+why = "Sign-in records, directory records and platform records for the accounts that own the exposed secrets are held centrally, so they are secured once for the whole incident instead of per device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Identity Provider"
+why = "It decides how far the response has to reach. If a copy of the secret left the device, every secret in that copy has to be changed, not only the one that was found."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Identity Provider"
+why = "Taken when the exposed account is being used, shown by activity that its owner does not account for. It stops the stolen secret working while the credential is rebuilt, and it is reversible once the new secret is in place."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Identity Provider"
+why = "A secret that was readable may already have bought a session or a token that outlives it. Ending them forces the holder back to the front door, where the new secret is demanded."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Identity Provider"
+why = "A secret that was readable has to be treated as taken, whether or not a copy can be traced. Changing it is the only step that makes every copy worthless, and it is done for the account, not for the file that held it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "revoke-cloud-key"
+target = "persistence:key-or-token"
+platform = "Identity Provider"
+why = "Some keys and tokens expire on their own, but others stay valid until someone revokes them, and a password change does not touch them. The exposed one is revoked first, so anything still holding it fails loudly instead of quietly."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Identity Provider"
+why = "Service secrets, shared keys and directory wide secrets are usually stored beside the one that was found, and they fall with it. They are changed as a set, in the order the services expect."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Identity Provider"
+why = "A change that was not completed leaves the old secret working, and nobody notices until it is used. Sign-in records show whether anything was accepted after the change, and any success with a pre-change credential, session or token means the change did not take."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Identity Provider"
+why = "What was held, what was changed and what could not be shown to be gone is passed on with the record, so the next responder does not repeat the work or assume a copy was destroyed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "The secret was readable by whoever reached the device, so it is treated as taken even where no copy can be produced."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "If the account behind the exposed secret was used from somewhere its owner does not sit, the device or the account is already in hostile hands and not merely at risk."
+
+[[implies]]
+finding = "data-accessed"
+about = "user"
+given = "standing:suspected"
+why = "Where the secret opened a service, the records behind that service were read by whoever held the secret."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Plaintext secrets sat where any local account could read them, and nobody looked until an adversary did. A standing search for files that hold passwords would have found them first."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Files and shares holding secrets were reachable by accounts that had no business reading them, so one loose permission exposed the whole set."
+
+[[harden]]
+mitigation = "M1027"
+weakness = "Passwords and key material were written into files and into the system credential store, and private keys were left without a passphrase in front of them."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "Command history was kept in full on interactive accounts, so anything typed with a password on the command line stayed readable on the device afterwards."
+
+[[harden]]
+mitigation = "M1015"
+weakness = "Directory policy preference files carried account secrets that were published to every device in the directory."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "Devices were unpatched, so the policy mechanism that stores credentials in a readable way was still in use."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Accounts whose secrets had to be stored held more rights than the work needed, so one readable secret bought more than the account itself."
+
+[[harden]]
+mitigation = "M1041"
+weakness = "Private keys were kept on the device that used them, where any account that could read the file could take them."
+
+[[harden]]
+mitigation = "M1035"
+weakness = "The metadata service of cloud hosts was reachable from anything running on them, so a foothold could read the identity attached to the host."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Nothing filtered requests to the metadata service, so a flaw that fetches a page from the inside could hand out the host identity from outside."
+
+[[harden]]
+mitigation = "M1017"
+weakness = "People who write software and administer servers did not know that a password left in a configuration file stays readable on every endpoint it reaches."
+
+[[assess]]
+claim = "Every secret that was found readable has been changed, and the old value is refused when it is offered."
+
+[[assess]]
+claim = "The accounts that owned the exposed secrets were checked for use that its owner does not account for."
+
+[[assess]]
+claim = "A search for other plaintext secrets across the estate was made after the first was found, and what it returned was dealt with."
+
+[[assess]]
+claim = "The records that show who read the secret were held before the secret was changed."
+
+[[assess]]
+claim = "It is recorded which copies of the secret could not be shown to be destroyed, and who is responsible for them."

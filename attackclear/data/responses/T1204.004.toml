@@ -1,0 +1,388 @@
+author = "qwen4-35b"
+residue = "The pasted line itself leaves nothing to list. What stays is what it brought: a payload written under the user home or a temporary folder, an interpreter already open that took the line, an autostart entry or scheduled task added by that command, a saved password or token taken from the browser store, and a session token still valid afterwards. The lure page and the clipboard are not kept, so the same lure may have reached other users and the same command may have been pasted more than once."
+blind = "The clipboard is not recorded, so an empty clipboard cannot be shown afterwards. A line pasted into an interpreter that was already open starts no new process, and a command typed into a browser console leaves no process at all, so neither can be listed as gone. The lure page is usually external and unlogged, so other users who saw it cannot be counted. Whether a token taken from a browser store was copied out cannot be shown from the device."
+locate = ["T1059.001", "T1059.004", "T1218.005", "T1189", "T1555.003"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix one record of what was pasted, where it was pasted and what happened afterwards, so every later step is tied to the same event and not to a guess about it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take memory, the open interpreters and the browser session before anything changes, because the pasted line and what it started may be lost when they close."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep this device own records of process starts, shell history and browser history while they can still be overwritten by the payload or by the user working on."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Keep the central records of the page that showed the fake error, of the address the pasted command reached and of the message that carried the lure, since the device may later be rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Establish what this device is, whether it is still connected and which addresses it reached around the time of the paste. This is one trace of what the command did."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and with which version, so the interpreters and dialogs that can take a pasted line are known and the right ones are watched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep any file the pasted command wrote or brought to the device, with its name and the time it appeared, before it is removed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Stop the payload from being used again from where it was written, while the kept copy stays available for study."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off once the pasted line is known to have taken effect, shown by a payload process on the device or by a new account appearing without a person making it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Establish what left with the device, because a pasted line often reads saved browser passwords or tokens and sends them to an address set up for them."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the credential of the account that was in reach when the sign shows the pasted line reached it, such as a saved password or a token read from the browser store."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the sessions and tokens that could be reused with the credential the pasted command had in reach, so a token taken earlier stops working."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "Check that the old credential and its sessions are refused, because a token copied out before the change is otherwise still usable."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove what the pasted command planted, such as a helper program left in a user folder or a start entry it added, once the device is held and its files are kept."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Check that nothing the pasted command planted is still on the device, since the same command may have been pasted more than once and planted more than once."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains, the kept files, the records and the device still held off the network, with the open question of which other users saw the same lure."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "Fix one record of what was pasted, where it was pasted and what happened afterwards, so every later step is tied to the same event and not to a guess about it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Take memory, the open interpreters and the browser session before anything changes, because the pasted line and what it started may be lost when they close."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "Keep this device own records of process starts, shell history and browser history while they can still be overwritten by the payload or by the user working on."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Keep the central records of the page that showed the fake error, of the address the pasted command reached and of the message that carried the lure, since the device may later be rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "macOS"
+why = "Network data tells you which machine this is, whether it is still connected and which addresses it reached around the time of the paste, which shows what the command touched outside the device. Reach is only one trace, local files, running processes and device logs show the rest of what the command did."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "macOS"
+why = "Establish what the device runs and with which version, so the interpreters and dialogs that can take a pasted line are known and the right ones are watched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Keep any file the pasted command wrote or brought to the device, with its name and the time it appeared, before it is removed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "macOS"
+why = "Stop the payload from being used again from where it was written, while the kept copy stays available for study."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "Cut the device off once the pasted line is known to have taken effect, shown by a payload process on the device or by a new account appearing without a person making it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "Establish what left with the device, because a pasted line often reads saved browser passwords or tokens and sends them to an address set up for them."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "macOS"
+why = "Change the credential of the account that was in reach when the sign shows the pasted line reached it, such as a saved password or a token read from the browser store."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "macOS"
+why = "End the sessions and tokens that could be reused with the credential the pasted command had in reach, so a token taken earlier stops working."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "macOS"
+why = "Check that the old credential and its sessions are refused, because a token copied out before the change is otherwise still usable."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Remove what the pasted command planted, such as a helper program left in a user folder or a start entry it added, once the device is held and its files are kept."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "macOS"
+why = "Check that nothing the pasted command planted is still on the device, since the same command may have been pasted more than once and planted more than once."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "Hand over what remains, the kept files, the records and the device still held off the network, with the open question of which other users saw the same lure."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix one record of what was pasted, where it was pasted and what happened afterwards, so every later step is tied to the same event and not to a guess about it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take memory, the open interpreters and the browser session before anything changes, because the pasted line and what it started may be lost when they close."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep this device own records of process starts, shell history and browser history while they can still be overwritten by the payload or by the user working on."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Keep the central records of the page that showed the fake error, of the address the pasted command reached and of the message that carried the lure, since the device may later be rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "From outside the host you learn what this machine is, whether it is still online and which addresses it spoke to around the time of the paste, which tells you if it is still live and reachable. Network contacts are one trace of what happened, files written, processes started and persistence entries remain on the device as well."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and with which version, so the interpreters and dialogs that can take a pasted line are known and the right ones are watched."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep any file the pasted command wrote or brought to the device, with its name and the time it appeared, before it is removed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Stop the payload from being used again from where it was written, while the kept copy stays available for study."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off once the pasted line is known to have taken effect, shown by a payload process on the device or by a new account appearing without a person making it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Establish what left with the device, because a pasted line often reads saved browser passwords or tokens and sends them to an address set up for them."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the credential of the account that was in reach when the sign shows the pasted line reached it, such as a saved password or a token read from the browser store."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the sessions and tokens that could be reused with the credential the pasted command had in reach, so a token taken earlier stops working."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Check that the old credential and its sessions are refused, because a token copied out before the change is otherwise still usable."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what the pasted command planted, such as a helper program left in a user folder or a start entry it added, once the device is held and its files are kept."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that nothing the pasted command planted is still on the device, since the same command may have been pasted more than once and planted more than once."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, the kept files, the records and the device still held off the network, with the open question of which other users saw the same lure."
+basis = "writer"
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "The content the user was told to paste is attacker controlled, so anything on this device that came from that page or from the address it points to is treated as hostile."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Where the pasted line read a browser store or a token file, the credentials held there are taken as exposed even if no outbound transfer was seen."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "The lure is a web page, and nothing stopped a page from telling the user to open a terminal or a run dialog and paste a command, nor from serving the payload the command then used."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "The address the pasted command reached was not blocked, so a command copied from an untrusted page could still bring attacker code in over the network."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "An interpreter started from a pasted line had full language access, so an encoded or obfuscated command could call dangerous language elements and hand work to a signed binary."
+
+[[assess]]
+claim = "The exact command that was pasted, the window or dialog it was pasted into and the process that carried it out afterwards are recorded for this device."
+
+[[assess]]
+claim = "Every file the pasted command wrote or brought to the device is kept, and no copy of it can be used again from the device."
+
+[[assess]]
+claim = "The credential and the sessions of the account that was in reach of the pasted command are changed, and the old credential is refused."
+
+[[assess]]
+claim = "Other users who could have seen the same lure page or received the same message are named, and each of their devices was checked for the same pasted command."
+
+[[assess]]
+claim = "The web filtering and the network blocking that should have stopped the lure page and the address it points to are in place and were tested."

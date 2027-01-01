@@ -1,0 +1,154 @@
+author = "qwen4-35b"
+residue = "A duplicated token lives only in the memory of the process that holds it, so what remains is a token handle held by a process that should not hold one, a thread impersonating another user, any process started under that identity, the live logon sessions of the impersonated account and the credential that is now exposed. Nothing is written to disk. Removal means ending those sessions, changing that credential and ending or restarting the processes that hold the token."
+blind = "The calls that duplicate a token and attach it to a thread rarely leave events, handle auditing is often absent and nothing new starts, so a responder cannot list which tokens were taken or prove afterwards that none remain. The absence of a new process is not evidence. Network use of an impersonated token looks like the real user, so later actions cannot be told apart from that user's own. A token already handed to a remote service cannot be recalled."
+locate = ["T1134.002", "T1134.003", "T1003.001", "T1055", "T1569.002", "T1021.002"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record is settled before anything is changed, so the device, the account whose token was taken and the time of the impersonation are fixed in one place. Every later step is then measured against that settled record."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Windows"
+why = "Recording the product and version in use, together with where each was read, fixes the platform the impersonated identity sits on before any containment is chosen. It stops later steps from naming the wrong system or the wrong place to act."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "An impersonated administrator token means anything started from this device may run under an identity the attacker controls. A path to the device that does not pass through it or through its live sessions is checked before responders work."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Work carried over the affected device can be seen and answered to by the attacker, whose actions look like those of the impersonated user. An out-of-band channel is opened so that coordination does not travel the path under investigation."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Ending sessions and changing the credential of an account that people doing nothing wrong also use would lock them out. This is checked before any account is touched, and the result decides which accounts the later steps may name."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "A duplicated token exists only in memory and dies with the process holding it. Volatile data, the live process list and the logon sessions are captured first, so that which token was taken and by which process can still be answered after containment."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device logs hold the process and token events that show the impersonation, so they are copied out before containment steps begin. Once copied with hashes, they cannot be cleared or rolled over on the device while the work continues."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Logs held centrally outlive the device and are not cleared by ending a session. They are preserved now so the impersonation can still be read after the host is rebuilt or returned to service."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Acting as another user reaches whatever that user could reach, so establish from the preserved logs what data was touched under the impersonated identity."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is cut from the network once harm is confirmed, shown by a process holding a token that belongs to another user or to SYSTEM and acting with it. Isolation stops further use of the duplicated token while the device stays powered so volatile data survives."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the account's sessions and revoke what was issued to it once harm is confirmed. A token already held by a running process may stay usable until that process ends or the device restarts."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "A token can be duplicated again from the same account for as long as it stays logged on with an unchanged credential. Changing that credential once harm is confirmed closes the way back in for this identity."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Sign-in records are read for any success with the credential, session or token from before the change, because a changed secret alone does not show the old access is gone. While any such success is found the account is not trusted again, which stops the old access from being relied on."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "After containment the device is watched for a process running under an identity it was not given, which is how a duplicated token shows up again without a new logon."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for clean before it is trusted again, looking for a process still holding another user's token and for the excess rights that allowed the duplication in the first place."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back to service once the impersonated identity is dead and the device is verified clean, so that the loss from isolation does not outlast the incident."
+basis = "writer"
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "A token that was duplicated and used means the identity behind it was usable from a process it did not belong to, so that account's credential is treated as exposed however the duplication happened."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "Duplicating an existing token needs rights on the device already, so a device where this was seen is treated as under control until it is verified clean."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Ordinary users held more local rights than they needed, so a low-privilege foothold could reach a token worth duplicating. Least privilege on users and accounts removes the tokens that are worth taking."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "A process could be handed a token it had no right to hold, because the setting that governs token creation on this device was left at its broadest. Narrowing that setting takes the route away."
+
+[[assess]]
+claim = "The account whose token was duplicated has had its sessions ended and its credential changed, and the old credential is refused."
+
+[[assess]]
+claim = "No process on the device still holds a token that belongs to another user or to SYSTEM."
+
+[[assess]]
+claim = "The setting that governs token creation was checked on this device and on every other device where the same duplication was seen, and it is no broader than it should be."
+
+[[assess]]
+claim = "Logon events and handle auditing are being collected on this device, so a later impersonation would leave something to read."
+
+[[assess]]
+claim = "No account that people doing nothing wrong depend on was locked out by the sessions ended or the credential changed during this incident."

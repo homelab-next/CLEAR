@@ -1,0 +1,6 @@
+[[review]]
+sha256 = "9c4083f1a5221ce722b333317fe108df3c13fdce1c512032e1599f6fc8ac3d1e"
+reviewer = "model:claude-sonnet-5-6"
+date = "2027-01-01"
+verdict = "pass"
+notes = "Read against the text of MITRE by models that did not write it, not by a person: 19 rows by this reader. 1 rows were corrected or had carried a planted fault, and their text here was read by model:claude-opus-5-6. Planted faults the readers named in this review: 36 of 36."

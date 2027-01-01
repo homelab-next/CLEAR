@@ -1,0 +1,376 @@
+author = "qwen4-35b"
+residue = "A service or task entry carrying a borrowed name, its definition file, the description written to look ordinary, and the program it points at. Also the account it ran as, any credential stored beside it, and the copies other devices took from the same push or image. Removing the entry leaves the program, the account and the record of the name in logs."
+blind = "A job that borrows the exact name, path and signer of a real one, or that hijacks the binary of a real service, cannot be told from the original by its name alone. Entries created before logging began show only by comparing an inventory of names against what the installed software owns. A name imitated but never started leaves no running trace at all."
+locate = ["T1543.004", "T1543.003", "T1543.002", "T1543.001", "T1053.005", "T1036.005", "T1036.003", "T1574.010", "T1546.008"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The record must say which name was imitated, on which device, and whether the entry was seen starting. Every later step is judged against that. A name that only resembles a real one is not by itself proof that the device is lost."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "An entry that starts by itself can also start something that watches what an administrator does. Before anything is stopped or removed, responders confirm a way to administer the device that the attacker cannot see or break."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open a channel outside the device first, so responder messages and files cannot be read from inside it. It does not hide the removal itself from the attacker."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "After the entry is removed the name, the description, the account it ran as and the program behind it are gone from memory. The running list of entries and the process tree are taken first, while they still exist."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep the device record of when the entry was made and what it started, which helps date the masquerade and find other devices that received the same entry."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Copies held away from the device are secured before it is touched, so a later change of name or removal cannot erase the evidence that the borrowed name was ever there."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Linux"
+why = "The definition of the entry, with its name, description and the account it runs as, is kept before it is removed. Without it there is nothing to compare a replacement against afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The program the borrowed name points at is kept before it is taken away. It is the object that shows what the entry really started, and it is often the only copy of an unsigned or altered program."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The sign that this is real harm is that the entry starts a program nobody installed under that name. Then the device is cut off, because the entry will start that program again on every restart and on every schedule."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "The service that carries the imitated name is removed once its definition and program are kept. Leaving it in place means the false name starts again and the removal is undone without anyone noticing."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "The task or job that borrows a benign name is removed after it is preserved. A task keeps firing on its own schedule, so a name left behind keeps giving the attacker a way in."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Removing the entry does not remove what it started. What was planted behind the borrowed name is taken away so the device has nothing left to start under a name that is not its own."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:service"
+platform = "Linux"
+why = "The list of entries is read again to confirm the borrowed name is gone and that nothing took its place under the same or a near name. A replacement appearing here means another way in is still open."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "The same check is made for scheduled tasks and jobs, because a task left under a borrowed name fires again on its own schedule and hides the removal."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked to start with only the entries the installed software owns, and to run no program from a place no product accounts for. This is what decides whether the device can be trusted again."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "The device is watched after the entry is removed. A name that reappears, or a new entry with a similar name, shows the way in was never closed and sends the response back to the start."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The record must say which name was imitated, on which device, and whether the entry was seen starting. Every later step is judged against that. A name that only resembles a real one is not by itself proof that the device is lost."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "macOS"
+why = "An entry that starts by itself can also start something that watches what an administrator does. Before anything is stopped or removed, responders confirm a way to administer the device that the attacker cannot see or break."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "A channel that uses no account, mail or machine tied to the incident is opened first so responder messages and files stay away from anything the attacker may read. It keeps the work itself out of reach, not the removal from the attacker's view."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "After the entry is removed the name, the description, the account it ran as and the program behind it are gone from memory. The running list of entries and the process tree are taken first, while they still exist."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The device logs show when the entry was made and what it started. They are one of the sources that can date the masquerade and point to the other devices that received the same entry, and copying them with hashes stops them from rolling over or being cleared before that work is done."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Copies held away from the device are secured before it is touched, so a later change of name or removal cannot erase the evidence that the borrowed name was ever there."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "macOS"
+why = "The definition of the entry, with its name, description and the account it runs as, is kept before it is removed. Without it there is nothing to compare a replacement against afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "The program the borrowed name points at is kept before it is taken away. It is the object that shows what the entry really started, and it is often the only copy of an unsigned or altered program."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "The sign that this is real harm is that the entry starts a program nobody installed under that name. Then the device is cut off, because the entry will start that program again on every restart and on every schedule."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "macOS"
+why = "The service that carries the imitated name is removed once its definition and program are kept. Leaving it in place means the false name starts again and the removal is undone without anyone noticing."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "macOS"
+why = "The task or job that borrows a benign name is removed after it is preserved. A task keeps firing on its own schedule, so a name left behind keeps giving the attacker a way in."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Removing the entry does not remove what it started. What was planted behind the borrowed name is taken away so the device has nothing left to start under a name that is not its own."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:service"
+platform = "macOS"
+why = "The list of entries is read again to confirm the borrowed name is gone and that nothing took its place under the same or a near name. A replacement appearing here means another way in is still open."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:scheduled-task"
+platform = "macOS"
+why = "The same check is made for scheduled tasks and jobs, because a task left under a borrowed name fires again on its own schedule and hides the removal."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device is checked to start with only the entries the installed software owns, and to run no program from a place no product accounts for. This is what decides whether the device can be trusted again."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "macOS"
+why = "The device is watched after the entry is removed. A name that reappears, or a new entry with a similar name, shows the way in was never closed and sends the response back to the start."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The record must say which name was imitated, on which device, and whether the entry was seen starting. Every later step is judged against that. A name that only resembles a real one is not by itself proof that the device is lost."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "An entry that starts by itself can also start something that watches what an administrator does. Before anything is stopped or removed, responders confirm a way to administer the device that the attacker cannot see or break."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open a channel outside the device first, so responder messages and files cannot be read from inside it. It does not hide the removal itself from the attacker."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "After the entry is removed the name, the description, the account it ran as and the program behind it are gone from memory. The running list of entries and the process tree are taken first, while they still exist."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Copying the logs to storage the incident cannot reach keeps the record of when the entry was made and what it started, and stops it from being rolled over or cleared. That record helps date the masquerade and can point to other devices that received the same entry, and central logs or other records can supply the same evidence."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Copies held away from the device are secured before it is touched, so a later change of name or removal cannot erase the evidence that the borrowed name was ever there."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+why = "The definition of the entry, with its name, description and the account it runs as, is kept before it is removed. Without it there is nothing to compare a replacement against afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The program the borrowed name points at is kept before it is taken away. It is the object that shows what the entry really started, and it is often the only copy of an unsigned or altered program."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The sign that this is real harm is that the entry starts a program nobody installed under that name. Then the device is cut off, because the entry will start that program again on every restart and on every schedule."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "The service that carries the imitated name is removed once its definition and program are kept. Leaving it in place means the false name starts again and the removal is undone without anyone noticing."
+basis = "writer"
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "The task or job that borrows a benign name is removed after it is preserved. A task keeps firing on its own schedule, so a name left behind keeps giving the attacker a way in."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Removing the entry does not remove what it started. What was planted behind the borrowed name is taken away so the device has nothing left to start under a name that is not its own."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:service"
+platform = "Windows"
+why = "The list of entries is read again to confirm the borrowed name is gone and that nothing took its place under the same or a near name. A replacement appearing here means another way in is still open."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "The same check is made for scheduled tasks and jobs, because a task left under a borrowed name fires again on its own schedule and hides the removal."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked to start with only the entries the installed software owns, and to run no program from a place no product accounts for. This is what decides whether the device can be trusted again."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "The device is watched after the entry is removed. A name that reappears, or a new entry with a similar name, shows the way in was never closed and sends the response back to the start."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "An entry that carries a name it did not earn exists to be started again. Something on the device is meant to run by itself, whether or not it has run yet."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Nobody administering a device names an entry after a piece of software that is not installed. The imitation has no innocent explanation, so the device is taken as held."
+
+[[implies]]
+finding = "credential-exposed"
+about = "device"
+given = "standing:suspected"
+why = "Entries often run as an account, and the account name and its credential sit in or beside the definition. If the entry was made by an attacker, that credential must be treated as known to them."
+
+[[assess]]
+claim = "Every entry name and description on the device was compared against the names the installed software owns, and each difference is accounted for in the record."
+
+[[assess]]
+claim = "The program behind the removed entry is gone from the device, and the device was checked to start with no entry carrying a borrowed name."
+
+[[assess]]
+claim = "The account the entry ran as had its credential changed and its sessions ended, and the change is recorded."
+
+[[assess]]
+claim = "The device was watched after removal and the borrowed name did not come back under itself or a near name."
+
+[[assess]]
+claim = "The hunt covered the other devices that could have received the same entry, and each was answered as clean or as also affected."
