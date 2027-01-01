@@ -1,0 +1,284 @@
+author = "qwen4-35b"
+residue = "Script files left on disk, often obfuscated or renamed, plus copies in temporary and profile folders. Entries that start the interpreter again at logon, on a schedule or as a service. A second stage payload the script wrote. Interpreter settings changed to allow unsigned or remote script content. Anything the script read from memory is gone once the process ends."
+blind = "Script content evaluated inside a browser tab, a server runtime or an already running process leaves no new process and no file. A script deleted after it ran leaves only its file name in a process record. Code compiled into another program or loaded through the desktop scripting bridge avoids the usual scripting utility. Browser side script in web pages is not covered here."
+locate = ["T1218.005", "T1059.002", "T1204.002", "T1027", "T1105", "T1195.002", "T1505.003"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The script lives in the memory of the interpreter process and may be deleted once it exits. Take the running state before anything is stopped."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Process creation records, script host records and the interpreter's own output are the only account of what the script did. Copy them off the device before it changes."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep the script as found, with its name, location, owner and timestamps, so the copy held in evidence matches what was on the host. Any file the script wrote elsewhere needs its own preserved copy."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Stop the script from being run again from where it was found, while keeping it available for study."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off once the script is shown to have done something, for example it reached an outside address or wrote a new start entry. The sign is a completed action, not the attempt alone."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Delete the script and every copy found in temporary and profile folders, after the preserved copy exists."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Linux"
+why = "Where the script was wired to run at logon or from a start folder, remove that entry so the same code runs again after the file is gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "Where a repeat entry was made to call the interpreter on a schedule, remove it and note the account it ran as."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "A service was created to run the script when the device starts, so it is stopped and deleted here to keep the code from surviving a restart. It is preserved first so the persistence entry stays available for review."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Remove any second stage payload the script dropped, which is the usual reason the script was run at all."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Confirm the script and its copies are gone from the device and not only moved aside."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Linux"
+why = "Confirm no start entry, repeat entry or service still points at the interpreter or at a location the script used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "The script can read files, tokens and stored credentials in the account it ran under. Establish what left before the device is returned to service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check the device shows no further script execution, no new start entry and no contact with the address the script used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Pass on what remains, the preserved script, the captured state, the log copies and the open questions about what the script read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The script lives in the memory of the interpreter process and may be deleted once it exits. Take the running state before anything is stopped."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Process creation records, script host records and the interpreter's own output are the only account of what the script did. Copy them off the device before it changes."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep the script as found, with its name, location, owner and timestamps, so the payload stays readable and untampered. Any file the script wrote elsewhere needs its own preserved copy."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Stop the script from being run again from where it was found, while keeping it available for study."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off once the script is shown to have done something, for example it reached an outside address or wrote a new start entry. The sign is a completed action, not the attempt alone."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Delete the script and every copy found in temporary and profile folders, after the preserved copy exists."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "Where the script was wired to run at logon or from a start folder, remove that entry so the same code runs again after the file is gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "Where a repeat entry was made to call the interpreter on a schedule, remove it and note the account it ran as."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "The script was set up to run as a service when the device starts, so removing it stops the code from surviving a restart. The service and the program it runs are preserved first so the change can still be shown and reversed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove any second stage payload the script dropped, which is the usual reason the script was run at all."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Confirm the script and its copies are gone from the device and not only moved aside."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "Confirm no start entry, repeat entry or service still points at the interpreter or at a location the script used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "The script can read files, tokens and stored credentials in the account it ran under. Establish what left before the device is returned to service."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the device shows no further script execution, no new start entry and no contact with the address the script used."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Pass on what remains, the preserved script, the captured state, the log copies and the open questions about what the script read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A script that ran outside the browser is normally repeated by a start entry, a repeat entry or a service, so treat those as likely until checked."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "Script run by an interpreter rather than by a page the user opened is not normal use, so the code should be treated as hostile until shown otherwise."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Script content served from a web page could run in the browser and place a file that was then started outside it, with nothing blocking the script."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Scripting was allowed everywhere, so an interpreter could be started from any folder by any account with no limit on where script content may come from."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Unneeded scripting components and runtime environments were left installed and reachable, giving the intruder a ready interpreter on hosts that never need one."
+
+[[harden]]
+mitigation = "M1021"
+weakness = "Script served from a web page or an advertisement could run in the browser and leave a file that was then started outside it, with nothing blocking the script."
+
+[[assess]]
+claim = "Every script file found on the device has a preserved copy and no copy remains in temporary or profile folders."
+
+[[assess]]
+claim = "No start entry, repeat entry or service on the device still names the interpreter or a location the script used."
+
+[[assess]]
+claim = "The hunt for the same interpreter use across other devices returned no further host with script content that was not accounted for."
+
+[[assess]]
+claim = "It is recorded what the script read from the account it ran under and whether any of that left the device."

@@ -1,0 +1,292 @@
+author = "qwen4-35b"
+residue = "The list itself. Names read from a directory, a cloud interface or a file are already in the attacker's hands and cannot be unlearned or listed afterwards. Copies written to disk, to mail, to a share or to a clipboard stay until they are found. Any account the attacker made while gathering names stays until it is removed. Reads that left no record cannot be shown to have stopped."
+blind = "Reads. Directory, cloud and mail interfaces answer lookups without writing anything, so a later check cannot prove the last listing happened or that none follows. Names already copied out are invisible. Cached directory data on the host keeps working after the account is disabled. A listing done with an account that was never touched leaves no trace of the reader. Only the next use of the list shows it was taken."
+locate = ["T1087.001", "T1087.002", "T1087.003", "T1087.004", "T1069.001", "T1069.002", "T1069.003", "T1078", "T1078.001", "T1078.002", "T1078.004", "T1110.003"]
+
+[[triage]]
+if = "The names that came back are local to the one host, such as local users and local groups read from the host itself."
+then = "T1087.001"
+
+[[triage]]
+if = "The names came from a directory or domain controller, and the same accounts sign in on many hosts."
+then = "T1087.002"
+
+[[triage]]
+if = "The names that came back are mail addresses taken from mailboxes, address books or saved mail."
+then = "T1087.003"
+
+[[triage]]
+if = "The names came from a cloud interface, a service principal or a role list rather than from a host."
+then = "T1087.004"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the incident record first, with the device, the account that ran the listing and the time it happened. Every later step is tied to this record, so nothing is changed against the wrong host or the wrong account."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "For each account named in the listing, establish which identity system holds it. An account held on the host is handled on the host, an account held in a directory is handled there, and a cloud principal is handled in that service."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take what is only in memory before anything is cut off, because the session that read the names, its logon and the handles it held disappear when the device is isolated or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device while they are still complete, so the listing has a time and an origin even if the device is later rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the copies held centrally, because the device itself can be lost, rebuilt or taken out of reach while the work goes on."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Preserve any file on the host that holds gathered names, such as a saved list or a script written to collect them, before the account is touched and the writer loses the chance to make it again."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Decide which kind of account was listed, since local, directory, mail and cloud accounts are protected in different places. The answer sets the scope of the account work that follows."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Before any account is disabled or its credential changed, check that responders and the people who depend on that account will not be locked out. A discovery attempt alone must not cost anyone access."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off once the listing is known to have come from a session nobody owns, shown by a logon at a time and place the account never uses or by a name in the listing being used soon after."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Disable the account the attacker used to read the names, shown by a logon that did not come from its usual place or by the account running work nobody assigned to it."
+basis = "mitigation:M1018"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "End the sessions and tokens of that account when a session is still open after the account was disabled, because disabling does not by itself drop it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "Change the credential of every account the attacker proved it could reach, shown by a logon from a new place or by a name from the list being used by an unknown session, because a name that was read is a name that will be guessed next."
+basis = "mitigation:M1018"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Linux"
+why = "Account discovery leaves names rather than credentials, so this step checks whether any working password, key, token or certificate went out with the listing and revokes only what is shown to be exposed. Where nothing beyond names was taken, it records that no secret was lost and that no rotation is owed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "Check that the old credential is refused, because a change that silently failed leaves the listed account open to the person who read its name."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check the device is clean before it is trusted again, because a host that only enumerated accounts is often also the host that was reached through."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains, with the accounts changed, the secrets changed and the device still watched, so the next shift does not repeat work or leave a listed account open."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the incident record first, with the device, the account that ran the listing and the time it happened. Every later step is tied to this record, so nothing is changed against the wrong host or the wrong account."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "For each account named in the listing, establish which identity system holds it. An account held on the host is handled on the host, an account held in a directory is handled there, and a cloud principal is handled in that service."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take what is only in memory before anything is cut off, because the session that read the names, its logon and the handles it held disappear when the device is isolated or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device while they are still complete, so the listing has a time and an origin even if the device is later rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the copies held centrally, because the device itself can be lost, rebuilt or taken out of reach while the work goes on."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Preserve any file on the host that holds gathered names, such as a saved list or a script written to collect them, before the account is touched and the writer loses the chance to make it again."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Decide which kind of account was listed, since local, directory, mail and cloud accounts are protected in different places. The answer sets the scope of the account work that follows."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Before any account is disabled or its credential changed, check that responders and the people who depend on that account will not be locked out. A discovery attempt alone must not cost anyone access."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off once the listing is known to have come from a session nobody owns, shown by a logon at a time and place the account never uses or by a name in the listing being used soon after."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Disable the account the attacker used to read the names, shown by a logon that did not come from its usual place or by the account running work nobody assigned to it."
+basis = "mitigation:M1018"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "End the sessions and tokens of that account when a session is still open after the account was disabled, because disabling does not by itself drop it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Change the credential of every account the attacker proved it could reach, shown by a logon from a new place or by a name from the list being used by an unknown session, because a name that was read is a name that will be guessed next."
+basis = "mitigation:M1018"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rotate-exposed-secrets"
+target = "incident"
+platform = "Windows"
+why = "Account discovery leaves names rather than credentials. Where the list or the file holding it was shown to have left with a working password, key, token or certificate in it, that secret is changed or revoked. Where only names left, that is noted and nothing is changed."
+basis = "writer"
+when = ["answer:data_left=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Check that the old credential is refused, because a change that silently failed leaves the listed account open to the person who read its name."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the device is clean before it is trusted again, because a host that only enumerated accounts is often also the host that was reached through."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, with the accounts changed, the secrets changed and the device still watched, so the next shift does not repeat work or leave a listed account open."
+basis = "writer"
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A listing that succeeded tells you the names are known to someone outside, so those accounts must be treated as guessed at from now on."
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "If the listing came from a session on the device rather than from a read that was refused, the device is already in someone else's hands."
+
+[[implies]]
+finding = "data-accessed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "Accounts that were enumerated were read, and reading directory or mail data is an access to data held about people."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Accounts were left with names that were easy to guess and with rights that let one account read the whole list, so a single foothold gave the whole roster. Creation, use and rights were not reviewed, and service accounts shared names with people."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "Administrator names could be disclosed during elevation because the setting was left at its default, so a low-privilege foothold learned which accounts to aim at."
+
+[[assess]]
+claim = "Every account named in the listing has been checked, and each one is either confirmed untouched or disabled with its sessions ended and its credential changed."
+
+[[assess]]
+claim = "The old credential of each changed account was refused when it was tried again, and no listed account still has a session open."
+
+[[assess]]
+claim = "The device that ran the listing was verified clean, or rebuilt, and is watched for a name from the list appearing in a logon."
+
+[[assess]]
+claim = "No step was taken against an account or a device on the strength of an attempt alone, and each change names the sign that showed it succeeded."

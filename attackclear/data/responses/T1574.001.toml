@@ -1,0 +1,162 @@
+author = "qwen4-35b"
+residue = "A planted library, its hash, its signer and the program beside it that loads it. Chained loaders mean one file found is not the whole set. Any entry that made a program start with the wrong folder in its search path, and any copy pushed to other devices or removable media. A library already loaded keeps its code in memory until the program stops, and a stolen or abused signature still reads as trusted afterwards."
+blind = "Without module load records only the file write shows. A DLL loaded before logging began, or sitting in place for months, looks like installed software. A library signed with a stolen or abused certificate passes signer checks, and one that forwards calls to the real library leaves the program working. Code loaded only into memory leaves no file to list. Other loader hijacks, such as the search path variable, service paths or COM, are separate techniques."
+locate = ["T1574.008", "T1574.009", "T1546.015", "T1543.003", "T1055.001", "T1036.005", "T1105"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Talk over a channel the attacker does not watch, because a library loaded into a trusted program can see what that program and its account can see."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Confirm that cutting this device off and quarantining the planted library will not lock responders out of the device or of the accounts that load it."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Settle whether the code arrived by a library planted beside a trusted program, by one placed ahead of the real library in the search order, or by a changed search order, because each leaves a different thing behind."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take memory and the record of which libraries each running program had loaded before anything is removed, since a library already loaded leaves no file to find later."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Keep the planted library together with the trusted program that loads it and the folder it was placed in, so the pairing that made it load can still be read."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep every copy of the planted library and of any further library in a chain, with its hash and signer, before it is quarantined."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep this device's own logs, above all the records of libraries loaded and of files written, which are the only proof of what ran."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Keep the centrally held records of the same events, because the attacker can reach the device and its local logs."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Stop the planted library being loaded again while keeping it available for study. The sign that this is needed is a program that started and loaded a library that is not part of the installed software."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off while the loaded code still runs, so what it does next cannot reach other hosts. The sign is a program running with rights its user does not hold, or a library loaded from a folder no installer writes to."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Take away the planted library and every further library it loads, together with whatever made a program start with the planted copy in reach."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Show that the planted library and its chain are gone from the device and from the shares and folders other programs load from."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Show that the trusted program now loads only the library from its installed place and that no unknown library is loaded into it."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Give the device back once the planted library is gone and the program loads only what belongs to it."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Watch the device after it goes back, because a library that was replaced or added once can be planted again and a second load shows up as an unknown library in a running program."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Pass on what remains, naming the kept copies of the planted library, the records taken before removal and the devices still unchecked."
+basis = "writer"
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "A library that is not part of the installed software was loaded into a trusted program, so code the attacker chose ran on that device."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "The loaded code ran with the rights of the program and of the account that started it, so anything that account could read was reachable."
+
+[[harden]]
+mitigation = "M1013"
+weakness = "A program loaded a library chosen by whoever could write beside it, because nothing in its manifest said which library was the right one."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Nothing stopped a library that was not part of installed software from being loaded by a trusted program."
+
+[[harden]]
+mitigation = "M1044"
+weakness = "The search order put folders a normal user can write to ahead of the installed place, and libraries from remote shares were accepted."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody had listed where a program would look for a library, so the places a normal account could write were never found and fixed."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "The program that was abused kept a way of choosing a library from outside its own folder, and no patch or update closed it."
+
+[[assess]]
+claim = "The planted library is no longer on the device and the program that loaded it now loads only the library from its installed place."
+
+[[assess]]
+claim = "Every device that loaded the planted library has been found, and each one shows the same clean result."
+
+[[assess]]
+claim = "The copies kept before removal cover the planted library, each further library in its chain, and the records of what was loaded."
+
+[[assess]]
+claim = "Folders that a normal account can write to and that a trusted program searches no longer take precedence over the installed place."

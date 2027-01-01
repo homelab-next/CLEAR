@@ -1,0 +1,171 @@
+author = "qwen4-35b"
+residue = "A policy object that was rewritten, a directory or federation relationship that was changed, an identity syncing setting that was turned, a task or service pushed to many machines at once, an account or key that was not there before. Each of these outlives the sign-in that made it and keeps working after that account is disabled."
+blind = "Directory change auditing and tenant audit records have short retention, so a change made and reverted between two collections leaves nothing to compare against. Rights that were widened and later narrowed cannot be listed after the fact, and a secret taken while the policy stood open cannot be proved unused. Machines that never reported the change cannot be checked at all."
+locate = ["T1078.002", "T1098", "T1222.001", "T1606.002", "T1685", "T1053.005", "T1207"]
+
+[[triage]]
+if = "how to tell which"
+then = "T1484.001"
+
+[[triage]]
+if = "how to tell which"
+then = "T1484.002"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "Fix what was seen before anything is changed. The record must say which policy object, relationship or federation setting was altered, by which account, from which machine and at what time, because a change that was later reverted is the whole of the evidence."
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "Directory policy reaches every machine and every sign-in at once, so the path responders normally use can be the path the attacker now controls. An out-of-band channel is opened before any containing step and kept out of the records the attacker reads."
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "A policy change can widen or narrow who may sign in and from where. Responders check that the accounts and paths they depend on still work before touching anything, so that containing the attacker does not lock out the people still needed."
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "The account that made the change is assumed to be in hostile hands. A path to administer from is checked that does not run through the domain controller, the federation service or the account that was used, before any change is made there."
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+basis = "writer"
+why = "The machine the change was made from holds the live sign-in, the loaded credentials and the running tools that produced it. This is taken before the machine is cut off or rebuilt, because a policy change can be reverted and memory cannot."
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "Directory change auditing and tenant audit records have short retention and are the only proof of what was altered. They are copied out now, with the sign-in records for the account that made the change, before the next rotation overwrites them."
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+basis = "writer"
+why = "The altered policy object, the changed relationship or the new federation entry is kept as it was found, with its definition and its history, so it can be compared against a known good copy and so a later reversion leaves nothing behind unexplained."
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "The same technique exists in an on-premises directory and in a cloud tenant, and the two are answered differently. Establish which identity system the change was made in before containing, so the steps that follow are aimed at the right plane."
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+basis = "writer"
+when = ["answer:active_harm=yes"]
+why = "Taken when the change is known to have been used, shown by a sign-in from the account that made it, a task appearing on machines that never reported on their own, or an identity honoured that should have been refused. Cutting the machine off stops further policy being pushed from it."
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+basis = "writer"
+when = ["answer:active_harm=yes"]
+why = "Taken when the change is known to have been used, shown by a successful sign-in from the account that made it or by an identity honoured that predates the incident. Disabling stops the same permissions being exercised again while the change is unwound."
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+basis = "writer"
+when = ["answer:active_harm=yes"]
+why = "Taken when the change is known to have been used. Disabling an account does not end what it already holds, so live sessions and issued tokens are ended, otherwise a forged or already-issued token keeps being honoured after the account is closed."
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+basis = "writer"
+why = "The changed relationship, the new federation entry, the pushed task or service and any account that was not there before are taken out. Removal never waits on a harm answer, because a reverted policy leaves the thing it planted still working."
+
+[[uses]]
+action = "rotate-directory-secrets"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+why = "Taken when the identity plane is known to be in hostile hands, shown by a directory or federation relationship that was changed or a sign-in that succeeded when it should have failed. Changing the directory-wide secret now starts retiring the old value, but anything forged with it stays valid until it expires, so the second reset after a wait is what makes those forged tickets unusable."
+
+[[uses]]
+action = "rotate-directory-secrets-again"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+when = ["answer:identity_plane_compromised=yes"]
+why = "Taken once the first change has settled and no sign-in made during the incident can still be honoured. A second change is what retires the value an attacker may have copied while the first was in use."
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+basis = "writer"
+why = "Checked after removal, not before. The changed relationship, the federation entry, the pushed task and the account that was not there before are looked for again on the machines that took the policy, so the response closes on proof rather than on the belief that removal worked."
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+basis = "writer"
+why = "What remains is passed on with the preserved records, the list of what was changed and reverted, and the secrets that were changed. The next responder needs to know which gaps in the records are still open."
+
+[[implies]]
+finding = "compromised"
+about = "user"
+given = "standing:observed"
+why = "A domain or tenant policy change was made with real permissions, so the account that made it is already in hostile hands or is being used by someone who should not hold them."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A policy that reached many machines at once leaves the same foothold on each of them, so every machine that took the change holds what was planted, not only the one first reported."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Policy objects could be written and applied by broad groups, with no filtering on who they reach, so any account with a weak credential could push code to every machine in the domain."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Rights over the domain controller and the federation service were held by ordinary and service accounts, and service accounts carried administrative rights, giving the attacker a standing path to change policy."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody had mapped who can actually change directory policy, so excessive write rights on policy objects and trusts sat unnoticed until they were used."
+
+[[assess]]
+claim = "Every policy object, trust and federation setting that changed during the incident has been returned to its recorded prior state, and each change is written down with who made it and when."
+
+[[assess]]
+claim = "No trust, federation or identity syncing relationship exists that was not there before the incident, and every one that remains is accounted for by name."
+
+[[assess]]
+claim = "The directory-wide secret was changed twice and the value held during the incident is refused everywhere it was used."
+
+[[assess]]
+claim = "The account that made the change is disabled or its credential was changed, and the sessions and tokens it held were ended."
+
+[[assess]]
+claim = "Responder access was tested from a path the attacker cannot see or reach before any containing step was taken."
+
+[[assess]]
+claim = "The planted item was verified gone on the machines that took the pushed setting, not only on the machine first reported."

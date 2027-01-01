@@ -1,0 +1,261 @@
+author = "qwen4-35b"
+residue = "The file that landed, any copy of it, the archive it came inside, the transfer client or helper left behind, the entries that start it, and whatever it fetched next. Also the outside place it came from, the account or sync folder that carried it, and package or update caches that now hold it. Copies moved between internal hosts belong to lateral tool transfer and are not listed here."
+blind = "Content inside an encrypted channel cannot be read, so what else was offered cannot be listed. A tool written only to memory leaves no creation record. Appliances and hypervisors log little of what is written. A tool typed in as text leaves no file to find. Removal shows the file is gone, not that nothing was staged from it earlier."
+locate = ["T1570", "T1059.001", "T1197", "T1140", "T1204.002", "T1567.002", "T1219", "T1102", "T1078"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The record is confirmed here because later work depends on what the sources actually show, including the device, the file and the time. It stops the response from treating an attempted transfer as proof that the tool landed."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "What the device runs and at which version decides which transfer clients are present, which logs exist and how far the record can be trusted. A hypervisor or appliance may hold almost nothing about writes."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Opened before anything is touched, because the channel the attacker used to bring the tool in may also carry the next one. Responders need a way that does not depend on that channel."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The transfer may still be active, the connection may still be open and part of the tool may exist only in memory. This is the only moment those can be held."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The local record of what was written, when and by which account is the only proof that a file arrived rather than appearing. It ages out quickly on busy hosts."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The transfer usually came over an outside connection, so the record of that connection is held where it is kept centrally before it is aged out or altered."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The file that arrived is the whole of this technique. It is held with its hash before anything is removed, so later comparison can show what changed and what was taken with it."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Done once the transfer is known to have succeeded, shown by the file being present and runnable on the device. The file stops being usable while its place is kept for comparison."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Done when the transfer succeeded, shown by a file that arrived from outside and is present on the device. Isolation stops the next tool arriving and stops what was brought in reaching other hosts."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Done when the transfer succeeded, shown by the file that landed. The outside place the tool came from is cut off so the same channel cannot deliver again."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Once held, the file that arrived is taken off the device together with any copy of it found in the same place. Removal is done whatever the answer about harm, because a tool left in place is used again."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Removal is not finished until the file is shown absent from the device and from the places a copy could be kept. The check is what turns a claim into a fact for the record."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for anything started from the transferred tool, not only for the file itself. A clean check is what allows the isolation to be lifted."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "A host that has already taken one tool is taken again. Watching it after the file is gone shows whether the channel that delivered it is still open."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back once the file is shown gone and the check is clean. Leaving it cut off without a reason pushes the work onto whoever uses it."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The transfer is the point where an outside tool is said to have entered, so the record must name the device, the file and the time it was seen, and a person checks those details against the sources. What the record settles is what the evidence shows, not whether the file finished arriving, so anything measured against it later rests on a landing that is still unproven."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "What the device runs and at which version decides which transfer clients are present, which logs exist and how far the record can be trusted. A hypervisor or appliance may hold almost nothing about writes."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Opened before anything is touched, because the channel the attacker used to bring the tool in may also carry the next one. Responders need a way that does not depend on that channel."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The transfer may still be active, the connection may still be open and part of the tool may exist only in memory. This is the only moment those can be held."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The local record of what was written, when and by which account is the only proof that a file arrived rather than appearing. It ages out quickly on busy hosts."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The transfer usually came over an outside connection, so the record of that connection is held where it is kept centrally before it is aged out or altered."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The file that arrived is the whole of this technique. It is held with its hash before anything is removed, so later comparison can show what changed and what was taken with it."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Done once the transfer is known to have succeeded, shown by the file being present and runnable on the device. The file stops being usable while its place is kept for comparison."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Done when the transfer succeeded, shown by a file that arrived from outside and is present on the device. Isolation stops the next tool arriving and stops what was brought in reaching other hosts."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Done when the transfer succeeded, shown by the file that landed. The outside place the tool came from is cut off so the same channel cannot deliver again."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Once held, the file that arrived is taken off the device together with any copy of it found in the same place. Removal is done whatever the answer about harm, because a tool left in place is used again."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Removal is not finished until the file is shown absent from the device and from the places a copy could be kept. The check is what turns a claim into a fact for the record."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for anything started from the transferred tool, not only for the file itself. A clean check is what allows the isolation to be lifted."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "A host that has already taken one tool is taken again. Watching it after the file is gone shows whether the channel that delivered it is still open."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back once the file is shown gone and the check is clean. Leaving it cut off without a reason pushes the work onto whoever uses it."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A file arrived from outside and is present on the device, so the device is under the attacker's control and not merely probed."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Tools are often fetched with a stolen account or a sync session, so an identity may be exposed even when no sign-in alert fired."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "A tool is brought in to be run, so an entry that starts it may already exist on the device."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Nothing inspected the traffic that carried the file in, so a transfer over a known protocol or inside an approved service passed unlooked at. Signatures for the malware and for unusual transfers over those protocols would have raised the arrival at the edge."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Servers and workstations could reach any outside place, so a host that was already under control could bring in its own tools. Outbound traffic limited to approved destinations would have stopped the transfer after access was gained."
+
+[[assess]]
+claim = "Every file that arrived from outside is accounted for, and each one is either held with its hash or removed and shown absent."
+
+[[assess]]
+claim = "No device that received a transferred tool can still reach the outside place the tool came from."
+
+[[assess]]
+claim = "The channel that carried the file is identified and its record is held, so a second arrival would be seen rather than assumed."
+
+[[assess]]
+claim = "Each device was returned to service only after a check showed the transferred file and anything started from it are gone."
+
+[[assess]]
+claim = "The hunt for other arrivals covered internal copies, and those were answered as lateral tool transfer rather than closed here."

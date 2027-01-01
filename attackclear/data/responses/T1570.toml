@@ -1,0 +1,289 @@
+author = "qwen4-35b"
+residue = "Copies of the tool sit on every host that received it, in share roots, home directories, temp and world writable folders, often under a plain or renamed name. Left behind also are the share and remote session handles the copy used, the account that carried it, and whatever the copy was turned into afterwards, such as a service or a scheduled task. Every copy has to be found and removed on each host, not only on the one that was reported."
+blind = "Encrypted or otherwise wrapped channels hide the file name and content, so a copy can be missed while the transfer itself is seen. A copy made inside an interactive remote desktop or command and control session may show only a file appearing, with no record of where it came from. Files renamed or encrypted in transit evade type checks. Hosts whose records were rotated, never collected, or never reached cannot be listed afterwards, and sync folders on outside services leave nothing on the machines."
+locate = ["T1021.002", "T1021.001", "T1021.004", "T1047", "T1569.002", "T1072", "T1105"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the record first, with the host, the account and the time the copy was seen. Lateral tool transfer is judged by pairs of hosts, so the record has to name both ends before anything is cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The session that carried the copy lives only in memory. Take it before the host changes, because it holds the open share handles, the remote control session and the tool as it stood before it was deleted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Hold this host's own records now, before they age out. They are the only local evidence of which files were read, written or pushed over file sharing and remote control."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "The transfer crosses machines, so the centrally held records are the only view of the far side. Secure them before the attacker can blank them from the hosts they already reached."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Linux"
+why = "Establish what this device is and which neighbours it is wired to. The far end of a copy is nearly always a host this one can already reach over file sharing or remote control."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Know what this host runs and at which version, since the built in copy tools and the records they leave differ by platform and release, and the version decides which records exist at all."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut this device off the network so the staged tool cannot be pushed on from here. The device at the other end of the copy gets the same step of its own. The sign that this is real harm rather than a failed attempt is a copy present on a second host, or a share write that completed under a working account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Keep the staged copy and its exact name, location and content hash before anything is deleted. The same hash is what ties the copies found on other hosts to this one."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "Hold the staged copy where nothing can read or run it while the search for other copies is still open. Match by hash, so that ordinary working files are not swept up."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "Delete the staged copy on this device and search by hash for the same content elsewhere, where each copy found is removed in its own turn. Removal does not wait on a harm answer, because a leftover tool is a risk whatever the outcome of the enquiry."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Check on each host that the copy is really gone and that no copy with the same content was left in another writable folder under a different name."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The copy travelled on an account that authenticated to another host. Change that credential and end its sessions, once the sign is a completed write or logon rather than a rejected attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "Read the sign-in records for any success with the old credential or an old session on the hosts it reached. One that still works lets the same copy be pushed again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check each host that received or sent the tool is clean, looking past the file itself for whatever the copy was turned into, such as a service or a scheduled task."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Once a host is verified clean, let it back onto the network so the cut off does not outlast the threat. Lifting does not wait on a harm answer, since the hold must end when the harm is over."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Hand over what remains, naming every host that took part, which copies were found and removed, and which hosts could not be checked because their records were missing."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the record first, with the host, the account and the time the copy was seen. Lateral tool transfer is judged by pairs of hosts, so the record has to name both ends before anything is cut off."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The session that carried the copy lives only in memory. Take it before the host changes, because it holds the open share handles, the remote control session and the tool as it stood before it was deleted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Hold this host's own records now, before they age out. They are the only local evidence of which files were read, written or pushed over file sharing and remote control."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "The transfer crosses machines, so the centrally held records are the only view of the far side. Secure them before the attacker can blank them from the hosts they already reached."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Establish what this device is and which neighbours it is wired to. The far end of a copy is nearly always a host this one can already reach over file sharing or remote control."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Know what this host runs and at which version, since the built in copy tools and the records they leave differ by platform and release, and the version decides which records exist at all."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut this device off the network so the staged tool cannot be pushed on from here. The device at the other end of the copy gets the same step of its own. The sign that this is real harm rather than a failed attempt is a copy present on a second host, or a share write that completed under a working account."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Keep the staged copy and its exact name, location and content hash before anything is deleted. The same hash is what ties the copies found on other hosts to this one."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Hold the staged copy where nothing can read or run it while the search for other copies is still open. Match by hash, so that ordinary working files are not swept up."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "Delete the staged copy on this device and search by hash for the same content elsewhere, where each copy found is removed in its own turn. Removal does not wait on a harm answer, because a leftover tool is a risk whatever the outcome of the enquiry."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Check on each host that the copy is really gone and that no copy with the same content was left in another writable folder under a different name."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The copy travelled on an account that authenticated to another host. Change that credential and end its sessions, once the sign is a completed write or logon rather than a rejected attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Windows"
+why = "Read the sign-in records for any success with the old credential or an old session on the hosts it reached. One that still works lets the same copy be pushed again."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check each host that received or sent the tool is clean, looking past the file itself for whatever the copy was turned into, such as a service or a scheduled task."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Once a host is verified clean, let it back onto the network so the cut off does not outlast the threat. Lifting does not wait on a harm answer, since the hold must end when the harm is over."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains, naming every host that took part, which copies were found and removed, and which hosts could not be checked because their records were missing."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A tool was moved between two hosts, so at least the host that received it is under the attacker's control already."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "The copy travelled on an account that authenticated across hosts, so that credential is in the attacker's hands and can be used again elsewhere."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "File sharing between workstations was open in both directions, so any account could stage a tool on a far host over the same port. Host firewalls should allow file sharing only between the few pairs of machines that genuinely need it."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Nothing on the network watched for large or repeated transfers between internal hosts, or for the known file transfer tools, so the movement of a staged tool passed unrecorded until it was run."
+
+[[assess]]
+claim = "Every host that received or sent the staged tool has been named, and no copy of it remains on any of them."
+
+[[assess]]
+claim = "The account that carried the copy has a new credential, and no session or token of the old one still works on any host."
+
+[[assess]]
+claim = "File sharing between hosts that do not need it is blocked at the host firewall, and a second transfer between the same pair of hosts would raise an alert."

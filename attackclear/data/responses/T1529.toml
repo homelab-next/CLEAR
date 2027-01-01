@@ -1,0 +1,268 @@
+author = "qwen4-35b"
+residue = "A shutdown or reboot leaves no file of its own. What stays behind is the thing that called it: a service, a scheduled task, an autostart entry, an implant or a remote management session that can call it again, plus the account and the ability that allowed the call. A machine that never came back leaves nothing on its disk to list. The gap in the records around the moment of the stop cannot be closed afterwards."
+blind = "A power cut at the hypervisor, the provider or the hardware leaves only an unexpected stop trace inside the guest, so the response cannot show that no outside hand caused it. A crash forced by a fault-raising call looks like a hardware fault and cannot be told apart from one after the fact. Hosts that never return send no late logs, so their state cannot be shown clean. Whether data left before the stop stays unknown unless the network records survive."
+locate = ["T1485", "T1486", "T1489", "T1490", "T1561.001", "T1561.002", "T1059.008", "T1134"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix what was seen and when. A stop or a restart is recorded as an unexpected event, and the record must say whether the machine came back on its own, was told to stop, or simply never returned. Everything after this rests on that first reading."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and at which version, and note where it was read. The build can show whether the stop matches a known fault of that version or was a hand on the machine."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open a way in that does not depend on the device staying up or on the network path it uses. A device that is being stopped again will drop the ordinary path mid-session, and the work of the next steps must survive that."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Take memory before the device stops again. The running memory holds the process that asked for the stop, the account it ran as, the ability it held and the remote source it came from, and none of that is written to disk by a stop."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Keep the local records of this device while it still answers. The stop and start entries, the account that made them and the entries around them are the only account of who asked for it, and a device that is rebuilt or damaged loses them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Keep the copies held away from the device. A stop that ends in destruction takes the local records with it, so the central copies of the same entries must be held before the device is touched further."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "Take a durable image before anything else changes the device. A restart is often the last step of damage or clearing of what is on the device, and the image is what still shows what the disk held at the moment the stop was asked for."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the device off so the stop cannot be repeated and so nothing on it reaches anything else. The sign that this is warranted is a stop or restart that no one asked for and that interrupted service, or a device that did not come back after being told to."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Block the source or name the stop command came from when the stop was not asked for and interrupted service. It is often a remote management host rather than the device itself. Blocking it stops the same command being sent again while the device is being worked on."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Disable the account that was able to stop the device. The sign that this is the attacker and not an administrator at work is a stop made outside a change window from a source that is not usual for that account, and other work on the device that the account should not have done."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Linux"
+why = "Check for a scheduled task or job that could repeat the shutdown or reboot, and remove it only if one is found. It stops the shutdown or reboot from being triggered again after the device returns and shows whether the attack left a way to repeat it."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "A shutdown or reboot is usually a single command that does not repeat on its own. Look for a service that could bring the stop about again and remove it only if one is found, after the service and its program are preserved."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Linux"
+why = "Check that the entry that could call the stop again is really gone and not merely disabled or renamed. A device returned to service with the trigger still present will be stopped a second time."
+basis = "writer"
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "Linux"
+why = "A stop is sometimes the last act after recovery copies were deleted. Recording what it protects now and confirming that the offline or unchangeable copies are present and readable shows where recovery would have to start from."
+basis = "writer"
+when = ["answer:backups_clean=no"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check that the device is clean and that it comes online and stays online on its own. The check covers the path by which it comes online, the services that come up with it and the absence of anything that would ask for another stop."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Give the device back once it is clean, its recovery copies are back and it has been seen to come online and stay online. Leaving it out of service longer than needed is its own loss of availability."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix what was seen and when. A stop or a restart is recorded as an unexpected event, and the record must say whether the machine came back on its own, was told to stop, or simply never returned. Everything after this rests on that first reading."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "The name and version fix which build the machine runs, so the stop and start entries are read against what that build really does after a stop."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open a way in that does not depend on the device staying up or on the network path it uses. A device that is being stopped again will drop the ordinary path mid-session, and the work of the next steps must survive that."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take memory before the device stops again. The running memory holds the process that asked for the stop, the account it ran as, the ability it held and the remote source it came from, and none of that is written to disk by a stop."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Keep the local records of this device while it still answers. The stop and start entries, the account that made them and the entries around them are the only account of who asked for it, and a device that is rebuilt or damaged loses them."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Keep the copies held away from the device. A stop that ends in destruction takes the local records with it, so the central copies of the same entries must be held before the device is touched further."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Take a durable image before anything else changes the device. A restart is often the last step of damage or clearing of what is on the device, and the image is what still shows what the disk held at the moment the stop was asked for."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off so the stop cannot be repeated and so nothing on it reaches anything else. The sign that this is warranted is a stop or restart that no one asked for and that interrupted service, or a device that did not come back after being told to."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Block the source or name the stop command came from when the stop was not asked for and interrupted service. It is often a remote management host rather than the device itself. Blocking it stops the same command being sent again while the device is being worked on."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Disable the account that was able to stop the device. The sign that this is the attacker and not an administrator at work is a stop made outside a change window from a source that is not usual for that account, and other work on the device that the account should not have done."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-scheduled-task"
+target = "persistence:scheduled-task"
+platform = "Windows"
+why = "Check whether a scheduled task or job exists that would run the shutdown or reboot again, and remove it only if one is found. A single shutdown or reboot command leaves nothing scheduled behind, so this step matters only when a repeating entry is present."
+basis = "writer"
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "Check whether a service was left behind that could trigger the shutdown or reboot again, since a stop is normally a single command. Remove it only if one is found, so the device is not stopped a second time while the original cause is still being examined."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "Check that the entry that could call the stop again is really gone and not merely disabled or renamed. A device returned to service with the trigger still present will be stopped a second time."
+basis = "writer"
+
+[[uses]]
+action = "reestablish-recovery"
+target = "dataset"
+platform = "Windows"
+why = "A shutdown or reboot sometimes follows the deletion of recovery copies, so a fresh baseline is taken on the clean backup host and the offline copies are checked to show what is still protected and readable. It stops the host from going back into service on a recovery position that has not been proven."
+basis = "writer"
+when = ["answer:backups_clean=no"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check that the device is clean and that it comes online and stays online on its own. The check covers the path by which it comes online, the services that come up with it and the absence of anything that would ask for another stop."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Give the device back once it is clean, its recovery copies are back and it has been seen to come online and stay online. Leaving it out of service longer than needed is its own loss of availability."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A stop or restart that no one scheduled means someone held control of the device and the ability to stop it, so the device is taken as held even if nothing else has been seen on it."
+
+[[implies]]
+finding = "data-impacted"
+about = "device"
+given = "standing:suspected"
+why = "Where the stop was followed by work that damaged or cleared what is on the device, the availability and the state of its data are taken as affected until the disk is examined and shown otherwise."
+
+[[assess]]
+claim = "The cause of the stop or restart is named, and the account, the ability and the source behind it are recorded."
+
+[[assess]]
+claim = "Memory, local records and central records were taken before the device was rebuilt, damaged or returned to service."
+
+[[assess]]
+claim = "No entry, service or account remains that could ask for another stop on this device or on any other."
+
+[[assess]]
+claim = "The recovery copies exist again and one of them was restored and opened, not only listed."
+
+[[assess]]
+claim = "The device was seen to come online and stay online on its own before it was given back to service."
+
+[[assess]]
+claim = "The other devices that the same account or the same source could reach were checked for a stop of their own."

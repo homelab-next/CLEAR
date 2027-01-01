@@ -1,0 +1,6 @@
+[[review]]
+sha256 = "100c113ac51b95a04cd8cfff7bec1e204156923261752aa784ed1294b575b0df"
+reviewer = "model:claude-opus-4-7"
+date = "2027-01-01"
+verdict = "pass"
+notes = "Every row read against the text of MITRE (16 rows), by a second model and not by a person. Planted faults it named in this review: 26 of 27."

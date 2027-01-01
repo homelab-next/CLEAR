@@ -1,0 +1,158 @@
+author = "qwen4-35b"
+residue = "A gap where the erased window was, the record that says a log was removed by hand, and the record naming the account and session that did it. The log files left with nothing in them, and any copy of them kept in a shadow place. The utility, script or interactive session that did the work, and the rights it borrowed. Whatever the removal was meant to hide stays behind: a planted item, a new account, a task, a service, a key that was not there before. None of this can be listed from the local records any more."
+blind = "What was written inside the erased window cannot be recovered from the host, so the response cannot show that nothing else was erased there. Removing single records or editing a record by hand may leave no trace at all. Anything not sent away before the removal is gone for good. A sibling way of losing the record leaves no trace either, so a clean look here does not rule that out. A missing entry is not proof of missing activity."
+locate = ["T1685.001", "T1070", "T1059.001", "T1490", "T1078"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the incident record on the host where the removal was seen, with the time the gap starts and ends. Every later step is filed against this record, so the erased window is named once and carried through the response."
+basis = "writer"
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Separate this removal of the record from the sibling ways of losing it. This one leaves an entry saying the record was removed, while a sibling leaves none. The answer decides how far the record can be trusted."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Move the team to a channel outside the host and its network path. The account behind the removal may be watching what is collected from that machine, so instructions and findings travel by another route."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Confirm a way to administer the host that the attacker does not already hold. The removal needed rights an ordinary account does not have, so the same route may be watched or already used."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Record what the host runs and at which version before anything is changed. The rebuild decision and the reading of the surviving records both depend on it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take the running state first. Memory, open sessions and the log files as they sit on disk still hold the entry that names the removal and the activity around it, and all of it is lost when the host is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Copy the log files of this host, including the ones left with nothing in them and the entry that names the removal, before anyone touches the machine. A file left with nothing in it is still evidence of a removal."
+basis = "writer"
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Keep a durable copy of the disk before any change. The erased window may still be recoverable from unused space, and the image is what the later rebuild is measured against."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Hold the copies kept away from this host. Events sent off the machine before the removal survive it, and they are the only way to see what the erased window held."
+basis = "mitigation:M1029"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Work out what left the host during the window that was erased, using the copies held elsewhere. The removal was done to hide something, and that something decides how far credentials must be changed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the host off from the network where hostile activity carries on after the clearing, shown by new sign-ins or connections from it. The attacker loses the machine while the evidence already taken stays usable."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "The account that erased the entries is disabled while sign-ins under it still come from someone the owner does not recognise, which marks the clearing as hostile rather than routine work. Keeping the account instead of deleting it stops further sign-ins under it from succeeding and leaves its traces in place."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "Build the host again from a trusted source once the volatile state and the disk image are held. Someone with the rights to erase the record cannot be shown clean, and the erased window cannot be listed afterwards."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the rebuilt host before it goes back. Look for the account, task, service or key that was seen before the removal, and for event recording that runs and reports again on its own."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Give the host back once the check passes and the record gap is explained. Note in the record that the window it covers was erased and was reconstructed from copies held elsewhere."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Hand over what remains: the preserved copies, the disk image, the reconstructed window and the list of what could not be recovered. The next team must know where the record stops."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "Removing the record needs rights an ordinary account does not have and is almost never routine on a workstation. Treat the host as held until the account behind the entry is explained by its owner."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "The rights used for the removal came from somewhere. If the account behind the entry is not a known administrator, or its owner denies it, the credential behind it must be treated as in hostile hands."
+
+[[harden]]
+mitigation = "M1029"
+weakness = "The only copy of the events sat on the host the attacker already controlled, so one action with administrative rights was enough to end the record on that host. Events were not sent away quickly enough, and the store they went to could be reached from the host."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "The stored event files could be read and deleted by anyone holding administrative rights, and open ways to gain those rights meant an ordinary account could reach the point where the record could be removed."
+
+[[harden]]
+mitigation = "M1041"
+weakness = "Event files sat unencrypted on disk, so an attacker could read what had been recorded, learn what the defenders could see, and shape the removal to leave the least behind."
+
+[[assess]]
+claim = "The erased window has been reconstructed from copies held away from the host, and the reconstruction is filed with the incident record."
+
+[[assess]]
+claim = "Every host in the estate sends its events away from itself with a short delay, so a local removal cannot end the only copy."
+
+[[assess]]
+claim = "The account named in the entry that records the removal is explained by its owner, or it is disabled and its credential has been changed."
+
+[[assess]]
+claim = "The right to remove a record is held by few accounts, and every use of it raises an alert that a person reads."
+
+[[assess]]
+claim = "The rebuilt host was returned to service only after the check found no planted item and event recording was seen running again on its own."

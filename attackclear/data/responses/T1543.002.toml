@@ -1,0 +1,166 @@
+author = "qwen4-35b"
+residue = "A unit file, a drop-in fragment, a symlink pointing at a payload held elsewhere, the enablement link that starts it when the service is started, a generator that writes units while the system starts, and the script or binary the unit runs. Also the account named in its User directive and any secret carried in its environment. Every copy must go, including user level units under a home directory, or the service runs again."
+blind = "Without file auditing on the unit directories the write itself is unseen and only a listing shows the result. A unit left in place whose payload was replaced looks unchanged. Timestamps can be forged, so age proves nothing. A generator or a second copy can put the unit back after removal, and records of the children a service started may not name the unit. Nothing afterwards shows what ran between removal and the next check."
+locate = ["T1053.006", "T1574", "T1036.004", "T1070.006", "T1059.004", "T1548.003"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is one unit on one host. Confirm the record first so that every later change on the host is tied to a record that says what was seen, when, and by whom."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The running state of the service, its live process, its environment and the units the manager holds loaded exist only in memory. They are lost the moment the unit is stopped or the host is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:service"
+platform = "Linux"
+why = "Keep the unit as found, with its drop-ins, its symlinks, its enablement and any generator that writes it, together with ownership and times. This is the only copy that shows what the intruder changed."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The script or binary the unit was made to run is the payload. It must be kept before it is removed, because it is what the unit starts and what other units or timers may also start."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The records of this host hold the starts and stops of the unit and the commands it ran. They are the only account of when persistence began and what it did."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Copies held centrally outlive the host. If the host is rebuilt or wiped, the record of the unit and its runs must still exist."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Find a way in that the intruder does not control before anything is stopped or removed. A unit can be tied to a login path or to a management account the attacker also holds."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Stopping a unit or cutting the host off can take the usual way in with it. An out of band channel is opened first so the work can continue and be seen by the team."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cut the host off while the unit is still enabled and running something that is not part of an installed package, or while it is reaching out for its payload. The sign is a unit whose command no package on the host accounts for."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Linux"
+why = "Take away the unit, its drop-ins, its symlinks and its enablement so the payload is not run when the service is started or on demand. This is the step that ends this persistence, so it does not wait for a judgement about harm."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Removing the unit leaves the payload on disk for another unit, a timer or a login to start. What was planted goes with it."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:service"
+platform = "Linux"
+why = "Check that the unit is gone and does not come back after the service manager is reloaded or the host restarted. A generator or a second copy would show up here and nowhere else."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Check the whole host, not only the one unit. The same foothold that wrote a unit usually left other things behind, and the account named in its User directive shows what the attacker could reach."
+basis = "writer"
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Linux"
+why = "Watch the host after removal. A unit that returns, or a new one appearing, is the only sign that the write path is still open."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Give the host back once the unit is gone, the payload is accounted for and the host is verified. Leaving it out of service costs more than the risk that remains."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Pass on what is left, naming the unit that was removed, the payload that ran under it, the account it ran as and the checks that were not finished."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A unit that runs an attacker command was found on the host, so that host carries persistence until the unit is removed and its absence is verified."
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "Creating or editing a unit changes how the host starts software. The service configuration of the host no longer matches what it should be, even where the payload itself was not run."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "Where the unit named a privileged account in its User directive, that account and the secrets it can read must be treated as exposed until its credential is changed."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Unit files, drop-in fragments and the directories that hold them were writable by more than the few privileged accounts that manage services, so an ordinary foothold could write a unit that runs when the service is started."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Creating and enabling services was not held to administrator accounts, so service configuration could change outside the change path reserved for administrators."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Service management was not limited to accounts with a need for it, so an ordinary foothold could change service configuration."
+
+[[harden]]
+mitigation = "M1033"
+weakness = "Software could be placed outside trusted packages, leaving an orphaned script or binary on disk that a hand written unit could start with nothing to account for it."
+
+[[assess]]
+claim = "No unit file, drop-in fragment, symlink or generator on the host names a command that an installed package does not account for."
+
+[[assess]]
+claim = "The unit that was removed does not reappear after the service manager is reloaded or the host is restarted, and no new unit has appeared in the days after removal."
+
+[[assess]]
+claim = "The account named in the removed unit's User directive has had its credential changed and the old credential is refused."
+
+[[assess]]
+claim = "Writes to the unit directories are now recorded, and the record shows no further change since the host was cleaned."
+
+[[assess]]
+claim = "The host was returned to service only after the payload the unit ran was accounted for and the host was verified clean."

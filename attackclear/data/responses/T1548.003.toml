@@ -1,0 +1,165 @@
+author = "qwen4-35b"
+residue = "A sudoers entry that avoided a password, the drop-in file holding it, and the cached credential stamp that can be reused without asking. Also whatever the run left behind, such as a planted account, a key that was not there before, a scheduled entry, a service or a changed file. The sudo records that show the run must be kept before an attacker with root can erase them."
+blind = "Reuse of a cached ticket looks like the owner's own sudo, so the response cannot prove which commands ran as root. Rules held in a directory service are not in local files and are not undone by cleaning this device. Without command auditing only the sudo record remains, and root can erase it. A sudo software flaw and a stolen password are separate questions that this response cannot close."
+locate = ["T1548.001", "T1068", "T1078.003", "T1098.004", "T1059.004", "T1053.003", "T1556.003"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The technique was seen on this device, so the incident is confirmed and the record names the device, the account whose sudo credential was used and the time of the run. Every later step hangs off that record."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Sudo is the normal way an administrator works on this device, so an attacker who holds it can take that way away. Responders get a route in that does not depend on the sudo rules of the device under work."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Before anything is changed, a path to administer the device is checked from a machine the attacker has not touched, so the work is not done through a session the attacker can watch or end."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The cached credential stamp, the sessions open at the time and the running processes exist only while the device is up. They are taken first, because a stamp that is reused and then expires cannot be brought back."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The sudo records are the only account of what ran as root, and an attacker who reached root can erase them. They are copied off the device before any change is made to it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Records held away from the device survive an attacker with root there. The sudo records and the sign-in records for the abused account are kept centrally before the device is touched."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Done when the record shows a root command the account owner does not recall or a cached credential newer than the last sign-in. Cutting the device off from the network limits remote use of that root access while the evidence is kept, but it does not stop processes already running on the device."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Disable the account so no new sign-in succeeds while the incident is open. This stops new access only, so any existing session, token, or cached elevation credential is revoked or ended separately."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "Done when the run succeeded, shown by a root command the owner does not recall. Ending the sessions of that account closes the terminals that were holding the cached credential."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "The account's password may already be known to whoever ran these commands, so it is set again and its open sessions and tokens are ended to cut off that access. Any entries added to avoid a password are removed by a separate step."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-credential-dead"
+target = "user"
+platform = "Linux"
+why = "The change is only real if the old password is refused. This is checked from the clean path, not from the device under work, so a rule left behind cannot make the old password look dead."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The planted rule and the cached credential stamp are the things this technique leaves. Both are copied with their times and owners before anything is removed, so the change can still be shown afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Linux"
+why = "The planted rule and the cached stamp are taken off the device once they are preserved. Leaving either in place makes the same elevation possible without a password."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "Searching by hash and path shows whether any preserved copy of the file still sits where it was or in a place it could have been moved to. A copy found this way means the removal did not finish and the exposure is still open."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for what the run left behind, such as a planted account, a key that was not there before, a scheduled entry or a service, before it is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back once the planted rule and the cached stamp are gone, the credential is changed and the check found nothing left. Its sudo records keep going to the central store while it is in service."
+basis = "writer"
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A cached sudo ticket means the account password was typed on this device by someone, so it is treated as known to the attacker until it is changed."
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "Sudo gave privileges here, so either an entry that avoided a password was added or a setting that keeps credentials cached was left in place. Both are changes to how the device handles privileges."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "The sudoers file had an entry that avoided a password for an ordinary account, and the files that hold the rules and the cached stamps could be read by anyone on the device."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "A password was not asked for every time, and the cache window made it possible for a stolen credential to be reused for minutes, so terminal access alone was enough to run anything the rules covered."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "The cache was shared between terminal sessions, so one session that typed the password made root available to every other session on the device."
+
+[[assess]]
+claim = "The account whose sudo credential was cached has a new password, the old one is refused, and no session opened before the change is still open."
+
+[[assess]]
+claim = "The sudoers entries on this device have been reviewed, and the entry added during the incident is no longer present."
+
+[[assess]]
+claim = "A sudo run on the device now asks for a password, so no cached credential is being reused."
+
+[[assess]]
+claim = "The sudo records of this device reach the central store and cover the hours around the run."
+
+[[assess]]
+claim = "No other device shows the same sudoers entry or the same reuse of a cached credential in the weeks after this incident."

@@ -1,0 +1,318 @@
+author = "qwen4-35b"
+residue = "Mail that was already read and mail already sent to an address outside the organisation cannot be listed afterwards. A forwarding rule can be removed, but copies already delivered stay outside. Local stores copied by hand leave no marker of their own. What was read from a live session is known only from what the records show, and a gap in the records cannot be proved to be empty."
+blind = "Mail read through a legitimate client session can look like the user, so the response cannot prove every read is absent from the records. A store copied to removable media or to another account leaves nothing on this device. A rule that was deleted leaves no trace of the copies it already made. Nothing here shows that no further copy exists elsewhere."
+locate = ["T1114.001", "T1114.002", "T1114.003", "T1078", "T1560", "T1567", "T1020", "T1566.002", "T1056.001", "T1552.004", "T1048", "T1098"]
+
+[[triage]]
+if = "Mail was read where it sits on the machine, from a mail client store, a cached copy or a personal folder, and no rule and no remote session is involved."
+then = "T1114.001"
+
+[[triage]]
+if = "Mail was read from the mail server or service over a remote session or a web sign-in, from another device or from a service account, while the stores on this machine were untouched."
+then = "T1114.002"
+
+[[triage]]
+if = "A rule was added to the mailbox that copies or forwards new mail to an address outside the organisation, or moves it out of the inbox out of sight."
+then = "T1114.003"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The mailbox and the sessions that read it are the channel the attacker watches, so coordination between responders must travel by a channel the attacker does not hold."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Mail is read through ordinary user sessions, so a path the attacker has not used must be checked before responders work through any account or mail session."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Before an account is disabled or its sessions ended, confirm that responders and the mailbox owner are not cut out, so containment does not become a lockout."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Live mail client state, open connections, decrypted keys held in memory and the address a rule now points to are lost when the machine stops or the session ends."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Local mail and sign-in records are the only account of what was read on this machine, and the attacker can clear or stop them at any moment."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Mailbox read records and rule change records are held centrally and must be fixed in place before containment."
+basis = "mitigation:M1047"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Which mail client and sync agent run here, and at what version, decides which local stores hold mail and which of them were read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "Which identity system holds the mailbox decides where sessions are ended, where rules are listed and where the credential is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Windows"
+why = "Collection from local stores, collection over a remote session and a forwarding rule are contained in different places, so the sub-technique must be settled first."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Mail bodies and attachments name what left, which decides which secrets and which records must be treated as exposed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The sign that this succeeded is mail read from an unfamiliar session, or a rule that now sends mail out. Cutting the machine off stops further reading from it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Windows"
+why = "Done when somebody other than the owner is signing in and reading mail now, shown by a sign-in from a source the owner does not know. No new sign-in succeeds while the account is held."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+why = "Done once mail was read from an unfamiliar session. Ending sessions and tokens closes the reading that a disabled account alone does not close."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-mail-rule"
+target = "persistence:mail-rule"
+platform = "Windows"
+why = "A rule that copies or forwards mail is how collection continues after the session ends. It is removed whatever the answer says, because leaving it keeps the harm going."
+basis = "mitigation:M1047"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Look on the device for what the record names, such as a collection script, a copied mail store or an export file, before the device is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains, the copies already outside and the records that are missing, is handed to whoever owns the mailbox and the mail service."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The mailbox and the sessions that read it are the channel the attacker watches, so coordination between responders must travel by a channel the attacker does not hold."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Mail is read through ordinary user sessions, so a path the attacker has not used must be checked before responders work through any account or mail session."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Before an account is disabled or its sessions ended, confirm that responders and the mailbox owner are not cut out, so containment does not become a lockout."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Live mail client state, open connections, decrypted keys held in memory and the address a rule now points to are lost when the machine stops or the session ends."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Local mail and sign-in records are the only account of what was read on this machine, and the attacker can clear or stop them at any moment."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Mailbox read records and rule change records are held centrally and must be fixed in place before containment."
+basis = "mitigation:M1047"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Which mail client and sync agent run here, and at what version, decides which local stores hold mail and which of them were read."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "Which identity system holds the mailbox decides where sessions are ended, where rules are listed and where the credential is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "decide-sub-technique"
+target = "incident"
+platform = "Linux"
+why = "Collection from local stores, collection over a remote session and a forwarding rule are contained in different places, so the sub-technique must be settled first."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Mail bodies and attachments name what left, which decides which secrets and which records must be treated as exposed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The sign that this succeeded is mail read from an unfamiliar session, or a rule that now sends mail out. Cutting the machine off stops further reading from it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "disable-account"
+target = "user"
+platform = "Linux"
+why = "Done when somebody other than the owner is signing in and reading mail now, shown by a sign-in from a source the owner does not know. No new sign-in succeeds while the account is held."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+why = "Done once mail was read from an unfamiliar session. Ending sessions and tokens closes the reading that a disabled account alone does not close."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-mail-rule"
+target = "persistence:mail-rule"
+platform = "Linux"
+why = "A rule that copies or forwards mail is how collection continues after the session ends. It is removed whatever the answer says, because leaving it keeps the harm going."
+basis = "mitigation:M1047"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Look on the device for what the record names, such as a collection script, a copied mail store or an export file, before the device is trusted again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains, the copies already outside and the records that are missing, is handed to whoever owns the mailbox and the mail service."
+basis = "writer"
+
+[[implies]]
+finding = "data-accessed"
+about = "user"
+given = "standing:observed"
+why = "Mail was read by someone who should not have read it, so the mailbox owner is treated as exposed even where the reading looks like ordinary use."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:observed"
+why = "A session that read mail carried a credential, and mail bodies often carry further secrets, so the credential is treated as known to the attacker."
+
+[[implies]]
+finding = "persistence-present"
+about = "user"
+given = "standing:suspected"
+why = "Where collection continued after the first sign-in, a rule on the mailbox is the usual way it carries on, so one is looked for as if it were there."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Auto-forwarding and copy rules could be added to a mailbox and left in place for weeks, because nobody listed them on a schedule and no record was kept of who added one."
+
+[[harden]]
+mitigation = "M1032"
+weakness = "Mail was reachable from the internet with a password alone, so a stolen or guessed password was enough to read a whole mailbox."
+
+[[harden]]
+mitigation = "M1041"
+weakness = "Mail bodies and attachments held trade secrets and personal data in the clear, so anything copied out was readable without holding any key."
+
+[[harden]]
+mitigation = "M1060"
+weakness = "Actions asked for by mail, such as password resets and payments, were trusted on the strength of the mail alone, with no second channel to confirm them."
+
+[[assess]]
+claim = "Every rule on the affected mailbox that copies or forwards mail outside the organisation has been removed, and the removal is recorded with the time and who did it."
+
+[[assess]]
+claim = "The mailbox owner signs in with a credential that was changed during this incident, and the old credential is refused."
+
+[[assess]]
+claim = "Sessions and tokens for the affected account were ended, and no session from an unfamiliar source was open afterwards."
+
+[[assess]]
+claim = "Mailbox read auditing and rule change auditing are on for the affected mailbox, and the records covering the incident window are held somewhere the attacker cannot clear."
+
+[[assess]]
+claim = "The secrets named in the mail that left, including any sign-in link or key carried in a message, have been changed and the change is verified."
+
+[[assess]]
+claim = "A check was made for the same collection on other mailboxes and on other devices of the same owner, and the result is recorded."

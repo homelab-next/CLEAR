@@ -1,0 +1,155 @@
+author = "qwen4-35b"
+residue = "The injected code sits in the memory of a live process, so nothing on disk names it. What a responder must find and remove is the staged payload file if one was written, the account, service, scheduled task or autostart entry the resumed code left behind, and any second copy of the same sequence on other hosts. The hijacked process itself is a legitimate program and stays. Only a rebuild clears the memory, and the record of which thread was moved cannot be listed afterwards."
+blind = "Native auditing rarely records a thread context being moved, so the absence of such events proves nothing. Once the thread is resumed with its context restored, the process looks normal and the same checks pass again. Direct system calls leave no user level trace at all. A reboot or rebuild destroys the only view of the injected memory, so a clean verification after it is an inference, not a measurement."
+locate = ["T1055.002", "T1055.004", "T1055.012", "T1106", "T1055", "T1003.001"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the record before anything is touched. Note the process that was found running someone else's code, the account it ran under and the time of the finding, so later steps can be tied to one incident."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Code running inside a legitimate process can watch what a responder does on that host. Work the machine from a channel the intruder does not see, and keep the finding record on another system."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "The hijacked process may be a program that staff and administrators open every day. Confirm an administration path that does not depend on that process before any credential is used on the host."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Take the memory of the host and of the hijacked process first. Thread list, handle table, loaded modules and the memory of the victim process are the only place the injected code exists, and they are gone when the process ends."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "Keep a durable copy before any removal or rebuild. A staged payload, a dropped loader or a changed service binary on disk is the part of the finding that survives the rebuild."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Hold this host's own logs now. The handle open on the victim process and the effects of the resumed code are what remains visible, and local logs are overwritten first."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Hold the centrally kept records for the same window, because the host itself may be edited by the code that now runs inside a trusted process."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Where the code was staged as a file before it was written into the process, keep that file and its definition. It is the only piece of the injection that can be compared with other hosts."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the host off once the resumed code is shown to have run, not merely to have been attempted. The sign is the victim process still alive with memory that does not match its image, or a connection it made from inside that process."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "The hijacked process carried its own account, so whatever that account could reach is in the hands of the code that ran inside it. Establish from the held records what was read, copied or sent during the window of the finding."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what the resumed code planted while it ran under the victim process, such as a service, a scheduled task or an autostart entry that was not there before. Removing what the intruder left does not wait for a harm verdict."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "Injected memory cannot be unwritten from a live process, and a restored thread context leaves no mark to check against. Rebuild from a trusted source once the code is shown to have run, after the volatile capture and the disk image are held."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the rebuilt host against what a clean host of this kind looks like, including the process that was hijacked and the account it ran under. Record that the check is a comparison, since the earlier memory is gone."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Give the host back only after the planted items are removed and the verification is recorded. The device returns on its own name and account, with the credential of the hijacked process treated as exposed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Keep the returned device under watch. A repeat of the same sequence against the same process, or a new handle open on it, is the sign that the entry point was never closed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Code ran inside a process on this host under that process's identity, so the host is treated as under control from the moment the finding is confirmed."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "The hijacked process holds whatever its own account held, so tokens and credentials reachable from that process are treated as read even though nothing shows they were taken."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Nothing on the endpoint stopped one process from opening a handle to another, suspending one of its threads, writing into its memory and moving the thread to that code. The whole sequence is behaviour, not a signature, and blocking it on the common order of those calls is the only listed mitigation for this technique."
+
+[[assess]]
+claim = "The memory of the hijacked process and the handle it was opened with were captured before the process ended or the host was rebuilt."
+
+[[assess]]
+claim = "Every process on the host that could have been suspended, written to and resumed has been named, and each one was either cleared by rebuild or explained as untouched."
+
+[[assess]]
+claim = "The account the hijacked process ran under has had its credential changed and its sessions ended, and the change is recorded."
+
+[[assess]]
+claim = "No service, scheduled task or autostart entry created during the window of the finding remains on the host, and the check is recorded."
+
+[[assess]]
+claim = "What the hijacked process could reach during the window of the finding has been established from the held records, and the result is recorded."

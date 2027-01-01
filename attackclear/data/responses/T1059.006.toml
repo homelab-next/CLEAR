@@ -1,0 +1,283 @@
+author = "qwen4-35b"
+residue = "Interpreter binaries and libraries left installed, scripts and compiled builds in user folders, packages pulled into a user site directory, cached bytecode, notebook and history files, and anything the interpreter brought into memory. Startup entries, services and scheduled tasks that call the interpreter. Credentials and tokens the code read, and addresses it reached. A frozen build looks like an ordinary program, so removing the Python name proves nothing."
+blind = "Code typed into an interactive interpreter or a notebook leaves no command line. A compiled build does not show as Python. Imports and native calls are not logged by default, and modules brought over TLS cannot be read from the network. Memory-resident modules vanish on reboot, so nothing afterwards proves they were absent. Appliances and minimal installs may keep no history at all."
+locate = ["T1059.004", "T1059.001", "T1105", "T1071.001", "T1546.018", "T1053.005", "T1053.007", "T1136.001", "T1543.002", "T1547.001", "T1027", "T1132.001"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Interpreter execution was seen on this device, so the record is confirmed and the response is opened against it. Everything that follows is filed to this record."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "What the device runs and at which version decides whether the interpreter was installed by an administrator, arrived with another product, or was brought along by the attacker. A compiled build answers the same question under a different name."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Running interpreter processes, loaded modules, open sockets and the contents of memory are the only place code that arrived from outside can still be read. This is taken before anything is changed or stopped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Local records of process starts, file writes and network connections are held before they age out, so the run can be tied to a time and a parent process."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Records held centrally outlive the device and are not under the attacker's reach, so they are held now against later loss or clearing."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "The script, the compiled build and any package the code pulled in are kept as they were found, with their names, times and owners, before any of them is moved or removed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Linux"
+why = "The file is held so it cannot be used again from this device. The sign that this is warranted is code that ran and reached out, or a file written outside a normal install, which is why it waits for the harm answer."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut off so no further code can arrive and collected data cannot leave. The sign is that the interpreter ran code that was not put there by its owners, or that it made a connection to an address nobody here uses."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The address or name the code reached is blocked so nothing further can arrive from it. The sign is that the interpreter reached out to an address nobody here uses, which is what the harm answer records."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "An out-of-band way of working is opened before the device is cut off, so the response continues while the interpreter and anything it started are out of reach."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "A way of administering that the attacker does not already reach is confirmed before attacker-visible steps, so the response is not cut off or watched from inside."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Whatever the interpreter was started by, or left behind to start it again, is taken out, so the same code does not start again after the device goes back into use."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "The startup entry or planted item is checked for again after removal, so the record shows the removal held."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for interpreter runs, dropped files and outside connections that were not accounted for, so the clean claim rests on a check and not on the removal alone."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Once the checks pass, the isolation is lifted and the device goes back into normal use, so the cut off does not outlast the harm."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains, including the preserved copies, the gaps in the records and the addresses never answered, is passed on with the record so the next responder does not start again."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Interpreter execution was seen on this device, so the record is confirmed and the response is opened against it. Everything that follows is filed to this record."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "What the device runs and at which version decides whether the interpreter was installed by an administrator, arrived with another product, or was brought along by the attacker. A compiled build answers the same question under a different name."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Running interpreter processes, loaded modules, open sockets and the contents of memory are the only place code that arrived from outside can still be read. This is taken before anything is changed or stopped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Local records of process starts, file writes and network connections are held before they age out, so the run can be tied to a time and a parent process."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Records held centrally outlive the device and are not under the attacker's reach, so they are held now against later loss or clearing."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The script, the compiled build and any package the code pulled in are kept as they were found, with their names, times and owners, before any of them is moved or removed."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "The file is held so it cannot be used again from this device. The sign that this is warranted is code that ran and reached out, or a file written outside a normal install, which is why it waits for the harm answer."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is cut off so no further code can arrive and collected data cannot leave. The sign is that the interpreter ran code that was not put there by its owners, or that it made a connection to an address nobody here uses."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The address or name the code reached is blocked so nothing further can arrive from it. The sign is that the interpreter reached out to an address nobody here uses, which is what the harm answer records."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "An out-of-band way of working is opened before the device is cut off, so the response continues while the interpreter and anything it started are out of reach."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "A way of administering that the attacker does not already reach is confirmed before attacker-visible steps, so the response is not cut off or watched from inside."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Whatever the interpreter was started by, or left behind to start it again, is taken out, so the same code does not start again after the device goes back into use."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "The startup entry or planted item is checked for again after removal, so the record shows the removal held."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for interpreter runs, dropped files and outside connections that were not accounted for, so the clean claim rests on a check and not on the removal alone."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Once the checks pass, the isolation is lifted and the device goes back into normal use, so the cut off does not outlast the harm."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains, including the preserved copies, the gaps in the records and the addresses never answered, is passed on with the record so the next responder does not start again."
+basis = "writer"
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "An interpreter was started on this device to run code, and that is a choice someone made here, so the device is treated as acted on until the check says otherwise."
+
+[[implies]]
+finding = "credential-exposed"
+about = "device"
+given = "standing:suspected"
+why = "The interpreter's built-in libraries reach files and devices, so if the code ran to completion, whatever it could read is assumed read until the check says otherwise."
+
+[[harden]]
+mitigation = "M1033"
+weakness = "An interpreter was already present, or could be installed by a user, so code had somewhere to run. Keeping installation to the devices that need it removes that landing place."
+
+[[harden]]
+mitigation = "M1038"
+weakness = "Nothing stopped the interpreter from starting or a dropped script from running, so execution went ahead unopposed. Denying it where it is not needed stops the run at the start."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody knew which devices held an interpreter, so a brought-along or unauthorised copy was invisible. An inventory shows the difference between expected and unexpected."
+
+[[harden]]
+mitigation = "M1049"
+weakness = "Scripts and compiled builds were written and run without anything objecting. Anti-malware holds the file at the moment it is used."
+
+[[assess]]
+claim = "Every device that holds an interpreter is listed, and each entry says who allowed it and why it is there."
+
+[[assess]]
+claim = "The script, the compiled build and any package the code pulled in are held as copies, and the originals are gone from the device."
+
+[[assess]]
+claim = "The address or name the code reached is blocked, and no connection to it was seen after the block was put in place."
+
+[[assess]]
+claim = "The startup entry or planted item that started the interpreter is gone, and a second check found nothing that starts it again."
+
+[[assess]]
+claim = "A check after the fact found no interpreter run, no dropped file and no outside connection that was not accounted for."
+
+[[assess]]
+claim = "The isolation was lifted and the device is back in normal use, with monitoring still in place."
+
+[[assess]]
+claim = "The gaps left in the records are written down and passed on, so the next responder does not read them as clean history."

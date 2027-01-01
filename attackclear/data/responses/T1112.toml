@@ -1,0 +1,177 @@
+author = "qwen4-35b"
+residue = "Values written under keys that decide what runs at logon, what services start, what a product permits and what the system logs. Also the command or payload text hidden inside a value, keys hidden behind a null character at the start of a name, and any copy of a hive a tool left on disk. Last-write times on touched keys and the hive files themselves keep the mark after a value is put back."
+blind = "A write is seen only where registry auditing with a matching access rule or an endpoint registry sensor covers that key, and an unwatched key leaves only a last-write time. Offline hive edits and direct file restores raise nothing. A change made and reverted between two inventories is lost, and reading a value leaves no trace. Nothing afterwards proves a key nobody watched was never touched."
+locate = ["T1547.001", "T1546.015", "T1543.003", "T1003.001", "T1021.001", "T1027.011"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The finding is written down as one incident naming the device, the account and the time of the write, so later steps have something to attach to and the record shows what was seen rather than what was assumed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Registry state lives in memory and in the hive files, and a value can be put back or hidden behind a null character in its name. Take the live state first, meaning the values under the keys that were touched, their last-write times, the hives loaded at that moment and what the device was connected to."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Local logs contain the events that show which account wrote the value and from where. They are overwritten by normal use, so they are copied aside before anything on the device is changed."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:other"
+platform = "Windows"
+why = "The value that was written and the key it sits under are the thing to be removed. Keep a copy as it was found, with its name, its data and the time it changed, so the removal can be checked against something."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The write may have come from another machine over remote administration, so a separate responder channel is opened before the device is cut off, and the path the attacker has is not the only path."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Confirm there is a path for responders to administer the device that does not go through the account or the administration share the attacker has, so containment does not lock the responders out."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Before an account is touched, check that responders and service accounts can still sign in, so that taking away the attacker's access does not stop the work."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cut the device off when the write did harm, shown by a control that stopped working, a program that now starts at logon, or a value containing a command or payload. The write may have arrived over remote administration, so cutting it off also ends that path."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:other"
+platform = "Windows"
+why = "Take out the value and key the attacker wrote, including any key hidden behind a null character in its name and any command or payload text stored inside a value. Do this after a copy is kept and before the device goes back into use."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "remove-autostart"
+target = "persistence:autostart"
+platform = "Windows"
+why = "Where the write added or changed an entry that starts a program at logon, remove that entry so the program does not run again after the device is restarted."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Where a value pointed at a file on disk, or the write released one, take that file out of use so it cannot be started, and keep it for comparison."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The write may have been made with an account the attacker has, and the change may have been used to leave a credential where it can be read back. Change that account's credential when the write did harm, shown by a sign-in from an unexpected place or a value containing a credential."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:other"
+platform = "Windows"
+why = "Read the keys that were touched again and confirm the value the attacker wrote is not there, that no key with a null character in its name is present, and that the last-write time now matches the removal."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the device as a whole before it is used again, meaning the settings a control depends on are back to their intended values, nothing starts that should not, and no further write is seen."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Put the device back once the planted value is gone and the checks pass, and note the time so that anything seen afterwards is measured against it."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "monitor-entity"
+target = "device"
+platform = "Windows"
+why = "Keep watching the device for a further write to the same keys, which would show the removal did not hold or that another account still reaches it. A second write is the sign that the account behind it must be dealt with."
+basis = "writer"
+when = ["standing:observed"]
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "A value was written outside an approved change, so the device's configuration no longer matches its intended baseline until it is put back."
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:suspected"
+why = "A write to a key that starts programs means something will run again after a restart, but nothing yet shows that the entry survived the removal."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "A change made to leave a credential where it can be read back means that credential is in the attacker's hands, even if no sign-in from an unexpected place has been seen."
+
+[[harden]]
+mitigation = "M1024"
+weakness = "Keys that decide what runs at logon and what services start were writable by accounts that are not administrators, so an ordinary process could rewrite them and keep a foothold across a restart."
+
+[[harden]]
+mitigation = "M1024"
+weakness = "A security setting could be changed by accounts that are not administrators, so a control could be turned off without any change being approved."
+
+[[harden]]
+mitigation = "M1024"
+weakness = "Remote writing to the registry was reachable by accounts that only needed administration shares, so a change could be made from another machine and leave no trace on the device itself."
+
+[[assess]]
+claim = "No registry value outside the approved change list on the affected device has a last-write time inside the incident window."
+
+[[assess]]
+claim = "The key that was written is absent on a second reading, and no key with a null character at the start of its name is present."
+
+[[assess]]
+claim = "Registry auditing with a matching access rule covers the keys that decide what runs at logon, and a test write raises an event."
+
+[[assess]]
+claim = "The account whose credential was changed signs in with the new credential and the old one is refused."
+
+[[assess]]
+claim = "The device is back in service and no unplanned registry write has been seen on it since the time it was returned."

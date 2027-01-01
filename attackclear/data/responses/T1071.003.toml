@@ -1,0 +1,271 @@
+author = "qwen4-35b"
+residue = "The channel itself leaves no file behind. What stays is the implant that opens it, the account credential it authenticated with, the mail rules and forwarders that move results, and the attacker mailbox or relay it used. Sessions and tokens issued to that account stay valid until they are ended. Encrypted mail bodies and the commands inside them cannot be listed afterwards, and neither can the attacker mailbox held outside the organisation."
+blind = "TLS hides the message bodies, so only connections, volumes and timings are seen. Traffic to the organisation's own mail service or to a web mail API looks like an ordinary client. Drafts-folder and folder-sharing exchange sends nothing at all and leaves no network trace. Mailbox content is often out of the responder's reach. Whether data left in mail cannot be proved from the device alone."
+locate = ["T1071.001", "T1114.002", "T1048", "T1102", "T1070.008"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The mail protocol traffic was seen on this device, so the record is opened against it before anything is changed. Everything that follows is written to that record."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The channel lives in memory. Live connections to mail services, the process holding them and any credential in use are gone the moment the device stops."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Connection times, peer addresses and mail client logs on this device are the only record of what the channel carried. They are taken before the device is cut off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Mail gateway and proxy records of the same connections are held centrally and are not touched by anything done to the device. They are secured first so the attacker cannot thin them later."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Outbound mail is the attacker's channel, so responder work moves over a path the attacker does not hold. This is opened before the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The mail host or relay the device was talking to is named and blocked at the edge, which closes the channel without touching the device. The sign that this is warranted is repeated outbound mail sessions to that peer from this host while it was still in service."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cutting the device off stops further commands and results crossing the channel. The sign is mail sessions still leaving from this host after the peer was named, or mail moving without anyone at the keyboard."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-mail"
+target = "incident"
+platform = "Linux"
+why = "Messages the implant was reading or sending are held back in every mailbox, so the tasking stops reaching it and the wording of the commands is kept. Warranted once mail was seen moving for this host rather than for a person."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Mail protocols carry results out as easily as commands in. Volume, timing and recipients of what left are settled from the records taken earlier, before the device changes."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "The implant that opens the channel is copied with its definition before it is removed, so the channel can be recognised elsewhere afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Removing what was planted closes the channel at its source. This does not wait for a verdict on harm, because leaving it in place keeps the channel open."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "The implant is looked for again after removal. A copy that comes back means the channel is still open and the work is not finished."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "The account the implant authenticated with is changed, which ends the sessions and tokens that carried the tasking. The sign is that the account was used by the device in the same window as the mail sessions."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked for the implant and for mail sessions that start on their own before it is treated as clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Once the implant is gone and the credential is changed, the device goes back into service under watch. This is not held back waiting for a harm verdict, or it would never happen."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains, the copies taken and the gaps in the records, is passed on with the record so the next responder does not repeat the work."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The mail protocol traffic was seen on this device, so the record is opened against it before anything is changed. Everything that follows is written to that record."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The channel lives in memory. Live connections to mail services, the process holding them and any credential in use are gone the moment the device stops."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Connection times, peer addresses and mail client logs on this device are the only record of what the channel carried. They are taken before the device is cut off or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Mail gateway and proxy records of the same connections are held centrally and are not touched by anything done to the device. They are secured first so the attacker cannot thin them later."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Outbound mail is the attacker's channel, so responder work moves over a path the attacker does not hold. This is opened before the device is cut off."
+basis = "writer"
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The mail host or relay the device was talking to is named and blocked at the edge, which closes the channel without touching the device. The sign that this is warranted is repeated outbound mail sessions to that peer from this host while it was still in service."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cutting the device off stops further commands and results crossing the channel. The sign is mail sessions still leaving from this host after the peer was named, or mail moving without anyone at the keyboard."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "quarantine-mail"
+target = "incident"
+platform = "Windows"
+why = "Messages the implant was reading or sending are held back in every mailbox, so the tasking stops reaching it and the wording of the commands is kept. Warranted once mail was seen moving for this host rather than for a person."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Mail protocols carry results out as easily as commands in. Volume, timing and recipients of what left are settled from the records taken earlier, before the device changes."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "The implant that opens the channel is copied with its definition before it is removed, so the channel can be recognised elsewhere afterwards."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Removing what was planted closes the channel at its source. This does not wait for a verdict on harm, because leaving it in place keeps the channel open."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "The implant is looked for again after removal. A copy that comes back means the channel is still open and the work is not finished."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "The account the implant authenticated with is changed, which ends the sessions and tokens that carried the tasking. The sign is that the account was used by the device in the same window as the mail sessions."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked for the implant and for mail sessions that start on their own before it is treated as clean."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Once the implant is gone and the credential is changed, the device goes back into service under watch. This is not held back waiting for a harm verdict, or it would never happen."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains, the copies taken and the gaps in the records, is passed on with the record so the next responder does not repeat the work."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "Mail protocol traffic that carries tasking can only come from a program running on the device, so the device is taken as held even while the exact process is still unknown."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "The channel authenticated to a mail service, so the credential it used is taken as exposed and is changed rather than argued about."
+
+[[harden]]
+mitigation = "M1037"
+weakness = "Workstations and servers could reach any mail host on port 25, 587, 993 or 995, so a held device had a free channel that looked like ordinary mail traffic. Only the organisation's own mail servers were reachable, and only from the mail tier, and this gap would have closed."
+
+[[harden]]
+mitigation = "M1031"
+weakness = "Nothing at the edge watched mail protocol sessions for hosts that have no reason to speak mail, so long lived sessions carrying commands passed unnoticed. Signatures and volume rules on that traffic would have raised the first session."
+
+[[assess]]
+claim = "No host in the estate holds an outbound mail session to a peer outside the organisation's own mail servers."
+
+[[assess]]
+claim = "The implant found on this device is gone from it and from every host the hunt covered."
+
+[[assess]]
+claim = "The credential the implant used is changed and the old one is refused when it is offered."
+
+[[assess]]
+claim = "Mail rules and forwarders added by the attacker are absent from every mailbox they were placed in."
+
+[[assess]]
+claim = "Only the mail tier can start mail protocol sessions outbound, and that rule was in place before this incident."

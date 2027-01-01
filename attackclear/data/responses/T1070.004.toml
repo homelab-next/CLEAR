@@ -1,0 +1,529 @@
+author = "qwen4-35b"
+residue = "Deletion leaves the shape of a gap rather than a file. What must still be found and taken out is the plumbing the cleanup depended on. A planted item, a run entry, a service, a scheduled task, a web shell, an account that was not there before, an open channel and a key that was not there before. Also copies of the same files left on other hosts, in shares, in mail and in backups, and a gap in the records where events stop mid stream."
+blind = "Deletion is often not recorded at all unless object auditing covered the path, and a shell built-in makes no process event, so a removal can leave nothing to point at. Content that was never archived cannot be listed afterwards, only its absence inferred. Files removed through an interface, from a memory file system or before a restart may leave no event. Whether a copy survives in a shadow copy, a backup, a share, a mailbox or another host cannot be shown from this device alone."
+locate = ["T1070.003", "T1070.006", "T1070.009", "T1070.010", "T1105", "T1485", "T1005", "T1560.001", "T1036"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "ESXi"
+why = "The cleanup was seen on this device, so the incident is confirmed and every later step is recorded against it. Confirming first keeps the deletion from being logged as ordinary housekeeping and lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "ESXi"
+why = "The host may be watched and its files may be removed while we work, so the work moves to a channel the attacker does not see. This is opened before anything is changed on the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "ESXi"
+why = "Deletion is anti-forensic, so the running state is taken first. What is loaded, which handles are open and what memory still holds of the removed files is the last place those files can be seen."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "ESXi"
+why = "A copy of the disk is taken before anything is changed, so content the file system has not yet reused can still be recovered. Without it, a later removal by the attacker ends the question for good."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "ESXi"
+why = "The device's own records are frozen now, because the same access that allowed the deletion can be used to clear them. A gap in the records is itself evidence of the cleanup."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "ESXi"
+why = "Records held away from the device are kept, since they are the only account of what was removed and they outlive the host. This is the one place where the deletion can still be proved."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "ESXi"
+why = "Files that are still present from the intrusion are copied out before anything is touched, so the cleanup does not also destroy the only copy. Anything left in place is a lead, not yet a loss."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "ESXi"
+why = "The incident is checked for data that left with or after the deletion. This separates lost content from merely hidden content and tells the responder what must be rotated or restored."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "ESXi"
+why = "The device is cut from the network where the deletion is part of a live intrusion. The sign is a session still open or files still disappearing while we watch, which shows the removal is running now."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "ESXi"
+why = "The address or name the attacker answers to is blocked where the intrusion is still running. The sign is contact that continues after isolation was expected, which shows the channel is still in use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "ESXi"
+why = "Where a tool or component that carried out the deletion is found, it is taken out, because it can delete again and hide the next change. Removal does not wait for a decision about harm."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "ESXi"
+why = "The files that were taken out are checked as gone, so the cleanup is not assumed from the fact that it was ordered. A file that is still there means the removal was incomplete."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "ESXi"
+why = "Where the device cannot be trusted after the cleanup it is rebuilt from a trusted source, because a host that deleted once can delete again. The sign is that the run entries and accounts came back or cannot be accounted for."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "ESXi"
+why = "The device is checked clean after removal, looking for the run entries, accounts and keys that the deleted files were serving. Deletion usually travels with a change, so the change is what gets checked."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "ESXi"
+why = "The device goes back into use once it is verified, so the loss caused by containment does not outlast the intrusion. Returning early would leave the attacker's channel open."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "ESXi"
+why = "What remains is handed on with the disk image, the preserved files and the named gaps in the records, so the next responder does not repeat work already done. The gaps are stated as gaps, not as clean results."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The cleanup was seen on this device, so the incident is confirmed and every later step is recorded against it. Confirming first keeps the deletion from being logged as ordinary housekeeping and lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The host may be watched and its files may be removed while we work, so the work moves to a channel the attacker does not see. This is opened before anything is changed on the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Deletion is anti-forensic, so the running state is taken first. What is loaded, which handles are open and what memory still holds of the removed files is the last place those files can be seen."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Linux"
+why = "A copy of the disk is taken before anything is changed, so content the file system has not yet reused can still be recovered. Without it, a later removal by the attacker ends the question for good."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The device's own records are frozen now, because the same access that allowed the deletion can be used to clear them. A gap in the records is itself evidence of the cleanup."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Records held away from the device are kept, since they are the only account of what was removed and they outlive the host. This is the one place where the deletion can still be proved."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Linux"
+why = "Files that are still present from the intrusion are copied out before anything is touched, so the cleanup does not also destroy the only copy. Anything left in place is a lead, not yet a loss."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "The incident is checked for data that left with or after the deletion. This separates lost content from merely hidden content and tells the responder what must be rotated or restored."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "The device is cut from the network where the deletion is part of a live intrusion. The sign is a session still open or files still disappearing while we watch, which shows the removal is running now."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "The address or name the attacker answers to is blocked where the intrusion is still running. The sign is contact that continues after isolation was expected, which shows the channel is still in use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "The tool or component that did the deletion is taken out where one was found, because it can delete again and hide the next change. Removal does not wait for a decision about harm."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Linux"
+why = "The files that were taken out are checked as gone, so the cleanup is not assumed from the fact that it was ordered. A file that is still there means the removal was incomplete."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Linux"
+why = "Where the device cannot be trusted after the cleanup it is rebuilt from a trusted source, because a host that deleted once can delete again. The sign is that the run entries and accounts came back or cannot be accounted for."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "The device is checked clean after removal, looking for the run entries, accounts and keys that the deleted files were serving. Deletion usually travels with a change, so the change is what gets checked."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The device goes back into use once it is verified, so the loss caused by containment does not outlast the intrusion. Returning early would leave the attacker's channel open."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "What remains is handed on with the disk image, the preserved files and the named gaps in the records, so the next responder does not repeat work already done. The gaps are stated as gaps, not as clean results."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "macOS"
+why = "The cleanup was seen on this device, so the incident is confirmed and every later step is recorded against it. Confirming first keeps the deletion from being logged as ordinary housekeeping and lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "macOS"
+why = "The host may be watched and its files may be removed while we work, so the work moves to a channel the attacker does not see. This is opened before anything is changed on the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "macOS"
+why = "Deletion is anti-forensic, so the running state is taken first. What is loaded, which handles are open and what memory still holds of the removed files is the last place those files can be seen."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "macOS"
+why = "A copy of the disk is taken before anything is changed, so content the file system has not yet reused can still be recovered. Without it, a later removal by the attacker ends the question for good."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "macOS"
+why = "The device's own records are frozen now, because the same access that allowed the deletion can be used to clear them. A gap in the records is itself evidence of the cleanup."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "macOS"
+why = "Records held away from the device are kept, since they are the only account of what was removed and they outlive the host. This is the one place where the deletion can still be proved."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "macOS"
+why = "Files that are still present from the intrusion are copied out before anything is touched, so the cleanup does not also destroy the only copy. Anything left in place is a lead, not yet a loss."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "macOS"
+why = "The incident is checked for data that left with or after the deletion. This separates lost content from merely hidden content and tells the responder what must be rotated or restored."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "macOS"
+why = "The device is cut from the network where the deletion is part of a live intrusion. The sign is a session still open or files still disappearing while we watch, which shows the removal is running now."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "macOS"
+why = "The address or name the attacker answers to is blocked where the intrusion is still running. The sign is contact that continues after isolation was expected, which shows the channel is still in use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "macOS"
+why = "Where a tool or component that performed the deletion was found, it is taken out, because it can delete again and hide the next change. Removal does not wait for a decision about harm."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "macOS"
+why = "The files that were taken out are checked as gone, so the cleanup is not assumed from the fact that it was ordered. A file that is still there means the removal was incomplete."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "macOS"
+why = "Where the device cannot be trusted after the cleanup it is rebuilt from a trusted source, because a host that deleted once can delete again. The sign is that the run entries and accounts came back or cannot be accounted for."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "macOS"
+why = "The device is checked clean after removal, looking for the run entries, accounts and keys that the deleted files were serving. Deletion usually travels with a change, so the change is what gets checked."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "macOS"
+why = "The device goes back into use once it is verified, so the loss caused by containment does not outlast the intrusion. Returning early would leave the attacker's channel open."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "macOS"
+why = "What remains is handed on with the disk image, the preserved files and the named gaps in the records, so the next responder does not repeat work already done. The gaps are stated as gaps, not as clean results."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The cleanup was seen on this device, so the incident is confirmed and every later step is recorded against it. Confirming first keeps the deletion from being logged as ordinary housekeeping and lost."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The host may be watched and its files may be removed while we work, so the work moves to a channel the attacker does not see. This is opened before anything is changed on the device."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Deletion is anti-forensic, so the running state is taken first. What is loaded, which handles are open and what memory still holds of the removed files is the last place those files can be seen."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "image-disk"
+target = "device"
+platform = "Windows"
+why = "A copy of the disk is taken before anything is changed, so content the file system has not yet reused can still be recovered. Without it, a later removal by the attacker ends the question for good."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The device's own records are frozen now, because the same access that allowed the deletion can be used to clear them. A gap in the records is itself evidence of the cleanup."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Records held away from the device are kept, since they are the only account of what was removed and they outlive the host. This is the one place where the deletion can still be proved."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Files that are still present from the intrusion are copied out before anything is touched, so the cleanup does not also destroy the only copy. Anything left in place is a lead, not yet a loss."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "The incident is checked for data that left with or after the deletion. This separates lost content from merely hidden content and tells the responder what must be rotated or restored."
+basis = "writer"
+when = ["standing:observed"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "The device is cut from the network where the deletion is part of a live intrusion. The sign is a session still open or files still disappearing while we watch, which shows the removal is running now."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "The address or name the attacker answers to is blocked where the intrusion is still running. The sign is contact that continues after isolation was expected, which shows the channel is still in use."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Whatever tool or component carried out the deletion is taken out where one is found, since it can delete again and hide the next change. Removal does not wait for a decision about harm."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "The files that were taken out are checked as gone, so the cleanup is not assumed from the fact that it was ordered. A file that is still there means the removal was incomplete."
+basis = "writer"
+
+[[uses]]
+action = "rebuild-host"
+target = "device"
+platform = "Windows"
+why = "Where the device cannot be trusted after the cleanup it is rebuilt from a trusted source, because a host that deleted once can delete again. The sign is that the run entries and accounts came back or cannot be accounted for."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "The device is checked clean after removal, looking for the run entries, accounts and keys that the deleted files were serving. Deletion usually travels with a change, so the change is what gets checked."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The device goes back into use once it is verified, so the loss caused by containment does not outlast the intrusion. Returning early would leave the attacker's channel open."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "What remains is handed on with the disk image, the preserved files and the named gaps in the records, so the next responder does not repeat work already done. The gaps are stated as gaps, not as clean results."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:observed"
+why = "A file was removed from the device by someone who was not expected to be there, so the device is taken as held even though the deletion itself may have been refused."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:observed"
+why = "Cleanup on a host usually follows collection, so accounts that signed in to that device are taken as exposed and their secrets are treated as known to the attacker."
+
+[[assess]]
+claim = "The removal is explained by a named person or a named maintenance job, and that explanation is written into the incident record."
+
+[[assess]]
+claim = "A disk image and the volatile capture exist for every device where the deletion was seen, and both are held away from that device."
+
+[[assess]]
+claim = "Every file that was removed is accounted for as either preserved, rebuilt or unrecoverable, and the unrecoverable ones are named in the record."
+
+[[assess]]
+claim = "The hunt found no other device with the same gap in its records, or each one found is carried into this incident."
+
+[[assess]]
+claim = "No planted item, run entry, service, scheduled task, account or key that was not there before remains on the device."
+
+[[assess]]
+claim = "The secrets of accounts that signed in to the device during the window of the deletion have been changed and the old ones are refused."
+
+[[assess]]
+claim = "The gap in the records is written down as a gap, with the times it covers, instead of being reported as an absence of activity."

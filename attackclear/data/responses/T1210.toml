@@ -1,0 +1,286 @@
+author = "qwen4-35b"
+residue = "A loaded copy of the exploited service process, and any implant, key or account the attacker left through it. Nothing on disk marks the flaw that was used, so a host can look clean while the same service is still reachable and still exploitable. Memory contents, decoded request data and anything written only to a removable or network share cannot be listed afterwards."
+blind = "A reliable exploit can leave no crash and no log, and an in-memory payload inside the service creates no new process to point at. Encrypted service traffic hides the request, and appliances, embedded and unmanaged hosts often send nothing at all. Whether the same flaw was tried against other hosts, and whether a payload stayed resident, cannot be shown to be gone from logs alone."
+locate = ["T1046", "T1190", "T1068", "T1505.003", "T1021.002", "T1003.001", "T1105", "T1055", "T1574.012"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Fix the record to the device, the service that was reached and the time the exploitation was seen, so later steps are attached to one incident and not repeated."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "The path the attacker used is a network service on this device, so anything sent over that service can be watched or answered by them. Work from a channel that does not use it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The payload usually lives only in the memory of the service that was exploited, and a crash or a reboot loses it. Take memory and live state before anything is stopped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Service and system records on the device hold the request that was exploited and what ran after it. They are the first thing lost when the service is restarted or the device is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Records held away from the device survive its rebuild, and they show which other hosts were reached the same way."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Name the service that was reached and its exact version, because that version says which flaw was used and which hosts still carry it."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Linux"
+why = "A service exploited here often ran with wide rights, so the account it ran as and any secret it could read must be treated as known to the attacker. The sign is code running under that account, not a logon."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Cutting the network stops the same flaw being used again from here and stops this host being a springboard to the next one. The sign that this is not a mere attempt is code running on the device or a second host reached from it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Linux"
+why = "Refuse the address the exploitation came from so the service cannot be reached again from it while the flaw is still open. Do this only once the exploitation is known to have succeeded."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Linux"
+why = "Keep the planted item and how it was defined before it is taken away, so the way in can be studied and the same entry found on other hosts."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Take away what was planted through the exploited service, because leaving it in place lets the same access be used again after the device is returned."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Check that the planted item is really gone, since a copy left behind reads later as a new intrusion rather than as this one finished."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Show that the device is clean before it is trusted again, because a host that was exploited once is reachable the same way until the flaw is closed."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Once the device is verified, take the network cut away so its work can continue under watch instead of staying dark."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Give the device back only after the planted item is gone and the device is verified, so returning it does not hand the attacker the same opening again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Linux"
+why = "Name the flaw in the service, its version and who else can reach it, so its owner can close it and limit who reaches it. Until then the same door is open on every device that runs the service."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Fix the record to the device, the service that was reached and the time the exploitation was seen, so later steps are attached to one incident and not repeated."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "The path the attacker used is a network service on this device, so anything sent over that service can be watched or answered by them. Work from a channel that does not use it."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The payload usually lives only in the memory of the service that was exploited, and a crash or a reboot loses it. Take memory and live state before anything is stopped."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Service and system records on the device hold the request that was exploited and what ran after it. They are the first thing lost when the service is restarted or the device is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Records held away from the device survive its rebuild, and they show which other hosts were reached the same way."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Name the service that was reached and its exact version, because that version says which flaw was used and which hosts still carry it."
+basis = "writer"
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "Exploitation often ends in the rights the service already held, so the account the service ran as and any secret readable from it must be treated as known to the attacker. The sign is code running under that account, not a logon."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Cutting the network stops the same flaw being used again from here and stops this host being a springboard to the next one. The sign that this is not a mere attempt is code running on the device or a second host reached from it."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "block-endpoint"
+target = "endpoint"
+platform = "Windows"
+why = "Refuse the address the exploitation came from so the service cannot be reached again from it while the flaw is still open. Do this only once the exploitation is known to have succeeded."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:implant"
+platform = "Windows"
+why = "Keep the planted item and how it was defined before it is taken away, so the way in can be studied and the same entry found on other hosts."
+basis = "writer"
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Take away what was planted through the exploited service, because leaving it in place lets the same access be used again after the device is returned."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Check that the planted item is really gone, since a copy left behind reads later as a new intrusion rather than as this one finished."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Show that the device is clean before it is trusted again, because a host that was exploited once is reachable the same way until the flaw is closed."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Once the device is verified, take the network cut away so its work can continue under watch instead of staying dark."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Give the device back only after the planted item is gone and the device is verified, so returning it does not hand the attacker the same opening again."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Name the flaw in the service, its version and who else can reach it, so its owner can close it and limit who reaches it. Until then the same door is open on every device that runs the service."
+basis = "writer"
+
+[[implies]]
+finding = "compromised"
+about = "device"
+given = "standing:suspected"
+why = "Exploitation of a remote service means code ran somewhere it should not have, so the device is treated as taken until it is verified clean."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "The rights of the exploited service, and any secret it could read, are exposed to whoever ran the exploit."
+
+[[harden]]
+mitigation = "M1051"
+weakness = "The service that was reached was still on a version whose flaw was already published, so an internal host could be entered through it."
+
+[[harden]]
+mitigation = "M1042"
+weakness = "Services that no business need used were listening inside the network, each one an opening to move through."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "Flat reachability let one exploited host be used against servers, management interfaces and hypervisors without any further check."
+
+[[harden]]
+mitigation = "M1016"
+weakness = "New and unpatched services appeared inside the network and nobody learned of them until they were used."
+
+[[harden]]
+mitigation = "M1026"
+weakness = "Service accounts held more than their work needed, so exploiting one service handed over rights well beyond it."
+
+[[harden]]
+mitigation = "M1048"
+weakness = "One exploited service could reach the whole host, because nothing confined what that service could do once code ran in it."
+
+[[harden]]
+mitigation = "M1050"
+weakness = "Nothing watched for the behaviour of an exploit running inside a service, so the first sign was the next host being reached."
+
+[[assess]]
+claim = "The service that was exploited is on a version that carries no known flaw, and the hosts still running the old version are listed and changed."
+
+[[assess]]
+claim = "The device was verified clean and the planted item was shown to be gone before the network cut was lifted."
+
+[[assess]]
+claim = "Every account that the exploited service ran as, and every secret it could read, has a new credential and the old one is refused."
+
+[[assess]]
+claim = "Reachability from ordinary internal hosts to the exploited service and to management interfaces has been reduced, and the change is shown by a test that fails."

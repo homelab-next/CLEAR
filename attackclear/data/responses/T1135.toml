@@ -1,0 +1,263 @@
+author = "qwen4-35b"
+residue = "Enumeration itself leaves no file behind. What stays is the access the listing earned. Open sessions and authenticated connections to the hosts that were asked, cached credentials for those hosts, and any share the attacker went on to read or write. Also left are the accounts and tokens that made the queries possible, and any share definition or mount the attacker created to keep the path open. None of this is cleared by stopping the enumeration, so each item has to be found and removed on its own host."
+blind = "Listing through an application programming interface leaves no command line, and browsing a share looks like ordinary use. Where the hosts that were asked keep no share auditing, only network flows remain, and a single request against one server does not stand out. Once those flows age out of the records, nothing shows which shares were learned about. The response also cannot show that the attacker did not write the list down elsewhere, or that no copy of the share contents was taken."
+locate = ["T1039", "T1021.002", "T1018", "T1083", "T1087.002", "T1046", "T1570", "T1550.002", "T1005", "T1021.001"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "The finding is written down before anything is changed, so the record shows what was seen, on which host, under which account and at what time. Every later step in this module points back to that record."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "The version and the role of the host decide what its share listing means. A host that only reads shares points at a stolen credential, while a host that exports shares points at a server that was probed."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Linux"
+why = "Which identity system the incident turns on is settled first, because the account that made the listing is only useful to the responder once the system that holds it is known."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Linux"
+why = "The account that asked may be held by a directory service that is separate from the host. That system is established before any change, so the change is made where it will actually take effect."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "The listing is not written to disk. What is in memory at the time, including open connections, authenticated sessions and the program that asked, is lost when the host restarts, so it is taken first."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "The host's own records are the only place the enumeration may appear, and they are the first thing an intruder who has reached this far tries to clear."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Records held away from the host survive a change to it, so copies of the share access records are taken before any containment step touches the host."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "A way of reaching the host that does not use the file sharing path the attacker now knows about, so that containment does not announce itself over the channel being watched."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Checked before any change is made, so that a responder is not cut off from the host by the same share or the same account the attacker was working through."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Enumeration is often done with a legitimate account. Confirming that responders and staff will not be locked out comes before any account is touched."
+basis = "writer"
+
+[[uses]]
+action = "test-responder-access"
+target = "incident"
+platform = "Linux"
+why = "The access the rest of this module depends on is tested while the host is still reachable, so a later step is not mistaken for a failure of the response."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Linux"
+why = "Share discovery is a precursor to collection. Whether anything was read out of the shares that were named is answered here, and that answer decides whether the credential steps below are needed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "Taken when the listing is shown to have been followed by real access, for example a share that was read by an account that did not use it before. The sign is access on the share, not the listing alone, so that trying cannot cut off a working host."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Linux"
+when = ["answer:active_harm=yes"]
+why = "The account that enumerated is ended out of its sessions once the listing is shown to have led to access. This closes the path the attacker was mapping without waiting for the credential to be changed."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "After containment the host is checked for what the enumeration was meant to feed, namely the follow-on techniques named in the locate list, so that clean is a tested state and not an assumption."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "The host goes back into use only once the checks pass, so that the isolation is lifted on evidence rather than on elapsed time."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "The finding is written down before anything is changed, so the record shows what was seen, on which host, under which account and at what time. Every later step in this module points back to that record."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "The version and the role of the host decide what its share listing means. A host that only reads shares points at a stolen credential, while a host that exports shares points at a server that was probed."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Windows"
+why = "Which identity system the incident turns on is settled first, because the account that made the listing is only useful to the responder once the system that holds it is known."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-account"
+target = "user"
+platform = "Windows"
+why = "The account that asked may be held by a directory service that is separate from the host. That system is established before any change, so the change is made where it will actually take effect."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "The listing is not written to disk. What is in memory at the time, including open connections, authenticated sessions and the program that asked, is lost when the host restarts, so it is taken first."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "The host's own records are the only place the enumeration may appear, and they are the first thing an intruder who has reached this far tries to clear."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Records held away from the host survive a change to it, so copies of the share access records are taken before any containment step touches the host."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "A way of reaching the host that does not use the file sharing path the attacker now knows about, so that containment does not announce itself over the channel being watched."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Checked before any change is made, so that a responder is not cut off from the host by the same share or the same account the attacker was working through."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Enumeration is often done with a legitimate account. Confirming that responders and staff will not be locked out comes before any account is touched."
+basis = "writer"
+
+[[uses]]
+action = "test-responder-access"
+target = "incident"
+platform = "Windows"
+why = "The access the rest of this module depends on is tested while the host is still reachable, so a later step is not mistaken for a failure of the response."
+basis = "writer"
+
+[[uses]]
+action = "establish-data-left"
+target = "incident"
+platform = "Windows"
+why = "Share discovery is a precursor to collection. Whether anything was read out of the shares that were named is answered here, and that answer decides whether the credential steps below are needed."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "Taken when the listing is shown to have been followed by real access, for example a share that was read by an account that did not use it before. The sign is access on the share, not the listing alone, so that trying cannot cut off a working host."
+basis = "writer"
+
+[[uses]]
+action = "revoke-sessions"
+target = "user"
+platform = "Windows"
+when = ["answer:active_harm=yes"]
+why = "The account that enumerated is ended out of its sessions once the listing is shown to have led to access. This closes the path the attacker was mapping without waiting for the credential to be changed."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "After containment the host is checked for what the enumeration was meant to feed, namely the follow-on techniques named in the locate list, so that clean is a tested state and not an assumption."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "The host goes back into use only once the checks pass, so that the isolation is lifted on evidence rather than on elapsed time."
+basis = "writer"
+
+[[implies]]
+finding = "data-accessed"
+about = "device"
+given = "standing:suspected"
+why = "A share listing is a precursor to collection. Once it was seen from a host that is not known for it, the shares it named are treated as read until the file records of those hosts say otherwise."
+
+[[implies]]
+finding = "credential-exposed"
+about = "users-logged-on"
+given = "standing:suspected"
+why = "The listing was made under a credential that already worked. That credential is treated as exposed for as long as no change to it is recorded, whatever the host reports."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "Anonymous access to the file sharing service was allowed, so anything that could reach the host, including a caller with no valid credential, could ask it for its list of shares and drive names. Nothing in the configuration limited who may enumerate, and the hosts that were asked kept no record of having been asked."
+
+[[assess]]
+claim = "The setting that blocks anonymous enumeration of accounts and shares is in force on every host that exports a share, and a request made without a valid credential is refused."
+
+[[assess]]
+claim = "Share access auditing is turned on for the hosts named in this incident, and their records show which accounts asked for their share lists."
+
+[[assess]]
+claim = "Every change made under this module was made under a stated condition, and each change is recorded with the sign that called for it."
+
+[[assess]]
+claim = "The sessions of the account that enumerated were ended, and the credential behind it was changed and shown to be refused."
+
+[[assess]]
+claim = "The hosts that were asked were checked for the follow-on techniques named in the locate list, and anything found there is recorded as its own incident."

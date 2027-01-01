@@ -1,0 +1,134 @@
+author = "qwen4-35b"
+residue = "A running process under a trusted name whose in-memory image differs from the executable on disk. A dropped payload file may sit where the injector wrote it. The injecting process and its odd parentage remain in process-creation records. Any persistence the injected code established. Memory evidence of the hollowed region is gone once the process exits."
+blind = "Without image tamper or interface telemetry only odd parentage and behaviour show. Command lines can be faked or rewritten after creation. Variants that overwrite without unmapping skip the usual call. Memory evidence disappears when the process exits. A responder cannot list afterwards every process that was hollowed and has since closed, nor prove that no injected code reached a process that has already exited."
+locate = ["T1055.013", "T1055.002", "T1055.005", "T1036.009", "T1134.004"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record before any containment so the hollowing finding is logged and tracked."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture memory and process state before the hollowed process exits. Memory evidence of the injected image is lost when the process closes."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the device logs so process-creation records and injection indicators survive the response."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version so the responder knows which legitimate process was hollowed and what normal looks like."
+basis = "writer"
+
+[[uses]]
+action = "check-network"
+target = "device"
+platform = "Windows"
+why = "Check what the device is and whether it is connected so the isolation step can be planned without cutting off critical services."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device to stop the injected code from reaching the network or other hosts. The sign that active harm is occurring is a process running under a trusted name whose memory holds code not in its image on disk, or evidence that the injected code executed."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel so responders can coordinate after isolation without relying on the potentially compromised network path."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Check a clean path to administer from so the responder does not operate through a session the injected code can see or alter."
+basis = "writer"
+
+[[uses]]
+action = "test-responder-access"
+target = "incident"
+platform = "Windows"
+why = "Test the access responders depend on before deeper investigation so a broken path is found early."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Check that responders will not be locked out while working the incident on this device."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "Preserve the dropped payload file if one was written to disk as the source for the injected image. This is durable evidence of what was hollowed in."
+basis = "writer"
+
+[[uses]]
+action = "quarantine-file"
+target = "file"
+platform = "Windows"
+why = "Quarantine the dropped file so it cannot be reused or executed again. The sign that this file is the injection source is that its contents match the code found in the hollowed process memory."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Remove what the injected code planted as persistence so the hollowed process is not re-established after cleanup."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Verify the planted implant is gone so the hollowing cannot be re-triggered by a surviving persistence mechanism."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Verify the device is clean and no hollowed process or injected code remains before returning it to service."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service after verification so the host is available for normal operations."
+basis = "writer"
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Endpoint behaviour prevention was not configured to block the sequence of creating a process suspended, unmapping its memory, writing a new image, and resuming it. Without this the hollowing ran undetected under a trusted process name."
+
+[[assess]]
+claim = "The hollowed process was captured in volatile memory before it exited and the injected image was preserved for analysis."
+
+[[assess]]
+claim = "The dropped payload file, if one existed, was preserved and quarantined and its contents match the code found in the hollowed process memory."
+
+[[assess]]
+claim = "No persistence mechanism planted by the injected code remains on the device after removal and verification."
+
+[[assess]]
+claim = "The device was verified clean and returned to service only after the hollowed process and any injected code were confirmed gone."

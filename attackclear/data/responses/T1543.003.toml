@@ -1,0 +1,177 @@
+author = "qwen4-35b"
+residue = "A service key under the service control set, its display name, description and start type, the executable or driver file it points to, any second copy staged elsewhere, and any service account password written into its configuration. A driver registered this way stays loaded until restart, so memory holds it after the file is gone. A service left at its old start value still runs the payload after the next restart. A renamed or hidden entry can outlive a listing taken by name."
+blind = "Nothing proves the entry is gone while a rootkit driver is loaded, because it can hide its own key. A binary swapped behind a legitimate service path leaves no install event, and the replacement is invisible once overwritten. A signed vulnerable driver matches allow-lists by signature, so only its hash or version shows it. Services older than log retention show only by listing hosts. Direct registry writes and API calls may log nothing, and an attempt that failed looks the same as none."
+locate = ["T1569.002", "T1574.011", "T1068", "T1036.004", "T1112", "T1021.002", "T1014"]
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Service configuration is written to the registry on disk, so it survives a shutdown, while running processes, loaded drivers and signed-in sessions exist only in memory and are gone once the machine stops. Take them before anything is changed so the entry, its start value and its payload path can be proved afterwards."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Service creation and modification events, driver load events and the security log on this device are the only record of who made the entry and when. They are overwritten by normal rotation and lost entirely if the device is rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "preserve-artefact"
+target = "persistence:service"
+platform = "Windows"
+why = "Keep the planted entry as it was found, with its configuration values, start type, account and recovery commands, so the removal can be compared against a known good copy and so a later assessment can test what was actually there."
+basis = "writer"
+
+[[uses]]
+action = "preserve-file"
+target = "file"
+platform = "Windows"
+why = "The executable or driver file the service points at is the payload. Copy it with its hash before removal, because a service can be deleted while its file stays, and a file deleted with the service cannot be examined again."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Creating a service needs privileges the attacker may already have on this device, so administration from the device itself can be watched or interrupted. Confirm a path that does not depend on it before any change is made."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Stopping or removing a service that legitimate software depends on, or cutting the device off, can deny access to people who did nothing wrong. Check that responders and service owners keep the access they need before containment."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "A service runs its payload again after restart and can pull further tools, so the device is cut off once the entry is confirmed to be real and running. The sign is a service whose payload path is not a known installed product, or a driver that is loaded but not part of the baseline."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "reset-credential"
+target = "user"
+platform = "Windows"
+why = "The account that made the entry had the privileges to do it, and a service can be configured to run under an account whose password is then exposed. Change that credential when the sign is a service whose payload path is not a known installed product, or a driver that is loaded but not part of the baseline, so the same account cannot be used to make it again."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-service"
+target = "persistence:service"
+platform = "Windows"
+why = "Deleting the entry is what stops the payload running again after restart. Do it after the configuration and the payload file are preserved, and record whether the entry was newly made or an existing legitimate service was changed, because a changed service must be put back to its original value instead."
+basis = "writer"
+
+[[uses]]
+action = "remove-file"
+target = "file"
+platform = "Windows"
+why = "The payload file stays on disk after the service is gone and can be started again by any other mechanism. Remove it once the copy is taken, together with any second copy staged for the same service."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:service"
+platform = "Windows"
+why = "A removed entry can be recreated by a second implant still on the device, and a hidden entry may survive a removal aimed at its visible name. List the services again and confirm the entry and its configuration values are gone."
+basis = "writer"
+
+[[uses]]
+action = "verify-file-removed"
+target = "file"
+platform = "Windows"
+why = "Confirm the payload file and its copies are gone, and that no process still holds the file open, because a loaded driver keeps running from memory after its file is deleted."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Check the whole device, not only the entry: no unexpected service, no unsigned or unexpected driver loaded, and no other automatic start mechanism pointing at the same payload. A rootkit driver can hide all three while it is loaded."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Once the entry is gone and the device is verified, the isolation is no longer earning its cost. Lift it so the device and its users are not left without network access after the harm is over."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device only after verification, and put any legitimate service that was changed back to its original executable path, start type and account rather than leaving it removed."
+basis = "writer"
+
+[[uses]]
+action = "hand-over"
+target = "incident"
+platform = "Windows"
+why = "Pass on what remains: the preserved entry and payload, the logs, the accounts whose credentials were changed, and anything that could not be shown to be gone, so the next responder does not repeat work or inherit an unlisted implant."
+basis = "writer"
+
+[[implies]]
+finding = "persistence-present"
+about = "device"
+given = "standing:observed"
+why = "A service entry that was seen existing means code runs with high privilege on this device after restart."
+
+[[implies]]
+finding = "malicious"
+about = "device"
+given = "standing:observed"
+why = "Only an account with the privileges to create or change a service could have made the entry, so the device was under control of someone with those privileges at the time it was made."
+
+[[implies]]
+finding = "credential-exposed"
+about = "user"
+given = "standing:suspected"
+why = "If the entry was made with an account credential rather than local privileges, that credential is in the attacker's hands and must be treated as exposed."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "Service configuration was not limited to administrators, so a foothold could become a high-privilege automatic start."
+
+[[harden]]
+mitigation = "M1028"
+weakness = "Driver signature enforcement was not in place, so an unsigned or tampered driver could be registered as a service and loaded with kernel privilege."
+
+[[harden]]
+mitigation = "M1040"
+weakness = "Nothing on the device stopped a signed but vulnerable driver from being written to disk and registered, which is how privilege is taken without any unsigned code at all."
+
+[[harden]]
+mitigation = "M1045"
+weakness = "Service drivers were accepted without checking that the signature belongs to a legitimate publisher, so a stolen or bought signature looked identical to a trusted one."
+
+[[harden]]
+mitigation = "M1047"
+weakness = "Nobody was checking for accounts and configurations that allow a service to be made or replaced, so the change was found by an incident instead of by an audit."
+
+[[assess]]
+claim = "The service entry named in the incident no longer exists on the device, and its configuration values are not present under the service control set."
+
+[[assess]]
+claim = "The payload file the service pointed at, and any second copy of it, are gone from the device and its hash matches the copy that was preserved."
+
+[[assess]]
+claim = "No unexpected or unsigned driver is loaded on the device, checked from outside the device rather than through it."
+
+[[assess]]
+claim = "Any legitimate service that was changed has been put back to its original executable path, start type and account, and that is recorded."
+
+[[assess]]
+claim = "The credential of the account that made the entry was changed, and the old credential is refused."
+
+[[assess]]
+claim = "The same entry has been looked for on other devices, and the search method used is stated, including how devices whose logs have expired were covered."
+
+[[assess]]
+claim = "The preserved entry, the preserved payload and the logs are held somewhere that survives a rebuild of this device."

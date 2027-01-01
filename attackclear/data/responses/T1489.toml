@@ -1,0 +1,265 @@
+author = "qwen4-35b"
+residue = "Services left stopped or set to a start type that keeps them down, and any tool, script or driver left behind to stop them. Changed service configuration in the registry or in unit files. A gap in the records where state changes were not logged."
+blind = "A stop made through an API or kernel driver may leave no command record, and some systems do not record service state changes. A process held in place can still look alive. The records may not name the actor or show whether the stop was later undone."
+locate = ["T1486", "T1485", "T1529", "T1685", "T1078", "T1490"]
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Linux"
+why = "Confirm the incident record so that the service stop is tied to a known event and not treated as an isolated fault."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Linux"
+why = "Establish what the device runs and its version so that the services it depends on are known and the scope of the stop can be judged."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Linux"
+why = "Capture volatile evidence before any service is restarted or the machine changes state, because a process held in place and a stopped service can look alike once memory is gone."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Linux"
+why = "Preserve the logs of this device while they are still on it, because service state changes may not be logged by default and the window to collect them closes on reboot."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Linux"
+why = "Preserve the logs held centrally so that the stop is not lost if the device is rebuilt or wiped."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Linux"
+why = "Establish which identity system the incident is about so that the account behind the stop can be traced."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Linux"
+why = "Check a clean path to administer from before any containment, because the attacker may have stopped the very services that carry administration."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Linux"
+why = "Open an out-of-band channel for responders so that coordination survives the loss of the services the attacker targeted."
+basis = "writer"
+
+[[uses]]
+action = "test-responder-access"
+target = "incident"
+platform = "Linux"
+why = "Test the access responders depend on before acting, because a stopped service may also have cut off the route they would use."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Linux"
+why = "Check that responders will not be locked out when the device is contained or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Linux"
+why = "Isolate the device from the network when services were actually stopped and the machine is still reachable by the attacker. The sign is a service confirmed down or disabled, not merely an attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Linux"
+why = "Anything left on the device to stop services is taken out so the stop cannot be resumed from the same place. If no tool or driver was left behind, there is nothing to remove and the step is recorded as not applying."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Linux"
+why = "Confirm whether anything was left behind on the device, and look for the same tool or driver in other places. Where nothing was planted, note that the search found nothing."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Linux"
+why = "Return the device to service once the attacker's access is dealt with, because a stopped service is an outage even when no damage is confirmed."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Linux"
+why = "Lift the isolation once the device is clean and the services it depends on are running again."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Linux"
+why = "Look on the device for everything the record and the hunts found there and for the indicators of the incident, since a stopped service can hide what caused the stop. Only a device on which nothing of the incident is left goes back into service."
+basis = "writer"
+
+[[uses]]
+action = "confirm-record"
+target = "incident"
+platform = "Windows"
+why = "Confirm the incident record so that the service stop is tied to a known event and not treated as an isolated fault."
+basis = "writer"
+
+[[uses]]
+action = "establish-product"
+target = "device"
+platform = "Windows"
+why = "Establish what the device runs and its version so that the services it depends on are known and the scope of the stop can be judged."
+basis = "writer"
+
+[[uses]]
+action = "capture-volatile"
+target = "device"
+platform = "Windows"
+why = "Capture volatile evidence before any service is restarted or the machine changes state, because a process held in place and a stopped service can look alike once memory is gone."
+basis = "writer"
+
+[[uses]]
+action = "preserve-logs"
+target = "device"
+platform = "Windows"
+why = "Preserve the logs of this device while they are still on it, because service state changes may not be logged by default and the window to collect them closes on reboot."
+basis = "writer"
+
+[[uses]]
+action = "preserve-incident-logs"
+target = "incident"
+platform = "Windows"
+why = "Preserve the logs held centrally so that the stop is not lost if the device is rebuilt or wiped."
+basis = "writer"
+
+[[uses]]
+action = "establish-product-of-incident"
+target = "incident"
+platform = "Windows"
+why = "Establish which identity system the incident is about so that the account behind the stop can be traced."
+basis = "writer"
+
+[[uses]]
+action = "check-clean-admin-path"
+target = "incident"
+platform = "Windows"
+why = "Check a clean path to administer from before any containment, because the attacker may have stopped the very services that carry administration."
+basis = "writer"
+
+[[uses]]
+action = "open-responder-channel"
+target = "incident"
+platform = "Windows"
+why = "Open an out-of-band channel for responders so that coordination survives the loss of the services the attacker targeted."
+basis = "writer"
+
+[[uses]]
+action = "test-responder-access"
+target = "incident"
+platform = "Windows"
+why = "Test the access responders depend on before acting, because a stopped service may also have cut off the route they would use."
+basis = "writer"
+
+[[uses]]
+action = "lockout-check"
+target = "incident"
+platform = "Windows"
+why = "Check that responders will not be locked out when the device is contained or rebuilt."
+basis = "writer"
+
+[[uses]]
+action = "isolate-host"
+target = "device"
+platform = "Windows"
+why = "Isolate the device from the network when services were actually stopped and the machine is still reachable by the attacker. The sign is a service confirmed down or disabled, not merely an attempt."
+basis = "writer"
+when = ["answer:active_harm=yes"]
+
+[[uses]]
+action = "remove-implant"
+target = "persistence:implant"
+platform = "Windows"
+why = "Any tool or driver left on the device to stop services is taken out here so the stop cannot be run again. Where nothing was planted, there is nothing to remove and that is recorded."
+basis = "writer"
+
+[[uses]]
+action = "verify-absent"
+target = "persistence:implant"
+platform = "Windows"
+why = "Look again for any tool or driver left on the device and for the same thing elsewhere, so the stop path is confirmed gone rather than assumed. Where nothing was left behind, note that the search found nothing."
+basis = "writer"
+
+[[uses]]
+action = "return-to-service"
+target = "device"
+platform = "Windows"
+why = "Return the device to service once the attacker's access is dealt with, because a stopped service is an outage even when no damage is confirmed."
+basis = "writer"
+
+[[uses]]
+action = "lift-isolation"
+target = "device"
+platform = "Windows"
+why = "Lift the isolation once the device is clean and the services it depends on are running again."
+basis = "writer"
+
+[[uses]]
+action = "verify-host"
+target = "device"
+platform = "Windows"
+why = "Looking on the device for everything the record and the hunts found there, and for the indicators of the incident, shows whether any of it is still present. Until that is answered the device does not go back into service."
+basis = "writer"
+
+[[implies]]
+finding = "config-changed"
+about = "device"
+given = "standing:observed"
+why = "A service stop is a change to the configuration of the device, so the device state is taken as changed even before the cause is confirmed."
+
+[[harden]]
+mitigation = "M1018"
+weakness = "User accounts and groups that were not administrators were able to stop or disable services, which is the opening the attacker used."
+
+[[harden]]
+mitigation = "M1022"
+weakness = "Process and file permissions were loose enough that an attacker could interfere with critical services and their data stores."
+
+[[harden]]
+mitigation = "M1024"
+weakness = "Registry permissions on service configuration were open, so a start type could be changed to disable a service without authority."
+
+[[harden]]
+mitigation = "M1030"
+weakness = "Intrusion detection, analysis and response systems sat on the same network as production, so the attacker could see and stop the services that carry response."
+
+[[harden]]
+mitigation = "M1060"
+weakness = "Critical communications during the incident depended on the same services the attacker stopped, with no out-of-band channel in place."
+
+[[assess]]
+claim = "Every service that was stopped or disabled has been identified, its start type restored, and the change is recorded against the incident."
+
+[[assess]]
+claim = "No tool, script or driver left behind to stop services remains on the device, and this is verified rather than assumed."
+
+[[assess]]
+claim = "The account or accounts behind the stop are known, and their access has been dealt with before the device was returned to service."
